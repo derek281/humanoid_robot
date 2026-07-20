@@ -1,0 +1,31 @@
+# ROS 2 build outputs
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# MuJoCo / training outputs
+checkpoints/
+runs/
+logs/
+videos/
+*.pt
+*.pth
+*.onnx
+
+# Isaac Sim generated files
+.cache/
+.omniverse/
