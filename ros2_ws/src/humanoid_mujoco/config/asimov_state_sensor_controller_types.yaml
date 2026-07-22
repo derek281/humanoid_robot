@@ -1,0 +1,21 @@
+# ====================================================================
+# ASIMOV state-sensor broadcaster controller types
+#
+# These entries tell controller_manager which plugin class to load.
+# Controller-specific parameters are kept in separate files because
+# this proved more reliable in Section 00-06.15.
+# ====================================================================
+
+controller_manager:
+  ros__parameters:
+    # Converts the ten pelvis_imu state interfaces into sensor_msgs/Imu.
+    pelvis_imu_broadcaster:
+      type: imu_sensor_broadcaster/IMUSensorBroadcaster
+
+    # Converts left-foot force and torque interfaces into WrenchStamped.
+    left_foot_ft_broadcaster:
+      type: force_torque_sensor_broadcaster/ForceTorqueSensorBroadcaster
+
+    # Converts right-foot force and torque interfaces into WrenchStamped.
+    right_foot_ft_broadcaster:
+      type: force_torque_sensor_broadcaster/ForceTorqueSensorBroadcaster

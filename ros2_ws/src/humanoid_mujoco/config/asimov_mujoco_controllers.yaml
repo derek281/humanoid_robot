@@ -1,0 +1,116 @@
+# ====================================================================
+# ASIMOV MuJoCo ros2_control controller configuration
+#
+# Section: 00-06.15
+#
+# Purpose
+# -------
+# 1. Run the controller manager at the same nominal rate as the
+#    0.002-second MuJoCo physics timestep.
+# 2. Publish joint state interfaces to ROS 2.
+# 3. Provide one direct group effort controller for interface testing.
+#
+# Safety
+# ------
+# - The effort controller must initially be spawned inactive.
+# - Its commands are direct joint torques.
+# - The current native actuator limits are provisional +/-1 N*m.
+# - This controller is not a standing, balance, or walking controller.
+# ====================================================================
+
+controller_manager:
+  ros__parameters:
+    # MuJoCo timestep:
+    #
+    #   timestep = 0.002 seconds
+    #   update rate = 1 / 0.002 = 500 Hz
+    #
+    # Matching these nominal rates avoids deliberately skipping or
+    # duplicating control updates during the first integration test.
+    update_rate: 500
+
+    # The MuJoCo system publishes /clock.
+    use_sim_time: true
+
+    # Publishes position, velocity, and effort state interfaces.
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    # Directly forwards a 23-element torque vector to the 23 native
+    # MuJoCo effort command interfaces.
+    safe_effort_controller:
+      type: effort_controllers/JointGroupEffortController
+
+
+joint_state_broadcaster:
+  ros__parameters:
+    # Publish standard topics at the root namespace:
+    #
+    #   /joint_states
+    #   /dynamic_joint_states
+    use_local_topics: false
+
+    # Publish the complete dynamic interface message in addition to
+    # sensor_msgs/msg/JointState.
+    publish_dynamic_joint_states: true
+
+    # This is a control-only URDF. The placeholder root link created
+    # in Section 00-06.14 is used as the message frame.
+    frame_id: mujoco_control_root
+
+
+safe_effort_controller:
+  ros__parameters:
+    # IMPORTANT:
+    # This order must exactly match:
+    #
+    #   hardware_command_index 0 through 22
+    #
+    # in config/mujoco_ros_joint_map.json.
+    #
+    # A Float64MultiArray command must contain exactly 23 values in
+    # this same order.
+
+    joints:
+      # --------------------------------------------------------------
+      # Left leg: command indices 0-5
+      # --------------------------------------------------------------
+      - left_hip_pitch_joint
+      - left_hip_roll_joint
+      - left_hip_yaw_joint
+      - left_knee_joint
+      - left_ankle_pitch_joint
+      - left_ankle_roll_joint
+
+      # --------------------------------------------------------------
+      # Right leg: command indices 6-11
+      # --------------------------------------------------------------
+      - right_hip_pitch_joint
+      - right_hip_roll_joint
+      - right_hip_yaw_joint
+      - right_knee_joint
+      - right_ankle_pitch_joint
+      - right_ankle_roll_joint
+
+      # --------------------------------------------------------------
+      # Waist and neck: command indices 12-14
+      # --------------------------------------------------------------
+      - waist_yaw_joint
+      - neck_yaw_joint
+      - neck_pitch_joint
+
+      # --------------------------------------------------------------
+      # Right arm: command indices 15-18
+      # --------------------------------------------------------------
+      - right_shoulder_pitch_joint
+      - right_shoulder_roll_joint
+      - right_shoulder_yaw_joint
+      - right_elbow_joint
+
+      # --------------------------------------------------------------
+      # Left arm: command indices 19-22
+      # --------------------------------------------------------------
+      - left_shoulder_pitch_joint
+      - left_shoulder_roll_joint
+      - left_shoulder_yaw_joint
+      - left_elbow_joint

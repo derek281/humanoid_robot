@@ -1,0 +1,16 @@
+# Left-foot six-axis force-torque broadcaster.
+
+/**/left_foot_ft_broadcaster:
+  ros__parameters:
+    # Prefix of these state interfaces:
+    #
+    #   left_foot_ft/force.x
+    #   left_foot_ft/force.y
+    #   left_foot_ft/force.z
+    #   left_foot_ft/torque.x
+    #   left_foot_ft/torque.y
+    #   left_foot_ft/torque.z
+    sensor_name: left_foot_ft
+
+    # Frame placed in the WrenchStamped header.
+    frame_id: left_foot_ft_frame

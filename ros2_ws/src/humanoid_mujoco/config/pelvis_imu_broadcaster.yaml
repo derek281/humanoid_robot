@@ -1,0 +1,50 @@
+# ====================================================================
+# Pelvis IMU broadcaster parameters
+#
+# `sensor_name` must match the <sensor name="pelvis_imu"> element in
+# the ros2_control Xacro.
+#
+# `frame_id` identifies the physical coordinate frame in the ROS
+# message. The complete visualization TF tree will be added later.
+# ====================================================================
+
+/**/pelvis_imu_broadcaster:
+  ros__parameters:
+    sensor_name: pelvis_imu
+    frame_id: pelvis_link
+
+    # These covariances are intentionally zero because this section
+    # validates ideal simulation output. Realistic noise and covariance
+    # will be introduced later.
+    static_covariance_orientation:
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+
+    static_covariance_angular_velocity:
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+
+    static_covariance_linear_acceleration:
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0

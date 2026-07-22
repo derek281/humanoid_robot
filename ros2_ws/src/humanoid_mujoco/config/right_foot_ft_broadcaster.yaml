@@ -1,0 +1,6 @@
+# Right-foot six-axis force-torque broadcaster.
+
+/**/right_foot_ft_broadcaster:
+  ros__parameters:
+    sensor_name: right_foot_ft
+    frame_id: right_foot_ft_frame

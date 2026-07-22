@@ -1,0 +1,40 @@
+# Direct effort-controller parameters.
+#
+# The wildcard form lets the spawner match the controller even when it
+# is placed inside a ROS namespace.
+
+/**/safe_effort_controller:
+  ros__parameters:
+    joints:
+      # Left leg: indices 0-5
+      - left_hip_pitch_joint
+      - left_hip_roll_joint
+      - left_hip_yaw_joint
+      - left_knee_joint
+      - left_ankle_pitch_joint
+      - left_ankle_roll_joint
+
+      # Right leg: indices 6-11
+      - right_hip_pitch_joint
+      - right_hip_roll_joint
+      - right_hip_yaw_joint
+      - right_knee_joint
+      - right_ankle_pitch_joint
+      - right_ankle_roll_joint
+
+      # Waist and neck: indices 12-14
+      - waist_yaw_joint
+      - neck_yaw_joint
+      - neck_pitch_joint
+
+      # Right arm: indices 15-18
+      - right_shoulder_pitch_joint
+      - right_shoulder_roll_joint
+      - right_shoulder_yaw_joint
+      - right_elbow_joint
+
+      # Left arm: indices 19-22
+      - left_shoulder_pitch_joint
+      - left_shoulder_roll_joint
+      - left_shoulder_yaw_joint
+      - left_elbow_joint
