@@ -1,0 +1,47 @@
+# Canonical ASIMO v1 physical actuator registry.
+# All limits remain in ROS joint-space SI units.
+# Motor-specific encoding is selected through protocol_profile.
+
+joints:
+  left_hip_pitch_joint:
+    actuator_model: "EC-A6416-P2-25"
+    protocol_profile: "UNVERIFIED"
+    command_mode: "disabled_until_verified"
+    can_interface: "can0"
+    can_id: 1
+
+    direction: 1.0
+    zero_offset_rad: 0.0
+
+    position_min_rad: -2.09
+    position_max_rad: 1.00
+
+  left_knee_joint:
+    actuator_model: "EC-A4315-P2-36"
+    protocol_profile: "UNVERIFIED"
+    command_mode: "disabled_until_verified"
+    can_interface: "can1"
+    can_id: 1
+
+    direction: 1.0
+    zero_offset_rad: 0.0
+
+    position_min_rad: 0.00
+    position_max_rad: 1.50
+
+  left_ankle_pitch_joint:
+    actuator_model: "EC-A4310-P2-36"
+
+    # The uploaded manual appears related to this motor, but the
+    # document title and introduction identify different products.
+    # Keep this profile provisional until firmware-level validation.
+    protocol_profile: "MYACTUATOR_HYBRID_V1_2_PROVISIONAL"
+    command_mode: "impedance"
+    can_interface: "can1"
+    can_id: 2
+
+    direction: 1.0
+    zero_offset_rad: 0.0
+
+    position_min_rad: -0.35
+    position_max_rad: 0.35

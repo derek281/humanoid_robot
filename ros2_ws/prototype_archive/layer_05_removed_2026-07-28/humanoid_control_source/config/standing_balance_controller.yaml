@@ -1,0 +1,41 @@
+standing_balance_controller:
+  ros__parameters:
+    use_sim_time: true
+
+    # Mandatory F/T-independent inputs.
+    standing_reference_topic: /humanoid/reference/standing
+    stability_topic: /humanoid/state/dynamic_stability
+
+    # High-level output only. This is not a joint or actuator topic.
+    output_topic: /humanoid/control/standing_balance
+    required_frame_id: pelvis_level
+
+    # Timestamp alignment.
+    stability_history_depth: 100
+    max_input_skew_sec: 0.020
+    max_source_age_sec: 0.150
+    future_tolerance_sec: 0.010
+
+    # The current COM copied through the reference path must agree with
+    # the matched StabilityState COM.
+    max_reference_state_position_error_m: 0.005
+
+    # Hold-mode planar PD gains.
+    hold_kp: 4.0
+    hold_kd: 3.0
+
+    # Recentering-mode planar PD gains.
+    recenter_kp: 6.0
+    recenter_kd: 3.5
+
+    # Recovery-mode planar PD gains.
+    recovery_kp: 8.0
+    recovery_kd: 4.0
+
+    # Fail-closed safety limits.
+    position_deadband_m: 0.002
+    maximum_position_error_m: 0.450
+    maximum_measured_speed_mps: 1.000
+    maximum_com_acceleration_mps2: 0.600
+
+    diagnostic_rate_hz: 10.0

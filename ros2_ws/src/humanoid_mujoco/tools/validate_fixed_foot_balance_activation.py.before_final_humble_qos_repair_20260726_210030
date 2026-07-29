@@ -1,0 +1,748 @@
+#!/usr/bin/env python3
+
+"""
+Validate the Section 05-06.19 balance-controller activation chain.
+
+This is a reference-only validation. Motor effort must remain inactive.
+
+Validation sequence
+-------------------
+1. Discover the installed MuJoCo reset and pause service types.
+2. Reset the floating-base world.
+3. Request dynamic fixed-foot balance.
+4. Resume MuJoCo using the actual SetPause Boolean field.
+5. Require advancing /clock.
+6. Require ACTIVE balance-controller status.
+7. Require a finite 23-joint reference.
+8. Require at least one nonzero bounded sagittal correction.
+9. Pause MuJoCo immediately.
+10. Disable the balance-reference controller.
+
+Safety
+------
+- No effort controller is activated.
+- No standing-command gate is armed.
+- No F/T feedback is used.
+- Maximum free simulation interval is 0.35 simulated seconds.
+"""
+
+from __future__ import annotations
+
+import math
+import time
+from typing import Optional
+
+from rosgraph_msgs.msg import Clock
+from rosidl_runtime_py.utilities import get_service
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import (
+    QoSProfile,
+    ReliabilityPolicy,
+)
+from sensor_msgs.msg import JointState
+from std_msgs.msg import String
+from std_srvs.srv import SetBool
+
+
+RESET_SERVICE = (
+    "/mujoco_ros2_control_node/reset_world"
+)
+
+PAUSE_SERVICE = (
+    "/mujoco_ros2_control_node/set_pause"
+)
+
+BALANCE_ENABLE_SERVICE = (
+    "/fixed_foot_balance_reference_controller/enable"
+)
+
+STATUS_TOPIC = (
+    "/humanoid/control/fixed_foot_balance_status"
+)
+
+REFERENCE_TOPIC = (
+    "/humanoid/control/joint_posture_reference"
+)
+
+MAXIMUM_SIMULATION_INTERVAL_SEC = 0.35
+MAXIMUM_WALL_WAIT_SEC = 12.0
+REFERENCE_LIMIT_RAD = 0.051
+NONZERO_THRESHOLD_RAD = 1.0e-6
+
+
+SAGITTAL_JOINTS = {
+    "left_hip_pitch_joint",
+    "left_knee_joint",
+    "left_ankle_pitch_joint",
+    "right_hip_pitch_joint",
+    "right_knee_joint",
+    "right_ankle_pitch_joint",
+}
+
+
+class ActivationValidator(Node):
+    """Observe clock, balance status, and generated joint references."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "fixed_foot_balance_activation_validator"
+        )
+
+        reliable_qos = QoSProfile(
+            depth=100,
+            reliability=ReliabilityPolicy.RELIABLE,
+        )
+
+        self.latest_clock_sec: Optional[float] = None
+        self.first_advancing_clock_sec: Optional[float] = None
+        self.latest_status = ""
+        self.latest_reference: Optional[JointState] = None
+
+
+        # Explicit ROS 2 Humble-compatible simulation-clock QoS.
+        # QoSProfile defaults provide KEEP_LAST and VOLATILE.
+        clock_qos = QoSProfile(
+            depth=1,
+            reliability=ReliabilityPolicy.BEST_EFFORT,
+        )
+
+        self.create_subscription(
+            Clock,
+            "/clock",
+            self._clock_callback,
+            clock_qos,
+        )
+
+        self.create_subscription(
+            String,
+            STATUS_TOPIC,
+            self._status_callback,
+            reliable_qos,
+        )
+
+        self.create_subscription(
+            JointState,
+            REFERENCE_TOPIC,
+            self._reference_callback,
+            reliable_qos,
+        )
+
+    def _clock_callback(
+        self,
+        message: Clock,
+    ) -> None:
+        """Store current simulation time."""
+
+        self.latest_clock_sec = (
+            float(message.clock.sec)
+            + float(message.clock.nanosec) * 1.0e-9
+        )
+
+    def _status_callback(
+        self,
+        message: String,
+    ) -> None:
+        """Store the latest balance-controller status."""
+
+        self.latest_status = message.data
+
+    def _reference_callback(
+        self,
+        message: JointState,
+    ) -> None:
+        """Store the latest generated 23-joint reference."""
+
+        self.latest_reference = message
+
+    def resolve_service_type(
+        self,
+        service_name: str,
+        timeout_sec: float = 8.0,
+    ):
+        """Discover and import one installed ROS 2 service type."""
+
+        deadline = time.monotonic() + timeout_sec
+
+        while time.monotonic() < deadline:
+            for discovered_name, type_names in (
+                self.get_service_names_and_types()
+            ):
+                if (
+                    discovered_name == service_name
+                    and type_names
+                ):
+                    type_name = type_names[0]
+
+                    print(
+                        f"PASS: {service_name} type is {type_name}"
+                    )
+
+                    return get_service(
+                        type_name
+                    )
+
+            rclpy.spin_once(
+                self,
+                timeout_sec=0.1,
+            )
+
+        raise RuntimeError(
+            f"Service type was not discovered: {service_name}"
+        )
+
+    def call_default_service(
+        self,
+        service_name: str,
+        timeout_sec: float = 8.0,
+    ):
+        """Call a service using its default request values."""
+
+        service_type = self.resolve_service_type(
+            service_name,
+            timeout_sec,
+        )
+
+        client = self.create_client(
+            service_type,
+            service_name,
+        )
+
+        if not client.wait_for_service(
+            timeout_sec=timeout_sec
+        ):
+            raise RuntimeError(
+                f"Service is unavailable: {service_name}"
+            )
+
+        request = service_type.Request()
+
+        request_fields = (
+            request.get_fields_and_field_types()
+        )
+
+        print(
+            f"{service_name} request fields: "
+            f"{request_fields}"
+        )
+
+        future = client.call_async(
+            request
+        )
+
+        rclpy.spin_until_future_complete(
+            self,
+            future,
+            timeout_sec=timeout_sec,
+        )
+
+        if not future.done():
+            raise RuntimeError(
+                f"Service timed out: {service_name}"
+            )
+
+        response = future.result()
+
+        if response is None:
+            raise RuntimeError(
+                f"Service returned no response: {service_name}"
+            )
+
+        print(
+            f"PASS: {service_name} response: {response}"
+        )
+
+        return response
+
+    def set_paused(
+        self,
+        paused: bool,
+        timeout_sec: float = 8.0,
+    ):
+        """Pause or resume MuJoCo using the installed request schema."""
+
+        service_type = self.resolve_service_type(
+            PAUSE_SERVICE,
+            timeout_sec,
+        )
+
+        client = self.create_client(
+            service_type,
+            PAUSE_SERVICE,
+        )
+
+        if not client.wait_for_service(
+            timeout_sec=timeout_sec
+        ):
+            raise RuntimeError(
+                f"Service is unavailable: {PAUSE_SERVICE}"
+            )
+
+        request = service_type.Request()
+
+        request_fields = (
+            request.get_fields_and_field_types()
+        )
+
+        boolean_fields = [
+            field_name
+            for field_name, field_type
+            in request_fields.items()
+            if field_type in {
+                "boolean",
+                "bool",
+            }
+        ]
+
+        preferred_names = (
+            "paused",
+            "pause",
+            "data",
+            "set_pause",
+            "is_paused",
+        )
+
+        selected_field = None
+
+        for preferred_name in preferred_names:
+            if preferred_name in boolean_fields:
+                selected_field = preferred_name
+                break
+
+        if (
+            selected_field is None
+            and len(boolean_fields) == 1
+        ):
+            selected_field = boolean_fields[0]
+
+        if selected_field is None:
+            raise RuntimeError(
+                "Could not identify the SetPause Boolean field. "
+                f"Request fields: {request_fields}"
+            )
+
+        setattr(
+            request,
+            selected_field,
+            paused,
+        )
+
+        print(
+            f"SetPause field selected: {selected_field}"
+        )
+
+        print(
+            f"SetPause requested state: paused={paused}"
+        )
+
+        future = client.call_async(
+            request
+        )
+
+        rclpy.spin_until_future_complete(
+            self,
+            future,
+            timeout_sec=timeout_sec,
+        )
+
+        if not future.done():
+            raise RuntimeError(
+                "SetPause service timed out"
+            )
+
+        response = future.result()
+
+        if response is None:
+            raise RuntimeError(
+                "SetPause returned no response"
+            )
+
+        print(
+            f"PASS: SetPause response: {response}"
+        )
+
+        return response
+
+    def set_balance_enabled(
+        self,
+        enabled: bool,
+        timeout_sec: float = 8.0,
+    ) -> None:
+        """Enable or disable dynamic reference generation."""
+
+        client = self.create_client(
+            SetBool,
+            BALANCE_ENABLE_SERVICE,
+        )
+
+        if not client.wait_for_service(
+            timeout_sec=timeout_sec
+        ):
+            raise RuntimeError(
+                "Balance-enable service is unavailable"
+            )
+
+        request = SetBool.Request()
+        request.data = enabled
+
+        future = client.call_async(
+            request
+        )
+
+        rclpy.spin_until_future_complete(
+            self,
+            future,
+            timeout_sec=timeout_sec,
+        )
+
+        if not future.done():
+            raise RuntimeError(
+                "Balance-enable service timed out"
+            )
+
+        response = future.result()
+
+        if (
+            response is None
+            or not response.success
+        ):
+            raise RuntimeError(
+                "Balance-enable request failed: "
+                f"{response}"
+            )
+
+        print(
+            "PASS: Balance requested state "
+            f"enabled={enabled}: {response.message}"
+        )
+
+    def validate_reference(
+        self,
+    ) -> tuple[bool, str]:
+        """Validate the latest dynamic 23-joint reference."""
+
+        message = self.latest_reference
+
+        if message is None:
+            return (
+                False,
+                "No posture reference has been received",
+            )
+
+        names = list(
+            message.name
+        )
+
+        positions = [
+            float(value)
+            for value in message.position
+        ]
+
+        if len(names) != 23:
+            return (
+                False,
+                f"Reference has {len(names)} names, expected 23",
+            )
+
+        if len(positions) != 23:
+            return (
+                False,
+                (
+                    f"Reference has {len(positions)} positions, "
+                    "expected 23"
+                ),
+            )
+
+        if len(set(names)) != 23:
+            return (
+                False,
+                "Reference contains duplicate joint names",
+            )
+
+        if not all(
+            math.isfinite(value)
+            for value in positions
+        ):
+            return (
+                False,
+                "Reference contains a non-finite value",
+            )
+
+        maximum_absolute_reference = max(
+            abs(value)
+            for value in positions
+        )
+
+        if (
+            maximum_absolute_reference
+            > REFERENCE_LIMIT_RAD
+        ):
+            return (
+                False,
+                (
+                    "Reference exceeds the development bound: "
+                    f"{maximum_absolute_reference:.9f} rad"
+                ),
+            )
+
+        position_by_name = dict(
+            zip(
+                names,
+                positions,
+            )
+        )
+
+        missing_sagittal = (
+            SAGITTAL_JOINTS
+            - set(position_by_name)
+        )
+
+        if missing_sagittal:
+            return (
+                False,
+                (
+                    "Sagittal joints are missing: "
+                    f"{sorted(missing_sagittal)}"
+                ),
+            )
+
+        sagittal_values = {
+            joint_name: position_by_name[
+                joint_name
+            ]
+            for joint_name in sorted(
+                SAGITTAL_JOINTS
+            )
+        }
+
+        maximum_sagittal_correction = max(
+            abs(value)
+            for value in sagittal_values.values()
+        )
+
+        if (
+            maximum_sagittal_correction
+            <= NONZERO_THRESHOLD_RAD
+        ):
+            return (
+                False,
+                (
+                    "All sagittal corrections remain effectively "
+                    "zero"
+                ),
+            )
+
+        return (
+            True,
+            (
+                "Valid nonzero sagittal reference: "
+                f"{sagittal_values}"
+            ),
+        )
+
+
+def main() -> None:
+    """Run the activation validation and always leave MuJoCo paused."""
+
+    rclpy.init()
+
+    node = ActivationValidator()
+
+    failures = []
+
+    try:
+        # Reset the previously fallen state.
+        node.call_default_service(
+            RESET_SERVICE
+        )
+
+        # Enable the high-level balance layer before simulation time
+        # begins advancing.
+        node.set_balance_enabled(
+            True
+        )
+
+        # Discard previously received frozen clock/reference values.
+        node.latest_clock_sec = None
+        node.first_advancing_clock_sec = None
+        node.latest_status = ""
+        node.latest_reference = None
+
+        # Resume using the actual installed SetPause request schema.
+        node.set_paused(
+            False
+        )
+
+        wall_deadline = (
+            time.monotonic()
+            + MAXIMUM_WALL_WAIT_SEC
+        )
+
+        clock_advanced = False
+        active_observed = False
+        valid_dynamic_reference = False
+        reference_result = (
+            "No reference validation has run"
+        )
+
+        while time.monotonic() < wall_deadline:
+            rclpy.spin_once(
+                node,
+                timeout_sec=0.01,
+            )
+
+            if node.latest_clock_sec is not None:
+                if (
+                    node.first_advancing_clock_sec
+                    is None
+                ):
+                    node.first_advancing_clock_sec = (
+                        node.latest_clock_sec
+                    )
+
+                simulated_interval = (
+                    node.latest_clock_sec
+                    - node.first_advancing_clock_sec
+                )
+
+                if simulated_interval > 0.02:
+                    clock_advanced = True
+
+                if (
+                    simulated_interval
+                    >= MAXIMUM_SIMULATION_INTERVAL_SEC
+                ):
+                    print(
+                        "NOTICE: Maximum reference-only simulation "
+                        "interval reached"
+                    )
+
+                    break
+
+            active_observed = (
+                node.latest_status.startswith(
+                    "ACTIVE:"
+                )
+            )
+
+            (
+                valid_dynamic_reference,
+                reference_result,
+            ) = node.validate_reference()
+
+            if (
+                clock_advanced
+                and active_observed
+                and valid_dynamic_reference
+            ):
+                break
+
+        if not clock_advanced:
+            failures.append(
+                "/clock did not advance"
+            )
+
+        if not active_observed:
+            failures.append(
+                "Balance-controller status never became ACTIVE; "
+                f"latest status: {node.latest_status!r}"
+            )
+
+        if not valid_dynamic_reference:
+            failures.append(
+                reference_result
+            )
+
+        print()
+        print(
+            "Activation-path observations"
+        )
+        print(
+            "=" * 72
+        )
+        print(
+            f"Latest balance status: {node.latest_status}"
+        )
+        print(
+            f"Reference result: {reference_result}"
+        )
+
+    except Exception as exception:
+        failures.append(
+            str(exception)
+        )
+
+    finally:
+        # Always request pause before leaving this validator.
+        try:
+            node.set_paused(
+                True
+            )
+
+        except Exception as exception:
+            failures.append(
+                "Unable to pause MuJoCo during cleanup: "
+                f"{exception}"
+            )
+
+        try:
+            node.set_balance_enabled(
+                False
+            )
+
+        except Exception as exception:
+            failures.append(
+                "Unable to disable balance references: "
+                f"{exception}"
+            )
+
+        print()
+        print(
+            "Section 05-06.19 activation-path result"
+        )
+        print(
+            "=" * 72
+        )
+
+        if failures:
+            for failure in failures:
+                print(
+                    f"STOP: {failure}"
+                )
+
+            print(
+                "STOP: Balance activation path is not ready. "
+                "Do not activate motor effort."
+            )
+
+        else:
+            print(
+                "PASS: /clock advanced"
+            )
+
+            print(
+                "PASS: Balance-controller status became ACTIVE"
+            )
+
+            print(
+                "PASS: A finite bounded nonzero sagittal "
+                "reference was generated"
+            )
+
+            print(
+                "PASS: MuJoCo was paused after validation"
+            )
+
+            print(
+                "PASS: Balance-reference generation was disabled "
+                "after validation"
+            )
+
+        node.destroy_node()
+
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+if __name__ == "__main__":
+    main()

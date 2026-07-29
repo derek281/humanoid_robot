@@ -1,0 +1,320 @@
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/validate_fixed_foot_balance_activation.py.before_running_controller_switch_repair_20260726_212708:149:            "/standing_command_gate/set_armed",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/validate_fixed_foot_balance_activation.py.before_running_controller_switch_repair_20260726_212708:154:            "/pelvis_imu_estimator/recalibrate",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/validate_fixed_foot_balance_activation.py.before_running_controller_switch_repair_20260726_212708:316:            "/standing_command_gate/set_armed",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/validate_fixed_foot_balance_activation.py.before_running_controller_switch_repair_20260726_212708:323:            "/pelvis_imu_estimator/recalibrate",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/validate_fixed_foot_balance_activation.py.before_running_controller_switch_repair_20260726_213027:149:            "/standing_command_gate/set_armed",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/validate_fixed_foot_balance_activation.py.before_running_controller_switch_repair_20260726_213027:154:            "/pelvis_imu_estimator/recalibrate",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/validate_fixed_foot_balance_activation.py.before_running_controller_switch_repair_20260726_213027:316:            "/standing_command_gate/set_armed",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/validate_fixed_foot_balance_activation.py.before_running_controller_switch_repair_20260726_213027:323:            "/pelvis_imu_estimator/recalibrate",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py.before_complete_05_06_16_repair_20260725_050139:173:            '/standing_command_gate/set_armed',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py.before_complete_05_06_16_repair_20260725_050139:182:                '/contact_state_estimator/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py.before_complete_05_06_16_repair_20260725_050139:183:                '/kinematic_com_estimator/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py.before_complete_05_06_16_repair_20260725_050139:184:                '/support_polygon_estimator/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py.before_complete_05_06_16_repair_20260725_050139:185:                '/dynamic_stability_estimator/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py.before_complete_05_06_16_repair_20260725_050139:186:                '/standing_reference_generator/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py.before_complete_05_06_16_repair_20260725_050139:187:                '/standing_balance_controller/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py.before_complete_05_06_16_repair_20260725_050139:188:                '/standing_command_gate/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py.before_complete_05_06_16_repair_20260725_050139:419:            '/standing_command_gate/set_armed',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_nominal_posture_hold.py:47:    "humanoid_control/config/nominal_posture_hold_controller.yaml"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_nominal_posture_hold.py:157:            "nominal_posture_hold_controller"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_nominal_posture_hold.py:251:            "/nominal_posture_hold_controller/enable",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_nominal_posture_hold.py:257:                "/nominal_posture_hold_controller/reset_reference",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_nominal_posture_hold.py:536:        "/nominal_posture_hold_controller/enable",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_nominal_posture_hold.py:682:        "/nominal_posture_hold_controller/enable",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py:9:    -> nominal_posture_hold_controller
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py:75:    "nominal_posture_hold_controller.yaml"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py:144:            "nominal_posture_hold_controller"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py:241:            "/nominal_posture_hold_controller/enable",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py:246:            "/standing_command_gate/set_armed",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py:251:            "/standing_command_gate/reset",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py:685:        "/standing_command_gate/set_armed",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py:696:        "/standing_command_gate/reset",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py:731:        "/nominal_posture_hold_controller/enable",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py:828:        "/nominal_posture_hold_controller/enable",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py:1222:            "/nominal_posture_hold_controller/enable",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py:173:            '/standing_command_gate/set_armed',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py:182:                '/contact_state_estimator/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py:183:                '/kinematic_com_estimator/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py:184:                '/support_polygon_estimator/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py:185:                '/dynamic_stability_estimator/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py:186:                '/standing_reference_generator/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py:187:                '/standing_balance_controller/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py:188:                '/standing_command_gate/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py:419:            '/standing_command_gate/set_armed',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py.before_05_06_16_final_timing_repair_20260725_051837:173:            '/standing_command_gate/set_armed',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py.before_05_06_16_final_timing_repair_20260725_051837:182:                '/contact_state_estimator/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py.before_05_06_16_final_timing_repair_20260725_051837:183:                '/kinematic_com_estimator/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py.before_05_06_16_final_timing_repair_20260725_051837:184:                '/support_polygon_estimator/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py.before_05_06_16_final_timing_repair_20260725_051837:185:                '/dynamic_stability_estimator/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py.before_05_06_16_final_timing_repair_20260725_051837:186:                '/standing_reference_generator/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py.before_05_06_16_final_timing_repair_20260725_051837:187:                '/standing_balance_controller/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py.before_05_06_16_final_timing_repair_20260725_051837:188:                '/standing_command_gate/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/reset_to_initial_standing_and_validate.py.before_05_06_16_final_timing_repair_20260725_051837:419:            '/standing_command_gate/set_armed',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/validate_fixed_foot_balance_activation.py:150:            "/standing_command_gate/set_armed",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/validate_fixed_foot_balance_activation.py:155:            "/pelvis_imu_estimator/recalibrate",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/validate_fixed_foot_balance_activation.py:317:            "/standing_command_gate/set_armed",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/validate_fixed_foot_balance_activation.py:324:            "/pelvis_imu_estimator/recalibrate",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_nominal_posture_hold.py.before_fresh_feedback_repair_20260726_012749:46:    "humanoid_control/config/nominal_posture_hold_controller.yaml"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_nominal_posture_hold.py.before_fresh_feedback_repair_20260726_012749:156:            "nominal_posture_hold_controller"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_nominal_posture_hold.py.before_fresh_feedback_repair_20260726_012749:245:            "/nominal_posture_hold_controller/enable",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_nominal_posture_hold.py.before_fresh_feedback_repair_20260726_012749:251:                "/nominal_posture_hold_controller/reset_reference",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_nominal_posture_hold.py.before_fresh_feedback_repair_20260726_012749:501:        "/nominal_posture_hold_controller/enable",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_nominal_posture_hold.py.before_fresh_feedback_repair_20260726_012749:647:        "/nominal_posture_hold_controller/enable",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/run_section_05_06_19_complete_repair.py.before_running_controller_switch_repair_20260726_212708:41:    / "nominal_posture_hold_controller.yaml"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/run_section_05_06_19_complete_repair.py.before_running_controller_switch_repair_20260726_212708:89:    "/nominal_posture_hold_controller/enable"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/audit_nominal_static_feedforward.py:68:    "nominal_posture_hold_controller.yaml"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/audit_nominal_static_feedforward.py:128:    "nominal_posture_hold_controller"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/run_section_05_06_19_complete_repair.py:41:    / "nominal_posture_hold_controller.yaml"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/run_section_05_06_19_complete_repair.py:89:    "/nominal_posture_hold_controller/enable"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/validate_fixed_foot_balance_activation.py.before_direct_lifecycle_repair_20260726_213851:149:            "/standing_command_gate/set_armed",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/validate_fixed_foot_balance_activation.py.before_direct_lifecycle_repair_20260726_213851:154:            "/pelvis_imu_estimator/recalibrate",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/validate_fixed_foot_balance_activation.py.before_direct_lifecycle_repair_20260726_213851:316:            "/standing_command_gate/set_armed",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/validate_fixed_foot_balance_activation.py.before_direct_lifecycle_repair_20260726_213851:323:            "/pelvis_imu_estimator/recalibrate",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_per_joint_diagnostics_20260726_023011:9:    -> nominal_posture_hold_controller
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_per_joint_diagnostics_20260726_023011:75:    "nominal_posture_hold_controller.yaml"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_per_joint_diagnostics_20260726_023011:144:            "nominal_posture_hold_controller"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_per_joint_diagnostics_20260726_023011:227:            "/nominal_posture_hold_controller/enable",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_per_joint_diagnostics_20260726_023011:232:            "/standing_command_gate/set_armed",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_per_joint_diagnostics_20260726_023011:237:            "/standing_command_gate/reset",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_per_joint_diagnostics_20260726_023011:643:        "/standing_command_gate/set_armed",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_per_joint_diagnostics_20260726_023011:654:        "/standing_command_gate/reset",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_per_joint_diagnostics_20260726_023011:689:        "/nominal_posture_hold_controller/enable",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_per_joint_diagnostics_20260726_023011:786:        "/nominal_posture_hold_controller/enable",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_per_joint_diagnostics_20260726_023011:1140:            "/nominal_posture_hold_controller/enable",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_current_error_repair_20260726_023824:9:    -> nominal_posture_hold_controller
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_current_error_repair_20260726_023824:75:    "nominal_posture_hold_controller.yaml"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_current_error_repair_20260726_023824:144:            "nominal_posture_hold_controller"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_current_error_repair_20260726_023824:241:            "/nominal_posture_hold_controller/enable",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_current_error_repair_20260726_023824:246:            "/standing_command_gate/set_armed",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_current_error_repair_20260726_023824:251:            "/standing_command_gate/reset",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_current_error_repair_20260726_023824:680:        "/standing_command_gate/set_armed",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_current_error_repair_20260726_023824:691:        "/standing_command_gate/reset",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_current_error_repair_20260726_023824:726:        "/nominal_posture_hold_controller/enable",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_current_error_repair_20260726_023824:823:        "/nominal_posture_hold_controller/enable",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/test_first_controlled_standing.py.before_current_error_repair_20260726_023824:1217:            "/nominal_posture_hold_controller/enable",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/run_section_05_06_19_complete_repair.py.before_running_controller_switch_repair_20260726_213027:41:    / "nominal_posture_hold_controller.yaml"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/run_section_05_06_19_complete_repair.py.before_running_controller_switch_repair_20260726_213027:89:    "/nominal_posture_hold_controller/enable"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/diagnose_contact_after_upright_reset.py:119:            '/contact_state_estimator/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/diagnose_contact_after_upright_reset.py:346:    '/contact_state_estimator/reset',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/run_section_05_06_19_complete_repair.py.before_direct_lifecycle_repair_20260726_213851:41:    / "nominal_posture_hold_controller.yaml"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/tools/run_section_05_06_19_complete_repair.py.before_direct_lifecycle_repair_20260726_213851:89:    "/nominal_posture_hold_controller/enable"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control_msgs/msg/ComState.msg:16:# Monotonic sequence generated by kinematic_com_estimator.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control_msgs/msg/StabilityState.msg:12:# Monotonic sequence generated by dynamic_stability_estimator.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control_msgs/msg/GatedStandingBalanceCommand.msg:14:# Monotonic sequence generated by standing_command_gate.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control_msgs/msg/SupportPolygonState.msg:12:# Monotonic sequence generated by support_polygon_estimator.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control_msgs/msg/ContactState.msg:12:# Monotonic sequence generated by contact_state_estimator.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control_msgs/msg/StandingReferenceState.msg:14:# Monotonic sequence generated by standing_reference_generator.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control_msgs/msg/StandingBalanceCommand.msg:15:# Monotonic sequence generated by standing_balance_controller.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py:45:            'kinematic_com_estimator = humanoid_control.kinematic_com_estimator:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py:46:            'support_polygon_estimator = humanoid_control.support_polygon_estimator:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py:47:            'dynamic_stability_estimator = humanoid_control.dynamic_stability_estimator:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py:48:            'standing_reference_generator = humanoid_control.standing_reference_generator:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py:49:            'standing_balance_controller = humanoid_control.standing_balance_controller:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py:50:            'standing_command_gate = humanoid_control.standing_command_gate:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py:52:                "humanoid_state_aggregator = "
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py:53:                "humanoid_control.humanoid_state_aggregator:main"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py:56:                "pelvis_imu_estimator = "
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py:57:                "humanoid_control.pelvis_imu_estimator:main"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py:60:                "contact_state_estimator = "
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py:61:                "humanoid_control.contact_state_estimator:main"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py:63:                'nominal_posture_hold_controller = humanoid_control.nominal_posture_hold_controller:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_05_06_08_repair_20260724_005705:46:                "humanoid_state_aggregator = "
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_05_06_08_repair_20260724_005705:47:                "humanoid_control.humanoid_state_aggregator:main"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_05_06_09_20260724_045800:46:                "humanoid_state_aggregator = "
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_05_06_09_20260724_045800:47:                "humanoid_control.humanoid_state_aggregator:main"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_05_06_09_20260724_045800:50:                "pelvis_imu_estimator = "
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_05_06_09_20260724_045800:51:                "humanoid_control.pelvis_imu_estimator:main"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_05_06_10_20260724_054205:46:                "humanoid_state_aggregator = "
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_05_06_10_20260724_054205:47:                "humanoid_control.humanoid_state_aggregator:main"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_05_06_10_20260724_054205:50:                "pelvis_imu_estimator = "
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_05_06_10_20260724_054205:51:                "humanoid_control.pelvis_imu_estimator:main"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_05_06_10_20260724_054205:54:                "contact_state_estimator = "
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_05_06_10_20260724_054205:55:                "humanoid_control.contact_state_estimator:main"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py.before_mjcf_repair_20260724_113146:35:        super().__init__('kinematic_com_estimator_validator')
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py.before_mjcf_repair_20260724_113146:122:    node_exists = 'kinematic_com_estimator' in node_names
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py.before_mjcf_repair_20260724_113146:127:            '/kinematic_com_estimator is present in the ROS graph',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py.before_mjcf_repair_20260724_113146:137:                    'kinematic_com_estimator',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_contact_state_estimator.py:29:        super().__init__('contact_state_estimator_validator')
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_contact_state_estimator.py:106:    node_exists = 'contact_state_estimator' in node_names
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_contact_state_estimator.py:111:            '/contact_state_estimator is present in the ROS graph',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_contact_state_estimator.py:121:                    'contact_state_estimator',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_pelvis_imu_estimator.py:40:        super().__init__('pelvis_imu_estimator_validator')
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_pelvis_imu_estimator.py:131:            'pelvis_imu_estimator' in node_names,
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_pelvis_imu_estimator.py:132:            '/pelvis_imu_estimator is present in the ROS graph',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_pelvis_imu_estimator.py:141:                'pelvis_imu_estimator',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py:35:        super().__init__('kinematic_com_estimator_validator')
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py:122:    node_exists = 'kinematic_com_estimator' in node_names
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py:127:            '/kinematic_com_estimator is present in the ROS graph',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py:137:                    'kinematic_com_estimator',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/contact_state_estimator.yaml:1:contact_state_estimator:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/state_aggregator.yaml:1:humanoid_state_aggregator:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/standing_command_gate.yaml:1:standing_command_gate:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/nominal_posture_hold_controller.yaml.before_section_05_06_19_static_feedforward_20260726_033024:1:nominal_posture_hold_controller:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/nominal_posture_hold_controller.yaml:1:nominal_posture_hold_controller:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/pelvis_imu_estimator.yaml.before_section_05_06_16_imu_frame_repair_20260725_225844:1:pelvis_imu_estimator:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/dynamic_stability_estimator.yaml:1:dynamic_stability_estimator:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/nominal_posture_hold_controller.yaml.before_activation_path_repair_20260726_065543:1:nominal_posture_hold_controller:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/standing_balance_controller.yaml:1:standing_balance_controller:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/kinematic_com_estimator.yaml.before_mjcf_repair_20260724_113146:1:kinematic_com_estimator:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/pelvis_imu_estimator.yaml.before_quaternion_patch_20260724_014218:1:pelvis_imu_estimator:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/fixed_foot_balance_reference_controller.yaml.before_check3_normal_yaml_20260727_150742:16:    # nominal_posture_hold_controller.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/nominal_posture_hold_controller.yaml.before_section_05_06_19_free_base_tuning_20260726_022950:1:nominal_posture_hold_controller:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/fixed_foot_balance_reference_controller.yaml:17:    # nominal_posture_hold_controller.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/pelvis_imu_estimator.yaml:1:pelvis_imu_estimator:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/pelvis_imu_estimator.yaml.before_identity_mujoco_imu_frame_20260725_230549:1:pelvis_imu_estimator:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/standing_reference_generator.yaml:1:standing_reference_generator:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/nominal_posture_hold_controller.yaml.before_section_05_06_19_static_feedforward_20260726_032956:1:nominal_posture_hold_controller:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/support_polygon_estimator.yaml:1:support_polygon_estimator:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/pelvis_imu_estimator.yaml.before_mujoco_frame_repair_20260724_014151:1:pelvis_imu_estimator:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/pelvis_imu_estimator_fixture.yaml:20:pelvis_imu_estimator:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/kinematic_com_estimator.yaml:1:kinematic_com_estimator:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/nominal_posture_hold_controller.yaml.before_activation_path_repair_20260726_120537:1:nominal_posture_hold_controller:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_fixed_foot_balance_registration_20260726_064309:45:            'kinematic_com_estimator = humanoid_control.kinematic_com_estimator:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_fixed_foot_balance_registration_20260726_064309:46:            'support_polygon_estimator = humanoid_control.support_polygon_estimator:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_fixed_foot_balance_registration_20260726_064309:47:            'dynamic_stability_estimator = humanoid_control.dynamic_stability_estimator:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_fixed_foot_balance_registration_20260726_064309:48:            'standing_reference_generator = humanoid_control.standing_reference_generator:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_fixed_foot_balance_registration_20260726_064309:49:            'standing_balance_controller = humanoid_control.standing_balance_controller:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_fixed_foot_balance_registration_20260726_064309:50:            'standing_command_gate = humanoid_control.standing_command_gate:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_fixed_foot_balance_registration_20260726_064309:52:                "humanoid_state_aggregator = "
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_fixed_foot_balance_registration_20260726_064309:53:                "humanoid_control.humanoid_state_aggregator:main"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_fixed_foot_balance_registration_20260726_064309:56:                "pelvis_imu_estimator = "
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_fixed_foot_balance_registration_20260726_064309:57:                "humanoid_control.pelvis_imu_estimator:main"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_fixed_foot_balance_registration_20260726_064309:60:                "contact_state_estimator = "
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_fixed_foot_balance_registration_20260726_064309:61:                "humanoid_control.contact_state_estimator:main"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_fixed_foot_balance_registration_20260726_064309:63:                'nominal_posture_hold_controller = humanoid_control.nominal_posture_hold_controller:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/humanoid_state_aggregator.py.before_05_06_16_final_timing_repair_20260725_051837:100:        super().__init__("humanoid_state_aggregator")
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/humanoid_state_aggregator.py.before_05_06_16_final_timing_repair_20260725_051837:599:        status.name = "humanoid_state_aggregator/synchronization"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/fixed_foot_balance_reference_controller.py:8:The accepted nominal_posture_hold_controller remains the low-level,
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/nominal_posture_hold_controller.py.before_section_05_06_18_ros_time_repair_20260726_012723:17:/nominal_posture_hold_controller/enable
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/nominal_posture_hold_controller.py.before_section_05_06_18_ros_time_repair_20260726_012723:20:/nominal_posture_hold_controller/reset_reference
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/nominal_posture_hold_controller.py.before_section_05_06_18_ros_time_repair_20260726_012723:69:            "nominal_posture_hold_controller"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/pelvis_imu_estimator.py.before_check7_3r2_shutdown_fix_20260728_013633:21:/pelvis_imu_estimator/recalibrate
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/pelvis_imu_estimator.py.before_check7_3r2_shutdown_fix_20260728_013633:268:        super().__init__('pelvis_imu_estimator')
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/pelvis_imu_estimator.py.before_check7_3r2_shutdown_fix_20260728_013633:1783:        status.name = 'pelvis_imu_estimator'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/nominal_posture_hold_controller.py.before_section_05_06_19_static_feedforward_20260726_032934:17:/nominal_posture_hold_controller/enable
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/nominal_posture_hold_controller.py.before_section_05_06_19_static_feedforward_20260726_032934:20:/nominal_posture_hold_controller/reset_reference
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/nominal_posture_hold_controller.py.before_section_05_06_19_static_feedforward_20260726_032934:69:            "nominal_posture_hold_controller"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/pelvis_imu_estimator.py:21:/pelvis_imu_estimator/recalibrate
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/pelvis_imu_estimator.py:269:        super().__init__('pelvis_imu_estimator')
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/pelvis_imu_estimator.py:1784:        status.name = 'pelvis_imu_estimator'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/support_polygon_estimator.py.before_check7_3r11_shutdown_fix_20260728_035229:252:        super().__init__('support_polygon_estimator')
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/support_polygon_estimator.py.before_check7_3r11_shutdown_fix_20260728_035229:2192:            'support_polygon_estimator'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/standing_command_gate.py:122:            'standing_command_gate'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/standing_command_gate.py:1457:            'standing_command_gate'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/fixed_foot_balance_reference_controller.py.before_check3_controller_20260727_150742:8:The accepted nominal_posture_hold_controller remains the low-level,
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/support_polygon_estimator.py:253:        super().__init__('support_polygon_estimator')
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/support_polygon_estimator.py:2193:            'support_polygon_estimator'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/fixed_foot_balance_reference_controller.py.before_exact_fixture_guard_20260727_014726:8:The accepted nominal_posture_hold_controller remains the low-level,
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/standing_reference_generator.py:39:from humanoid_control.dynamic_stability_estimator import (
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/standing_reference_generator.py:78:            'standing_reference_generator'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/standing_reference_generator.py:1074:            'standing_reference_generator'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/standing_balance_controller.py:127:            'standing_balance_controller'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/standing_balance_controller.py:1421:            'standing_balance_controller'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py.before_check7_3r6_shutdown_fix_20260728_020724:310:        super().__init__("kinematic_com_estimator")
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py.before_check7_3r6_shutdown_fix_20260728_020724:1066:        status.name = "kinematic_com_estimator"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/humanoid_state_aggregator.py.before_shutdown_repair_20260723_221738:100:        super().__init__("humanoid_state_aggregator")
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/humanoid_state_aggregator.py.before_shutdown_repair_20260723_221738:599:        status.name = "humanoid_state_aggregator/synchronization"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/contact_state_estimator.py.before_check7_3r14_shutdown_fix_20260728_045058:105:        super().__init__('contact_state_estimator')
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/contact_state_estimator.py.before_check7_3r14_shutdown_fix_20260728_045058:1104:        status.name = 'contact_state_estimator'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/nominal_posture_hold_controller.py:17:/nominal_posture_hold_controller/enable
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/nominal_posture_hold_controller.py:20:/nominal_posture_hold_controller/reset_reference
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/nominal_posture_hold_controller.py:69:            "nominal_posture_hold_controller"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/humanoid_state_aggregator.py.before_shutdown_repair_20260723_222128:100:        super().__init__("humanoid_state_aggregator")
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/humanoid_state_aggregator.py.before_shutdown_repair_20260723_222128:599:        status.name = "humanoid_state_aggregator/synchronization"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py:311:        super().__init__("kinematic_com_estimator")
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py:1067:        status.name = "kinematic_com_estimator"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py.before_mjcf_repair_20260724_113146:681:        super().__init__('kinematic_com_estimator')
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py.before_mjcf_repair_20260724_113146:1615:        status.name = 'kinematic_com_estimator'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/fixed_foot_balance_reference_controller.py.before_check3_ast_shutdown_repair_20260727_164857:8:The accepted nominal_posture_hold_controller remains the low-level,
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/humanoid_state_aggregator.py:100:        super().__init__("humanoid_state_aggregator")
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/humanoid_state_aggregator.py:711:        status.name = "humanoid_state_aggregator/synchronization"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/pelvis_imu_estimator.py.before_05_06_16_final_timing_repair_20260725_051837:21:/pelvis_imu_estimator/recalibrate
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/pelvis_imu_estimator.py.before_05_06_16_final_timing_repair_20260725_051837:268:        super().__init__('pelvis_imu_estimator')
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/pelvis_imu_estimator.py.before_05_06_16_final_timing_repair_20260725_051837:1663:        status.name = 'pelvis_imu_estimator'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/dynamic_stability_estimator.py:511:            'dynamic_stability_estimator'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/dynamic_stability_estimator.py:1708:            'dynamic_stability_estimator'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/support_polygon_estimator.py.before_check7_3r11_shutdown_fix_20260728_035238:253:        super().__init__('support_polygon_estimator')
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/support_polygon_estimator.py.before_check7_3r11_shutdown_fix_20260728_035238:2193:            'support_polygon_estimator'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/contact_state_estimator.py:106:        super().__init__('contact_state_estimator')
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/contact_state_estimator.py:1105:        status.name = 'contact_state_estimator'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/pelvis_imu_estimator_fixture.launch.py:8:1. pelvis_imu_estimator.yaml
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/pelvis_imu_estimator_fixture.launch.py:11:2. pelvis_imu_estimator_fixture.yaml
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/pelvis_imu_estimator_fixture.launch.py:44:        / "pelvis_imu_estimator.yaml"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/pelvis_imu_estimator_fixture.launch.py:50:        / "pelvis_imu_estimator_fixture.yaml"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/pelvis_imu_estimator_fixture.launch.py:69:        executable="pelvis_imu_estimator",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/pelvis_imu_estimator_fixture.launch.py:70:        name="pelvis_imu_estimator",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py.before_activation_path_repair_20260726_065543:15:- nominal_posture_hold_controller starts disabled;
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py.before_activation_path_repair_20260726_065543:17:- standing_command_gate starts and remains disarmed;
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py.before_activation_path_repair_20260726_065543:58:        + "nominal_posture_hold_controller.yaml"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py.before_activation_path_repair_20260726_065543:86:                    "nominal_posture_hold_controller"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py.before_activation_path_repair_20260726_065543:89:                    "nominal_posture_hold_controller"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py:15:- nominal_posture_hold_controller starts disabled;
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py:17:- standing_command_gate starts and remains disarmed;
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py:58:        + "nominal_posture_hold_controller.yaml"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py:86:                    "nominal_posture_hold_controller"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py:89:                    "nominal_posture_hold_controller"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_imu_fixture_diagnostic.launch.py.before_check6_2_fixture_estimator_20260728_003805:11:4. humanoid_state_aggregator.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_imu_fixture_diagnostic.launch.py.before_check6_2_fixture_estimator_20260728_003805:12:5. pelvis_imu_estimator.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_imu_fixture_diagnostic.launch.py.before_check6_2_fixture_estimator_20260728_003805:108:                launch_filename="pelvis_imu_estimator.launch.py",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/support_polygon_estimator.launch.py:26:        + 'support_polygon_estimator.yaml'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/support_polygon_estimator.launch.py:41:                executable='support_polygon_estimator',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/support_polygon_estimator.launch.py:42:                name='support_polygon_estimator',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_16c_single_terminal.launch.py:17:- standing_command_gate starts DISARMED.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_16c_single_terminal.launch.py:108:                "pelvis_imu_estimator.launch.py",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_16c_single_terminal.launch.py:113:                "contact_state_estimator.launch.py",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_16c_single_terminal.launch.py:118:                "kinematic_com_estimator.launch.py",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_16c_single_terminal.launch.py:123:                "support_polygon_estimator.launch.py",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_16c_single_terminal.launch.py:128:                "dynamic_stability_estimator.launch.py",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_16c_single_terminal.launch.py:133:                "standing_reference_generator.launch.py",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_16c_single_terminal.launch.py:138:                "standing_balance_controller.launch.py",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_16c_single_terminal.launch.py:143:                "standing_command_gate.launch.py",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/state_aggregator.launch.py:53:        executable="humanoid_state_aggregator",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/state_aggregator.launch.py:54:        name="humanoid_state_aggregator",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_imu_fixture_diagnostic.launch.py:11:4. humanoid_state_aggregator.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_imu_fixture_diagnostic.launch.py:12:5. pelvis_imu_estimator.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_imu_fixture_diagnostic.launch.py:108:                launch_filename="pelvis_imu_estimator_fixture.launch.py",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/pelvis_imu_estimator.launch.py:28:            'pelvis_imu_estimator.yaml',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/pelvis_imu_estimator.launch.py:44:                executable='pelvis_imu_estimator',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/pelvis_imu_estimator.launch.py:45:                name='pelvis_imu_estimator',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py.before_activation_path_repair_20260726_120537:15:- nominal_posture_hold_controller starts disabled;
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py.before_activation_path_repair_20260726_120537:17:- standing_command_gate starts and remains disarmed;
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py.before_activation_path_repair_20260726_120537:58:        + "nominal_posture_hold_controller.yaml"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py.before_activation_path_repair_20260726_120537:86:                    "nominal_posture_hold_controller"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py.before_activation_path_repair_20260726_120537:89:                    "nominal_posture_hold_controller"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/dynamic_stability_estimator.launch.py:26:        + 'dynamic_stability_estimator.yaml'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/dynamic_stability_estimator.launch.py:42:                    'dynamic_stability_estimator'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/dynamic_stability_estimator.launch.py:45:                    'dynamic_stability_estimator'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/state_aggregator.launch.py.before_repair_20260724_012501:35:                executable="humanoid_state_aggregator",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/state_aggregator.launch.py.before_repair_20260724_012501:36:                name="humanoid_state_aggregator",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/kinematic_com_estimator.launch.py:25:            'kinematic_com_estimator.yaml',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/kinematic_com_estimator.launch.py:41:                executable='kinematic_com_estimator',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/kinematic_com_estimator.launch.py:42:                name='kinematic_com_estimator',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/contact_state_estimator.launch.py:25:            'contact_state_estimator.yaml',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/contact_state_estimator.launch.py:41:                executable='contact_state_estimator',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/contact_state_estimator.launch.py:42:                name='contact_state_estimator',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/standing_command_gate.launch.py:26:        + 'standing_command_gate.yaml'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/standing_command_gate.launch.py:40:                executable='standing_command_gate',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/standing_command_gate.launch.py:41:                name='standing_command_gate',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py.before_static_feedforward_20260726_033035:15:- nominal_posture_hold_controller starts disabled;
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py.before_static_feedforward_20260726_033035:17:- standing_command_gate starts and remains disarmed;
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py.before_static_feedforward_20260726_033035:58:        + "nominal_posture_hold_controller.yaml"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py.before_static_feedforward_20260726_033035:86:                    "nominal_posture_hold_controller"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_19_first_controlled_standing.launch.py.before_static_feedforward_20260726_033035:89:                    "nominal_posture_hold_controller"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/standing_balance_controller.launch.py:26:        + 'standing_balance_controller.yaml'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/standing_balance_controller.launch.py:41:                    'standing_balance_controller'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/standing_balance_controller.launch.py:44:                    'standing_balance_controller'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/standing_reference_generator.launch.py:26:        + 'standing_reference_generator.yaml'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/standing_reference_generator.launch.py:41:                    'standing_reference_generator'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/standing_reference_generator.launch.py:44:                    'standing_reference_generator'
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_section_05_06_18_20260726_010914:45:            'kinematic_com_estimator = humanoid_control.kinematic_com_estimator:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_section_05_06_18_20260726_010914:46:            'support_polygon_estimator = humanoid_control.support_polygon_estimator:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_section_05_06_18_20260726_010914:47:            'dynamic_stability_estimator = humanoid_control.dynamic_stability_estimator:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_section_05_06_18_20260726_010914:48:            'standing_reference_generator = humanoid_control.standing_reference_generator:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_section_05_06_18_20260726_010914:49:            'standing_balance_controller = humanoid_control.standing_balance_controller:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_section_05_06_18_20260726_010914:50:            'standing_command_gate = humanoid_control.standing_command_gate:main',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_section_05_06_18_20260726_010914:52:                "humanoid_state_aggregator = "
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_section_05_06_18_20260726_010914:53:                "humanoid_control.humanoid_state_aggregator:main"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_section_05_06_18_20260726_010914:56:                "pelvis_imu_estimator = "
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_section_05_06_18_20260726_010914:57:                "humanoid_control.pelvis_imu_estimator:main"
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_section_05_06_18_20260726_010914:60:                "contact_state_estimator = "
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/setup.py.before_section_05_06_18_20260726_010914:61:                "humanoid_control.contact_state_estimator:main"

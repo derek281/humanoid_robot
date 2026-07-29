@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "section": "00-06.14",
+  "description_type": "control_only_urdf_xacro",
+  "xacro": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/urdf/asimov_mujoco_control.urdf.xacro",
+  "xacro_sha256": "1e6010afd53bf08b06b1f5aad9000118382e1d2bd841f1b542eb11e2e9fb830b",
+  "hardware_plugin": "mujoco_ros2_control/MujocoSystemInterface",
+  "command_interface": "effort",
+  "state_interfaces": [
+    "position",
+    "velocity",
+    "effort"
+  ],
+  "hardware_joint_count": 23,
+  "hardware_joint_order": [
+    "left_hip_pitch_joint",
+    "left_hip_roll_joint",
+    "left_hip_yaw_joint",
+    "left_knee_joint",
+    "left_ankle_pitch_joint",
+    "left_ankle_roll_joint",
+    "right_hip_pitch_joint",
+    "right_hip_roll_joint",
+    "right_hip_yaw_joint",
+    "right_knee_joint",
+    "right_ankle_pitch_joint",
+    "right_ankle_roll_joint",
+    "waist_yaw_joint",
+    "neck_yaw_joint",
+    "neck_pitch_joint",
+    "right_shoulder_pitch_joint",
+    "right_shoulder_roll_joint",
+    "right_shoulder_yaw_joint",
+    "right_elbow_joint",
+    "left_shoulder_pitch_joint",
+    "left_shoulder_roll_joint",
+    "left_shoulder_yaw_joint",
+    "left_elbow_joint"
+  ],
+  "excluded_joints": [
+    {
+      "joint_name": "left_toe_joint",
+      "actuation_policy": "simulation_passive"
+    },
+    {
+      "joint_name": "right_toe_joint",
+      "actuation_policy": "simulation_passive"
+    },
+    {
+      "joint_name": "right_wrist_yaw_joint",
+      "actuation_policy": "optional_reserved"
+    },
+    {
+      "joint_name": "left_wrist_yaw_joint",
+      "actuation_policy": "optional_reserved"
+    }
+  ],
+  "floating_base": {
+    "joint_name": "floating_base",
+    "ros_transport": "odometry_and_tf",
+    "odom_topic": "/simulator/floating_base_state"
+  },
+  "effort_limits": {
+    "minimum": -1.0,
+    "maximum": 1.0,
+    "status": "provisional_interface_validation_only"
+  },
+  "authoritative_kinematics": "MJCF",
+  "approved_for_robot_state_publisher": false
+}

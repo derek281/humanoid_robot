@@ -1,0 +1,262 @@
+# ASIMO v1 canonical 25-joint actuator map.
+#
+# Important:
+# - reference_position_min_rad and reference_position_max_rad come from
+#   the supplied ASIMO v1 reference table.
+# - They are not yet accepted as measured physical hard stops.
+# - direction_sign=0 means that physical direction is uncalibrated.
+# - null zero offsets and limits prevent accidental physical enable.
+# - unlabeled_reference_values preserve the supplied source data without
+#   assigning an unverified physical meaning to each column.
+
+robot:
+  name: "asimov_v1"
+  logical_joint_count: 25
+  ft_feedback_required: false
+
+  # MuJoCo F/T sensors may be used for validation and logging only.
+  simulation_ft_diagnostics_allowed: true
+  simulation_ft_controller_feedback_allowed: false
+
+joint_order:
+  - left_hip_pitch_joint
+  - left_hip_roll_joint
+  - left_hip_yaw_joint
+  - left_knee_joint
+  - left_ankle_pitch_joint
+  - left_ankle_roll_joint
+  - right_hip_pitch_joint
+  - right_hip_roll_joint
+  - right_hip_yaw_joint
+  - right_knee_joint
+  - right_ankle_pitch_joint
+  - right_ankle_roll_joint
+  - left_shoulder_pitch_joint
+  - left_shoulder_roll_joint
+  - left_shoulder_yaw_joint
+  - left_elbow_joint
+  - left_wrist_yaw_joint
+  - right_shoulder_pitch_joint
+  - right_shoulder_roll_joint
+  - right_shoulder_yaw_joint
+  - right_elbow_joint
+  - right_wrist_yaw_joint
+  - waist_yaw_joint
+  - neck_yaw_joint
+  - neck_pitch_joint
+
+joints:
+  left_hip_pitch_joint:
+    index: 1
+    actuator_model: "EC-A6416-P2-25"
+    reference_position_min_rad: -2.09
+    reference_position_max_rad: 1.00
+    unlabeled_reference_values: [12.57, 2.75, 0.095625, 40.0, 120.0, 0.70, 0.050]
+
+  left_hip_roll_joint:
+    index: 2
+    actuator_model: "EC-A5013-H17-100"
+    reference_position_min_rad: -0.79
+    reference_position_max_rad: 0.79
+    unlabeled_reference_values: [3.98, 7.15, 0.11, 30.0, 90.0, 0.20, 0.020]
+
+  left_hip_yaw_joint:
+    index: 3
+    actuator_model: "EC-A3814-H14-107"
+    reference_position_min_rad: -0.79
+    reference_position_max_rad: 0.79
+    unlabeled_reference_values: [5.45, 5.70, 0.038, 20.0, 60.0, 0.70, 0.050]
+
+  left_knee_joint:
+    index: 4
+    actuator_model: "EC-A4315-P2-36"
+    reference_position_min_rad: 0.00
+    reference_position_max_rad: 1.50
+    unlabeled_reference_values: [12.25, 2.53, 0.0339552, 25.0, 75.0, 0.70, 0.020]
+
+  left_ankle_pitch_joint:
+    index: 5
+    actuator_model: "EC-A4310-P2-36"
+    reference_position_min_rad: -0.35
+    reference_position_max_rad: 0.35
+    unlabeled_reference_values: [9.32, 1.81, 0.0565056, 40.0, 145.4, 0.40, 0.015]
+
+  left_ankle_roll_joint:
+    index: 6
+    actuator_model: "EC-A4310-P2-36"
+    reference_position_min_rad: -0.10
+    reference_position_max_rad: 0.10
+    unlabeled_reference_values: [9.32, 1.81, 0.0565056, 17.0, 57.6, 0.40, 0.015]
+
+  right_hip_pitch_joint:
+    index: 7
+    actuator_model: "EC-A6416-P2-25"
+    reference_position_min_rad: -1.00
+    reference_position_max_rad: 2.09
+    unlabeled_reference_values: [12.57, 2.75, 0.095625, 40.0, 120.0, 0.70, 0.050]
+
+  right_hip_roll_joint:
+    index: 8
+    actuator_model: "EC-A5013-H17-100"
+    reference_position_min_rad: -0.79
+    reference_position_max_rad: 0.79
+    unlabeled_reference_values: [3.98, 7.15, 0.11, 30.0, 90.0, 0.20, 0.020]
+
+  right_hip_yaw_joint:
+    index: 9
+    actuator_model: "EC-A3814-H14-107"
+    reference_position_min_rad: -0.79
+    reference_position_max_rad: 0.79
+    unlabeled_reference_values: [5.45, 5.70, 0.038, 20.0, 60.0, 0.70, 0.050]
+
+  right_knee_joint:
+    index: 10
+    actuator_model: "EC-A4315-P2-36"
+    reference_position_min_rad: -1.50
+    reference_position_max_rad: 0.00
+    unlabeled_reference_values: [12.25, 2.53, 0.0339552, 25.0, 75.0, 0.70, 0.020]
+
+  right_ankle_pitch_joint:
+    index: 11
+    actuator_model: "EC-A4310-P2-36"
+    reference_position_min_rad: -0.35
+    reference_position_max_rad: 0.35
+    unlabeled_reference_values: [9.32, 1.81, 0.0565056, 40.0, 145.4, 0.40, 0.015]
+
+  right_ankle_roll_joint:
+    index: 12
+    actuator_model: "EC-A4310-P2-36"
+    reference_position_min_rad: -0.10
+    reference_position_max_rad: 0.10
+    unlabeled_reference_values: [9.32, 1.81, 0.0565056, 17.0, 57.6, 0.40, 0.015]
+
+  left_shoulder_pitch_joint:
+    index: 13
+    actuator_model: "EC-A5013-H17-100"
+    reference_position_min_rad: -3.14
+    reference_position_max_rad: 0.87
+    unlabeled_reference_values: [3.98, 7.15, 0.11, 30.0, 90.0, 0.20, 0.020]
+
+  left_shoulder_roll_joint:
+    index: 14
+    actuator_model: "EC-A4315-P2-36"
+    reference_position_min_rad: -1.57
+    reference_position_max_rad: 0.00
+    unlabeled_reference_values: [12.25, 2.53, 0.0339552, 25.0, 75.0, 0.70, 0.020]
+
+  left_shoulder_yaw_joint:
+    index: 15
+    actuator_model: "EC-A3814-H14-107"
+    reference_position_min_rad: -1.57
+    reference_position_max_rad: 1.57
+    unlabeled_reference_values: [5.45, 5.70, 0.038, 20.0, 60.0, 0.70, 0.050]
+
+  left_elbow_joint:
+    index: 16
+    actuator_model: "EC-A4310-P2-36"
+    reference_position_min_rad: 0.00
+    reference_position_max_rad: 2.44
+    unlabeled_reference_values: [9.32, 1.81, 0.0282528, 12.0, 36.0, 0.40, 0.015]
+
+  left_wrist_yaw_joint:
+    index: 17
+    actuator_model: "EC-A4310-P2-36"
+    reference_position_min_rad: -3.14
+    reference_position_max_rad: 3.14
+    unlabeled_reference_values: [9.32, 1.81, 0.0282528, 12.0, 36.0, 0.40, 0.015]
+
+  right_shoulder_pitch_joint:
+    index: 18
+    actuator_model: "EC-A5013-H17-100"
+    reference_position_min_rad: -0.87
+    reference_position_max_rad: 3.14
+    unlabeled_reference_values: [3.98, 7.15, 0.11, 30.0, 90.0, 0.20, 0.020]
+
+  right_shoulder_roll_joint:
+    index: 19
+    actuator_model: "EC-A4315-P2-36"
+    reference_position_min_rad: 0.00
+    reference_position_max_rad: 1.57
+    unlabeled_reference_values: [12.25, 2.53, 0.0339552, 25.0, 75.0, 0.70, 0.020]
+
+  right_shoulder_yaw_joint:
+    index: 20
+    actuator_model: "EC-A3814-H14-107"
+    reference_position_min_rad: -1.57
+    reference_position_max_rad: 1.57
+    unlabeled_reference_values: [5.45, 5.70, 0.038, 20.0, 60.0, 0.70, 0.050]
+
+  right_elbow_joint:
+    index: 21
+    actuator_model: "EC-A4310-P2-36"
+    reference_position_min_rad: -2.44
+    reference_position_max_rad: 0.00
+    unlabeled_reference_values: [9.32, 1.81, 0.0282528, 12.0, 36.0, 0.40, 0.015]
+
+  right_wrist_yaw_joint:
+    index: 22
+    actuator_model: "EC-A4310-P2-36"
+    reference_position_min_rad: -3.14
+    reference_position_max_rad: 3.14
+    unlabeled_reference_values: [9.32, 1.81, 0.0282528, 12.0, 36.0, 0.40, 0.015]
+
+  waist_yaw_joint:
+    index: 23
+    actuator_model: "EC-A6416-P2-25"
+    reference_position_min_rad: -1.57
+    reference_position_max_rad: 1.57
+    unlabeled_reference_values: [12.57, 2.75, 0.095625, 40.0, 120.0, 0.70, 0.050]
+
+  neck_yaw_joint:
+    index: 24
+    actuator_model: "EC-A4310-P2-36"
+    reference_position_min_rad: -1.57
+    reference_position_max_rad: 1.57
+    unlabeled_reference_values: [9.32, 1.81, 0.0282528, 12.0, 36.0, 0.40, 0.015]
+
+  neck_pitch_joint:
+    index: 25
+    actuator_model: "EC-A4310-P2-36"
+    reference_position_min_rad: -0.79
+    reference_position_max_rad: 0.79
+
+    # Only six trailing values were present in the supplied row.
+    # Do not insert an assumed seventh value.
+    unlabeled_reference_values: [9.32, 1.81, 0.0282528, 12.0, 36.0, 0.40]
+    reference_row_incomplete: true
+
+# Physical calibration is intentionally separate from the static joint map.
+#
+# direction_sign:
+#   0  = uncalibrated and prohibited for physical motion
+#   +1 = actuator and ROS joint directions agree
+#   -1 = actuator and ROS joint directions are opposite
+#
+# Null physical limits prevent accidental use of the reference limits as
+# verified real-mechanism limits.
+
+physical_calibration_defaults:
+  direction_sign: 0
+  direction_verified: false
+
+  actuator_zero_offset_rad: null
+  zero_offset_verified: false
+
+  transmission_type: "UNVERIFIED"
+  transmission_verified: false
+
+  position_reference: "UNVERIFIED"
+  position_reference_verified: false
+
+  software_hard_min_rad: null
+  software_hard_max_rad: null
+  operating_soft_min_rad: null
+  operating_soft_max_rad: null
+  physical_limits_verified: false
+
+  can_interface: "UNASSIGNED"
+  can_id: null
+  protocol_profile: "UNVERIFIED"
+  protocol_verified: false
+
+  physical_enable_allowed: false

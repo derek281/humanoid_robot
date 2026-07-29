@@ -1,0 +1,6 @@
+Layer 03-01 restart policy:
+- Build synchronized state aggregation as a clean Layer 03 component.
+- Do not copy the predeveloped Layer 05 implementation.
+- Preserve humanoid_control_msgs until its message contract is audited.
+- Preserve the Layer 00-06 MuJoCo backend and raw-state interfaces.
+- Do not use F/T, wrench, force-z, CoP, or simulator contact truth.
