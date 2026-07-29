@@ -1,0 +1,164 @@
+source_model: models/asimo/xmls/asimov.xml
+output_model: models/asimo/xmls/asimov_ros2.xml
+report_file: config/asimov_actuator_generation_report.json
+
+keyframe_name: home
+
+actuators:
+  # --------------------------------------------------------
+  # Left leg
+  # --------------------------------------------------------
+
+  - ros_joint: left_hip_yaw_joint
+    mujoco_joint: left_hip_yaw_joint
+    kp: 180.0
+    dampratio: 1.0
+    force_limit: 80.0
+
+  - ros_joint: left_hip_roll_joint
+    mujoco_joint: left_hip_roll_joint
+    kp: 250.0
+    dampratio: 1.0
+    force_limit: 120.0
+
+  - ros_joint: left_hip_pitch_joint
+    mujoco_joint: left_hip_pitch_joint
+    kp: 300.0
+    dampratio: 1.0
+    force_limit: 140.0
+
+  - ros_joint: left_knee_pitch_joint
+    mujoco_joint: left_knee_joint
+    kp: 350.0
+    dampratio: 1.0
+    force_limit: 160.0
+
+  - ros_joint: left_ankle_pitch_joint
+    mujoco_joint: left_ankle_pitch_joint
+    kp: 220.0
+    dampratio: 1.0
+    force_limit: 100.0
+
+  - ros_joint: left_ankle_roll_joint
+    mujoco_joint: left_ankle_roll_joint
+    kp: 180.0
+    dampratio: 1.0
+    force_limit: 80.0
+
+  # --------------------------------------------------------
+  # Right leg
+  # --------------------------------------------------------
+
+  - ros_joint: right_hip_yaw_joint
+    mujoco_joint: right_hip_yaw_joint
+    kp: 180.0
+    dampratio: 1.0
+    force_limit: 80.0
+
+  - ros_joint: right_hip_roll_joint
+    mujoco_joint: right_hip_roll_joint
+    kp: 250.0
+    dampratio: 1.0
+    force_limit: 120.0
+
+  - ros_joint: right_hip_pitch_joint
+    mujoco_joint: right_hip_pitch_joint
+    kp: 300.0
+    dampratio: 1.0
+    force_limit: 140.0
+
+  - ros_joint: right_knee_pitch_joint
+    mujoco_joint: right_knee_joint
+    kp: 350.0
+    dampratio: 1.0
+    force_limit: 160.0
+
+  - ros_joint: right_ankle_pitch_joint
+    mujoco_joint: right_ankle_pitch_joint
+    kp: 220.0
+    dampratio: 1.0
+    force_limit: 100.0
+
+  - ros_joint: right_ankle_roll_joint
+    mujoco_joint: right_ankle_roll_joint
+    kp: 180.0
+    dampratio: 1.0
+    force_limit: 80.0
+
+  # --------------------------------------------------------
+  # Waist
+  # --------------------------------------------------------
+
+  - ros_joint: waist_yaw_joint
+    mujoco_joint: waist_yaw_joint
+    kp: 120.0
+    dampratio: 1.0
+    force_limit: 60.0
+
+  # --------------------------------------------------------
+  # Left arm
+  # --------------------------------------------------------
+
+  - ros_joint: left_shoulder_pitch_joint
+    mujoco_joint: left_shoulder_pitch_joint
+    kp: 90.0
+    dampratio: 1.0
+    force_limit: 45.0
+
+  - ros_joint: left_shoulder_roll_joint
+    mujoco_joint: left_shoulder_roll_joint
+    kp: 90.0
+    dampratio: 1.0
+    force_limit: 45.0
+
+  - ros_joint: left_shoulder_yaw_joint
+    mujoco_joint: left_shoulder_yaw_joint
+    kp: 70.0
+    dampratio: 1.0
+    force_limit: 35.0
+
+  - ros_joint: left_elbow_pitch_joint
+    mujoco_joint: left_elbow_joint
+    kp: 70.0
+    dampratio: 1.0
+    force_limit: 35.0
+
+  - ros_joint: left_wrist_yaw_joint
+    mujoco_joint: left_wrist_yaw_joint
+    kp: 30.0
+    dampratio: 1.0
+    force_limit: 15.0
+
+  # --------------------------------------------------------
+  # Right arm
+  # --------------------------------------------------------
+
+  - ros_joint: right_shoulder_pitch_joint
+    mujoco_joint: right_shoulder_pitch_joint
+    kp: 90.0
+    dampratio: 1.0
+    force_limit: 45.0
+
+  - ros_joint: right_shoulder_roll_joint
+    mujoco_joint: right_shoulder_roll_joint
+    kp: 90.0
+    dampratio: 1.0
+    force_limit: 45.0
+
+  - ros_joint: right_shoulder_yaw_joint
+    mujoco_joint: right_shoulder_yaw_joint
+    kp: 70.0
+    dampratio: 1.0
+    force_limit: 35.0
+
+  - ros_joint: right_elbow_pitch_joint
+    mujoco_joint: right_elbow_joint
+    kp: 70.0
+    dampratio: 1.0
+    force_limit: 35.0
+
+  - ros_joint: right_wrist_yaw_joint
+    mujoco_joint: right_wrist_yaw_joint
+    kp: 30.0
+    dampratio: 1.0
+    force_limit: 15.0

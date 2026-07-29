@@ -1,0 +1,3 @@
+# Layer 00, Component 00-06
+# MuJoCo simulation baseline
+mujoco==3.4.0

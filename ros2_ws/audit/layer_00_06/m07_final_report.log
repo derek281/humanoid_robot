@@ -1,0 +1,155 @@
+
+========================================================================================================================
+M07 — CANONICAL STARTUP LOG
+========================================================================================================================
+PASS: Fresh canonical runtime log exists
+PASS: Canonical asimov_integration.xml model was loaded
+PASS: Diagnostic fixture model was not loaded
+PASS: Diagnostic fixture weld was not loaded
+PASS: Startup log excludes: Failed to configure controller
+PASS: Startup log excludes: Could not successfully call service
+PASS: Startup log excludes: process has died
+PASS: Startup log excludes: Traceback (most recent call last)
+
+========================================================================================================================
+M07 — PROCESS UNIQUENESS
+========================================================================================================================
+  CANONICAL LAUNCH: 6085 /usr/bin/python3 /opt/ros/humble/bin/ros2 launch humanoid_mujoco asimov_mujoco_canonical_runtime.launch.py
+  MUJOCO CONTROL:   6090 /opt/ros/humble/lib/mujoco_ros2_control/ros2_control_node --ros-args --params-file /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/config/asimov_mujoco_controllers.yaml --params-file /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/config/asimov_state_sensor_controller_types.yaml --params-file /tmp/launch_params_kbkc18ok -r ~/robot_description:=/robot_description
+PASS: Exactly one canonical launch process is running
+PASS: Exactly one MuJoCo ros2_control process is running
+
+========================================================================================================================
+M07 — ROS NODE GRAPH
+========================================================================================================================
+  /controller_manager
+  /joint_state_broadcaster
+  /mujoco_control_description_publisher
+  /mujoco_ros2_control_node
+  /pelvis_imu_broadcaster
+  /rqt_gui_py_node_5309
+  /safe_effort_controller
+PASS: Exactly one /controller_manager exists
+PASS: Exactly one /mujoco_control_description_publisher exists
+PASS: Exactly one /mujoco_ros2_control_node exists
+PASS: Exactly one /joint_state_broadcaster exists
+PASS: Exactly one /pelvis_imu_broadcaster exists
+PASS: Exactly one /safe_effort_controller exists
+PASS: No duplicate fully qualified ROS node names exist
+PASS: Diagnostic node is absent: /foot_contact_state_publisher
+PASS: Diagnostic node is absent: /left_foot_ft_broadcaster
+PASS: Diagnostic node is absent: /right_foot_ft_broadcaster
+
+========================================================================================================================
+M07 — CONTROLLER STATES
+========================================================================================================================
+joint_state_broadcaster joint_state_broadcaster/JointStateBroadcaster  active  
+safe_effort_controller  effort_controllers/JointGroupEffortController  inactive
+pelvis_imu_broadcaster  imu_sensor_broadcaster/IMUSensorBroadcaster    active
+PARSED: joint_state_broadcaster = active
+PARSED: safe_effort_controller = inactive
+PARSED: pelvis_imu_broadcaster = active
+PASS: joint_state_broadcaster is active
+PASS: pelvis_imu_broadcaster is active
+PASS: safe_effort_controller is inactive
+PASS: Only the three approved canonical controllers are loaded
+
+========================================================================================================================
+M07 — MUJOCO HARDWARE AND COMMAND OWNERSHIP
+========================================================================================================================
+Hardware Component 1
+	name: MujocoSystem
+	type: system
+	plugin name: mujoco_ros2_control/MujocoSystemInterface
+	state: id=3 label=active
+	command interfaces
+		left_hip_pitch_joint/effort [available] [unclaimed]
+		left_hip_roll_joint/effort [available] [unclaimed]
+		left_hip_yaw_joint/effort [available] [unclaimed]
+		left_knee_joint/effort [available] [unclaimed]
+		left_ankle_pitch_joint/effort [available] [unclaimed]
+		left_ankle_roll_joint/effort [available] [unclaimed]
+		right_hip_pitch_joint/effort [available] [unclaimed]
+		right_hip_roll_joint/effort [available] [unclaimed]
+		right_hip_yaw_joint/effort [available] [unclaimed]
+		right_knee_joint/effort [available] [unclaimed]
+		right_ankle_pitch_joint/effort [available] [unclaimed]
+		right_ankle_roll_joint/effort [available] [unclaimed]
+		waist_yaw_joint/effort [available] [unclaimed]
+		neck_yaw_joint/effort [available] [unclaimed]
+		neck_pitch_joint/effort [available] [unclaimed]
+		right_shoulder_pitch_joint/effort [available] [unclaimed]
+		right_shoulder_roll_joint/effort [available] [unclaimed]
+		right_shoulder_yaw_joint/effort [available] [unclaimed]
+		right_elbow_joint/effort [available] [unclaimed]
+		left_shoulder_pitch_joint/effort [available] [unclaimed]
+		left_shoulder_roll_joint/effort [available] [unclaimed]
+		left_shoulder_yaw_joint/effort [available] [unclaimed]
+		left_elbow_joint/effort [available] [unclaimed]
+PASS: MujocoSystem hardware component is active
+Available/unclaimed effort interfaces: 23
+  left_ankle_pitch_joint/effort
+  left_ankle_roll_joint/effort
+  left_elbow_joint/effort
+  left_hip_pitch_joint/effort
+  left_hip_roll_joint/effort
+  left_hip_yaw_joint/effort
+  left_knee_joint/effort
+  left_shoulder_pitch_joint/effort
+  left_shoulder_roll_joint/effort
+  left_shoulder_yaw_joint/effort
+  neck_pitch_joint/effort
+  neck_yaw_joint/effort
+  right_ankle_pitch_joint/effort
+  right_ankle_roll_joint/effort
+  right_elbow_joint/effort
+  right_hip_pitch_joint/effort
+  right_hip_roll_joint/effort
+  right_hip_yaw_joint/effort
+  right_knee_joint/effort
+  right_shoulder_pitch_joint/effort
+  right_shoulder_roll_joint/effort
+  right_shoulder_yaw_joint/effort
+  waist_yaw_joint/effort
+PASS: Exactly 23 effort command interfaces are available and unclaimed
+PASS: No command interface is claimed
+
+========================================================================================================================
+M07 — REQUIRED TOPICS AND PUBLISHER OWNERSHIP
+========================================================================================================================
+PASS: /clock has type rosgraph_msgs/msg/Clock
+PASS: /clock has exactly one publisher
+PASS: /joint_states has type sensor_msgs/msg/JointState
+PASS: /joint_states has exactly one publisher
+PASS: /pelvis_imu_broadcaster/imu has type sensor_msgs/msg/Imu
+PASS: /pelvis_imu_broadcaster/imu has exactly one publisher
+PASS: /simulator/floating_base_state has type nav_msgs/msg/Odometry
+PASS: /simulator/floating_base_state has exactly one publisher
+
+========================================================================================================================
+M07 — F/T-DERIVED PATH EXCLUSION
+========================================================================================================================
+PASS: F/T-derived topic is absent: /foot_contact_state
+PASS: F/T-derived topic is absent: /left_foot/contact
+PASS: F/T-derived topic is absent: /right_foot/contact
+PASS: F/T-derived topic is absent: /left_foot/force_z
+PASS: F/T-derived topic is absent: /right_foot/force_z
+PASS: F/T-derived topic is absent: /left_foot/normal_force
+PASS: F/T-derived topic is absent: /right_foot/normal_force
+PASS: F/T-derived topic is absent: /left_foot_ft_broadcaster/wrench
+PASS: F/T-derived topic is absent: /right_foot_ft_broadcaster/wrench
+
+========================================================================================================================
+M07 — FINAL RESULT
+========================================================================================================================
+PASS: Canonical MuJoCo model started cleanly
+PASS: Mandatory ROS nodes are unique
+PASS: Mandatory state broadcasters are active
+PASS: Safe effort controller remains inactive
+PASS: MujocoSystem hardware is active
+PASS: All 23 effort command interfaces remain unclaimed
+PASS: Mandatory topics have unique publishers
+PASS: F/T-derived contact paths are excluded
+
+PASS: CHECK M07 — MuJoCo ROS 2 runtime startup and graph uniqueness accepted
+========================================================================================================================

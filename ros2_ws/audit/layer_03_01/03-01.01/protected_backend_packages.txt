@@ -1,0 +1,1 @@
+humanoid_mujoco	src/humanoid_mujoco	(ros.ament_python)

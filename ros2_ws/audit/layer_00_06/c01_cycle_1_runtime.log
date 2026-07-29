@@ -1,0 +1,170 @@
+[INFO] [launch]: All log files can be found below /home/member1/.ros/log/2026-07-28-17-56-36-909947-DESKTOP-EGUH5NJ-7854
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [robot_state_publisher-1]: process started with pid [7860]
+[INFO] [ros2_control_node-2]: process started with pid [7862]
+[robot_state_publisher-1] [INFO] [1785243399.325905150] [mujoco_control_description_publisher]: got segment mujoco_control_root
+[ros2_control_node-2] [INFO] [1785243399.869459624] [controller_manager]: Subscribing to '~/robot_description' topic for robot description file.
+[ros2_control_node-2] [INFO] [1785243399.870898724] [controller_manager]: update rate is 500 Hz
+[ros2_control_node-2] [INFO] [1785243399.870969124] [controller_manager]: Overruns handling is : enabled
+[ros2_control_node-2] [INFO] [1785243399.870992824] [controller_manager]: Spawning controller_manager RT thread with scheduler priority: 50
+[ros2_control_node-2] [WARN] [1785243399.871143024] [controller_manager]: Could not enable FIFO RT scheduling policy: with error number <1>(Operation not permitted). See [https://control.ros.org/master/doc/ros2_control/controller_manager/doc/userdoc.html] for details on how to enable realtime scheduling.
+[ros2_control_node-2] [INFO] [1785243399.882005523] [controller_manager]: Received robot description file.
+[ros2_control_node-2] [INFO] [1785243399.883758523] [resource_manager]: Loading hardware 'MujocoSystem' 
+[ros2_control_node-2] [INFO] [1785243400.060052415] [resource_manager]: Initialize hardware 'MujocoSystem' 
+[ros2_control_node-2] [INFO] [1785243400.060183015] [MujocoSystemInterface]: Loading 'mujoco_model' from: '/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml'
+[ros2_control_node-2] [INFO] [1785243400.060195215] [MujocoSystemInterface]: No sim_speed set, using the setting from the UI
+[ros2_control_node-2] [INFO] [1785243400.060199415] [MujocoSystemInterface]: Scanning plugin libraries...
+[ros2_control_node-2] [INFO] [1785243400.060249515] [MujocoSystemInterface]: Initializing simulation...
+[ros2_control_node-2] [INFO] [1785243402.485266397] [MujocoSystemInterface]: Starting the MuJoCo rendering thread...
+[ros2_control_node-2] [INFO] [1785243402.485308797] [MujocoSystemInterface]: Sim ready, continuing initialization...
+[ros2_control_node-2] [INFO] [1785243402.485453497] [MujocoSystemInterface]: Constructing node and executor...
+[ros2_control_node-2] [INFO] [1785243402.512637796] [MujocoSystemInterface]: Executor thread started.
+[ros2_control_node-2] [INFO] [1785243402.512697696] [MujocoSystemInterface]: Loading model...
+[ros2_control_node-2] [INFO] [1785243409.799306625] [MujocoSystemInterface]: Constructing publishers.
+[ros2_control_node-2] [INFO] [1785243409.803313225] [MujocoSystemInterface]: Registering actuators.
+[ros2_control_node-2] [INFO] [1785243409.803364825] [MujocoSystemInterface]: override_start_position_file not passed. Loading initial positions from ros2_control xacro.
+[ros2_control_node-2] [INFO] [1785243409.803369525] [MujocoSystemInterface]: Registering MuJoCo actuator 'left_hip_pitch_joint' for joint 'left_hip_pitch_joint'
+[ros2_control_node-2] [INFO] [1785243410.098243316] [MujocoSystemInterface]: Registering MuJoCo actuator 'left_hip_roll_joint' for joint 'left_hip_roll_joint'
+[ros2_control_node-2] [INFO] [1785243410.102353016] [MujocoSystemInterface]: Registering MuJoCo actuator 'left_hip_yaw_joint' for joint 'left_hip_yaw_joint'
+[ros2_control_node-2] [INFO] [1785243410.105932416] [MujocoSystemInterface]: Registering MuJoCo actuator 'left_knee_joint' for joint 'left_knee_joint'
+[ros2_control_node-2] [INFO] [1785243410.109619216] [MujocoSystemInterface]: Registering MuJoCo actuator 'left_ankle_pitch_joint' for joint 'left_ankle_pitch_joint'
+[ros2_control_node-2] [INFO] [1785243410.112827616] [MujocoSystemInterface]: Registering MuJoCo actuator 'left_ankle_roll_joint' for joint 'left_ankle_roll_joint'
+[ros2_control_node-2] [INFO] [1785243410.115961116] [MujocoSystemInterface]: Registering MuJoCo actuator 'right_hip_pitch_joint' for joint 'right_hip_pitch_joint'
+[ros2_control_node-2] [INFO] [1785243410.119485716] [MujocoSystemInterface]: Registering MuJoCo actuator 'right_hip_roll_joint' for joint 'right_hip_roll_joint'
+[ros2_control_node-2] [INFO] [1785243410.123138215] [MujocoSystemInterface]: Registering MuJoCo actuator 'right_hip_yaw_joint' for joint 'right_hip_yaw_joint'
+[ros2_control_node-2] [INFO] [1785243410.126955615] [MujocoSystemInterface]: Registering MuJoCo actuator 'right_knee_joint' for joint 'right_knee_joint'
+[ros2_control_node-2] [INFO] [1785243410.130461615] [MujocoSystemInterface]: Registering MuJoCo actuator 'right_ankle_pitch_joint' for joint 'right_ankle_pitch_joint'
+[ros2_control_node-2] [INFO] [1785243410.133987515] [MujocoSystemInterface]: Registering MuJoCo actuator 'right_ankle_roll_joint' for joint 'right_ankle_roll_joint'
+[ros2_control_node-2] [INFO] [1785243410.137672815] [MujocoSystemInterface]: Registering MuJoCo actuator 'waist_yaw_joint' for joint 'waist_yaw_joint'
+[ros2_control_node-2] [INFO] [1785243410.141964515] [MujocoSystemInterface]: Registering MuJoCo actuator 'neck_yaw_joint' for joint 'neck_yaw_joint'
+[ros2_control_node-2] [INFO] [1785243410.145649515] [MujocoSystemInterface]: Registering MuJoCo actuator 'neck_pitch_joint' for joint 'neck_pitch_joint'
+[ros2_control_node-2] [INFO] [1785243410.149255315] [MujocoSystemInterface]: Registering MuJoCo actuator 'right_shoulder_pitch_joint' for joint 'right_shoulder_pitch_joint'
+[ros2_control_node-2] [INFO] [1785243410.153617315] [MujocoSystemInterface]: Registering MuJoCo actuator 'right_shoulder_roll_joint' for joint 'right_shoulder_roll_joint'
+[ros2_control_node-2] [INFO] [1785243410.157563814] [MujocoSystemInterface]: Registering MuJoCo actuator 'right_shoulder_yaw_joint' for joint 'right_shoulder_yaw_joint'
+[ros2_control_node-2] [INFO] [1785243410.161565814] [MujocoSystemInterface]: Registering MuJoCo actuator 'right_elbow_joint' for joint 'right_elbow_joint'
+[ros2_control_node-2] [INFO] [1785243410.165076114] [MujocoSystemInterface]: Registering MuJoCo actuator 'left_shoulder_pitch_joint' for joint 'left_shoulder_pitch_joint'
+[ros2_control_node-2] [INFO] [1785243410.168799114] [MujocoSystemInterface]: Registering MuJoCo actuator 'left_shoulder_roll_joint' for joint 'left_shoulder_roll_joint'
+[ros2_control_node-2] [INFO] [1785243410.172825714] [MujocoSystemInterface]: Registering MuJoCo actuator 'left_shoulder_yaw_joint' for joint 'left_shoulder_yaw_joint'
+[ros2_control_node-2] [INFO] [1785243410.177710214] [MujocoSystemInterface]: Registering MuJoCo actuator 'left_elbow_joint' for joint 'left_elbow_joint'
+[ros2_control_node-2] [INFO] [1785243410.181360814] [MujocoSystemInterface]: MuJoCo joint 'left_toe_joint' has no associated actuator. Registering as a passive joint.
+[ros2_control_node-2] [INFO] [1785243410.181409714] [MujocoSystemInterface]: MuJoCo joint 'right_toe_joint' has no associated actuator. Registering as a passive joint.
+[ros2_control_node-2] [INFO] [1785243410.181417114] [MujocoSystemInterface]: MuJoCo joint 'right_wrist_yaw_joint' has no associated actuator. Registering as a passive joint.
+[ros2_control_node-2] [INFO] [1785243410.181421814] [MujocoSystemInterface]: MuJoCo joint 'left_wrist_yaw_joint' has no associated actuator. Registering as a passive joint.
+[ros2_control_node-2] [INFO] [1785243410.211831913] [MujocoSystemInterface]: Publishing floating base odometry using the free joint : 'floating_base' attached to the body 'pelvis_link' on topic: '/simulator/floating_base_state'
+[ros2_control_node-2] [INFO] [1785243410.211883613] [MujocoSystemInterface]: Registering joints and sensors.
+[ros2_control_node-2] [INFO] [1785243410.211899513] [MujocoSystemInterface]: Registering joints...
+[ros2_control_node-2] [INFO] [1785243410.211939113] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'left_hip_pitch_joint'
+[ros2_control_node-2] [INFO] [1785243410.211945813] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'left_hip_roll_joint'
+[ros2_control_node-2] [INFO] [1785243410.211950113] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'left_hip_yaw_joint'
+[ros2_control_node-2] [INFO] [1785243410.211954013] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'left_knee_joint'
+[ros2_control_node-2] [INFO] [1785243410.211958313] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'left_ankle_pitch_joint'
+[ros2_control_node-2] [INFO] [1785243410.211962513] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'left_ankle_roll_joint'
+[ros2_control_node-2] [INFO] [1785243410.211966913] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'right_hip_pitch_joint'
+[ros2_control_node-2] [INFO] [1785243410.211970913] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'right_hip_roll_joint'
+[ros2_control_node-2] [INFO] [1785243410.211974813] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'right_hip_yaw_joint'
+[ros2_control_node-2] [INFO] [1785243410.211978613] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'right_knee_joint'
+[ros2_control_node-2] [INFO] [1785243410.211982413] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'right_ankle_pitch_joint'
+[ros2_control_node-2] [INFO] [1785243410.211986113] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'right_ankle_roll_joint'
+[ros2_control_node-2] [INFO] [1785243410.211990113] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'waist_yaw_joint'
+[ros2_control_node-2] [INFO] [1785243410.212013113] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'neck_yaw_joint'
+[ros2_control_node-2] [INFO] [1785243410.212017713] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'neck_pitch_joint'
+[ros2_control_node-2] [INFO] [1785243410.212022313] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'right_shoulder_pitch_joint'
+[ros2_control_node-2] [INFO] [1785243410.212027013] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'right_shoulder_roll_joint'
+[ros2_control_node-2] [INFO] [1785243410.212031513] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'right_shoulder_yaw_joint'
+[ros2_control_node-2] [INFO] [1785243410.212036213] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'right_elbow_joint'
+[ros2_control_node-2] [INFO] [1785243410.212040913] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'left_shoulder_pitch_joint'
+[ros2_control_node-2] [INFO] [1785243410.212045513] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'left_shoulder_roll_joint'
+[ros2_control_node-2] [INFO] [1785243410.212050413] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'left_shoulder_yaw_joint'
+[ros2_control_node-2] [INFO] [1785243410.212055113] [MujocoSystemInterface]: Using MuJoCo motor or custom actuator for the joint : 'left_elbow_joint'
+[ros2_control_node-2] [INFO] [1785243410.212059813] [MujocoSystemInterface]: Failed to find actuator for joint : left_wrist_yaw_joint. This joint will be treated as a passive joint.
+[ros2_control_node-2] [INFO] [1785243410.212062713] [MujocoSystemInterface]: Joint : left_wrist_yaw_joint is a passive joint
+[ros2_control_node-2] [INFO] [1785243410.212067013] [MujocoSystemInterface]: Failed to find actuator for joint : right_wrist_yaw_joint. This joint will be treated as a passive joint.
+[ros2_control_node-2] [INFO] [1785243410.212069713] [MujocoSystemInterface]: Joint : right_wrist_yaw_joint is a passive joint
+[ros2_control_node-2] [INFO] [1785243410.212079113] [MujocoSystemInterface]: Adding sensor named: 'pelvis_imu', of type: 'imu', mapping to the MJCF sensor: 'pelvis_imu'
+[ros2_control_node-2] [INFO] [1785243410.212097713] [MujocoSystemInterface]: Adding sensor named: 'left_foot_ft', of type: 'fts', mapping to the MJCF sensor: 'left_foot_ft'
+[ros2_control_node-2] [INFO] [1785243410.212161213] [MujocoSystemInterface]: Adding sensor named: 'right_foot_ft', of type: 'fts', mapping to the MJCF sensor: 'right_foot_ft'
+[ros2_control_node-2] [INFO] [1785243410.238224812] [MujocoSystemInterface]: Created reset_world service at: /mujoco_ros2_control_node/reset_world
+[ros2_control_node-2] [INFO] [1785243410.240152012] [MujocoSystemInterface]: Created set_pause service at: /mujoco_ros2_control_node/set_pause
+[ros2_control_node-2] [INFO] [1785243410.241625412] [MujocoSystemInterface]: Created step_simulation service at: /mujoco_ros2_control_node/step_simulation
+[ros2_control_node-2] [INFO] [1785243410.241693212] [MujocoSystemInterface]: Initializing cameras...
+[ros2_control_node-2] [INFO] [1785243410.241737812] [mujoco_ros2_control_node]: Adding camera: 'front_camera'
+[ros2_control_node-2] [INFO] [1785243410.241794112] [mujoco_ros2_control_node]:     frame_name: 'front_camera_frame'
+[ros2_control_node-2] [INFO] [1785243410.241808212] [mujoco_ros2_control_node]:     info_topic: 'front_camera/camera_info'
+[ros2_control_node-2] [INFO] [1785243410.241837612] [mujoco_ros2_control_node]:     image_topic: 'front_camera/color'
+[ros2_control_node-2] [INFO] [1785243410.241844912] [mujoco_ros2_control_node]:     depth_topic: 'front_camera/depth'
+[ros2_control_node-2] [INFO] [1785243410.244609812] [mujoco_ros2_control_node]: Adding camera: 'side_camera'
+[ros2_control_node-2] [INFO] [1785243410.244720612] [mujoco_ros2_control_node]:     frame_name: 'side_camera_frame'
+[ros2_control_node-2] [INFO] [1785243410.244735012] [mujoco_ros2_control_node]:     info_topic: 'side_camera/camera_info'
+[ros2_control_node-2] [INFO] [1785243410.244744812] [mujoco_ros2_control_node]:     image_topic: 'side_camera/color'
+[ros2_control_node-2] [INFO] [1785243410.244752712] [mujoco_ros2_control_node]:     depth_topic: 'side_camera/depth'
+[ros2_control_node-2] [INFO] [1785243410.246915012] [mujoco_ros2_control_node]: Adding camera: 'back_camera'
+[ros2_control_node-2] [INFO] [1785243410.247010912] [mujoco_ros2_control_node]:     frame_name: 'back_camera_frame'
+[ros2_control_node-2] [INFO] [1785243410.247019312] [mujoco_ros2_control_node]:     info_topic: 'back_camera/camera_info'
+[ros2_control_node-2] [INFO] [1785243410.247025612] [mujoco_ros2_control_node]:     image_topic: 'back_camera/color'
+[ros2_control_node-2] [INFO] [1785243410.247030612] [mujoco_ros2_control_node]:     depth_topic: 'back_camera/depth'
+[ros2_control_node-2] [INFO] [1785243410.248810712] [mujoco_ros2_control_node]: Adding camera: 'direct_side_camera'
+[ros2_control_node-2] [INFO] [1785243410.248864112] [mujoco_ros2_control_node]:     frame_name: 'direct_side_camera_frame'
+[ros2_control_node-2] [INFO] [1785243410.248872012] [mujoco_ros2_control_node]:     info_topic: 'direct_side_camera/camera_info'
+[ros2_control_node-2] [INFO] [1785243410.248877612] [mujoco_ros2_control_node]:     image_topic: 'direct_side_camera/color'
+[ros2_control_node-2] [INFO] [1785243410.248882812] [mujoco_ros2_control_node]:     depth_topic: 'direct_side_camera/depth'
+[ros2_control_node-2] [INFO] [1785243410.250653212] [mujoco_ros2_control_node]: Adding camera: 'direct_behind_camera'
+[ros2_control_node-2] [INFO] [1785243410.250721012] [mujoco_ros2_control_node]:     frame_name: 'direct_behind_camera_frame'
+[ros2_control_node-2] [INFO] [1785243410.250728112] [mujoco_ros2_control_node]:     info_topic: 'direct_behind_camera/camera_info'
+[ros2_control_node-2] [INFO] [1785243410.250733012] [mujoco_ros2_control_node]:     image_topic: 'direct_behind_camera/color'
+[ros2_control_node-2] [INFO] [1785243410.250737412] [mujoco_ros2_control_node]:     depth_topic: 'direct_behind_camera/depth'
+[ros2_control_node-2] [INFO] [1785243410.252384412] [MujocoSystemInterface]: Initializing lidar...
+[ros2_control_node-2] [INFO] [1785243410.252568012] [MujocoSystemInterface]: Starting the MuJoCo physics thread...
+[ros2_control_node-2] [INFO] [1785243410.268186511] [MujocoSystemInterface]: No 'mujoco_plugins' parameter found!
+[ros2_control_node-2] [INFO] [1785243410.268234311] [MujocoSystemInterface]: on_init complete.
+[ros2_control_node-2] [INFO] [1785243410.268260711] [resource_manager]: Successful initialization of hardware 'MujocoSystem'
+[ros2_control_node-2] [INFO] [1785243410.268414311] [resource_manager]: 'configure' hardware 'MujocoSystem' 
+[ros2_control_node-2] [INFO] [1785243410.268422911] [resource_manager]: Successful 'configure' of hardware 'MujocoSystem'
+[ros2_control_node-2] [INFO] [1785243410.268442411] [resource_manager]: 'activate' hardware 'MujocoSystem' 
+[ros2_control_node-2] [INFO] [1785243410.268445411] [MujocoSystemInterface]: Activating MuJoCo hardware interface and starting Simulate threads...
+[ros2_control_node-2] [INFO] [1785243410.268625911] [resource_manager]: Successful 'activate' of hardware 'MujocoSystem'
+[ros2_control_node-2] [INFO] [1785243410.268778611] [mujoco_ros2_control_node]: Starting the lidar processing loop, publishing at 5.000000 Hz
+[ros2_control_node-2] [INFO] [1785243410.324928210] [mujoco_ros2_control_node]: Initializing rendering for cameras
+[ros2_control_node-2] [INFO] [1785243410.326014610] [mujoco_ros2_control_node]: Starting the camera rendering loop, publishing at 5.000000 Hz
+[ros2_control_node-2] [INFO] [1785243411.723776870] [mujoco_ros2_control_node]: Resized offscreen buffer to 1 x 1
+[INFO] [spawner-3]: process started with pid [7997]
+[spawner-3] [INFO] [1785243413.981460115] [spawner_joint_state_broadcaster]: [96mSetting controller param "params_file" to "['/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/config/asimov_mujoco_controllers.yaml']" for [1mjoint_state_broadcaster[0m
+[ros2_control_node-2] [INFO] [1785243413.990307416] [controller_manager]: Loading controller 'joint_state_broadcaster'
+[spawner-3] [INFO] [1785243414.027077716] [spawner_joint_state_broadcaster]: [94mLoaded [1mjoint_state_broadcaster[0m
+[ros2_control_node-2] [INFO] [1785243414.029415916] [controller_manager]: Configuring controller 'joint_state_broadcaster'
+[ros2_control_node-2] [INFO] [1785243414.029566516] [joint_state_broadcaster]: 'joints' or 'interfaces' parameter is empty. All available state interfaces will be published
+[spawner-3] [INFO] [1785243414.040675716] [spawner_joint_state_broadcaster]: [92mConfigured and activated [1mjoint_state_broadcaster[0m
+[INFO] [spawner-3]: process has finished cleanly [pid 7997]
+[INFO] [spawner-4]: process started with pid [8015]
+[spawner-4] [INFO] [1785243416.894783531] [spawner_safe_effort_controller]: waiting for service /controller_manager/list_controllers to become available...
+[spawner-4] [INFO] [1785243417.679353535] [spawner_safe_effort_controller]: [96mSetting controller param "params_file" to "['/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/config/safe_effort_controller.yaml']" for [1msafe_effort_controller[0m
+[ros2_control_node-2] [INFO] [1785243417.684109435] [controller_manager]: Loading controller 'safe_effort_controller'
+[spawner-4] [INFO] [1785243417.723260835] [spawner_safe_effort_controller]: [94mLoaded [1msafe_effort_controller[0m
+[ros2_control_node-2] [INFO] [1785243417.725529535] [controller_manager]: Configuring controller 'safe_effort_controller'
+[ros2_control_node-2] [INFO] [1785243417.727069535] [safe_effort_controller]: configure successful
+[INFO] [spawner-4]: process has finished cleanly [pid 8015]
+[INFO] [spawner-5]: process started with pid [8031]
+[spawner-5] [INFO] [1785243419.493380845] [spawner_pelvis_imu_broadcaster]: waiting for service /controller_manager/list_controllers to become available...
+[spawner-5] [INFO] [1785243420.342676949] [spawner_pelvis_imu_broadcaster]: [96mSetting controller param "params_file" to "['/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/config/pelvis_imu_broadcaster.yaml']" for [1mpelvis_imu_broadcaster[0m
+[ros2_control_node-2] [INFO] [1785243420.348220849] [controller_manager]: Loading controller 'pelvis_imu_broadcaster'
+[spawner-5] [INFO] [1785243420.458911250] [spawner_pelvis_imu_broadcaster]: [94mLoaded [1mpelvis_imu_broadcaster[0m
+[ros2_control_node-2] [INFO] [1785243420.460972450] [controller_manager]: Configuring controller 'pelvis_imu_broadcaster'
+[spawner-5] [INFO] [1785243420.469514550] [spawner_pelvis_imu_broadcaster]: [92mConfigured and activated [1mpelvis_imu_broadcaster[0m
+[INFO] [spawner-5]: process has finished cleanly [pid 8031]
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[ros2_control_node-2] [INFO] [1785243434.208556300] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[ros2_control_node-2] [INFO] [1785243434.208690600] [controller_manager]: Shutdown request received....
+[ros2_control_node-2] [INFO] [1785243434.208804300] [controller_manager]: Shutting down all controllers in the controller manager.
+[ros2_control_node-2] [INFO] [1785243434.208852700] [controller_manager]: Deactivating controller 'joint_state_broadcaster'
+[ros2_control_node-2] [INFO] [1785243434.208911300] [controller_manager]: Shutting down controller 'joint_state_broadcaster'
+[ros2_control_node-2] [INFO] [1785243434.208968000] [controller_manager]: Shutting down controller 'safe_effort_controller'
+[ros2_control_node-2] [INFO] [1785243434.208996900] [controller_manager]: Deactivating controller 'pelvis_imu_broadcaster'
+[ros2_control_node-2] [INFO] [1785243434.209020100] [controller_manager]: Shutting down controller 'pelvis_imu_broadcaster'
+[ros2_control_node-2] [INFO] [1785243434.209051600] [resource_manager]: 'deactivate' hardware 'MujocoSystem' 
+[ros2_control_node-2] [INFO] [1785243434.209078000] [MujocoSystemInterface]: Deactivating MuJoCo hardware interface and shutting down Simulate...
+[ros2_control_node-2] [INFO] [1785243434.209089100] [resource_manager]: Successful 'deactivate' of hardware 'MujocoSystem'
+[ros2_control_node-2] [INFO] [1785243434.209095700] [resource_manager]: 'shutdown' hardware 'MujocoSystem' 
+[ros2_control_node-2] [INFO] [1785243434.209103300] [resource_manager]: Successful 'shutdown' of hardware 'MujocoSystem'
+[ros2_control_node-2] [INFO] [1785243434.209110200] [controller_manager]: Shutting down the controller manager.
+[robot_state_publisher-1] [INFO] [1785243434.208654200] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [robot_state_publisher-1]: process has finished cleanly [pid 7860]
+[INFO] [ros2_control_node-2]: process has finished cleanly [pid 7862]

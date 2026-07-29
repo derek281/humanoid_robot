@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+
+"""Derive foot-contact state from simulated foot wrench messages.
+
+Subscriptions
+-------------
+/left_foot_ft_broadcaster/wrench
+    geometry_msgs/msg/WrenchStamped
+
+/right_foot_ft_broadcaster/wrench
+    geometry_msgs/msg/WrenchStamped
+
+Publications
+------------
+/left_foot/force_z
+    std_msgs/msg/Float64
+    Raw signed Z-axis force from the left-foot sensor frame.
+
+/right_foot/force_z
+    std_msgs/msg/Float64
+    Raw signed Z-axis force from the right-foot sensor frame.
+
+/left_foot/contact
+    std_msgs/msg/Bool
+    True when abs(left force Z) exceeds the threshold.
+
+/right_foot/contact
+    std_msgs/msg/Bool
+    True when abs(right force Z) exceeds the threshold.
+
+/foot_contact_state
+    std_msgs/msg/Int8MultiArray
+
+    data[0] = left contact: 0 or 1
+    data[1] = right contact: 0 or 1
+
+Important limitations
+---------------------
+1. This is a provisional interface node.
+2. It uses absolute force because the sign depends on site orientation.
+3. It does not yet compute center of pressure.
+4. It does not debounce impacts.
+5. A custom humanoid_interfaces message will replace Int8MultiArray later.
+"""
+
+from __future__ import annotations
+
+import math
+
+import rclpy
+from geometry_msgs.msg import WrenchStamped
+from rclpy.node import Node
+from std_msgs.msg import Bool
+from std_msgs.msg import Float64
+from std_msgs.msg import Int8MultiArray
+from std_msgs.msg import MultiArrayDimension
+
+
+class FootContactStatePublisher(Node):
+    """Convert continuous foot wrench values into contact states."""
+
+    def __init__(self) -> None:
+        """Create parameters, subscriptions and publishers."""
+
+        super().__init__(
+            "foot_contact_state_publisher"
+        )
+
+        # ------------------------------------------------------------
+        # Provisional contact threshold.
+        #
+        # This value is intentionally configurable so later tests can
+        # tune it without editing source code.
+        # ------------------------------------------------------------
+
+        self.declare_parameter(
+            "contact_threshold_n",
+            20.0,
+        )
+
+        self.contact_threshold_n = float(
+            self.get_parameter(
+                "contact_threshold_n"
+            ).value
+        )
+
+        if (
+            not math.isfinite(
+                self.contact_threshold_n
+            )
+            or self.contact_threshold_n < 0.0
+        ):
+            raise ValueError(
+                "contact_threshold_n must be finite and nonnegative"
+            )
+
+        # ------------------------------------------------------------
+        # Latest input values.
+        #
+        # None means that the sensor has not published its first message.
+        # ------------------------------------------------------------
+
+        self.left_force_z: float | None = None
+        self.right_force_z: float | None = None
+
+        # ------------------------------------------------------------
+        # Wrench subscriptions.
+        #
+        # Queue depth 10 is adequate for this interface-validation node.
+        # ------------------------------------------------------------
+
+        self.left_wrench_subscription = (
+            self.create_subscription(
+                WrenchStamped,
+                "/left_foot_ft_broadcaster/wrench",
+                self.left_wrench_callback,
+                10,
+            )
+        )
+
+        self.right_wrench_subscription = (
+            self.create_subscription(
+                WrenchStamped,
+                "/right_foot_ft_broadcaster/wrench",
+                self.right_wrench_callback,
+                10,
+            )
+        )
+
+        # ------------------------------------------------------------
+        # Scalar force publications.
+        # ------------------------------------------------------------
+
+        self.left_force_publisher = (
+            self.create_publisher(
+                Float64,
+                "/left_foot/force_z",
+                10,
+            )
+        )
+
+        self.right_force_publisher = (
+            self.create_publisher(
+                Float64,
+                "/right_foot/force_z",
+                10,
+            )
+        )
+
+        # ------------------------------------------------------------
+        # Individual Boolean contact publications.
+        # ------------------------------------------------------------
+
+        self.left_contact_publisher = (
+            self.create_publisher(
+                Bool,
+                "/left_foot/contact",
+                10,
+            )
+        )
+
+        self.right_contact_publisher = (
+            self.create_publisher(
+                Bool,
+                "/right_foot/contact",
+                10,
+            )
+        )
+
+        # ------------------------------------------------------------
+        # Combined temporary contact publication.
+        # ------------------------------------------------------------
+
+        self.combined_contact_publisher = (
+            self.create_publisher(
+                Int8MultiArray,
+                "/foot_contact_state",
+                10,
+            )
+        )
+
+        self.get_logger().info(
+            "Foot contact derivation started. "
+            f"Threshold={self.contact_threshold_n:.3f} N"
+        )
+
+    def is_contact(self, force_z: float) -> bool:
+        """Return True when normal-force magnitude exceeds the threshold."""
+
+        return (
+            abs(force_z)
+            >= self.contact_threshold_n
+        )
+
+    def left_wrench_callback(
+        self,
+        message: WrenchStamped,
+    ) -> None:
+        """Handle one left-foot wrench message."""
+
+        self.left_force_z = float(
+            message.wrench.force.z
+        )
+
+        self.publish_current_state()
+
+    def right_wrench_callback(
+        self,
+        message: WrenchStamped,
+    ) -> None:
+        """Handle one right-foot wrench message."""
+
+        self.right_force_z = float(
+            message.wrench.force.z
+        )
+
+        self.publish_current_state()
+
+    def publish_current_state(self) -> None:
+        """Publish force and contact data when both sensors are available."""
+
+        # Wait until both feet have produced at least one measurement.
+        if (
+            self.left_force_z is None
+            or self.right_force_z is None
+        ):
+            return
+
+        left_contact = self.is_contact(
+            self.left_force_z
+        )
+
+        right_contact = self.is_contact(
+            self.right_force_z
+        )
+
+        # Publish signed force values.
+        left_force_message = Float64()
+        left_force_message.data = self.left_force_z
+
+        right_force_message = Float64()
+        right_force_message.data = self.right_force_z
+
+        self.left_force_publisher.publish(
+            left_force_message
+        )
+
+        self.right_force_publisher.publish(
+            right_force_message
+        )
+
+        # Publish individual Boolean contact values.
+        left_contact_message = Bool()
+        left_contact_message.data = left_contact
+
+        right_contact_message = Bool()
+        right_contact_message.data = right_contact
+
+        self.left_contact_publisher.publish(
+            left_contact_message
+        )
+
+        self.right_contact_publisher.publish(
+            right_contact_message
+        )
+
+        # Publish a compact combined state.
+        combined_message = Int8MultiArray()
+
+        dimension = MultiArrayDimension()
+        dimension.label = "left_right_contact"
+        dimension.size = 2
+        dimension.stride = 2
+
+        combined_message.layout.dim = [
+            dimension
+        ]
+
+        combined_message.layout.data_offset = 0
+
+        combined_message.data = [
+            1 if left_contact else 0,
+            1 if right_contact else 0,
+        ]
+
+        self.combined_contact_publisher.publish(
+            combined_message
+        )
+
+
+def main() -> int:
+    """Initialize ROS, run the node, and shut down cleanly."""
+
+    rclpy.init()
+
+    node: FootContactStatePublisher | None = None
+
+    try:
+        node = FootContactStatePublisher()
+        rclpy.spin(node)
+
+    except KeyboardInterrupt:
+        # Ctrl+C is a normal shutdown path.
+        pass
+
+    finally:
+        if node is not None:
+            node.destroy_node()
+
+        if rclpy.ok():
+            rclpy.shutdown()
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

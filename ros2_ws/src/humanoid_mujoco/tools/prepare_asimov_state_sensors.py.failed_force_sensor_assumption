@@ -1,0 +1,985 @@
+#!/usr/bin/env python3
+
+"""Prepare ASIMOV MuJoCo sensors for ros2_control publication.
+
+Why this script exists
+----------------------
+The original MuJoCo model already contains several raw sensor elements.
+However, ros2_control requires specific groupings and naming conventions:
+
+IMU:
+    <framequat name="<base>_quat" .../>
+    <gyro name="<base>_gyro" .../>
+    <accelerometer name="<base>_accel" .../>
+
+Force-torque sensor:
+    <force name="<base>_force" .../>
+    <torque name="<base>_torque" .../>
+
+This script discovers the current sensor types from the compiled MuJoCo
+model instead of assuming their source names.
+
+It then prepares these canonical sensor groups:
+
+    pelvis_imu
+    left_foot_ft
+    right_foot_ft
+
+Inputs
+------
+--source-mjcf:
+    The preserved original model. This file is checksum-checked only.
+
+--canonical-mjcf:
+    The working integration model. This file may be modified safely.
+
+--base-xacro:
+    Section 00-06.14 control-only Xacro.
+
+--enhanced-xacro:
+    New control Xacro containing joint and sensor interfaces.
+
+--report:
+    JSON report containing discovered sensors, changes, backups and checks.
+
+Safety rules
+------------
+1. The preserved source MJCF is never written.
+2. The canonical model is backed up before replacement.
+3. A temporary candidate is compiled before replacement.
+4. Replacement is atomic.
+5. The operation is repeatable.
+6. The script fails rather than guessing when the sensor layout is ambiguous.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import sys
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+import mujoco
+
+
+EXPECTED_MUJOCO_VERSION = "3.4.0"
+
+# Canonical names used by both MJCF and ros2_control.
+IMU_BASE_NAME = "pelvis_imu"
+LEFT_FT_BASE_NAME = "left_foot_ft"
+RIGHT_FT_BASE_NAME = "right_foot_ft"
+
+BEGIN_SENSOR_BLOCK = (
+    "<!-- BEGIN GENERATED ROS2_CONTROL SENSORS: COMPONENT 00-06.16 -->"
+)
+
+END_SENSOR_BLOCK = (
+    "<!-- END GENERATED ROS2_CONTROL SENSORS: COMPONENT 00-06.16 -->"
+)
+
+
+def sha256_file(path: Path) -> str:
+    """Return a SHA-256 checksum without loading the full file into RAM."""
+
+    digest = hashlib.sha256()
+
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+
+    return digest.hexdigest()
+
+
+def object_name(
+    model: mujoco.MjModel,
+    object_type: mujoco.mjtObj,
+    object_id: int,
+) -> str:
+    """Resolve a compiled MuJoCo object ID to its string name."""
+
+    if object_id < 0:
+        return ""
+
+    value = mujoco.mj_id2name(
+        model,
+        object_type,
+        int(object_id),
+    )
+
+    return value or ""
+
+
+def compiled_sensor_records(
+    model: mujoco.MjModel,
+) -> list[dict[str, Any]]:
+    """Return a human-readable record for every compiled sensor."""
+
+    records: list[dict[str, Any]] = []
+
+    for sensor_id in range(model.nsensor):
+        sensor_name = object_name(
+            model,
+            mujoco.mjtObj.mjOBJ_SENSOR,
+            sensor_id,
+        )
+
+        sensor_type = mujoco.mjtSensor(
+            int(model.sensor_type[sensor_id])
+        )
+
+        object_type_value = int(
+            model.sensor_objtype[sensor_id]
+        )
+
+        object_id = int(
+            model.sensor_objid[sensor_id]
+        )
+
+        object_name_value = ""
+
+        if object_type_value == int(
+            mujoco.mjtObj.mjOBJ_SITE
+        ):
+            object_name_value = object_name(
+                model,
+                mujoco.mjtObj.mjOBJ_SITE,
+                object_id,
+            )
+
+        elif object_type_value == int(
+            mujoco.mjtObj.mjOBJ_BODY
+        ):
+            object_name_value = object_name(
+                model,
+                mujoco.mjtObj.mjOBJ_BODY,
+                object_id,
+            )
+
+        records.append(
+            {
+                "sensor_id": sensor_id,
+                "name": sensor_name,
+                "type": sensor_type.name,
+                "dimension": int(
+                    model.sensor_dim[sensor_id]
+                ),
+                "data_address": int(
+                    model.sensor_adr[sensor_id]
+                ),
+                "object_type": object_type_value,
+                "object_id": object_id,
+                "object_name": object_name_value,
+            }
+        )
+
+    return records
+
+
+def sensors_of_type(
+    records: list[dict[str, Any]],
+    sensor_type_name: str,
+) -> list[dict[str, Any]]:
+    """Filter compiled sensor records by the MuJoCo enum name."""
+
+    return [
+        record
+        for record in records
+        if record["type"] == sensor_type_name
+    ]
+
+
+def classify_force_side(
+    model: mujoco.MjModel,
+    record: dict[str, Any],
+) -> str:
+    """Classify one force sensor as left or right.
+
+    The classifier uses the sensor name, site name and site's parent-body name.
+    It deliberately refuses an ambiguous classification.
+    """
+
+    text_parts = [
+        str(record["name"]),
+        str(record["object_name"]),
+    ]
+
+    if record["object_type"] == int(
+        mujoco.mjtObj.mjOBJ_SITE
+    ):
+        site_id = int(record["object_id"])
+        body_id = int(model.site_bodyid[site_id])
+
+        body_name = object_name(
+            model,
+            mujoco.mjtObj.mjOBJ_BODY,
+            body_id,
+        )
+
+        text_parts.append(body_name)
+
+    searchable_text = " ".join(text_parts).lower()
+
+    contains_left = "left" in searchable_text
+    contains_right = "right" in searchable_text
+
+    if contains_left and not contains_right:
+        return "left"
+
+    if contains_right and not contains_left:
+        return "right"
+
+    raise RuntimeError(
+        "Could not classify force sensor as left or right: "
+        f"{record}"
+    )
+
+
+def replace_unique_name_attribute(
+    xml_text: str,
+    old_name: str,
+    new_name: str,
+) -> str:
+    """Replace exactly one XML `name` attribute.
+
+    This method preserves the rest of the MJCF formatting and comments.
+    The compiled-model checks later ensure that the replacement targeted
+    the intended sensor.
+    """
+
+    if old_name == new_name:
+        return xml_text
+
+    pattern = re.compile(
+        r'(\bname\s*=\s*)(["\'])'
+        + re.escape(old_name)
+        + r'\2'
+    )
+
+    matches = list(pattern.finditer(xml_text))
+
+    if len(matches) != 1:
+        raise RuntimeError(
+            f"Expected exactly one name attribute for {old_name!r}, "
+            f"found {len(matches)}."
+        )
+
+    return pattern.sub(
+        lambda match: (
+            match.group(1)
+            + match.group(2)
+            + new_name
+            + match.group(2)
+        ),
+        xml_text,
+        count=1,
+    )
+
+
+def remove_generated_sensor_block(
+    xacro_text: str,
+) -> str:
+    """Remove a sensor block created by an earlier run."""
+
+    begin_count = xacro_text.count(BEGIN_SENSOR_BLOCK)
+    end_count = xacro_text.count(END_SENSOR_BLOCK)
+
+    if begin_count != end_count:
+        raise RuntimeError(
+            "Generated Xacro sensor markers are mismatched."
+        )
+
+    if begin_count > 1:
+        raise RuntimeError(
+            "More than one generated Xacro sensor block exists."
+        )
+
+    if begin_count == 0:
+        return xacro_text
+
+    start = xacro_text.index(BEGIN_SENSOR_BLOCK)
+
+    end = (
+        xacro_text.index(END_SENSOR_BLOCK)
+        + len(END_SENSOR_BLOCK)
+    )
+
+    return xacro_text[:start] + xacro_text[end:]
+
+
+def create_ros2_control_sensor_block() -> str:
+    """Create ros2_control sensor-interface XML.
+
+    These interfaces are consumed by standard ROS 2 sensor broadcasters.
+    """
+
+    return f"""    {BEGIN_SENSOR_BLOCK}
+    <!--
+      Pelvis IMU
+      ----------
+      MuJoCo raw sensors:
+        pelvis_imu_quat
+        pelvis_imu_gyro
+        pelvis_imu_accel
+
+      ROS output after starting IMUSensorBroadcaster:
+        /pelvis_imu_broadcaster/imu
+    -->
+    <sensor name="{IMU_BASE_NAME}">
+      <param name="mujoco_type">imu</param>
+      <param name="mujoco_sensor_name">{IMU_BASE_NAME}</param>
+
+      <param name="orientation_mjcf_suffix">_quat</param>
+      <param name="angular_velocity_mjcf_suffix">_gyro</param>
+      <param name="linear_acceleration_mjcf_suffix">_accel</param>
+
+      <state_interface name="orientation.x"/>
+      <state_interface name="orientation.y"/>
+      <state_interface name="orientation.z"/>
+      <state_interface name="orientation.w"/>
+
+      <state_interface name="angular_velocity.x"/>
+      <state_interface name="angular_velocity.y"/>
+      <state_interface name="angular_velocity.z"/>
+
+      <state_interface name="linear_acceleration.x"/>
+      <state_interface name="linear_acceleration.y"/>
+      <state_interface name="linear_acceleration.z"/>
+    </sensor>
+
+    <!--
+      Left-foot six-axis wrench.
+      The force and torque are expressed in the MuJoCo sensor-site frame.
+    -->
+    <sensor name="{LEFT_FT_BASE_NAME}">
+      <param name="mujoco_type">fts</param>
+      <param name="mujoco_sensor_name">{LEFT_FT_BASE_NAME}</param>
+
+      <param name="force_mjcf_suffix">_force</param>
+      <param name="torque_mjcf_suffix">_torque</param>
+
+      <state_interface name="force.x"/>
+      <state_interface name="force.y"/>
+      <state_interface name="force.z"/>
+      <state_interface name="torque.x"/>
+      <state_interface name="torque.y"/>
+      <state_interface name="torque.z"/>
+    </sensor>
+
+    <!-- Right-foot six-axis wrench. -->
+    <sensor name="{RIGHT_FT_BASE_NAME}">
+      <param name="mujoco_type">fts</param>
+      <param name="mujoco_sensor_name">{RIGHT_FT_BASE_NAME}</param>
+
+      <param name="force_mjcf_suffix">_force</param>
+      <param name="torque_mjcf_suffix">_torque</param>
+
+      <state_interface name="force.x"/>
+      <state_interface name="force.y"/>
+      <state_interface name="force.z"/>
+      <state_interface name="torque.x"/>
+      <state_interface name="torque.y"/>
+      <state_interface name="torque.z"/>
+    </sensor>
+    {END_SENSOR_BLOCK}
+"""
+
+
+def build_enhanced_xacro(
+    base_xacro_path: Path,
+    enhanced_xacro_path: Path,
+) -> Path | None:
+    """Create the enhanced joint-and-sensor control Xacro."""
+
+    text = base_xacro_path.read_text(encoding="utf-8")
+    text = remove_generated_sensor_block(text)
+
+    closing_tag = "  </ros2_control>"
+
+    closing_index = text.rfind(closing_tag)
+
+    if closing_index < 0:
+        raise RuntimeError(
+            "Base Xacro has no closing </ros2_control> tag."
+        )
+
+    sensor_block = create_ros2_control_sensor_block()
+
+    enhanced_text = (
+        text[:closing_index].rstrip()
+        + "\n\n"
+        + sensor_block
+        + "\n"
+        + text[closing_index:]
+    )
+
+    backup_path: Path | None = None
+
+    if enhanced_xacro_path.exists():
+        old_text = enhanced_xacro_path.read_text(
+            encoding="utf-8"
+        )
+
+        if old_text != enhanced_text:
+            timestamp = datetime.now().strftime(
+                "%Y%m%d_%H%M%S"
+            )
+
+            backup_path = enhanced_xacro_path.with_name(
+                enhanced_xacro_path.name
+                + f".backup_{timestamp}"
+            )
+
+            shutil.copy2(
+                enhanced_xacro_path,
+                backup_path,
+            )
+
+    enhanced_xacro_path.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    enhanced_xacro_path.write_text(
+        enhanced_text,
+        encoding="utf-8",
+    )
+
+    return backup_path
+
+
+def main() -> int:
+    """Discover, normalize, compile and report the sensor configuration."""
+
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument(
+        "--source-mjcf",
+        required=True,
+        type=Path,
+    )
+
+    parser.add_argument(
+        "--canonical-mjcf",
+        required=True,
+        type=Path,
+    )
+
+    parser.add_argument(
+        "--base-xacro",
+        required=True,
+        type=Path,
+    )
+
+    parser.add_argument(
+        "--enhanced-xacro",
+        required=True,
+        type=Path,
+    )
+
+    parser.add_argument(
+        "--report",
+        required=True,
+        type=Path,
+    )
+
+    args = parser.parse_args()
+
+    source_path = args.source_mjcf.expanduser().resolve()
+    canonical_path = (
+        args.canonical_mjcf.expanduser().resolve()
+    )
+    base_xacro_path = (
+        args.base_xacro.expanduser().resolve()
+    )
+    enhanced_xacro_path = (
+        args.enhanced_xacro.expanduser().resolve()
+    )
+    report_path = args.report.expanduser().resolve()
+
+    print("=" * 76)
+    print("Layer 00 — Component 00-06.16")
+    print("ASIMOV State-Sensor Preparation")
+    print("=" * 76)
+
+    print("Python:", sys.executable)
+    print("MuJoCo Python:", mujoco.__version__)
+    print("MuJoCo native:", mujoco.mj_versionString())
+    print("Source MJCF:", source_path)
+    print("Canonical MJCF:", canonical_path)
+
+    # ------------------------------------------------------------
+    # Verify all required input files.
+    # ------------------------------------------------------------
+
+    for path in (
+        source_path,
+        canonical_path,
+        base_xacro_path,
+    ):
+        if not path.is_file():
+            raise FileNotFoundError(path)
+
+    if mujoco.__version__ != EXPECTED_MUJOCO_VERSION:
+        raise RuntimeError(
+            f"Expected MuJoCo {EXPECTED_MUJOCO_VERSION}, "
+            f"found {mujoco.__version__}."
+        )
+
+    if mujoco.mj_versionString() != EXPECTED_MUJOCO_VERSION:
+        raise RuntimeError(
+            f"Expected native MuJoCo {EXPECTED_MUJOCO_VERSION}, "
+            f"found {mujoco.mj_versionString()}."
+        )
+
+    source_sha_before = sha256_file(source_path)
+    canonical_sha_before = sha256_file(canonical_path)
+
+    # ------------------------------------------------------------
+    # Compile the current model and inspect its sensors.
+    # ------------------------------------------------------------
+
+    current_model = mujoco.MjModel.from_xml_path(
+        str(canonical_path)
+    )
+
+    current_records = compiled_sensor_records(
+        current_model
+    )
+
+    framequat_sensors = sensors_of_type(
+        current_records,
+        "mjSENS_FRAMEQUAT",
+    )
+
+    gyro_sensors = sensors_of_type(
+        current_records,
+        "mjSENS_GYRO",
+    )
+
+    accelerometer_sensors = sensors_of_type(
+        current_records,
+        "mjSENS_ACCELEROMETER",
+    )
+
+    force_sensors = sensors_of_type(
+        current_records,
+        "mjSENS_FORCE",
+    )
+
+    torque_sensors = sensors_of_type(
+        current_records,
+        "mjSENS_TORQUE",
+    )
+
+    # Exactly one complete IMU triplet is expected.
+    if len(framequat_sensors) != 1:
+        raise RuntimeError(
+            "Expected exactly one framequat sensor, "
+            f"found {len(framequat_sensors)}."
+        )
+
+    if len(gyro_sensors) != 1:
+        raise RuntimeError(
+            "Expected exactly one gyro sensor, "
+            f"found {len(gyro_sensors)}."
+        )
+
+    if len(accelerometer_sensors) != 1:
+        raise RuntimeError(
+            "Expected exactly one accelerometer sensor, "
+            f"found {len(accelerometer_sensors)}."
+        )
+
+    # All three IMU elements must measure the same site.
+    imu_object_ids = {
+        int(framequat_sensors[0]["object_id"]),
+        int(gyro_sensors[0]["object_id"]),
+        int(accelerometer_sensors[0]["object_id"]),
+    }
+
+    if len(imu_object_ids) != 1:
+        raise RuntimeError(
+            "The framequat, gyro and accelerometer "
+            "do not reference the same MuJoCo object."
+        )
+
+    if len(force_sensors) != 2:
+        raise RuntimeError(
+            "Expected exactly two foot force sensors, "
+            f"found {len(force_sensors)}."
+        )
+
+    force_by_side: dict[str, dict[str, Any]] = {}
+
+    for record in force_sensors:
+        side = classify_force_side(
+            current_model,
+            record,
+        )
+
+        if side in force_by_side:
+            raise RuntimeError(
+                f"More than one {side} force sensor was found."
+            )
+
+        force_by_side[side] = record
+
+    if set(force_by_side) != {"left", "right"}:
+        raise RuntimeError(
+            "Could not identify one left and one right force sensor."
+        )
+
+    # ------------------------------------------------------------
+    # Normalize sensor names in a text-preserving way.
+    # ------------------------------------------------------------
+
+    xml_text = canonical_path.read_text(
+        encoding="utf-8"
+    )
+
+    normalized_text = xml_text
+
+    normalized_text = replace_unique_name_attribute(
+        normalized_text,
+        str(framequat_sensors[0]["name"]),
+        f"{IMU_BASE_NAME}_quat",
+    )
+
+    normalized_text = replace_unique_name_attribute(
+        normalized_text,
+        str(gyro_sensors[0]["name"]),
+        f"{IMU_BASE_NAME}_gyro",
+    )
+
+    normalized_text = replace_unique_name_attribute(
+        normalized_text,
+        str(accelerometer_sensors[0]["name"]),
+        f"{IMU_BASE_NAME}_accel",
+    )
+
+    normalized_text = replace_unique_name_attribute(
+        normalized_text,
+        str(force_by_side["left"]["name"]),
+        f"{LEFT_FT_BASE_NAME}_force",
+    )
+
+    normalized_text = replace_unique_name_attribute(
+        normalized_text,
+        str(force_by_side["right"]["name"]),
+        f"{RIGHT_FT_BASE_NAME}_force",
+    )
+
+    # ------------------------------------------------------------
+    # Add torque sensors when they do not already exist.
+    # ------------------------------------------------------------
+
+    existing_torque_names = {
+        str(record["name"])
+        for record in torque_sensors
+    }
+
+    torque_lines: list[str] = []
+
+    for side, base_name in (
+        ("left", LEFT_FT_BASE_NAME),
+        ("right", RIGHT_FT_BASE_NAME),
+    ):
+        expected_torque_name = f"{base_name}_torque"
+
+        if expected_torque_name in existing_torque_names:
+            continue
+
+        site_name = str(
+            force_by_side[side]["object_name"]
+        )
+
+        if not site_name:
+            raise RuntimeError(
+                f"The {side} force sensor does not reference a named site."
+            )
+
+        torque_lines.append(
+            "    "
+            f'<torque name="{expected_torque_name}" '
+            f'site="{site_name}"/>'
+        )
+
+    if torque_lines:
+        closing_sensor_index = normalized_text.rfind(
+            "</sensor>"
+        )
+
+        if closing_sensor_index < 0:
+            raise RuntimeError(
+                "Canonical MJCF has no closing </sensor> element."
+            )
+
+        insertion = (
+            "\n"
+            + "\n".join(torque_lines)
+            + "\n  "
+        )
+
+        normalized_text = (
+            normalized_text[:closing_sensor_index]
+            + insertion
+            + normalized_text[closing_sensor_index:]
+        )
+
+    # ------------------------------------------------------------
+    # Compile a candidate before replacing the active canonical model.
+    # ------------------------------------------------------------
+
+    candidate_path = canonical_path.with_name(
+        f".{canonical_path.stem}"
+        ".section_00_06_16_candidate.xml"
+    )
+
+    candidate_path.write_text(
+        normalized_text,
+        encoding="utf-8",
+    )
+
+    try:
+        candidate_model = mujoco.MjModel.from_xml_path(
+            str(candidate_path)
+        )
+
+        candidate_records = compiled_sensor_records(
+            candidate_model
+        )
+
+        candidate_names = {
+            str(record["name"])
+            for record in candidate_records
+        }
+
+        expected_names = {
+            f"{IMU_BASE_NAME}_quat",
+            f"{IMU_BASE_NAME}_gyro",
+            f"{IMU_BASE_NAME}_accel",
+            f"{LEFT_FT_BASE_NAME}_force",
+            f"{LEFT_FT_BASE_NAME}_torque",
+            f"{RIGHT_FT_BASE_NAME}_force",
+            f"{RIGHT_FT_BASE_NAME}_torque",
+        }
+
+        missing_names = sorted(
+            expected_names - candidate_names
+        )
+
+        if missing_names:
+            raise RuntimeError(
+                "Prepared candidate is missing sensors: "
+                f"{missing_names}"
+            )
+
+        # The prepared model contains:
+        #
+        #   3 IMU elements
+        #   2 left-foot wrench elements
+        #   2 right-foot wrench elements
+        #
+        # Total: 7 MuJoCo sensor elements.
+        if candidate_model.nsensor != 7:
+            raise RuntimeError(
+                f"Expected nsensor=7, found {candidate_model.nsensor}."
+            )
+
+        # Scalar sensor data:
+        #
+        #   quaternion      = 4
+        #   gyro            = 3
+        #   accelerometer   = 3
+        #   left force      = 3
+        #   left torque     = 3
+        #   right force     = 3
+        #   right torque    = 3
+        #
+        # Total: 22 scalar values.
+        if candidate_model.nsensordata != 22:
+            raise RuntimeError(
+                "Expected nsensordata=22, "
+                f"found {candidate_model.nsensordata}."
+            )
+
+        canonical_backup: Path | None = None
+
+        # Only replace the file when content actually changed.
+        if normalized_text != xml_text:
+            timestamp = datetime.now().strftime(
+                "%Y%m%d_%H%M%S"
+            )
+
+            canonical_backup = canonical_path.with_name(
+                canonical_path.stem
+                + f"_pre_state_sensors_{timestamp}"
+                + canonical_path.suffix
+            )
+
+            shutil.copy2(
+                canonical_path,
+                canonical_backup,
+            )
+
+            os.replace(
+                candidate_path,
+                canonical_path,
+            )
+
+        else:
+            candidate_path.unlink()
+
+    finally:
+        if candidate_path.exists():
+            candidate_path.unlink()
+
+    # Compile the installed canonical file independently.
+    final_model = mujoco.MjModel.from_xml_path(
+        str(canonical_path)
+    )
+
+    final_records = compiled_sensor_records(
+        final_model
+    )
+
+    # Create the enhanced ros2_control Xacro.
+    xacro_backup = build_enhanced_xacro(
+        base_xacro_path,
+        enhanced_xacro_path,
+    )
+
+    source_sha_after = sha256_file(source_path)
+    canonical_sha_after = sha256_file(canonical_path)
+
+    checks = {
+        "source_mjcf_unchanged": (
+            source_sha_before == source_sha_after
+        ),
+        "canonical_model_compiles": True,
+        "prepared_sensor_count_7": (
+            final_model.nsensor == 7
+        ),
+        "prepared_sensor_data_count_22": (
+            final_model.nsensordata == 22
+        ),
+        "enhanced_xacro_created": (
+            enhanced_xacro_path.is_file()
+        ),
+        "enhanced_xacro_has_imu": (
+            '<sensor name="pelvis_imu">'
+            in enhanced_xacro_path.read_text(
+                encoding="utf-8"
+            )
+        ),
+        "enhanced_xacro_has_left_ft": (
+            '<sensor name="left_foot_ft">'
+            in enhanced_xacro_path.read_text(
+                encoding="utf-8"
+            )
+        ),
+        "enhanced_xacro_has_right_ft": (
+            '<sensor name="right_foot_ft">'
+            in enhanced_xacro_path.read_text(
+                encoding="utf-8"
+            )
+        ),
+    }
+
+    status = (
+        "passed"
+        if all(checks.values())
+        else "failed"
+    )
+
+    report = {
+        "status": status,
+        "section": "00-06.16",
+        "source_mjcf": str(source_path),
+        "canonical_mjcf": str(canonical_path),
+        "base_xacro": str(base_xacro_path),
+        "enhanced_xacro": str(enhanced_xacro_path),
+        "source_sha_before": source_sha_before,
+        "source_sha_after": source_sha_after,
+        "canonical_sha_before": canonical_sha_before,
+        "canonical_sha_after": canonical_sha_after,
+        "canonical_backup": (
+            str(canonical_backup)
+            if canonical_backup
+            else None
+        ),
+        "xacro_backup": (
+            str(xacro_backup)
+            if xacro_backup
+            else None
+        ),
+        "original_sensors": current_records,
+        "prepared_sensors": final_records,
+        "dimensions": {
+            "nsensor": int(final_model.nsensor),
+            "nsensordata": int(
+                final_model.nsensordata
+            ),
+        },
+        "checks": checks,
+    }
+
+    report_path.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    report_path.write_text(
+        json.dumps(report, indent=2),
+        encoding="utf-8",
+    )
+
+    print("\nOriginal compiled sensors:")
+
+    for record in current_records:
+        print(
+            f"  {record['sensor_id']:2d}: "
+            f"{record['name']:<28} "
+            f"{record['type']:<24} "
+            f"dim={record['dimension']} "
+            f"object={record['object_name']}"
+        )
+
+    print("\nPrepared compiled sensors:")
+
+    for record in final_records:
+        print(
+            f"  {record['sensor_id']:2d}: "
+            f"{record['name']:<28} "
+            f"{record['type']:<24} "
+            f"dim={record['dimension']} "
+            f"object={record['object_name']}"
+        )
+
+    print("\nChecks:")
+
+    for name, passed in checks.items():
+        print(
+            f"  {name:40s}: "
+            f"{'PASS' if passed else 'FAIL'}"
+        )
+
+    print("\nReport:", report_path)
+
+    if status != "passed":
+        print("\nRESULT: Sensor preparation FAILED.")
+        return 1
+
+    print("\nRESULT: Sensor preparation PASSED.")
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

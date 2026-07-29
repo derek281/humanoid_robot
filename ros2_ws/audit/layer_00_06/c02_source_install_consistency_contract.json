@@ -1,0 +1,565 @@
+{
+  "check": "L00-06-C02",
+  "title": "Source, install and package consistency",
+  "workspace": "/home/member1/robot_project/humanoid_robot/ros2_ws",
+  "source_package": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco",
+  "expected_install_prefix": "/home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_mujoco",
+  "resolved_install_prefix": "/home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_mujoco",
+  "share_directory": "/home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_mujoco/share/humanoid_mujoco",
+  "source_package_metadata": {
+    "name": "humanoid_mujoco",
+    "version": "0.1.0",
+    "build_type": "ament_python",
+    "dependencies": [
+      "ament_flake8",
+      "ament_pep257",
+      "controller_manager",
+      "imu_sensor_broadcaster",
+      "joint_state_broadcaster",
+      "launch",
+      "launch_ros",
+      "mujoco_ros2_control",
+      "python3-pytest",
+      "rclpy",
+      "robot_state_publisher",
+      "rosgraph_msgs",
+      "sensor_msgs",
+      "std_msgs",
+      "xacro"
+    ]
+  },
+  "installed_package_metadata": {
+    "name": "humanoid_mujoco",
+    "version": "0.1.0",
+    "build_type": "ament_python",
+    "dependencies": [
+      "ament_flake8",
+      "ament_pep257",
+      "controller_manager",
+      "imu_sensor_broadcaster",
+      "joint_state_broadcaster",
+      "launch",
+      "launch_ros",
+      "mujoco_ros2_control",
+      "python3-pytest",
+      "rclpy",
+      "robot_state_publisher",
+      "rosgraph_msgs",
+      "sensor_msgs",
+      "std_msgs",
+      "xacro"
+    ]
+  },
+  "resource_directory_count": 4,
+  "resource_file_count": 57,
+  "resource_manifest": [
+    {
+      "path": "launch/asimov_mujoco_canonical_runtime.launch.py",
+      "source_sha256": "a39d0e6bc3cda6d975aa087b2070effc23eb29f819cc3a581b4c9b78725b1a05",
+      "installed_sha256": "a39d0e6bc3cda6d975aa087b2070effc23eb29f819cc3a581b4c9b78725b1a05",
+      "matches": true
+    },
+    {
+      "path": "launch/asimov_mujoco_control.launch.py",
+      "source_sha256": "b5924488dd943fd64d2b1f7e17e040db49ffb435fe64ae31b62cd6e0a7cedf6b",
+      "installed_sha256": "b5924488dd943fd64d2b1f7e17e040db49ffb435fe64ae31b62cd6e0a7cedf6b",
+      "matches": true
+    },
+    {
+      "path": "launch/asimov_mujoco_fixed_base_sensors.launch.py",
+      "source_sha256": "ddda2109603856f7f8b376e8f7841da5ad1a5d62c880d47ca17856030e213153",
+      "installed_sha256": "ddda2109603856f7f8b376e8f7841da5ad1a5d62c880d47ca17856030e213153",
+      "matches": true
+    },
+    {
+      "path": "launch/asimov_mujoco_imu_fixture_runtime.launch.py",
+      "source_sha256": "51e5b03e33cfda74ee2621917b1ddf9ec15b2b6a677613e0f7a2d1819abfa7b1",
+      "installed_sha256": "51e5b03e33cfda74ee2621917b1ddf9ec15b2b6a677613e0f7a2d1819abfa7b1",
+      "matches": true
+    },
+    {
+      "path": "launch/asimov_mujoco_state_sensors.launch.py",
+      "source_sha256": "8a370d562cc49198b711bf1e6a4f787808710e813a443b155235e753a5755eb3",
+      "installed_sha256": "8a370d562cc49198b711bf1e6a4f787808710e813a443b155235e753a5755eb3",
+      "matches": true
+    },
+    {
+      "path": "config/asimov_mujoco_controllers.yaml",
+      "source_sha256": "ac0588f9458edd599b5f1341994720af67d51a95430d6f1c04bc700d6892d34a",
+      "installed_sha256": "ac0588f9458edd599b5f1341994720af67d51a95430d6f1c04bc700d6892d34a",
+      "matches": true
+    },
+    {
+      "path": "config/asimov_position_actuators.yaml",
+      "source_sha256": "ae4423e5c909c4e2b8b7834c4b2f35fd5b16b0e6d5e99df14dc0f0fa350e9693",
+      "installed_sha256": "ae4423e5c909c4e2b8b7834c4b2f35fd5b16b0e6d5e99df14dc0f0fa350e9693",
+      "matches": true
+    },
+    {
+      "path": "config/asimov_state_sensor_controller_types.yaml",
+      "source_sha256": "744a739bc5debb39bab1ac8fa457c82596ca7bc25190d5add0c08a4b28a696e3",
+      "installed_sha256": "744a739bc5debb39bab1ac8fa457c82596ca7bc25190d5add0c08a4b28a696e3",
+      "matches": true
+    },
+    {
+      "path": "config/asimov_v1_actuator_torque_limits.yaml",
+      "source_sha256": "44a087a9e9ee85112089cfe5699f0699c0f5ae4e2bda625c17405b92a5c36e0a",
+      "installed_sha256": "44a087a9e9ee85112089cfe5699f0699c0f5ae4e2bda625c17405b92a5c36e0a",
+      "matches": true
+    },
+    {
+      "path": "config/left_foot_ft_broadcaster.yaml",
+      "source_sha256": "1250a7c1cb5bb05f4e1a29c3290bb420126a7d2ec455014f5deac28d0443351f",
+      "installed_sha256": "1250a7c1cb5bb05f4e1a29c3290bb420126a7d2ec455014f5deac28d0443351f",
+      "matches": true
+    },
+    {
+      "path": "config/pelvis_imu_broadcaster.yaml",
+      "source_sha256": "40b1258b840b21c6e147fe715c845c2c0b99b8038e0c914553edf467e9eb2c72",
+      "installed_sha256": "40b1258b840b21c6e147fe715c845c2c0b99b8038e0c914553edf467e9eb2c72",
+      "matches": true
+    },
+    {
+      "path": "config/right_foot_ft_broadcaster.yaml",
+      "source_sha256": "6d48f45733de5d5726cdcfa47d7d764376b53284f5d8c84032b22865d4849ec7",
+      "installed_sha256": "6d48f45733de5d5726cdcfa47d7d764376b53284f5d8c84032b22865d4849ec7",
+      "matches": true
+    },
+    {
+      "path": "config/safe_effort_controller.yaml",
+      "source_sha256": "3c649a939be37dabed4186897a2b802528112a917dd68842c94c1cb3169ce803",
+      "installed_sha256": "3c649a939be37dabed4186897a2b802528112a917dd68842c94c1cb3169ce803",
+      "matches": true
+    },
+    {
+      "path": "models/asimo.rar",
+      "source_sha256": "c8927fb8e6252e2639861124cb80044485d67a22d02dec9c85399c2ccfc2b525",
+      "installed_sha256": "c8927fb8e6252e2639861124cb80044485d67a22d02dec9c85399c2ccfc2b525",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/CANONICAL_SCENE_POLICY.md",
+      "source_sha256": "29e23a50f67ed8f70103be1eefe530b90f646d9029595ed574f13ebcff7c2951",
+      "installed_sha256": "29e23a50f67ed8f70103be1eefe530b90f646d9029595ed574f13ebcff7c2951",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/README.md",
+      "source_sha256": "ecc881c76540fa8a80f8bc48e3131764733c16a44b68d0ff714f1802ea44bce0",
+      "installed_sha256": "ecc881c76540fa8a80f8bc48e3131764733c16a44b68d0ff714f1802ea44bce0",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/IMU_ORIGIN.STL",
+      "source_sha256": "4103db420f4b511026f9967711366852243e80904909ff491300117e796194de",
+      "installed_sha256": "4103db420f4b511026f9967711366852243e80904909ff491300117e796194de",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/LEFT_ANKLE_A.STL",
+      "source_sha256": "00dd23a465b135d15ef991b46bb314bf801c0b03c7aada1db8d1f9e17d9568a2",
+      "installed_sha256": "00dd23a465b135d15ef991b46bb314bf801c0b03c7aada1db8d1f9e17d9568a2",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/LEFT_ANKLE_B.STL",
+      "source_sha256": "6030dd954865caf17613e9a0350b961300b3a679d8fde1acab8c05d7f2714a00",
+      "installed_sha256": "6030dd954865caf17613e9a0350b961300b3a679d8fde1acab8c05d7f2714a00",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/LEFT_ELBOW.STL",
+      "source_sha256": "fc697105abe95a3a3b23356527f7180113055d6168f40e66472c834eab485375",
+      "installed_sha256": "fc697105abe95a3a3b23356527f7180113055d6168f40e66472c834eab485375",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/LEFT_HIP_PITCH.STL",
+      "source_sha256": "b63a1752cbae0cc09b140052df32c8ea45e14c0ebaea5d53ad317c8c90246d9a",
+      "installed_sha256": "b63a1752cbae0cc09b140052df32c8ea45e14c0ebaea5d53ad317c8c90246d9a",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/LEFT_HIP_ROLL.STL",
+      "source_sha256": "7bd909211765b2a133354677bc6ee09a38f290d8afab0e325b419ff9db79a12c",
+      "installed_sha256": "7bd909211765b2a133354677bc6ee09a38f290d8afab0e325b419ff9db79a12c",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/LEFT_HIP_YAW.STL",
+      "source_sha256": "ef18971b3c0aae2e06ad66a1e4c3a98440163d337e3ffa3750a1c3969e40a422",
+      "installed_sha256": "ef18971b3c0aae2e06ad66a1e4c3a98440163d337e3ffa3750a1c3969e40a422",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/LEFT_KNEE.STL",
+      "source_sha256": "c1429554f677ad70f0d1c26969079ad19add24c08c2c0ce29ed2c31c1a1c41f1",
+      "installed_sha256": "c1429554f677ad70f0d1c26969079ad19add24c08c2c0ce29ed2c31c1a1c41f1",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/LEFT_SHOULDER_PITCH.STL",
+      "source_sha256": "5e7c93c3f5f7e60f7cc139da16237507915db84fa3a6d67bc6b07158b77e7e23",
+      "installed_sha256": "5e7c93c3f5f7e60f7cc139da16237507915db84fa3a6d67bc6b07158b77e7e23",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/LEFT_SHOULDER_ROLL.STL",
+      "source_sha256": "539c9175e7b60d0df3ffd6d9620825244ae684967a63aec05d3da7aac7879237",
+      "installed_sha256": "539c9175e7b60d0df3ffd6d9620825244ae684967a63aec05d3da7aac7879237",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/LEFT_SHOULDER_YAW.STL",
+      "source_sha256": "82df3e536649a1d4bb218c157de154de4a94736ae195dc974e4ab97b8e86caa5",
+      "installed_sha256": "82df3e536649a1d4bb218c157de154de4a94736ae195dc974e4ab97b8e86caa5",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/LEFT_TOE.STL",
+      "source_sha256": "091eab0e25eabcc94c9d966fdf2bc63db25972ddb176a1e1fe8530ebdf84a1e4",
+      "installed_sha256": "091eab0e25eabcc94c9d966fdf2bc63db25972ddb176a1e1fe8530ebdf84a1e4",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/LEFT_WRIST_YAW.STL",
+      "source_sha256": "966dd01e04b12fb5f5d46720d8fd82a094f3f8a8404f643c9b9c5b0c01018c38",
+      "installed_sha256": "966dd01e04b12fb5f5d46720d8fd82a094f3f8a8404f643c9b9c5b0c01018c38",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/NECK_PITCH.STL",
+      "source_sha256": "6467104a3890738a7dd4f946c1533d0f136d75ad6566e9627f57f64cda874798",
+      "installed_sha256": "6467104a3890738a7dd4f946c1533d0f136d75ad6566e9627f57f64cda874798",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/NECK_YAW.STL",
+      "source_sha256": "47b311a7138ebae9326216e5b79d85cf2750f0283a133188eaf5b9a14670a7c7",
+      "installed_sha256": "47b311a7138ebae9326216e5b79d85cf2750f0283a133188eaf5b9a14670a7c7",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/RIGHT_ANKLE_A.STL",
+      "source_sha256": "351c68c81211de8ff1bb0dbeea7e933335ec3a1a9035446f48829c4029a42d5f",
+      "installed_sha256": "351c68c81211de8ff1bb0dbeea7e933335ec3a1a9035446f48829c4029a42d5f",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/RIGHT_ANKLE_B.STL",
+      "source_sha256": "808f88fe6fcba2ac5bcb01e25c65c1104fe5d4a2c1fc944e5dadf5640f2e0105",
+      "installed_sha256": "808f88fe6fcba2ac5bcb01e25c65c1104fe5d4a2c1fc944e5dadf5640f2e0105",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/RIGHT_ELBOW.STL",
+      "source_sha256": "aa3df244f5dbe2404911005d288f658814709f0ff64b8c03d0a5af3079f5e6c6",
+      "installed_sha256": "aa3df244f5dbe2404911005d288f658814709f0ff64b8c03d0a5af3079f5e6c6",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/RIGHT_HIP_PITCH.STL",
+      "source_sha256": "3d7b4b69b2e5f13baaf2c822a3965c9e1db16a444b375f66813be57c6d1800a4",
+      "installed_sha256": "3d7b4b69b2e5f13baaf2c822a3965c9e1db16a444b375f66813be57c6d1800a4",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/RIGHT_HIP_ROLL.STL",
+      "source_sha256": "c4b84b8450d8e2830217f69b22999d10795c15fd72a7f99382fd1abcccda65b1",
+      "installed_sha256": "c4b84b8450d8e2830217f69b22999d10795c15fd72a7f99382fd1abcccda65b1",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/RIGHT_HIP_YAW.STL",
+      "source_sha256": "664a399f5b9a15cd11567cf08cf20e6fb386ff48f3ac741cd1f25848e237276e",
+      "installed_sha256": "664a399f5b9a15cd11567cf08cf20e6fb386ff48f3ac741cd1f25848e237276e",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/RIGHT_KNEE.STL",
+      "source_sha256": "64d35ef5e9cb1d1a57e2232d670cb798d2aa7a6985bdafdaed7b3dd125aba7fe",
+      "installed_sha256": "64d35ef5e9cb1d1a57e2232d670cb798d2aa7a6985bdafdaed7b3dd125aba7fe",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/RIGHT_SHOULDER_PITCH.STL",
+      "source_sha256": "325c6cf9b79c09f53ec05cf5fd7c89e2d430d85f4fa2fe2ae5827879437d9531",
+      "installed_sha256": "325c6cf9b79c09f53ec05cf5fd7c89e2d430d85f4fa2fe2ae5827879437d9531",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/RIGHT_SHOULDER_ROLL.STL",
+      "source_sha256": "7ea6c316d2292a5e929f91963fde0a72e378343758575c7652a40cbf8d3b51b3",
+      "installed_sha256": "7ea6c316d2292a5e929f91963fde0a72e378343758575c7652a40cbf8d3b51b3",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/RIGHT_SHOULDER_YAW.STL",
+      "source_sha256": "3bf54ab880e06c09f841d640374e9a91a99d3146cd2c5df98a79487c0c357f25",
+      "installed_sha256": "3bf54ab880e06c09f841d640374e9a91a99d3146cd2c5df98a79487c0c357f25",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/RIGHT_TOE.STL",
+      "source_sha256": "bccbd2aa1803c6fe4f954c881c4e0152ff268c564df2ad35d7c52fb693c1ccce",
+      "installed_sha256": "bccbd2aa1803c6fe4f954c881c4e0152ff268c564df2ad35d7c52fb693c1ccce",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/RIGHT_WRIST_YAW.STL",
+      "source_sha256": "f71c5a4e4b762bd141477ac6b46af9598300630ce923f67f6c02bf98d4a67586",
+      "installed_sha256": "f71c5a4e4b762bd141477ac6b46af9598300630ce923f67f6c02bf98d4a67586",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/assets/meshes/WAIST_YAW.STL",
+      "source_sha256": "24d5000c0a90bc5b053c6734ce517d8d23e9957d3ee59994e1b65d3a1db52a7d",
+      "installed_sha256": "24d5000c0a90bc5b053c6734ce517d8d23e9957d3ee59994e1b65d3a1db52a7d",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/xmls/asimov.xml",
+      "source_sha256": "fb10028f0b4c8fd07fee2046fd6d70a98ae8405947d79a0ae7366f8a6b1dec0e",
+      "installed_sha256": "fb10028f0b4c8fd07fee2046fd6d70a98ae8405947d79a0ae7366f8a6b1dec0e",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/xmls/asimov_fixed_base_regression.xml",
+      "source_sha256": "f76f13bdcd199721860d7e8c7ea3669abda23a24bef36b4cb6f2aa7689c52cc5",
+      "installed_sha256": "f76f13bdcd199721860d7e8c7ea3669abda23a24bef36b4cb6f2aa7689c52cc5",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/xmls/asimov_integration.xml",
+      "source_sha256": "622bc3f1df14d48107b79559842b48533bcd96008b84c1e7cd39444c68633862",
+      "installed_sha256": "622bc3f1df14d48107b79559842b48533bcd96008b84c1e7cd39444c68633862",
+      "matches": true
+    },
+    {
+      "path": "models/asimo/xmls/asimov_integration_fixture.xml",
+      "source_sha256": "9f316fe289f94bc5fd070ffa77a09af7c697d183f8ea02b2ec0340f2c60af215",
+      "installed_sha256": "9f316fe289f94bc5fd070ffa77a09af7c697d183f8ea02b2ec0340f2c60af215",
+      "matches": true
+    },
+    {
+      "path": "models/manifests/asimo_source/20260721_112311/asimo.rar.sha256",
+      "source_sha256": "4b301686d55c8e2c2300081a5c5d313bd33a81a9251ffc6606e9155902affa6a",
+      "installed_sha256": "4b301686d55c8e2c2300081a5c5d313bd33a81a9251ffc6606e9155902affa6a",
+      "matches": true
+    },
+    {
+      "path": "models/manifests/asimo_source/20260721_112721/asimov.xml.sha256",
+      "source_sha256": "d6d3747735ed7e48c89a41bc9cc9378bd762fd864fe9c06b4a8a05ed3fd53422",
+      "installed_sha256": "d6d3747735ed7e48c89a41bc9cc9378bd762fd864fe9c06b4a8a05ed3fd53422",
+      "matches": true
+    },
+    {
+      "path": "models/manifests/asimo_source/20260721_112721/extracted_source_files.sha256",
+      "source_sha256": "2fe2d828a249483d4dab65524404892ecce18bd1df1599e30270adee0c856167",
+      "installed_sha256": "2fe2d828a249483d4dab65524404892ecce18bd1df1599e30270adee0c856167",
+      "matches": true
+    },
+    {
+      "path": "models/manifests/asimo_source/20260721_112721/extraction_metadata.txt",
+      "source_sha256": "23016edcdd446642b5a7fb0eead3f8a091f49e2604470afd1f22a60641e1a4fc",
+      "installed_sha256": "23016edcdd446642b5a7fb0eead3f8a091f49e2604470afd1f22a60641e1a4fc",
+      "matches": true
+    },
+    {
+      "path": "models/manifests/asimo_source/20260721_112721/extraction_output.txt",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "installed_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matches": true
+    },
+    {
+      "path": "models/manifests/asimo_source/20260721_112721/extraction_tool_version.txt",
+      "source_sha256": "a103def8e97a2224209519ba0af137c0181a2f99c4750c362c5b32aec829ce67",
+      "installed_sha256": "a103def8e97a2224209519ba0af137c0181a2f99c4750c362c5b32aec829ce67",
+      "matches": true
+    },
+    {
+      "path": "models/manifests/asimo_source/20260721_112721/mesh_filenames.txt",
+      "source_sha256": "5df5b926ce79b4347f73af079ef03d2bb941ba404482c41730c9fca2287b3926",
+      "installed_sha256": "5df5b926ce79b4347f73af079ef03d2bb941ba404482c41730c9fca2287b3926",
+      "matches": true
+    },
+    {
+      "path": "urdf/asimov_mujoco_control.urdf.xacro",
+      "source_sha256": "6e9250c8dba90e4fef511b71c7eda77bf5413b1c546c6800fa7e3b53e362ed3b",
+      "installed_sha256": "6e9250c8dba90e4fef511b71c7eda77bf5413b1c546c6800fa7e3b53e362ed3b",
+      "matches": true
+    },
+    {
+      "path": "urdf/asimov_mujoco_control_sensors.urdf.xacro",
+      "source_sha256": "df3b4c67468506af7503db70d9a0a1624e3ed19e9ef7c15be575d17c5376dc70",
+      "installed_sha256": "df3b4c67468506af7503db70d9a0a1624e3ed19e9ef7c15be575d17c5376dc70",
+      "matches": true
+    }
+  ],
+  "models": {
+    "asimov.xml": {
+      "source_sha256": "fb10028f0b4c8fd07fee2046fd6d70a98ae8405947d79a0ae7366f8a6b1dec0e",
+      "installed_sha256": "fb10028f0b4c8fd07fee2046fd6d70a98ae8405947d79a0ae7366f8a6b1dec0e",
+      "source_dimensions": {
+        "nq": 34,
+        "nv": 33,
+        "nu": 0,
+        "njnt": 28,
+        "nbody": 29,
+        "nsensor": 5,
+        "nsensordata": 16,
+        "neq": 0
+      },
+      "installed_dimensions": {
+        "nq": 34,
+        "nv": 33,
+        "nu": 0,
+        "njnt": 28,
+        "nbody": 29,
+        "nsensor": 5,
+        "nsensordata": 16,
+        "neq": 0
+      },
+      "source_free_joints": [
+        "floating_base"
+      ],
+      "installed_free_joints": [
+        "floating_base"
+      ]
+    },
+    "asimov_fixed_base_regression.xml": {
+      "source_sha256": "f76f13bdcd199721860d7e8c7ea3669abda23a24bef36b4cb6f2aa7689c52cc5",
+      "installed_sha256": "f76f13bdcd199721860d7e8c7ea3669abda23a24bef36b4cb6f2aa7689c52cc5",
+      "source_dimensions": {
+        "nq": 34,
+        "nv": 33,
+        "nu": 23,
+        "njnt": 28,
+        "nbody": 29,
+        "nsensor": 9,
+        "nsensordata": 28,
+        "neq": 1
+      },
+      "installed_dimensions": {
+        "nq": 34,
+        "nv": 33,
+        "nu": 23,
+        "njnt": 28,
+        "nbody": 29,
+        "nsensor": 9,
+        "nsensordata": 28,
+        "neq": 1
+      },
+      "source_free_joints": [
+        "floating_base"
+      ],
+      "installed_free_joints": [
+        "floating_base"
+      ]
+    },
+    "asimov_integration.xml": {
+      "source_sha256": "622bc3f1df14d48107b79559842b48533bcd96008b84c1e7cd39444c68633862",
+      "installed_sha256": "622bc3f1df14d48107b79559842b48533bcd96008b84c1e7cd39444c68633862",
+      "source_dimensions": {
+        "nq": 34,
+        "nv": 33,
+        "nu": 23,
+        "njnt": 28,
+        "nbody": 29,
+        "nsensor": 9,
+        "nsensordata": 28,
+        "neq": 0
+      },
+      "installed_dimensions": {
+        "nq": 34,
+        "nv": 33,
+        "nu": 23,
+        "njnt": 28,
+        "nbody": 29,
+        "nsensor": 9,
+        "nsensordata": 28,
+        "neq": 0
+      },
+      "source_free_joints": [
+        "floating_base"
+      ],
+      "installed_free_joints": [
+        "floating_base"
+      ]
+    },
+    "asimov_integration_fixture.xml": {
+      "source_sha256": "9f316fe289f94bc5fd070ffa77a09af7c697d183f8ea02b2ec0340f2c60af215",
+      "installed_sha256": "9f316fe289f94bc5fd070ffa77a09af7c697d183f8ea02b2ec0340f2c60af215",
+      "source_dimensions": {
+        "nq": 34,
+        "nv": 33,
+        "nu": 23,
+        "njnt": 28,
+        "nbody": 29,
+        "nsensor": 9,
+        "nsensordata": 28,
+        "neq": 1
+      },
+      "installed_dimensions": {
+        "nq": 34,
+        "nv": 33,
+        "nu": 23,
+        "njnt": 28,
+        "nbody": 29,
+        "nsensor": 9,
+        "nsensordata": 28,
+        "neq": 1
+      },
+      "source_free_joints": [
+        "floating_base"
+      ],
+      "installed_free_joints": [
+        "floating_base"
+      ]
+    }
+  },
+  "python_packages": {
+    "humanoid_mujoco": {
+      "source_path": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/humanoid_mujoco",
+      "build_package": "/home/member1/robot_project/humanoid_robot/ros2_ws/build/humanoid_mujoco",
+      "build_module": "/home/member1/robot_project/humanoid_robot/ros2_ws/build/humanoid_mujoco/humanoid_mujoco",
+      "installed_site_packages": "/home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_mujoco/lib/python3.10/site-packages",
+      "matching_egg_link": "/home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_mujoco/lib/python3.10/site-packages/humanoid-mujoco.egg-link",
+      "egg_links": [
+        {
+          "path": "/home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_mujoco/lib/python3.10/site-packages/humanoid-mujoco.egg-link",
+          "lines": [
+            "/home/member1/robot_project/humanoid_robot/ros2_ws/build/humanoid_mujoco",
+            "."
+          ],
+          "first_target": "/home/member1/robot_project/humanoid_robot/ros2_ws/build/humanoid_mujoco"
+        }
+      ],
+      "raw_imported_module": "/home/member1/robot_project/humanoid_robot/ros2_ws/build/humanoid_mujoco/humanoid_mujoco",
+      "resolved_imported_module": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/humanoid_mujoco",
+      "pythonpath_entries": [
+        "/home/member1/robot_project/humanoid_robot/ros2_ws/build/humanoid_mujoco",
+        "/home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_mujoco/lib/python3.10/site-packages",
+        "/home/member1/robot_project/humanoid_robot/ros2_ws/build/humanoid_control",
+        "/home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_control/lib/python3.10/site-packages",
+        "/home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_control_msgs/lib/python3.10/site-packages",
+        "/opt/ros/humble/lib/python3.10/site-packages",
+        "/opt/ros/humble/local/lib/python3.10/dist-packages"
+      ],
+      "source_files": [
+        "__init__.py"
+      ],
+      "build_files": [
+        "__init__.py"
+      ],
+      "imported_files": [
+        "__init__.py"
+      ],
+      "source_build_hash_mismatches": [],
+      "source_import_hash_mismatches": [],
+      "accepted": true
+    }
+  },
+  "installed_ros_executables": [],
+  "accepted": true
+}

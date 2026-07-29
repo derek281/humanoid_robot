@@ -1,0 +1,200 @@
+{
+  "audit": "Layer 00-06 Closure Audit A01",
+  "generated_at_utc": "2026-07-28T12:29:47.238512+00:00",
+  "workspace": "/home/member1/robot_project/humanoid_robot/ros2_ws",
+  "source_package": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco",
+  "installed_package_prefix": "/home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_mujoco",
+  "layer_00_06_closed": false,
+  "next_required_check": {
+    "check": "L00-06-C01",
+    "title": "Clean shutdown and restart repeatability",
+    "status": "NOT_RUN",
+    "evidence": "Report is missing: /home/member1/robot_project/humanoid_robot/ros2_ws/audit/layer_00_06/c01_shutdown_restart_report.log"
+  },
+  "checks": [
+    {
+      "check": "M01",
+      "title": "Model identity and fixture separation",
+      "status": "PASS",
+      "evidence": "Direct current-source and installed-package revalidation passed"
+    },
+    {
+      "check": "M02",
+      "title": "Canonical model inventory",
+      "status": "PASS",
+      "evidence": "Accepted marker found in /home/member1/robot_project/humanoid_robot/ros2_ws/audit/layer_00_06/m02_m05_report.log"
+    },
+    {
+      "check": "M03",
+      "title": "ROS 2 to MJCF joint and actuator mapping",
+      "status": "PASS",
+      "evidence": "Accepted marker found in /home/member1/robot_project/humanoid_robot/ros2_ws/audit/layer_00_06/m02_m05_report.log"
+    },
+    {
+      "check": "M04",
+      "title": "Direct MuJoCo state inspection",
+      "status": "PASS",
+      "evidence": "Accepted marker found in /home/member1/robot_project/humanoid_robot/ros2_ws/audit/layer_00_06/m02_m05_report.log"
+    },
+    {
+      "check": "M05",
+      "title": "Floating-base gravity and passive physics",
+      "status": "PASS",
+      "evidence": "Accepted marker found in /home/member1/robot_project/humanoid_robot/ros2_ws/audit/layer_00_06/m02_m05_report.log"
+    },
+    {
+      "check": "M06",
+      "title": "Reset, pause, resume and deterministic stepping",
+      "status": "PASS",
+      "evidence": "Accepted marker found in /home/member1/robot_project/humanoid_robot/ros2_ws/audit/layer_00_06/m06_lifecycle_report.log"
+    },
+    {
+      "check": "M07",
+      "title": "ROS 2 runtime startup and graph uniqueness",
+      "status": "PASS",
+      "evidence": "Accepted marker found in /home/member1/robot_project/humanoid_robot/ros2_ws/audit/layer_00_06/m07_final_report.log"
+    },
+    {
+      "check": "M08",
+      "title": "ros2_control interface inventory",
+      "status": "PASS",
+      "evidence": "Accepted marker found in /home/member1/robot_project/humanoid_robot/ros2_ws/audit/layer_00_06/m08_interface_inventory_report.log"
+    },
+    {
+      "check": "M09",
+      "title": "Simulation-clock contract",
+      "status": "PASS",
+      "evidence": "Accepted marker found in /home/member1/robot_project/humanoid_robot/ros2_ws/audit/layer_00_06/m09_simulation_clock_report.log"
+    },
+    {
+      "check": "M10",
+      "title": "Canonical 25-joint JointState",
+      "status": "PASS",
+      "evidence": "Accepted marker found in /home/member1/robot_project/humanoid_robot/ros2_ws/audit/layer_00_06/m10_joint_state_report.log"
+    },
+    {
+      "check": "M11",
+      "title": "Pelvis IMU contract",
+      "status": "PASS",
+      "evidence": "Accepted marker found in /home/member1/robot_project/humanoid_robot/ros2_ws/audit/layer_00_06/m11_pelvis_imu_report.log"
+    },
+    {
+      "check": "L00-06-C01",
+      "title": "Clean shutdown and restart repeatability",
+      "status": "NOT_RUN",
+      "evidence": "Report is missing: /home/member1/robot_project/humanoid_robot/ros2_ws/audit/layer_00_06/c01_shutdown_restart_report.log"
+    },
+    {
+      "check": "L00-06-C02",
+      "title": "Source, install and package consistency",
+      "status": "NOT_RUN",
+      "evidence": "Report is missing: /home/member1/robot_project/humanoid_robot/ros2_ws/audit/layer_00_06/c02_source_install_consistency_report.log"
+    },
+    {
+      "check": "L00-06-C03",
+      "title": "Final Layer 00-06 acceptance report",
+      "status": "NOT_RUN",
+      "evidence": "Report is missing: /home/member1/robot_project/humanoid_robot/ros2_ws/audit/layer_00_06/c03_final_acceptance_report.log"
+    }
+  ],
+  "scope_migrations": {
+    "legacy_M12": {
+      "old_title": "Production-equivalent synchronized-state boundary",
+      "disposition": "MOVED_TO_LAYER_03-01",
+      "reason": "humanoid_state_aggregator is the Layer 03-01 state-aggregation boundary"
+    },
+    "legacy_M13": {
+      "old_title": "Runtime reset, pause and step services",
+      "disposition": "REMOVED_DUPLICATE_OF_M06",
+      "reason": "M06 already verifies reset, pause, resume and deterministic stepping"
+    },
+    "legacy_M14": {
+      "old_title": "Clean shutdown and restart repeatability",
+      "disposition": "RENAMED_TO_L00-06-C01",
+      "reason": "Layer closure check, not a course M-number check"
+    },
+    "legacy_M15": {
+      "old_title": "Source, install and package consistency",
+      "disposition": "RENAMED_TO_L00-06-C02",
+      "reason": "Layer closure check, not a course M-number check"
+    },
+    "legacy_M16": {
+      "old_title": "Final Layer 00-06 acceptance report",
+      "disposition": "RENAMED_TO_L00-06-C03",
+      "reason": "Final administrative closure check"
+    }
+  },
+  "m01_direct_evidence": {
+    "setup_xml_entries": [
+      "models/asimo/xmls/asimov.xml",
+      "models/asimo/xmls/asimov_fixed_base_regression.xml",
+      "models/asimo/xmls/asimov_integration.xml",
+      "models/asimo/xmls/asimov_integration_fixture.xml"
+    ],
+    "installed_xml_names": [
+      "asimov.xml",
+      "asimov_fixed_base_regression.xml",
+      "asimov_integration.xml",
+      "asimov_integration_fixture.xml"
+    ],
+    "models": {
+      "asimov.xml": {
+        "source_path": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo/xmls/asimov.xml",
+        "installed_path": "/home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_mujoco/share/humanoid_mujoco/models/asimo/xmls/asimov.xml",
+        "source_sha256": "fb10028f0b4c8fd07fee2046fd6d70a98ae8405947d79a0ae7366f8a6b1dec0e",
+        "installed_sha256": "fb10028f0b4c8fd07fee2046fd6d70a98ae8405947d79a0ae7366f8a6b1dec0e",
+        "dimensions": {
+          "nq": 34,
+          "nv": 33,
+          "nu": 0,
+          "njnt": 28,
+          "nbody": 29,
+          "nsensor": 5,
+          "nsensordata": 16,
+          "neq": 0
+        },
+        "free_joint_names": [
+          "floating_base"
+        ]
+      },
+      "asimov_integration.xml": {
+        "source_path": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml",
+        "installed_path": "/home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_mujoco/share/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml",
+        "source_sha256": "622bc3f1df14d48107b79559842b48533bcd96008b84c1e7cd39444c68633862",
+        "installed_sha256": "622bc3f1df14d48107b79559842b48533bcd96008b84c1e7cd39444c68633862",
+        "dimensions": {
+          "nq": 34,
+          "nv": 33,
+          "nu": 23,
+          "njnt": 28,
+          "nbody": 29,
+          "nsensor": 9,
+          "nsensordata": 28,
+          "neq": 0
+        },
+        "free_joint_names": [
+          "floating_base"
+        ]
+      },
+      "asimov_integration_fixture.xml": {
+        "source_path": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo/xmls/asimov_integration_fixture.xml",
+        "installed_path": "/home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_mujoco/share/humanoid_mujoco/models/asimo/xmls/asimov_integration_fixture.xml",
+        "source_sha256": "9f316fe289f94bc5fd070ffa77a09af7c697d183f8ea02b2ec0340f2c60af215",
+        "installed_sha256": "9f316fe289f94bc5fd070ffa77a09af7c697d183f8ea02b2ec0340f2c60af215",
+        "dimensions": {
+          "nq": 34,
+          "nv": 33,
+          "nu": 23,
+          "njnt": 28,
+          "nbody": 29,
+          "nsensor": 9,
+          "nsensordata": 28,
+          "neq": 1
+        },
+        "free_joint_names": [
+          "floating_base"
+        ]
+      }
+    }
+  }
+}

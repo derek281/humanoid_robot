@@ -1,0 +1,67 @@
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py.before_mjcf_repair_20260724_113146:174:        'foot_ft',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py.before_mjcf_repair_20260724_113146:175:        'wrench',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py.before_mjcf_repair_20260724_113146:176:        'force_z',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py.before_mjcf_repair_20260724_113146:177:        '/cop',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py.before_mjcf_repair_20260724_113146:178:        'center_of_pressure',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py.before_mjcf_repair_20260724_113146:195:                'estimator has no F/T, force-z, CoP, wrench, '
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_contact_state_estimator.py:7:without any F/T, wrench, force-z, or center-of-pressure subscription.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_contact_state_estimator.py:151:        'foot_ft',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_contact_state_estimator.py:152:        'wrench',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_contact_state_estimator.py:153:        'force_z',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_contact_state_estimator.py:154:        '/cop',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_contact_state_estimator.py:155:        'center_of_pressure',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_contact_state_estimator.py:171:                'estimator has no F/T, wrench, force-z, '
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_pelvis_imu_estimator.py:168:        'foot_ft',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_pelvis_imu_estimator.py:169:        'wrench',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_pelvis_imu_estimator.py:170:        'force_z',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_pelvis_imu_estimator.py:171:        '/cop',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_pelvis_imu_estimator.py:172:        'center_of_pressure',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_pelvis_imu_estimator.py:188:                'estimator has no foot F/T, wrench, force-z, '
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py:167:        'foot_ft',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py:168:        'wrench',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py:169:        'force_z',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py:170:        '/cop',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py:171:        'center_of_pressure',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/scripts/validate_kinematic_com_estimator.py:188:                'estimator has no F/T, force-z, CoP, wrench, '
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/pelvis_imu_estimator_fixture.yaml:17:# No F/T, wrench, force-z, CoP, contact, COM, support-polygon, or balance
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/fixed_foot_balance_reference_controller.py:56:- Uses no foot force/torque, wrench, force-z, CoP, or simulator
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/pelvis_imu_estimator.py.before_check7_3r2_shutdown_fix_20260728_013633:1841:            'foot_ft_dependency': 'none',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/pelvis_imu_estimator.py:1842:            'foot_ft_dependency': 'none',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/support_polygon_estimator.py.before_check7_3r11_shutdown_fix_20260728_035229:31:3. No mandatory foot F/T, force-z, wrench, or CoP subscription exists.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/standing_command_gate.py:19:The calculation does not use F/T, wrench, force-z, CoP, simulator contact,
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/fixed_foot_balance_reference_controller.py.before_check3_controller_20260727_150742:56:- Uses no foot force/torque, wrench, force-z, CoP, or simulator
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/support_polygon_estimator.py:31:3. No mandatory foot F/T, force-z, wrench, or CoP subscription exists.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/fixed_foot_balance_reference_controller.py.before_exact_fixture_guard_20260727_014726:56:- Uses no foot force/torque, wrench, force-z, CoP, or simulator
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/standing_reference_generator.py:22:No F/T, wrench, force-z, CoP, simulator-contact, or simulator floating-base
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/standing_balance_controller.py:22:The node does not subscribe to F/T, wrench, force-z, CoP, simulator contact,
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py.before_check7_3r6_shutdown_fix_20260728_020724:31:foot F/T, force-z, wrench, or center-of-pressure topics.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py.before_check7_3r6_shutdown_fix_20260728_020724:525:                "F/T, CoP, wrench, or floating-base topic dependency."
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py.before_check7_3r6_shutdown_fix_20260728_020724:1115:            "foot_ft_dependency": "none",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py.before_check7_3r6_shutdown_fix_20260728_020724:1116:            "force_z_dependency": "none",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py.before_check7_3r6_shutdown_fix_20260728_020724:1117:            "cop_dependency": "none",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/contact_state_estimator.py.before_check7_3r14_shutdown_fix_20260728_045058:1141:            'foot_ft_dependency': 'none',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/contact_state_estimator.py.before_check7_3r14_shutdown_fix_20260728_045058:1142:            'force_z_dependency': 'none',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/contact_state_estimator.py.before_check7_3r14_shutdown_fix_20260728_045058:1143:            'cop_dependency': 'none',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py:31:foot F/T, force-z, wrench, or center-of-pressure topics.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py:526:                "F/T, CoP, wrench, or floating-base topic dependency."
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py:1116:            "foot_ft_dependency": "none",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py:1117:            "force_z_dependency": "none",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py:1118:            "cop_dependency": "none",
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py.before_mjcf_repair_20260724_113146:36:4. No foot F/T, wrench, force-z, CoP, or simulator floating-base dependency.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py.before_mjcf_repair_20260724_113146:1662:            'foot_ft_dependency': 'none',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py.before_mjcf_repair_20260724_113146:1663:            'force_z_dependency': 'none',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/kinematic_com_estimator.py.before_mjcf_repair_20260724_113146:1664:            'cop_dependency': 'none',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/fixed_foot_balance_reference_controller.py.before_check3_ast_shutdown_repair_20260727_164857:56:- Uses no foot force/torque, wrench, force-z, CoP, or simulator
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/pelvis_imu_estimator.py.before_05_06_16_final_timing_repair_20260725_051837:1709:            'foot_ft_dependency': 'none',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/dynamic_stability_estimator.py:19:The node never subscribes to F/T, wrench, force-z, CoP, simulator contact,
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/support_polygon_estimator.py.before_check7_3r11_shutdown_fix_20260728_035238:31:3. No mandatory foot F/T, force-z, wrench, or CoP subscription exists.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/contact_state_estimator.py:1142:            'foot_ft_dependency': 'none',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/contact_state_estimator.py:1143:            'force_z_dependency': 'none',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/humanoid_control/contact_state_estimator.py:1144:            'cop_dependency': 'none',
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/launch/section_05_06_16c_single_terminal.launch.py:18:- No mandatory estimator/controller consumes foot F/T, force-z, or CoP.
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control_msgs/msg/StabilityState.msg:7:# Foot F/T, wrench, force-z, CoP, simulator contact forces, and simulator
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control_msgs/msg/GatedStandingBalanceCommand.msg:9:# F/T, wrench, force-z, CoP, simulator contact forces, and simulator
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control_msgs/msg/SupportPolygonState.msg:4:# joint positions, and the committed ContactState. Foot F/T, force-z, wrench,
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control_msgs/msg/ContactState.msg:4:# calibrated pelvis IMU state. Foot force/torque, force-z, and CoP topics
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control_msgs/msg/StandingReferenceState.msg:9:# F/T, wrench, force-z, CoP, simulator contact forces, and simulator
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control_msgs/msg/StandingBalanceCommand.msg:10:# F/T, wrench, force-z, CoP, simulator contact forces, and simulator

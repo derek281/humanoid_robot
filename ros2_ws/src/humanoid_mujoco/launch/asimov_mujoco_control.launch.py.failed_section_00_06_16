@@ -1,0 +1,335 @@
+#!/usr/bin/env python3
+
+"""Launch ASIMOV MuJoCo, ros2_control and state-sensor publishers.
+
+Runtime architecture
+--------------------
+robot_state_publisher
+    Publishes the control description on /robot_description.
+
+mujoco_ros2_control/ros2_control_node
+    Runs the MuJoCo physics simulation and controller manager.
+
+joint_state_broadcaster
+    Publishes /joint_states and /dynamic_joint_states.
+
+safe_effort_controller
+    Loads in the inactive state for safety.
+
+pelvis_imu_broadcaster
+    Publishes /pelvis_imu_broadcaster/imu.
+
+left_foot_ft_broadcaster
+    Publishes /left_foot_ft_broadcaster/wrench.
+
+right_foot_ft_broadcaster
+    Publishes /right_foot_ft_broadcaster/wrench.
+
+foot_contact_state_publisher.py
+    Derives force-Z and Boolean contact topics from both wrench topics.
+
+Path policy
+-----------
+Every resource path is derived from this launch file's own location.
+No shell path variables are required.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from launch import LaunchDescription
+from launch import LaunchService
+from launch.actions import ExecuteProcess
+from launch.actions import TimerAction
+from launch.substitutions import Command
+from launch.substitutions import FindExecutable
+from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
+
+
+def delayed_controller_spawner(
+    *,
+    controller_name: str,
+    parameter_file: Path,
+    delay_seconds: float,
+    inactive: bool = False,
+) -> TimerAction:
+    """Create one delayed controller-manager spawner.
+
+    Delays are used because MuJoCo must compile and initialize the model before
+    controller-manager services and hardware interfaces are available.
+
+    The delay does not replace service waiting. The spawner also waits up to
+    60 seconds for controller-manager services.
+    """
+
+    arguments = [
+        controller_name,
+        "--controller-manager",
+        "/controller_manager",
+        "--param-file",
+        str(parameter_file),
+        "--controller-manager-timeout",
+        "60",
+        "--service-call-timeout",
+        "20",
+    ]
+
+    if inactive:
+        arguments.append("--inactive")
+
+    return TimerAction(
+        period=delay_seconds,
+        actions=[
+            Node(
+                package="controller_manager",
+                executable="spawner",
+                output="screen",
+                arguments=arguments,
+            )
+        ],
+    )
+
+
+def generate_launch_description() -> LaunchDescription:
+    """Construct the complete ASIMOV MuJoCo launch description."""
+
+    # This file is located at:
+    #
+    #   humanoid_mujoco/launch/asimov_mujoco_control.launch.py
+    #
+    # parents[1] is therefore the humanoid_mujoco package root.
+    package_root = Path(__file__).resolve().parents[1]
+
+    # Enhanced Xacro containing both joint and sensor interfaces.
+    control_xacro = (
+        package_root
+        / "urdf"
+        / "asimov_mujoco_control_sensors.urdf.xacro"
+    )
+
+    # Canonical working MuJoCo model.
+    canonical_mjcf = (
+        package_root
+        / "models"
+        / "asimo"
+        / "xmls"
+        / "asimov_integration.xml"
+    )
+
+    # Main controller manager and joint-state broadcaster configuration.
+    main_controller_yaml = (
+        package_root
+        / "config"
+        / "asimov_mujoco_controllers.yaml"
+    )
+
+    # Controller type declarations for sensor broadcasters.
+    sensor_controller_types_yaml = (
+        package_root
+        / "config"
+        / "asimov_state_sensor_controller_types.yaml"
+    )
+
+    # Dedicated safe-effort-controller parameters created during the
+    # Section 00-06.15 repair.
+    safe_effort_yaml = (
+        package_root
+        / "config"
+        / "safe_effort_controller.yaml"
+    )
+
+    # Dedicated sensor broadcaster parameters.
+    pelvis_imu_yaml = (
+        package_root
+        / "config"
+        / "pelvis_imu_broadcaster.yaml"
+    )
+
+    left_foot_ft_yaml = (
+        package_root
+        / "config"
+        / "left_foot_ft_broadcaster.yaml"
+    )
+
+    right_foot_ft_yaml = (
+        package_root
+        / "config"
+        / "right_foot_ft_broadcaster.yaml"
+    )
+
+    # Source-local contact derivation node.
+    contact_node_script = (
+        package_root
+        / "tools"
+        / "foot_contact_state_publisher.py"
+    )
+
+    # Fail immediately with an exact path when any resource is missing.
+    for required_path in (
+        control_xacro,
+        canonical_mjcf,
+        main_controller_yaml,
+        sensor_controller_types_yaml,
+        safe_effort_yaml,
+        pelvis_imu_yaml,
+        left_foot_ft_yaml,
+        right_foot_ft_yaml,
+        contact_node_script,
+    ):
+        if not required_path.is_file():
+            raise FileNotFoundError(required_path)
+
+    # Expand Xacro at launch time.
+    #
+    # The explicit MJCF argument prevents the generated hardware description
+    # from accidentally pointing to the preserved source model.
+    robot_description = ParameterValue(
+        Command(
+            [
+                FindExecutable(name="xacro"),
+                " ",
+                str(control_xacro),
+                " mujoco_model:=",
+                str(canonical_mjcf),
+                " headless:=true",
+                " sim_speed_factor:=-1.0",
+                (
+                    " odom_topic:="
+                    "/simulator/floating_base_state"
+                ),
+            ]
+        ),
+        value_type=str,
+    )
+
+    # Publish the ros2_control resource description.
+    #
+    # This remains a control-only URDF. The authoritative dynamics and
+    # collision model remains the MJCF file.
+    robot_description_publisher = Node(
+        package="robot_state_publisher",
+        executable="robot_state_publisher",
+        name="mujoco_control_description_publisher",
+        output="screen",
+        parameters=[
+            {
+                "robot_description": robot_description,
+                "use_sim_time": True,
+            }
+        ],
+    )
+
+    # Start the MuJoCo-specific controller-manager executable.
+    #
+    # Do not apply a process-wide `name=` remap here. Section 00-06.15 proved
+    # that doing so can rename internal nodes and hide controller parameters.
+    control_node = Node(
+        package="mujoco_ros2_control",
+        executable="ros2_control_node",
+        output="screen",
+        parameters=[
+            # Existing manager, joint-state and effort-controller types.
+            str(main_controller_yaml),
+
+            # Additional IMU and force-torque broadcaster types.
+            str(sensor_controller_types_yaml),
+
+            # All components use MuJoCo simulation time.
+            {
+                "use_sim_time": True,
+            },
+        ],
+        remappings=[
+            (
+                "~/robot_description",
+                "/robot_description",
+            )
+        ],
+    )
+
+    # Joint-state broadcaster starts active.
+    joint_state_spawner = delayed_controller_spawner(
+        controller_name="joint_state_broadcaster",
+        parameter_file=main_controller_yaml,
+        delay_seconds=2.0,
+    )
+
+    # Direct effort controller starts inactive.
+    safe_effort_spawner = delayed_controller_spawner(
+        controller_name="safe_effort_controller",
+        parameter_file=safe_effort_yaml,
+        delay_seconds=4.0,
+        inactive=True,
+    )
+
+    # Sensor broadcasters are read-only, so they may start active.
+    pelvis_imu_spawner = delayed_controller_spawner(
+        controller_name="pelvis_imu_broadcaster",
+        parameter_file=pelvis_imu_yaml,
+        delay_seconds=6.0,
+    )
+
+    left_foot_ft_spawner = delayed_controller_spawner(
+        controller_name="left_foot_ft_broadcaster",
+        parameter_file=left_foot_ft_yaml,
+        delay_seconds=7.0,
+    )
+
+    right_foot_ft_spawner = delayed_controller_spawner(
+        controller_name="right_foot_ft_broadcaster",
+        parameter_file=right_foot_ft_yaml,
+        delay_seconds=8.0,
+    )
+
+    # Start the Python contact-state node.
+    #
+    # It can start before its input topics exist; ROS subscriptions connect
+    # automatically when the wrench broadcasters become active.
+    contact_state_process = TimerAction(
+        period=9.0,
+        actions=[
+            ExecuteProcess(
+                cmd=[
+                    FindExecutable(name="python3"),
+                    str(contact_node_script),
+                    "--ros-args",
+                    "-p",
+                    "use_sim_time:=true",
+                    "-p",
+                    "contact_threshold_n:=20.0",
+                ],
+                output="screen",
+            )
+        ],
+    )
+
+    return LaunchDescription(
+        [
+            robot_description_publisher,
+            control_node,
+            joint_state_spawner,
+            safe_effort_spawner,
+            pelvis_imu_spawner,
+            left_foot_ft_spawner,
+            right_foot_ft_spawner,
+            contact_state_process,
+        ]
+    )
+
+
+def main() -> int:
+    """Allow direct execution without installing the package first."""
+
+    launch_service = LaunchService()
+
+    launch_service.include_launch_description(
+        generate_launch_description()
+    )
+
+    return launch_service.run()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

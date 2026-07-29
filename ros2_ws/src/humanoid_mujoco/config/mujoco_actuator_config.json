@@ -1,0 +1,468 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "section": "00-06.11",
+  "mujoco_version": "3.4.0",
+  "source_mjcf": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo/xmls/asimov.xml",
+  "canonical_mjcf": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml",
+  "backup_mjcf": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_actuators_20260721_132004.xml",
+  "source_sha256": "fb10028f0b4c8fd07fee2046fd6d70a98ae8405947d79a0ae7366f8a6b1dec0e",
+  "canonical_sha256_before": "fb10028f0b4c8fd07fee2046fd6d70a98ae8405947d79a0ae7366f8a6b1dec0e",
+  "canonical_sha256_after": "214bdb1592d81e487c8f1d6afec9893524e553b7bd0ebc9769d88c9022d8b71f",
+  "actuator_count": 23,
+  "activation_state_count": 0,
+  "actuator_model": {
+    "type": "motor",
+    "gear": 1.0,
+    "control_range": [
+      -1.0,
+      1.0
+    ],
+    "force_range": [
+      -1.0,
+      1.0
+    ],
+    "control_interpretation": "direct_joint_torque_with_gear_1",
+    "limit_status": "provisional_interface_validation_only",
+    "standing_or_walking_approved": false
+  },
+  "actuators": [
+    {
+      "actuator_index_expected": 0,
+      "actuator_name": "motor_left_hip_pitch_joint",
+      "joint_name": "left_hip_pitch_joint",
+      "functional_group": "left_leg",
+      "hardware_command_index": 0,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 1,
+      "actuator_name": "motor_left_hip_roll_joint",
+      "joint_name": "left_hip_roll_joint",
+      "functional_group": "left_leg",
+      "hardware_command_index": 1,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 2,
+      "actuator_name": "motor_left_hip_yaw_joint",
+      "joint_name": "left_hip_yaw_joint",
+      "functional_group": "left_leg",
+      "hardware_command_index": 2,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 3,
+      "actuator_name": "motor_left_knee_joint",
+      "joint_name": "left_knee_joint",
+      "functional_group": "left_leg",
+      "hardware_command_index": 3,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 4,
+      "actuator_name": "motor_left_ankle_pitch_joint",
+      "joint_name": "left_ankle_pitch_joint",
+      "functional_group": "left_leg",
+      "hardware_command_index": 4,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 5,
+      "actuator_name": "motor_left_ankle_roll_joint",
+      "joint_name": "left_ankle_roll_joint",
+      "functional_group": "left_leg",
+      "hardware_command_index": 5,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 6,
+      "actuator_name": "motor_right_hip_pitch_joint",
+      "joint_name": "right_hip_pitch_joint",
+      "functional_group": "right_leg",
+      "hardware_command_index": 6,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 7,
+      "actuator_name": "motor_right_hip_roll_joint",
+      "joint_name": "right_hip_roll_joint",
+      "functional_group": "right_leg",
+      "hardware_command_index": 7,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 8,
+      "actuator_name": "motor_right_hip_yaw_joint",
+      "joint_name": "right_hip_yaw_joint",
+      "functional_group": "right_leg",
+      "hardware_command_index": 8,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 9,
+      "actuator_name": "motor_right_knee_joint",
+      "joint_name": "right_knee_joint",
+      "functional_group": "right_leg",
+      "hardware_command_index": 9,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 10,
+      "actuator_name": "motor_right_ankle_pitch_joint",
+      "joint_name": "right_ankle_pitch_joint",
+      "functional_group": "right_leg",
+      "hardware_command_index": 10,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 11,
+      "actuator_name": "motor_right_ankle_roll_joint",
+      "joint_name": "right_ankle_roll_joint",
+      "functional_group": "right_leg",
+      "hardware_command_index": 11,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 12,
+      "actuator_name": "motor_waist_yaw_joint",
+      "joint_name": "waist_yaw_joint",
+      "functional_group": "waist",
+      "hardware_command_index": 12,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 13,
+      "actuator_name": "motor_neck_yaw_joint",
+      "joint_name": "neck_yaw_joint",
+      "functional_group": "head",
+      "hardware_command_index": 13,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 14,
+      "actuator_name": "motor_neck_pitch_joint",
+      "joint_name": "neck_pitch_joint",
+      "functional_group": "head",
+      "hardware_command_index": 14,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 15,
+      "actuator_name": "motor_right_shoulder_pitch_joint",
+      "joint_name": "right_shoulder_pitch_joint",
+      "functional_group": "right_arm",
+      "hardware_command_index": 15,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 16,
+      "actuator_name": "motor_right_shoulder_roll_joint",
+      "joint_name": "right_shoulder_roll_joint",
+      "functional_group": "right_arm",
+      "hardware_command_index": 16,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 17,
+      "actuator_name": "motor_right_shoulder_yaw_joint",
+      "joint_name": "right_shoulder_yaw_joint",
+      "functional_group": "right_arm",
+      "hardware_command_index": 17,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 18,
+      "actuator_name": "motor_right_elbow_joint",
+      "joint_name": "right_elbow_joint",
+      "functional_group": "right_arm",
+      "hardware_command_index": 18,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 19,
+      "actuator_name": "motor_left_shoulder_pitch_joint",
+      "joint_name": "left_shoulder_pitch_joint",
+      "functional_group": "left_arm",
+      "hardware_command_index": 19,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 20,
+      "actuator_name": "motor_left_shoulder_roll_joint",
+      "joint_name": "left_shoulder_roll_joint",
+      "functional_group": "left_arm",
+      "hardware_command_index": 20,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 21,
+      "actuator_name": "motor_left_shoulder_yaw_joint",
+      "joint_name": "left_shoulder_yaw_joint",
+      "functional_group": "left_arm",
+      "hardware_command_index": 21,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    },
+    {
+      "actuator_index_expected": 22,
+      "actuator_name": "motor_left_elbow_joint",
+      "joint_name": "left_elbow_joint",
+      "functional_group": "left_arm",
+      "hardware_command_index": 22,
+      "actuator_type": "motor",
+      "gear": 1.0,
+      "control_unit": "N*m_with_gear_1",
+      "control_range": [
+        -1.0,
+        1.0
+      ],
+      "force_range": [
+        -1.0,
+        1.0
+      ],
+      "limit_status": "provisional_interface_validation_only"
+    }
+  ]
+}
