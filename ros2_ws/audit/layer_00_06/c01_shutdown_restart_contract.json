@@ -1,0 +1,87 @@
+{
+  "check": "L00-06-C01",
+  "title": "Clean shutdown and restart repeatability",
+  "launch_command": [
+    "ros2",
+    "launch",
+    "humanoid_mujoco",
+    "asimov_mujoco_canonical_runtime.launch.py"
+  ],
+  "cycle_count_executed": 2,
+  "accepted_cycle_count": 2,
+  "cycles": [
+    {
+      "cycle": 1,
+      "runtime_log": "/home/member1/robot_project/humanoid_robot/ros2_ws/audit/layer_00_06/c01_cycle_1_runtime.log",
+      "startup_ready": true,
+      "message_contract": {
+        "topics": {
+          "/clock": {
+            "received": true,
+            "output_length": 41
+          },
+          "/joint_states": {
+            "received": true,
+            "output_length": 2008
+          },
+          "/pelvis_imu_broadcaster/imu": {
+            "received": true,
+            "output_length": 630
+          }
+        },
+        "accepted": true,
+        "failures": []
+      },
+      "clean_shutdown": true,
+      "forced_termination": false,
+      "clean_removal": true,
+      "launch_return_code": 0,
+      "failures": [],
+      "accepted": true,
+      "launch_pid": 7854,
+      "startup_duration_sec": 32.23012690700125,
+      "readiness_reason": "complete canonical runtime contract is ready",
+      "fatal_log_markers": [],
+      "removal_duration_sec": 0.27193420200637775,
+      "remaining_processes": [],
+      "remaining_nodes": []
+    },
+    {
+      "cycle": 2,
+      "runtime_log": "/home/member1/robot_project/humanoid_robot/ros2_ws/audit/layer_00_06/c01_cycle_2_runtime.log",
+      "startup_ready": true,
+      "message_contract": {
+        "topics": {
+          "/clock": {
+            "received": true,
+            "output_length": 41
+          },
+          "/joint_states": {
+            "received": true,
+            "output_length": 2018
+          },
+          "/pelvis_imu_broadcaster/imu": {
+            "received": true,
+            "output_length": 631
+          }
+        },
+        "accepted": true,
+        "failures": []
+      },
+      "clean_shutdown": true,
+      "forced_termination": false,
+      "clean_removal": true,
+      "launch_return_code": 0,
+      "failures": [],
+      "accepted": true,
+      "launch_pid": 8136,
+      "startup_duration_sec": 29.58577138599503,
+      "readiness_reason": "complete canonical runtime contract is ready",
+      "fatal_log_markers": [],
+      "removal_duration_sec": 0.28725750900048297,
+      "remaining_processes": [],
+      "remaining_nodes": []
+    }
+  ],
+  "accepted": true
+}

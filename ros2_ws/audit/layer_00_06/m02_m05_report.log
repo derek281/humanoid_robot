@@ -1,0 +1,437 @@
+
+========================================================================================================================
+COMMON — CANONICAL MODEL RESOLUTION
+========================================================================================================================
+Source model:    /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml
+Installed model: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_mujoco/share/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml
+Source SHA-256:    622bc3f1df14d48107b79559842b48533bcd96008b84c1e7cd39444c68633862
+Installed SHA-256: 622bc3f1df14d48107b79559842b48533bcd96008b84c1e7cd39444c68633862
+PASS: Source and installed canonical models are identical
+PASS: Installed canonical model compiles
+
+========================================================================================================================
+M02 — DIMENSIONS
+========================================================================================================================
+nq                       actual=34       expected=34
+PASS: nq matches the canonical contract: 34
+nv                       actual=33       expected=33
+PASS: nv matches the canonical contract: 33
+nu                       actual=23       expected=23
+PASS: nu matches the canonical contract: 23
+njnt                     actual=28       expected=28
+PASS: njnt matches the canonical contract: 28
+nbody                    actual=29       expected=29
+PASS: nbody matches the canonical contract: 29
+nsensor                  actual=9        expected=9
+PASS: nsensor matches the canonical contract: 9
+nsensordata              actual=28       expected=28
+PASS: nsensordata matches the canonical contract: 28
+neq                      actual=0        expected=0
+PASS: neq matches the canonical contract: 0
+PASS: Initial qpos is finite
+PASS: Initial qvel is finite
+PASS: Initial qacc is finite
+PASS: Initial sensordata is finite
+
+========================================================================================================================
+M02 — BODY, MASS, AND INERTIA INVENTORY
+========================================================================================================================
+ ID Body                               Parent                              Mass kg           Ixx           Iyy           Izz
+------------------------------------------------------------------------------------------------------------------------
+  0 world                              none                               0.000000     0.0000000     0.0000000     0.0000000
+  1 pelvis_link                        world                              3.506913     0.0062667     0.0055343     0.0050341
+  2 left_hip_pitch_link                pelvis_link                        1.056301     0.0008242     0.0007520     0.0006821
+  3 left_hip_roll_link                 left_hip_pitch_link                0.414368     0.0003668     0.0003575     0.0001331
+  4 left_hip_yaw_link                  left_hip_roll_link                 1.866570     0.0035673     0.0034161     0.0013683
+  5 left_knee_link                     left_hip_yaw_link                  2.391142     0.0097546     0.0096769     0.0022743
+  6 left_ankle_pitch_link              left_knee_link                     0.273090     0.0000810     0.0000643     0.0000471
+  7 left_ankle_roll_link               left_ankle_pitch_link              0.405640     0.0005326     0.0004138     0.0001753
+  8 left_toe_link                      left_ankle_roll_link               0.112221     0.0000554     0.0000365     0.0000854
+  9 right_hip_pitch_link               pelvis_link                        1.056297     0.0008242     0.0007520     0.0006821
+ 10 right_hip_roll_link                right_hip_pitch_link               0.414825     0.0003673     0.0003578     0.0001334
+ 11 right_hip_yaw_link                 right_hip_roll_link                1.866472     0.0035671     0.0034156     0.0013683
+ 12 right_knee_link                    right_hip_yaw_link                 2.391102     0.0097543     0.0096767     0.0022743
+ 13 right_ankle_pitch_link             right_knee_link                    0.273089     0.0000810     0.0000643     0.0000471
+ 14 right_ankle_roll_link              right_ankle_pitch_link             0.405640     0.0005390     0.0004167     0.0001852
+ 15 right_toe_link                     right_ankle_roll_link              0.112222     0.0000554     0.0000365     0.0000854
+ 16 waist_yaw_link                     pelvis_link                        8.208502     0.0503726     0.0397024     0.0315681
+ 17 neck_yaw_link                      waist_yaw_link                     0.532789     0.0002666     0.0002488     0.0001997
+ 18 neck_pitch_link                    neck_yaw_link                      0.394056     0.0017309     0.0015339     0.0012049
+ 19 right_shoulder_pitch_link          waist_yaw_link                     0.599156     0.0004214     0.0004185     0.0003303
+ 20 right_shoulder_roll_link           right_shoulder_pitch_link          1.313222     0.0016328     0.0014915     0.0007408
+ 21 right_shoulder_yaw_link            right_shoulder_roll_link           0.712262     0.0005163     0.0005027     0.0003107
+ 22 right_elbow_link                   right_shoulder_yaw_link            0.662314     0.0004184     0.0004085     0.0002910
+ 23 right_wrist_yaw_link               right_elbow_link                   0.058060     0.0000145     0.0000089     0.0000082
+ 24 left_shoulder_pitch_link           waist_yaw_link                     0.599157     0.0004214     0.0004185     0.0003303
+ 25 left_shoulder_roll_link            left_shoulder_pitch_link           1.313228     0.0016328     0.0014915     0.0007408
+ 26 left_shoulder_yaw_link             left_shoulder_roll_link            0.712262     0.0005146     0.0005014     0.0003103
+ 27 left_elbow_link                    left_shoulder_yaw_link             0.662318     0.0004184     0.0004085     0.0002910
+ 28 left_wrist_yaw_link                left_elbow_link                    0.058059     0.0000145     0.0000089     0.0000082
+PASS: All body names are unique
+PASS: Total robot mass is finite and positive: 32.371276883 kg
+PASS: All body mass and inertia records are valid
+
+========================================================================================================================
+M02 — JOINT AND DOF INVENTORY
+========================================================================================================================
+ ID Joint                                  Type           Body                             qpos   qw    dof   dw  Limited
+------------------------------------------------------------------------------------------------------------------------
+  0 floating_base                          mjJNT_FREE     pelvis_link                         0    7      0    6    False
+  1 left_hip_pitch_joint                   mjJNT_HINGE    left_hip_pitch_link                 7    1      6    1     True
+  2 left_hip_roll_joint                    mjJNT_HINGE    left_hip_roll_link                  8    1      7    1     True
+  3 left_hip_yaw_joint                     mjJNT_HINGE    left_hip_yaw_link                   9    1      8    1     True
+  4 left_knee_joint                        mjJNT_HINGE    left_knee_link                     10    1      9    1     True
+  5 left_ankle_pitch_joint                 mjJNT_HINGE    left_ankle_pitch_link              11    1     10    1     True
+  6 left_ankle_roll_joint                  mjJNT_HINGE    left_ankle_roll_link               12    1     11    1     True
+  7 left_toe_joint                         mjJNT_HINGE    left_toe_link                      13    1     12    1     True
+  8 right_hip_pitch_joint                  mjJNT_HINGE    right_hip_pitch_link               14    1     13    1     True
+  9 right_hip_roll_joint                   mjJNT_HINGE    right_hip_roll_link                15    1     14    1     True
+ 10 right_hip_yaw_joint                    mjJNT_HINGE    right_hip_yaw_link                 16    1     15    1     True
+ 11 right_knee_joint                       mjJNT_HINGE    right_knee_link                    17    1     16    1     True
+ 12 right_ankle_pitch_joint                mjJNT_HINGE    right_ankle_pitch_link             18    1     17    1     True
+ 13 right_ankle_roll_joint                 mjJNT_HINGE    right_ankle_roll_link              19    1     18    1     True
+ 14 right_toe_joint                        mjJNT_HINGE    right_toe_link                     20    1     19    1     True
+ 15 waist_yaw_joint                        mjJNT_HINGE    waist_yaw_link                     21    1     20    1     True
+ 16 neck_yaw_joint                         mjJNT_HINGE    neck_yaw_link                      22    1     21    1     True
+ 17 neck_pitch_joint                       mjJNT_HINGE    neck_pitch_link                    23    1     22    1     True
+ 18 right_shoulder_pitch_joint             mjJNT_HINGE    right_shoulder_pitch_link          24    1     23    1     True
+ 19 right_shoulder_roll_joint              mjJNT_HINGE    right_shoulder_roll_link           25    1     24    1     True
+ 20 right_shoulder_yaw_joint               mjJNT_HINGE    right_shoulder_yaw_link            26    1     25    1     True
+ 21 right_elbow_joint                      mjJNT_HINGE    right_elbow_link                   27    1     26    1     True
+ 22 right_wrist_yaw_joint                  mjJNT_HINGE    right_wrist_yaw_link               28    1     27    1     True
+ 23 left_shoulder_pitch_joint              mjJNT_HINGE    left_shoulder_pitch_link           29    1     28    1     True
+ 24 left_shoulder_roll_joint               mjJNT_HINGE    left_shoulder_roll_link            30    1     29    1     True
+ 25 left_shoulder_yaw_joint                mjJNT_HINGE    left_shoulder_yaw_link             31    1     30    1     True
+ 26 left_elbow_joint                       mjJNT_HINGE    left_elbow_link                    32    1     31    1     True
+ 27 left_wrist_yaw_joint                   mjJNT_HINGE    left_wrist_yaw_link                33    1     32    1     True
+
+Joint-type counts:
+  mjJNT_FREE             1
+  mjJNT_HINGE            27
+PASS: All joint names are unique
+PASS: Exactly one free joint exists and is named floating_base
+PASS: Every qpos index is owned by exactly one joint
+PASS: Every qvel index is owned by exactly one joint
+
+========================================================================================================================
+M02 — ACTUATOR INVENTORY
+========================================================================================================================
+ ID Actuator                                   Transmission           Target joint                            
+------------------------------------------------------------------------------------------------------------------------
+  0 motor_left_hip_pitch_joint                 mjTRN_JOINT            left_hip_pitch_joint                    
+  1 motor_left_hip_roll_joint                  mjTRN_JOINT            left_hip_roll_joint                     
+  2 motor_left_hip_yaw_joint                   mjTRN_JOINT            left_hip_yaw_joint                      
+  3 motor_left_knee_joint                      mjTRN_JOINT            left_knee_joint                         
+  4 motor_left_ankle_pitch_joint               mjTRN_JOINT            left_ankle_pitch_joint                  
+  5 motor_left_ankle_roll_joint                mjTRN_JOINT            left_ankle_roll_joint                   
+  6 motor_right_hip_pitch_joint                mjTRN_JOINT            right_hip_pitch_joint                   
+  7 motor_right_hip_roll_joint                 mjTRN_JOINT            right_hip_roll_joint                    
+  8 motor_right_hip_yaw_joint                  mjTRN_JOINT            right_hip_yaw_joint                     
+  9 motor_right_knee_joint                     mjTRN_JOINT            right_knee_joint                        
+ 10 motor_right_ankle_pitch_joint              mjTRN_JOINT            right_ankle_pitch_joint                 
+ 11 motor_right_ankle_roll_joint               mjTRN_JOINT            right_ankle_roll_joint                  
+ 12 motor_waist_yaw_joint                      mjTRN_JOINT            waist_yaw_joint                         
+ 13 motor_neck_yaw_joint                       mjTRN_JOINT            neck_yaw_joint                          
+ 14 motor_neck_pitch_joint                     mjTRN_JOINT            neck_pitch_joint                        
+ 15 motor_right_shoulder_pitch_joint           mjTRN_JOINT            right_shoulder_pitch_joint              
+ 16 motor_right_shoulder_roll_joint            mjTRN_JOINT            right_shoulder_roll_joint               
+ 17 motor_right_shoulder_yaw_joint             mjTRN_JOINT            right_shoulder_yaw_joint                
+ 18 motor_right_elbow_joint                    mjTRN_JOINT            right_elbow_joint                       
+ 19 motor_left_shoulder_pitch_joint            mjTRN_JOINT            left_shoulder_pitch_joint               
+ 20 motor_left_shoulder_roll_joint             mjTRN_JOINT            left_shoulder_roll_joint                
+ 21 motor_left_shoulder_yaw_joint              mjTRN_JOINT            left_shoulder_yaw_joint                 
+ 22 motor_left_elbow_joint                     mjTRN_JOINT            left_elbow_joint                        
+PASS: All actuator names are unique
+PASS: All 23 actuators resolve to scalar joint transmissions
+PASS: Every actuator targets a unique scalar joint
+PASS: All actuator mappings and numerical parameters are valid
+
+Scalar joints:             27
+Actuated scalar joints:    23
+Unactuated scalar joints:  4
+  STATE-ONLY OR PASSIVE: left_toe_joint
+  STATE-ONLY OR PASSIVE: left_wrist_yaw_joint
+  STATE-ONLY OR PASSIVE: right_toe_joint
+  STATE-ONLY OR PASSIVE: right_wrist_yaw_joint
+
+========================================================================================================================
+M02 — SENSOR INVENTORY
+========================================================================================================================
+ ID Sensor                                     Type                         Target                                  Address   Dim
+------------------------------------------------------------------------------------------------------------------------
+  0 pelvis_imu_gyro                            mjSENS_GYRO                  mjOBJ_SITE:imu_in_pelvis                    0     3
+  1 imu_lin_vel                                mjSENS_VELOCIMETER           mjOBJ_SITE:imu_in_pelvis                    3     3
+  2 pelvis_imu_accel                           mjSENS_ACCELEROMETER         mjOBJ_SITE:imu_in_pelvis                    6     3
+  3 pelvis_imu_quat                            mjSENS_FRAMEQUAT             mjOBJ_SITE:imu_in_pelvis                    9     4
+  4 root_angmom                                mjSENS_SUBTREEANGMOM         mjOBJ_BODY:pelvis_link                     13     3
+  5 left_foot_ft_force                         mjSENS_FORCE                 mjOBJ_SITE:left_foot                       16     3
+  6 left_foot_ft_torque                        mjSENS_TORQUE                mjOBJ_SITE:left_foot                       19     3
+  7 right_foot_ft_force                        mjSENS_FORCE                 mjOBJ_SITE:right_foot                      22     3
+  8 right_foot_ft_torque                       mjSENS_TORQUE                mjOBJ_SITE:right_foot                      25     3
+PASS: All sensor names are unique
+PASS: Every sensordata index is owned by exactly one sensor
+PASS: All sensor addresses and dimensions are valid
+
+Simulation F/T sensors:
+  DIAGNOSTIC ONLY: left_foot_ft_force
+  DIAGNOSTIC ONLY: left_foot_ft_torque
+  DIAGNOSTIC ONLY: right_foot_ft_force
+  DIAGNOSTIC ONLY: right_foot_ft_torque
+PASS: F/T sensors, when present, are classified as simulation diagnostics only
+
+========================================================================================================================
+M02 — SUMMARY
+========================================================================================================================
+Bodies:                    29
+Joints:                    28
+qpos values:               34
+qvel values:               33
+Actuators:                 23
+Sensors:                   9
+Sensor-data values:        28
+Total robot mass:          32.371276883 kg
+Unactuated scalar joints:  4
+
+========================================================================================================================
+PASS: CHECK M02 — canonical model inventory accepted
+========================================================================================================================
+
+========================================================================================================================
+M03 — RENDER ROS 2 CONTROL XACRO
+========================================================================================================================
+PASS: Control/sensor Xacro exists: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_mujoco/share/humanoid_mujoco/urdf/asimov_mujoco_control_sensors.urdf.xacro
+PASS: Xacro rendered with command:
+  xacro /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_mujoco/share/humanoid_mujoco/urdf/asimov_mujoco_control_sensors.urdf.xacro
+PASS: Rendered robot description is valid XML
+PASS: Rendered URDF contains 1 ros2_control block(s)
+
+========================================================================================================================
+M03 — ROS 2 CONTROL JOINT CONTRACT
+========================================================================================================================
+ROS state joints:       25
+ROS command joints:     23
+MJCF scalar joints:     27
+MJCF actuator targets:  23
+ 1. left_hip_pitch_joint                     state=['effort', 'position', 'velocity'] command=['effort']
+ 2. left_hip_roll_joint                      state=['effort', 'position', 'velocity'] command=['effort']
+ 3. left_hip_yaw_joint                       state=['effort', 'position', 'velocity'] command=['effort']
+ 4. left_knee_joint                          state=['effort', 'position', 'velocity'] command=['effort']
+ 5. left_ankle_pitch_joint                   state=['effort', 'position', 'velocity'] command=['effort']
+ 6. left_ankle_roll_joint                    state=['effort', 'position', 'velocity'] command=['effort']
+ 7. right_hip_pitch_joint                    state=['effort', 'position', 'velocity'] command=['effort']
+ 8. right_hip_roll_joint                     state=['effort', 'position', 'velocity'] command=['effort']
+ 9. right_hip_yaw_joint                      state=['effort', 'position', 'velocity'] command=['effort']
+10. right_knee_joint                         state=['effort', 'position', 'velocity'] command=['effort']
+11. right_ankle_pitch_joint                  state=['effort', 'position', 'velocity'] command=['effort']
+12. right_ankle_roll_joint                   state=['effort', 'position', 'velocity'] command=['effort']
+13. waist_yaw_joint                          state=['effort', 'position', 'velocity'] command=['effort']
+14. neck_yaw_joint                           state=['effort', 'position', 'velocity'] command=['effort']
+15. neck_pitch_joint                         state=['effort', 'position', 'velocity'] command=['effort']
+16. right_shoulder_pitch_joint               state=['effort', 'position', 'velocity'] command=['effort']
+17. right_shoulder_roll_joint                state=['effort', 'position', 'velocity'] command=['effort']
+18. right_shoulder_yaw_joint                 state=['effort', 'position', 'velocity'] command=['effort']
+19. right_elbow_joint                        state=['effort', 'position', 'velocity'] command=['effort']
+20. left_shoulder_pitch_joint                state=['effort', 'position', 'velocity'] command=['effort']
+21. left_shoulder_roll_joint                 state=['effort', 'position', 'velocity'] command=['effort']
+22. left_shoulder_yaw_joint                  state=['effort', 'position', 'velocity'] command=['effort']
+23. left_elbow_joint                         state=['effort', 'position', 'velocity'] command=['effort']
+24. left_wrist_yaw_joint                     state=['effort', 'position', 'velocity'] command=[]
+25. right_wrist_yaw_joint                    state=['effort', 'position', 'velocity'] command=[]
+PASS: Exactly 25 unique ROS state joints are declared
+PASS: Exactly 23 unique ROS command joints are declared
+PASS: All ROS state joints exist as scalar MJCF joints
+PASS: Every ROS command joint is also a ROS state joint
+PASS: ROS command joints exactly match MJCF actuator targets
+
+ROS state-only joints:
+  left_wrist_yaw_joint
+  right_wrist_yaw_joint
+
+MJCF scalar joints excluded from canonical ROS state:
+  left_toe_joint
+  right_toe_joint
+PASS: Exactly two ROS joints are state-only/passive
+PASS: Exactly two MJCF scalar joints are outside the 25-joint canonical ROS state
+
+========================================================================================================================
+M03 — CONTROLLER CONFIGURATION AUDIT
+========================================================================================================================
+asimov_mujoco_controllers.yaml:safe_effort_controller.ros__parameters.joints: EXACT 23-COMMAND-JOINT MATCH
+safe_effort_controller.yaml:/**/safe_effort_controller.ros__parameters.joints: EXACT 23-COMMAND-JOINT MATCH
+PASS: At least one controller YAML joint list exactly matches the 23 MJCF actuator targets
+
+========================================================================================================================
+PASS: CHECK M03 — ROS 2 to MJCF joint/actuator mapping accepted
+========================================================================================================================
+
+========================================================================================================================
+M04 — RESET AND FORWARD STATE
+========================================================================================================================
+PASS: Reset simulation time is exactly zero
+PASS: qpos length is 34
+PASS: qvel length is 33
+PASS: qacc length is 33
+PASS: ctrl length is 23
+PASS: sensordata length is 28
+PASS: qpos contains only finite values
+PASS: qvel contains only finite values
+PASS: qacc contains only finite values
+PASS: ctrl contains only finite values
+PASS: actuator_force contains only finite values
+PASS: qfrc_actuator contains only finite values
+PASS: qfrc_bias contains only finite values
+PASS: qfrc_constraint contains only finite values
+PASS: sensordata contains only finite values
+PASS: All reset actuator control inputs are zero
+
+========================================================================================================================
+M04 — FLOATING-BASE STATE
+========================================================================================================================
+Free-joint qpos [x, y, z, qw, qx, qy, qz]:
+[0.     0.     0.6309 1.     0.     0.     0.    ]
+Free-joint qvel [vx, vy, vz, wx, wy, wz]:
+[0. 0. 0. 0. 0. 0.]
+PASS: Floating-base quaternion is normalized
+PASS: Floating-base initial height is positive: 0.630900000 m
+
+========================================================================================================================
+M04 — CANONICAL 25-JOINT STATE
+========================================================================================================================
+Index Joint                                                Position           Velocity
+----------------------------------------------------------------------------------------------------
+    1 left_hip_pitch_joint                             0.0000000000       0.0000000000
+    2 left_hip_roll_joint                              0.0000000000       0.0000000000
+    3 left_hip_yaw_joint                               0.0000000000       0.0000000000
+    4 left_knee_joint                                  0.0000000000       0.0000000000
+    5 left_ankle_pitch_joint                           0.0000000000       0.0000000000
+    6 left_ankle_roll_joint                            0.0000000000       0.0000000000
+    7 right_hip_pitch_joint                            0.0000000000       0.0000000000
+    8 right_hip_roll_joint                             0.0000000000       0.0000000000
+    9 right_hip_yaw_joint                              0.0000000000       0.0000000000
+   10 right_knee_joint                                 0.0000000000       0.0000000000
+   11 right_ankle_pitch_joint                          0.0000000000       0.0000000000
+   12 right_ankle_roll_joint                           0.0000000000       0.0000000000
+   13 waist_yaw_joint                                  0.0000000000       0.0000000000
+   14 neck_yaw_joint                                   0.0000000000       0.0000000000
+   15 neck_pitch_joint                                 0.0000000000       0.0000000000
+   16 right_shoulder_pitch_joint                       0.0000000000       0.0000000000
+   17 right_shoulder_roll_joint                        0.0000000000       0.0000000000
+   18 right_shoulder_yaw_joint                         0.0000000000       0.0000000000
+   19 right_elbow_joint                               -0.7853980000       0.0000000000
+   20 left_shoulder_pitch_joint                        0.0000000000       0.0000000000
+   21 left_shoulder_roll_joint                         0.0000000000       0.0000000000
+   22 left_shoulder_yaw_joint                          0.0000000000       0.0000000000
+   23 left_elbow_joint                                 0.7853980000       0.0000000000
+   24 left_wrist_yaw_joint                             0.0000000000       0.0000000000
+   25 right_wrist_yaw_joint                            0.0000000000       0.0000000000
+PASS: Exactly 25 canonical joint positions were read directly
+PASS: All canonical joint positions are finite
+PASS: All canonical joint velocities are finite
+
+Maximum reset canonical-joint speed: 0.000000000000 rad/s
+PASS: Reset joint motion is bounded
+
+========================================================================================================================
+M04 — DIRECT SENSOR VALUES
+========================================================================================================================
+ 0 pelvis_imu_gyro                            address=0   dim=3  value=[0. 0. 0.]
+ 1 imu_lin_vel                                address=3   dim=3  value=[0. 0. 0.]
+ 2 pelvis_imu_accel                           address=6   dim=3  value=[ 1.56894092e-02 -3.17471810e-03  9.74798628e+00]
+ 3 pelvis_imu_quat                            address=9   dim=4  value=[1. 0. 0. 0.]
+ 4 root_angmom                                address=13  dim=3  value=[0. 0. 0.]
+ 5 left_foot_ft_force                         address=16  dim=3  value=[   6.68109759    0.74289044 -151.81276663]
+ 6 left_foot_ft_torque                        address=19  dim=3  value=[-0.24318184 -4.16780295  0.11695998]
+ 7 right_foot_ft_force                        address=22  dim=3  value=[   6.63611118   -0.728799   -152.33737918]
+ 8 right_foot_ft_torque                       address=25  dim=3  value=[ 0.24202988 -4.19713658 -0.11975977]
+
+========================================================================================================================
+M04 — ACTUATOR STATE
+========================================================================================================================
+data.ctrl:
+[0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.]
+data.actuator_force:
+[0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.]
+data.qfrc_actuator:
+[0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.
+ 0. 0. 0. 0. 0. 0. 0. 0. 0.]
+
+========================================================================================================================
+PASS: CHECK M04 — direct MuJoCo state inspection accepted
+========================================================================================================================
+
+========================================================================================================================
+M05 — GRAVITY CONFIGURATION
+========================================================================================================================
+Gravity vector [m/s²]: [ 0.    0.   -9.81]
+Gravity norm [m/s²]:   9.810000000
+PASS: Gravity vector is finite
+PASS: Gravity acts in the negative world-Z direction
+PASS: Gravity magnitude is physically reasonable
+PASS: Canonical model remains free of equality constraints
+
+========================================================================================================================
+M05 — ISOLATED FLOATING-BASE FREE-FALL TEST
+========================================================================================================================
+PASS: Floating robot was separated from the ground using a 0.2 m elevation
+Selected elevation:       0.200000 m
+Simulation timestep:      0.002000000 s
+Free-fall steps:          75
+Initial root Z:           0.830900000 m
+Final root Z:             0.719064354 m
+Root Z decrease:          0.111835646 m
+Initial root Vz:          0.000000000 m/s
+Initial root Az:          -9.875684188 m/s²
+Final root Vz:            -1.471500000 m/s
+Maximum contacts:         0
+PASS: The unconstrained floating base has downward acceleration
+PASS: The floating base moved downward under gravity
+PASS: The floating base developed downward velocity
+PASS: The isolated free-fall interval remained contact-free
+
+========================================================================================================================
+M05 — DEFAULT PASSIVE CANONICAL SIMULATION
+========================================================================================================================
+Passive duration:             1.500000 s
+Passive steps:                750
+Initial root position:        [0.     0.     0.6309]
+Final root position:          [-0.29754863 -0.01990135  0.41530576]
+Root translation change:      0.367983865 m
+Root rotation change:         2.262799160 rad
+Minimum root Z:               0.410574920 m
+Maximum root Z:               0.639456917 m
+Maximum generalized speed:    16.088650490
+Maximum simultaneous contacts: 40
+PASS: Passive canonical state remained finite
+PASS: The canonical robot generated ground/environment contacts
+PASS: The unconstrained canonical robot responded dynamically
+PASS: Passive generalized velocity remained bounded
+PASS: Final floating-base quaternion remains normalized
+
+========================================================================================================================
+M05 — INTERPRETATION
+========================================================================================================================
+The passive test does not prove standing.
+Motion or falling is expected because no standing or balance controller is active.
+The purpose is only to prove that:
+  - the canonical base is genuinely floating;
+  - gravity is active;
+  - contacts are computed;
+  - the state remains numerically finite;
+  - no hidden fixture weld supports the robot.
+
+========================================================================================================================
+PASS: CHECK M05 — floating-base gravity and passive physics accepted
+========================================================================================================================
+
+========================================================================================================================
+M02-M05 — FINAL RESULT
+========================================================================================================================
+PASS: M02 — canonical model inventory accepted
+PASS: M03 — ROS 2/MJCF joint and actuator mapping accepted
+PASS: M04 — direct MuJoCo state reading accepted
+PASS: M05 — floating-base gravity and passive physics accepted
+
+PASS: MANUAL VERIFICATION M02-M05 COMPLETE
+
+The standing command gate remains disarmed.
+No Layer 05-06 controller has been authorized.

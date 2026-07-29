@@ -1,0 +1,436 @@
+#!/usr/bin/env python3
+
+"""Publish ASIMOV foot forces and provisional contact states.
+
+Input topics
+------------
+/left_foot_ft_broadcaster/wrench
+/right_foot_ft_broadcaster/wrench
+
+Raw output topics
+-----------------
+/left_foot/force_z
+/right_foot/force_z
+
+These retain the literal Z component for compatibility and diagnostics.
+
+Normal-force output topics
+--------------------------
+/left_foot/normal_force
+/right_foot/normal_force
+
+The normal component is selected by the `normal_axis` parameter.
+
+Contact output topics
+---------------------
+/left_foot/contact
+/right_foot/contact
+/foot_contact_state
+
+Important design decisions
+--------------------------
+1. The ASIMOV foot-site frames currently use local Y as the provisional
+   normal direction.
+
+2. The absolute normal-force value is compared with the threshold because
+   the sign depends on local frame orientation.
+
+3. Wrench callbacks only store the newest measurements.
+
+4. A fixed-rate timer publishes all derived outputs once per cycle.
+
+5. The default derived publication rate is 100 Hz, preventing the previous
+   1000 Hz duplicate-publication behavior.
+
+6. This is a provisional contact interface. Debouncing, hysteresis, center
+   of pressure and support-polygon estimation belong to later control layers.
+"""
+
+from __future__ import annotations
+
+import math
+
+import rclpy
+from geometry_msgs.msg import WrenchStamped
+from rclpy.node import Node
+from std_msgs.msg import Bool
+from std_msgs.msg import Float64
+from std_msgs.msg import Int8MultiArray
+from std_msgs.msg import MultiArrayDimension
+
+
+class FootContactStatePublisher(Node):
+    """Convert left and right foot wrench values into contact states."""
+
+    def __init__(self) -> None:
+        """Create parameters, subscriptions, publishers and timer."""
+
+        super().__init__(
+            "foot_contact_state_publisher"
+        )
+
+        # ------------------------------------------------------------
+        # Configuration parameters
+        # ------------------------------------------------------------
+
+        self.declare_parameter(
+            "contact_threshold_n",
+            20.0,
+        )
+
+        self.declare_parameter(
+            "normal_axis",
+            "y",
+        )
+
+        self.declare_parameter(
+            "publish_rate_hz",
+            100.0,
+        )
+
+        self.contact_threshold_n = float(
+            self.get_parameter(
+                "contact_threshold_n"
+            ).value
+        )
+
+        self.normal_axis = str(
+            self.get_parameter(
+                "normal_axis"
+            ).value
+        ).lower()
+
+        self.publish_rate_hz = float(
+            self.get_parameter(
+                "publish_rate_hz"
+            ).value
+        )
+
+        # ------------------------------------------------------------
+        # Validate the configuration without terminating the parent shell.
+        #
+        # A Python exception stops only this node process.
+        # ------------------------------------------------------------
+
+        if (
+            not math.isfinite(
+                self.contact_threshold_n
+            )
+            or self.contact_threshold_n < 0.0
+        ):
+            raise ValueError(
+                "contact_threshold_n must be finite and nonnegative"
+            )
+
+        if self.normal_axis not in {
+            "x",
+            "y",
+            "z",
+        }:
+            raise ValueError(
+                "normal_axis must be x, y or z"
+            )
+
+        if (
+            not math.isfinite(
+                self.publish_rate_hz
+            )
+            or self.publish_rate_hz <= 0.0
+        ):
+            raise ValueError(
+                "publish_rate_hz must be finite and positive"
+            )
+
+        # ------------------------------------------------------------
+        # Latest received wrench messages
+        # ------------------------------------------------------------
+
+        self.left_wrench: WrenchStamped | None = None
+        self.right_wrench: WrenchStamped | None = None
+
+        # ------------------------------------------------------------
+        # Subscriptions
+        #
+        # Callbacks store data only. They do not publish immediately.
+        # ------------------------------------------------------------
+
+        self.create_subscription(
+            WrenchStamped,
+            "/left_foot_ft_broadcaster/wrench",
+            self.left_wrench_callback,
+            10,
+        )
+
+        self.create_subscription(
+            WrenchStamped,
+            "/right_foot_ft_broadcaster/wrench",
+            self.right_wrench_callback,
+            10,
+        )
+
+        # ------------------------------------------------------------
+        # Raw Z-force publications
+        # ------------------------------------------------------------
+
+        self.left_force_z_publisher = (
+            self.create_publisher(
+                Float64,
+                "/left_foot/force_z",
+                10,
+            )
+        )
+
+        self.right_force_z_publisher = (
+            self.create_publisher(
+                Float64,
+                "/right_foot/force_z",
+                10,
+            )
+        )
+
+        # ------------------------------------------------------------
+        # Explicit normal-force publications
+        # ------------------------------------------------------------
+
+        self.left_normal_force_publisher = (
+            self.create_publisher(
+                Float64,
+                "/left_foot/normal_force",
+                10,
+            )
+        )
+
+        self.right_normal_force_publisher = (
+            self.create_publisher(
+                Float64,
+                "/right_foot/normal_force",
+                10,
+            )
+        )
+
+        # ------------------------------------------------------------
+        # Contact-state publications
+        # ------------------------------------------------------------
+
+        self.left_contact_publisher = (
+            self.create_publisher(
+                Bool,
+                "/left_foot/contact",
+                10,
+            )
+        )
+
+        self.right_contact_publisher = (
+            self.create_publisher(
+                Bool,
+                "/right_foot/contact",
+                10,
+            )
+        )
+
+        self.combined_contact_publisher = (
+            self.create_publisher(
+                Int8MultiArray,
+                "/foot_contact_state",
+                10,
+            )
+        )
+
+        # ------------------------------------------------------------
+        # Fixed-rate derived-state timer
+        #
+        # Two 500 Hz input callbacks no longer create a 1000 Hz combined
+        # output. All outputs are synchronized to this one timer.
+        # ------------------------------------------------------------
+
+        timer_period_seconds = (
+            1.0 / self.publish_rate_hz
+        )
+
+        self.create_timer(
+            timer_period_seconds,
+            self.publish_state,
+        )
+
+        self.get_logger().info(
+            "Foot contact publisher started: "
+            f"normal_axis={self.normal_axis}, "
+            f"threshold={self.contact_threshold_n:.3f} N, "
+            f"publish_rate={self.publish_rate_hz:.3f} Hz"
+        )
+
+    def left_wrench_callback(
+        self,
+        message: WrenchStamped,
+    ) -> None:
+        """Store the newest left-foot wrench."""
+
+        self.left_wrench = message
+
+    def right_wrench_callback(
+        self,
+        message: WrenchStamped,
+    ) -> None:
+        """Store the newest right-foot wrench."""
+
+        self.right_wrench = message
+
+    def selected_force_component(
+        self,
+        message: WrenchStamped,
+    ) -> float:
+        """Return the configured local force component."""
+
+        force = message.wrench.force
+
+        if self.normal_axis == "x":
+            return float(force.x)
+
+        if self.normal_axis == "y":
+            return float(force.y)
+
+        return float(force.z)
+
+    def contact_from_force(
+        self,
+        normal_force: float,
+    ) -> bool:
+        """Apply the provisional magnitude threshold."""
+
+        return (
+            abs(normal_force)
+            >= self.contact_threshold_n
+        )
+
+    def publish_state(self) -> None:
+        """Publish synchronized raw force, normal force and contact state."""
+
+        if (
+            self.left_wrench is None
+            or self.right_wrench is None
+        ):
+            return
+
+        left_raw_z = float(
+            self.left_wrench.wrench.force.z
+        )
+
+        right_raw_z = float(
+            self.right_wrench.wrench.force.z
+        )
+
+        left_normal_force = (
+            self.selected_force_component(
+                self.left_wrench
+            )
+        )
+
+        right_normal_force = (
+            self.selected_force_component(
+                self.right_wrench
+            )
+        )
+
+        left_contact = self.contact_from_force(
+            left_normal_force
+        )
+
+        right_contact = self.contact_from_force(
+            right_normal_force
+        )
+
+        left_raw_z_message = Float64()
+        left_raw_z_message.data = left_raw_z
+
+        right_raw_z_message = Float64()
+        right_raw_z_message.data = right_raw_z
+
+        left_normal_message = Float64()
+        left_normal_message.data = (
+            left_normal_force
+        )
+
+        right_normal_message = Float64()
+        right_normal_message.data = (
+            right_normal_force
+        )
+
+        left_contact_message = Bool()
+        left_contact_message.data = (
+            left_contact
+        )
+
+        right_contact_message = Bool()
+        right_contact_message.data = (
+            right_contact
+        )
+
+        combined_message = Int8MultiArray()
+
+        dimension = MultiArrayDimension()
+        dimension.label = "left_right_contact"
+        dimension.size = 2
+        dimension.stride = 2
+
+        combined_message.layout.dim = [
+            dimension
+        ]
+
+        combined_message.layout.data_offset = 0
+
+        combined_message.data = [
+            1 if left_contact else 0,
+            1 if right_contact else 0,
+        ]
+
+        self.left_force_z_publisher.publish(
+            left_raw_z_message
+        )
+
+        self.right_force_z_publisher.publish(
+            right_raw_z_message
+        )
+
+        self.left_normal_force_publisher.publish(
+            left_normal_message
+        )
+
+        self.right_normal_force_publisher.publish(
+            right_normal_message
+        )
+
+        self.left_contact_publisher.publish(
+            left_contact_message
+        )
+
+        self.right_contact_publisher.publish(
+            right_contact_message
+        )
+
+        self.combined_contact_publisher.publish(
+            combined_message
+        )
+
+
+def main() -> None:
+    """Run the ROS 2 node using system ROS Python."""
+
+    rclpy.init()
+
+    node = FootContactStatePublisher()
+
+    try:
+        rclpy.spin(node)
+
+    except KeyboardInterrupt:
+        pass
+
+    finally:
+        node.destroy_node()
+
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+if __name__ == "__main__":
+    main()

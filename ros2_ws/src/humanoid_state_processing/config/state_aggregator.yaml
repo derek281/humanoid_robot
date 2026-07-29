@@ -1,0 +1,146 @@
+# Runtime parameters for the Layer 03-01 synchronized state aggregator.
+#
+# Architectural behavior is frozen in:
+#   humanoid_control_msgs/config/asimov_v1_state_aggregator_contract.yaml
+#
+# Canonical joint order is frozen in:
+#   humanoid_control_msgs/config/asimov_v1_joint_order.yaml
+#
+# This runtime file must not duplicate the canonical 25-joint list.
+# The node loads the authoritative list from humanoid_control_msgs.
+
+humanoid_state_aggregator:
+  ros__parameters:
+    # Use ROS simulation time by default because the initial Layer 03-01
+    # integration target is the canonical MuJoCo ASIMOV v1 backend.
+    use_sim_time: true
+
+    # Locate shared contracts through the ament package index.
+    contract_package: humanoid_control_msgs
+    joint_order_contract_relative_path: config/asimov_v1_joint_order.yaml
+    aggregator_contract_relative_path: config/asimov_v1_state_aggregator_contract.yaml
+
+    # Raw state inputs.
+    joint_state_topic: /joint_states
+    pelvis_imu_topic: /pelvis_imu_broadcaster/imu
+
+    # Standardized Layer 03-01 outputs.
+    synchronized_state_topic: /humanoid/state/synchronized
+    diagnostics_topic: /diagnostics
+
+    # Layer 03-01 validates frame identity but performs no TF transformation.
+    required_imu_frame_id: pelvis_link
+    output_frame_id: pelvis_link
+    allow_empty_imu_frame_id: false
+    transform_imu_between_frames: false
+
+    # One fixed-rate timer performs every aggregation decision.
+    # Input callbacks only validate and cache source messages.
+    publish_rate_hz: 100.0
+    startup_grace_period_sec: 2.0
+
+    # Structurally complete invalid messages remain visible to downstream
+    # nodes during startup, stale input, malformed input, or time reset.
+    publish_during_startup: true
+    publish_invalid_snapshots: true
+
+    # A source older than its maximum age is invalid for synchronization.
+    max_joint_age_sec: 0.25
+    max_imu_age_sec: 0.25
+
+    # The two source timestamps may differ by no more than 50 milliseconds.
+    max_source_skew_sec: 0.05
+
+    # A small negative calculated age may result from clock quantization.
+    # Larger future-dated timestamps are rejected.
+    future_stamp_tolerance_sec: 0.01
+
+    # A valid synchronized snapshot requires real source timestamps.
+    require_nonzero_joint_stamp: true
+    require_nonzero_imu_stamp: true
+
+    # Expected logical robot-state dimensions.
+    expected_joint_count: 25
+    expected_actuated_joint_count: 23
+    expected_state_only_joint_count: 2
+
+    # Incoming JointState arrays must be mapped by name.
+    # Their incoming array order is never trusted.
+    reject_duplicate_joint_names: true
+    reject_missing_canonical_joint_names: true
+    reject_unknown_joint_names: true
+    reject_empty_joint_names: true
+
+    # Position and velocity are mandatory for every canonical joint.
+    require_position_for_every_joint: true
+    require_velocity_for_every_joint: true
+    require_finite_positions: true
+    require_finite_velocities: true
+    reject_partial_position_array: true
+    reject_partial_velocity_array: true
+
+    # Effort is accepted only as one complete finite canonical vector.
+    # An entirely empty source effort array is allowed.
+    effort_input_policy: all_valid_or_unavailable
+    allow_empty_effort_input: true
+    require_exact_effort_count_when_present: true
+    require_finite_effort_when_present: true
+    invalid_effort_output_policy: "nan"
+
+    # The quaternion must be finite, nonzero, and close to unit length.
+    require_finite_imu_quaternion: true
+    require_nonzero_imu_quaternion_norm: true
+    quaternion_norm_tolerance: 0.01
+    normalize_accepted_quaternion: true
+
+    # Gyroscope and accelerometer vectors must contain finite values.
+    require_finite_angular_velocity: true
+    require_finite_linear_acceleration: true
+
+    # The newest validated sample from each source is evaluated by the timer.
+    synchronization_method: latest_validated_sample_snapshot
+
+    # Layer 03-01 must not manufacture intermediate or future sensor values.
+    interpolation_policy: none
+    extrapolation_policy: none
+
+    # header.stamp uses the later of the two original source timestamps.
+    output_stamp_policy: latest_source_stamp
+    source_skew_policy: absolute_difference
+
+    # Sensor inputs use non-blocking best-effort delivery.
+    joint_state_qos_reliability: best_effort
+    joint_state_qos_depth: 10
+
+    pelvis_imu_qos_reliability: best_effort
+    pelvis_imu_qos_depth: 10
+
+    # Standardized state and diagnostics use reliable delivery.
+    synchronized_state_qos_reliability: reliable
+    synchronized_state_qos_depth: 10
+
+    diagnostics_qos_reliability: reliable
+    diagnostics_qos_depth: 10
+
+    # Diagnostics are intentionally slower than synchronized state output.
+    diagnostics_publish_rate_hz: 1.0
+    log_throttle_sec: 2.0
+
+    report_missing_sources: true
+    report_stale_sources: true
+    report_source_skew: true
+    report_malformed_joint_state: true
+    report_invalid_imu: true
+    report_time_reset: true
+
+    # MuJoCo reset can move ROS simulation time backward.
+    detect_backward_ros_time_jump: true
+    backward_time_jump_threshold_sec: 0.05
+
+    # Pre-reset source samples must never be combined with post-reset samples.
+    clear_cached_sources_after_backward_time_jump: true
+    require_new_sources_after_backward_time_jump: true
+
+    # The output sequence remains monotonic for the lifetime of this process.
+    initial_output_sequence: 0
+    increment_sequence_per_publication: true

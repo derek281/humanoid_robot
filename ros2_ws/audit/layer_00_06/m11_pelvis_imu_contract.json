@@ -1,0 +1,30 @@
+{
+  "check": "M11",
+  "topic": "/pelvis_imu_broadcaster/imu",
+  "topic_type": "sensor_msgs/msg/Imu",
+  "publisher_count": 1,
+  "publisher_names": [
+    "pelvis_imu_broadcaster"
+  ],
+  "configured_sensor_name": "pelvis_imu",
+  "configured_frame_id": "pelvis_link",
+  "observed_frame_ids": [
+    "pelvis_link"
+  ],
+  "observed_wall_duration_seconds": 8.006488086997706,
+  "message_count": 4003,
+  "observed_delivery_rate_hz": 499.9695192828365,
+  "minimum_quaternion_norm": 0.999999999999999,
+  "maximum_quaternion_norm": 1.000000000000001,
+  "maximum_absolute_angular_velocity_rad_s": 1.2057259353419558e-07,
+  "maximum_absolute_linear_acceleration_m_s2": 8.444957972856587,
+  "nonfinite_value_count": 0,
+  "invalid_quaternion_count": 0,
+  "unavailable_covariance_count": 0,
+  "first_timestamp_ns": 2563227999953,
+  "last_timestamp_ns": 2571231999953,
+  "backward_timestamp_count": 0,
+  "duplicate_timestamp_count": 0,
+  "invalid_timestep_delta_count": 0,
+  "accepted": true
+}

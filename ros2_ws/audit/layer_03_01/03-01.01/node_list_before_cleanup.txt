@@ -1,0 +1,9 @@
+/controller_manager
+/foot_contact_state_publisher
+/joint_state_broadcaster
+/left_foot_ft_broadcaster
+/mujoco_control_description_publisher
+/mujoco_ros2_control_node
+/pelvis_imu_broadcaster
+/right_foot_ft_broadcaster
+/safe_effort_controller

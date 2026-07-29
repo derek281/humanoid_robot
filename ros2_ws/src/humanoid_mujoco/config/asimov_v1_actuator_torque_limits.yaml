@@ -1,0 +1,63 @@
+# ASIMOV v1 simulation actuator limits.
+#
+# Purpose:
+# - express ros2_control effort commands in N·m;
+# - use rated torque as the continuous command boundary;
+# - retain peak torque as the actuator output boundary;
+# - keep hardware/model information outside the generic controller.
+#
+# These are project baseline values. Final physical limits must be
+# reconciled with the exact purchased actuator, firmware, voltage,
+# thermal limits, torque-speed curves and test results.
+
+schema_version: 1
+
+actuator_models:
+  EC-A6416-P2-25:
+    rated_torque_nm: 40.0
+    peak_torque_nm: 120.0
+
+  EC-A5013-H17-100:
+    rated_torque_nm: 30.0
+    peak_torque_nm: 90.0
+
+  EC-A3814-H14-107:
+    rated_torque_nm: 20.0
+    peak_torque_nm: 60.0
+
+  EC-A4315-P2-36:
+    rated_torque_nm: 25.0
+    peak_torque_nm: 75.0
+
+  EC-A4310-P2-36:
+    rated_torque_nm: 12.0
+    peak_torque_nm: 36.0
+
+joint_actuator_models:
+  left_hip_pitch_joint: EC-A6416-P2-25
+  left_hip_roll_joint: EC-A5013-H17-100
+  left_hip_yaw_joint: EC-A3814-H14-107
+  left_knee_joint: EC-A4315-P2-36
+  left_ankle_pitch_joint: EC-A4310-P2-36
+  left_ankle_roll_joint: EC-A4310-P2-36
+
+  right_hip_pitch_joint: EC-A6416-P2-25
+  right_hip_roll_joint: EC-A5013-H17-100
+  right_hip_yaw_joint: EC-A3814-H14-107
+  right_knee_joint: EC-A4315-P2-36
+  right_ankle_pitch_joint: EC-A4310-P2-36
+  right_ankle_roll_joint: EC-A4310-P2-36
+
+  waist_yaw_joint: EC-A6416-P2-25
+  neck_yaw_joint: EC-A4310-P2-36
+  neck_pitch_joint: EC-A4310-P2-36
+
+  right_shoulder_pitch_joint: EC-A5013-H17-100
+  right_shoulder_roll_joint: EC-A4315-P2-36
+  right_shoulder_yaw_joint: EC-A3814-H14-107
+  right_elbow_joint: EC-A4310-P2-36
+
+  left_shoulder_pitch_joint: EC-A5013-H17-100
+  left_shoulder_roll_joint: EC-A4315-P2-36
+  left_shoulder_yaw_joint: EC-A3814-H14-107
+  left_elbow_joint: EC-A4310-P2-36

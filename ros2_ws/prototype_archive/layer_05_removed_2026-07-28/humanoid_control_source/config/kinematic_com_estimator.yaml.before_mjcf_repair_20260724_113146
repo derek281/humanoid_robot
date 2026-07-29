@@ -1,0 +1,39 @@
+kinematic_com_estimator:
+  ros__parameters:
+
+    # ----------------------------------------------------------------------
+    # ROS interfaces
+    # ----------------------------------------------------------------------
+    robot_description_topic: /robot_description
+    humanoid_state_topic: /humanoid/state/synchronized
+    pelvis_imu_topic: /humanoid/state/pelvis_imu
+    output_topic: /humanoid/state/com
+
+    pelvis_link: pelvis_link
+    level_frame_id: pelvis_level
+
+    # ----------------------------------------------------------------------
+    # Synchronization and freshness
+    # ----------------------------------------------------------------------
+    max_input_skew_sec: 0.020
+    max_source_age_sec: 0.150
+    future_tolerance_sec: 0.010
+
+    # ----------------------------------------------------------------------
+    # COM velocity calculation
+    # ----------------------------------------------------------------------
+    min_dt_sec: 0.0005
+    max_dt_sec: 0.0500
+    velocity_lpf_tau_sec: 0.050
+
+    diagnostic_rate_hz: 10.0
+
+    # ----------------------------------------------------------------------
+    # Movable joints that are intentionally held at zero because they are
+    # passive and are not included in the current synchronized 25-joint state.
+    #
+    # Any other unresolved movable joint invalidates the COM estimate.
+    # ----------------------------------------------------------------------
+    zero_assumed_joints:
+      - left_toe_joint
+      - right_toe_joint

@@ -29,3 +29,5 @@ videos/
 # Isaac Sim generated files
 .cache/
 .omniverse/
+
+venvs/

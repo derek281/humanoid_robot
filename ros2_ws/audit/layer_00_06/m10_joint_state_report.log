@@ -1,0 +1,151 @@
+
+========================================================================================================================
+M10.1 — SAFETY AND PUBLISHER OWNERSHIP
+========================================================================================================================
+joint_state_broadcaster joint_state_broadcaster/JointStateBroadcaster  active  
+safe_effort_controller  effort_controllers/JointGroupEffortController  inactive
+pelvis_imu_broadcaster  imu_sensor_broadcaster/IMUSensorBroadcaster    active
+PASS: joint_state_broadcaster is active
+PASS: pelvis_imu_broadcaster is active
+PASS: safe_effort_controller is inactive
+
+Type: sensor_msgs/msg/JointState
+
+Publisher count: 1
+
+Node name: joint_state_broadcaster
+Node namespace: /
+Topic type: sensor_msgs/msg/JointState
+Endpoint type: PUBLISHER
+GID: 01.0f.a6.f4.40.1b.27.5d.00.00.00.00.00.00.8f.03.00.00.00.00.00.00.00.00
+QoS profile:
+  Reliability: RELIABLE
+  History (Depth): UNKNOWN
+  Durability: TRANSIENT_LOCAL
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
+
+Subscription count: 1
+
+Node name: mujoco_control_description_publisher
+Node namespace: /
+Topic type: sensor_msgs/msg/JointState
+Endpoint type: SUBSCRIPTION
+GID: 01.0f.a6.f4.3e.1b.02.e2.00.00.00.00.00.00.16.04.00.00.00.00.00.00.00.00
+QoS profile:
+  Reliability: BEST_EFFORT
+  History (Depth): UNKNOWN
+  Durability: VOLATILE
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
+PASS: /joint_states has type sensor_msgs/msg/JointState
+PASS: /joint_states has exactly one publisher
+PASS: /joint_states publisher is joint_state_broadcaster
+
+========================================================================================================================
+M10.2 — LIVE JOINT-STATE COLLECTION
+========================================================================================================================
+Collecting /joint_states for 8.0 wall seconds...
+Observed wall duration: 8.005616 s
+Collected messages:      3538
+Observed delivery rate:  441.940 messages/s
+PASS: Collected at least 500 JointState messages
+PASS: /joint_states is being delivered continuously
+
+========================================================================================================================
+M10.3 — PER-MESSAGE STRUCTURAL CONTRACT
+========================================================================================================================
+PASS: Every message contains exactly 25 joint names
+PASS: Every message contains exactly 25 positions
+PASS: Every message contains exactly 25 velocities
+PASS: Every message contains exactly 25 efforts
+PASS: Every message contains unique joint names
+PASS: Every message contains the exact canonical joint-name set
+PASS: Joint ordering remains stable during the runtime
+
+Observed stable joint order:
+  [00] left_knee_joint
+  [01] left_ankle_roll_joint
+  [02] right_hip_yaw_joint
+  [03] right_hip_roll_joint
+  [04] right_ankle_pitch_joint
+  [05] left_hip_roll_joint
+  [06] waist_yaw_joint
+  [07] right_hip_pitch_joint
+  [08] right_ankle_roll_joint
+  [09] neck_yaw_joint
+  [10] right_elbow_joint
+  [11] left_wrist_yaw_joint
+  [12] left_ankle_pitch_joint
+  [13] right_wrist_yaw_joint
+  [14] right_shoulder_pitch_joint
+  [15] neck_pitch_joint
+  [16] left_elbow_joint
+  [17] right_shoulder_roll_joint
+  [18] left_hip_pitch_joint
+  [19] left_hip_yaw_joint
+  [20] right_knee_joint
+  [21] left_shoulder_roll_joint
+  [22] left_shoulder_pitch_joint
+  [23] left_shoulder_yaw_joint
+  [24] right_shoulder_yaw_joint
+
+========================================================================================================================
+M10.4 — CANONICAL JOINT INCLUSION AND EXCLUSION
+========================================================================================================================
+PASS: Passive state-only joint is present: left_wrist_yaw_joint
+PASS: Passive state-only joint is present: right_wrist_yaw_joint
+PASS: MuJoCo toe joint is excluded: left_toe_joint
+PASS: MuJoCo toe joint is excluded: right_toe_joint
+PASS: Canonical expected joint-name set contains exactly 25 names
+
+========================================================================================================================
+M10.5 — NUMERIC VALIDITY AND CORRUPTION BOUNDS
+========================================================================================================================
+Maximum absolute position: 3.141722285 rad
+Maximum absolute velocity: 0.000894190 rad/s
+Maximum absolute effort:   0.000000000 N·m
+PASS: All position, velocity and effort values are finite
+PASS: All positions remain within the relaxed corruption bound
+PASS: All velocities remain within the relaxed corruption bound
+PASS: All efforts remain within the relaxed corruption bound
+
+========================================================================================================================
+M10.6 — TIMESTAMP CONTINUITY
+========================================================================================================================
+First timestamp: 1401.351999980 s
+Last timestamp:  1408.425999980 s
+PASS: /joint_states timestamps are positive
+PASS: /joint_states timestamps never move backward
+PASS: /joint_states contains no duplicate timestamps
+PASS: All positive timestamp increments are integer multiples of the 2 ms MuJoCo timestep
+Median timestamp increment: 2000000 ns
+Maximum timestamp increment: 2000000 ns
+Observed simulation span: 7.074000000 s
+PASS: Median JointState timestamp increment is exactly 2 ms
+PASS: JointState observation spans at least one simulated second
+
+========================================================================================================================
+M10.7 — MACHINE-READABLE EVIDENCE
+========================================================================================================================
+PASS: Machine-readable evidence created: /home/member1/robot_project/humanoid_robot/ros2_ws/audit/layer_00_06/m10_joint_state_contract.json
+
+========================================================================================================================
+M10 — FINAL RESULT
+========================================================================================================================
+PASS: /joint_states has one authoritative publisher
+PASS: Every message contains exactly 25 canonical joints
+PASS: Position, velocity and effort arrays each contain 25 finite values
+PASS: Joint order remains stable during the runtime
+PASS: Passive wrist-yaw joints are included
+PASS: MuJoCo toe joints are excluded
+PASS: JointState timestamps are positive and monotonic
+PASS: JointState timestamp increments follow the 2 ms MuJoCo lattice
+PASS: JointState publication is continuous
+
+PASS: CHECK M10 — canonical 25-joint JointState contract accepted
+========================================================================================================================

@@ -1,0 +1,90 @@
+# ASIMOV v1 canonical logical-joint contract.
+#
+# Every state or command consumer must map input data by joint name.
+# Incoming ROS array order, MuJoCo state order, controller order, actuator
+# order, and CAN node-ID order must never be treated as canonical.
+#
+# The list below is the single authoritative 25-joint order used by
+# HumanoidState and future hardware-independent robot-state processing.
+#
+# Toe joints are intentionally excluded from this ROS logical-joint contract.
+# The wrist-yaw joints remain included even when they are state-only.
+
+contract_version: 1
+robot_model: asimov_v1
+joint_count: 25
+actuated_joint_count: 23
+state_only_joint_count: 2
+array_index_base: 0
+mapping_policy: map_by_name_never_source_index
+
+canonical_joint_order:
+  # Left leg: canonical indices 0 through 5.
+  - left_hip_pitch_joint
+  - left_hip_roll_joint
+  - left_hip_yaw_joint
+  - left_knee_joint
+  - left_ankle_pitch_joint
+  - left_ankle_roll_joint
+
+  # Right leg: canonical indices 6 through 11.
+  - right_hip_pitch_joint
+  - right_hip_roll_joint
+  - right_hip_yaw_joint
+  - right_knee_joint
+  - right_ankle_pitch_joint
+  - right_ankle_roll_joint
+  # Left arm: canonical indices 12 through 16.
+  # left_wrist_yaw_joint is currently state-only in MuJoCo.
+  - left_shoulder_pitch_joint
+  - left_shoulder_roll_joint
+  - left_shoulder_yaw_joint
+  - left_elbow_joint
+  - left_wrist_yaw_joint
+
+  # Right arm: canonical indices 17 through 21.
+  # right_wrist_yaw_joint is currently state-only in MuJoCo.
+  - right_shoulder_pitch_joint
+  - right_shoulder_roll_joint
+  - right_shoulder_yaw_joint
+  - right_elbow_joint
+  - right_wrist_yaw_joint
+  # Torso: canonical index 22.
+  - waist_yaw_joint
+
+  # Neck: canonical indices 23 and 24.
+  - neck_yaw_joint
+  - neck_pitch_joint
+
+# These joints must remain in HumanoidState even when no command interface
+# exists for them. Their position and velocity records remain mandatory.
+state_only_joints:
+  - left_wrist_yaw_joint
+  - right_wrist_yaw_joint
+
+# Inclusive zero-based ranges into canonical_joint_order.
+# These ranges are metadata only; canonical_joint_order remains authoritative.
+joint_groups:
+  left_leg:
+    first_index: 0
+    last_index: 5
+
+  right_leg:
+    first_index: 6
+    last_index: 11
+
+  left_arm:
+    first_index: 12
+    last_index: 16
+
+  right_arm:
+    first_index: 17
+    last_index: 21
+
+  torso:
+    first_index: 22
+    last_index: 22
+
+  neck:
+    first_index: 23
+    last_index: 24

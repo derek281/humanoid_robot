@@ -1,0 +1,10 @@
+Layer 03-01.01 corrected clean-baseline report
+
+PASS: Old humanoid_control package is not discoverable
+PASS: humanoid_control_msgs remains discoverable
+PASS: HumanoidState.msg remains available
+PASS: humanoid_mujoco remains discoverable
+PASS: New Layer 03 package name is available
+PASS: Prototype source remains archived
+PASS: Prototype archive is excluded from colcon
+PASS: No prototype runtime node is active

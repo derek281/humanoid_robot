@@ -1,0 +1,8 @@
+  File: /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo.rar
+  Size: 14244240  	Blocks: 27824      IO Block: 4096   regular file
+Device: 830h/2096d	Inode: 193428      Links: 1
+Access: (0644/-rw-r--r--)  Uid: ( 1000/ member1)   Gid: ( 1000/ member1)
+Access: 2026-07-21 11:23:29.392448205 -0700
+Modify: 2026-07-20 11:41:59.000000000 -0700
+Change: 2026-07-21 10:38:29.700437487 -0700
+ Birth: 2026-07-21 10:38:29.112437672 -0700

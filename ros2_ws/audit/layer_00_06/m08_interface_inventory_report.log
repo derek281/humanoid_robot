@@ -1,0 +1,320 @@
+
+========================================================================================================================
+M08.1 — CONTROLLER MANAGER AVAILABILITY
+========================================================================================================================
+PASS: Required controller-manager service exists: /controller_manager/list_controllers
+PASS: Required controller-manager service exists: /controller_manager/list_hardware_components
+PASS: Required controller-manager service exists: /controller_manager/list_hardware_interfaces
+
+========================================================================================================================
+M08.2 — CONTROLLER STATE
+========================================================================================================================
+joint_state_broadcaster joint_state_broadcaster/JointStateBroadcaster  active  
+safe_effort_controller  effort_controllers/JointGroupEffortController  inactive
+pelvis_imu_broadcaster  imu_sensor_broadcaster/IMUSensorBroadcaster    active
+PASS: joint_state_broadcaster is active
+PASS: pelvis_imu_broadcaster is active
+PASS: safe_effort_controller is inactive
+PASS: Only the three approved canonical controllers are loaded
+
+========================================================================================================================
+M08.3 — HARDWARE COMPONENT
+========================================================================================================================
+Hardware Component 1
+	name: MujocoSystem
+	type: system
+	plugin name: mujoco_ros2_control/MujocoSystemInterface
+	state: id=3 label=active
+	command interfaces
+		left_hip_pitch_joint/effort [available] [unclaimed]
+		left_hip_roll_joint/effort [available] [unclaimed]
+		left_hip_yaw_joint/effort [available] [unclaimed]
+		left_knee_joint/effort [available] [unclaimed]
+		left_ankle_pitch_joint/effort [available] [unclaimed]
+		left_ankle_roll_joint/effort [available] [unclaimed]
+		right_hip_pitch_joint/effort [available] [unclaimed]
+		right_hip_roll_joint/effort [available] [unclaimed]
+		right_hip_yaw_joint/effort [available] [unclaimed]
+		right_knee_joint/effort [available] [unclaimed]
+		right_ankle_pitch_joint/effort [available] [unclaimed]
+		right_ankle_roll_joint/effort [available] [unclaimed]
+		waist_yaw_joint/effort [available] [unclaimed]
+		neck_yaw_joint/effort [available] [unclaimed]
+		neck_pitch_joint/effort [available] [unclaimed]
+		right_shoulder_pitch_joint/effort [available] [unclaimed]
+		right_shoulder_roll_joint/effort [available] [unclaimed]
+		right_shoulder_yaw_joint/effort [available] [unclaimed]
+		right_elbow_joint/effort [available] [unclaimed]
+		left_shoulder_pitch_joint/effort [available] [unclaimed]
+		left_shoulder_roll_joint/effort [available] [unclaimed]
+		left_shoulder_yaw_joint/effort [available] [unclaimed]
+		left_elbow_joint/effort [available] [unclaimed]
+PASS: MujocoSystem hardware component exists
+PASS: Correct MuJoCo ros2_control hardware plugin is loaded
+PASS: MujocoSystem hardware component is active
+
+========================================================================================================================
+M08.4 — LIVE HARDWARE INTERFACE INVENTORY
+========================================================================================================================
+command interfaces
+	left_ankle_pitch_joint/effort [available] [unclaimed]
+	left_ankle_roll_joint/effort [available] [unclaimed]
+	left_elbow_joint/effort [available] [unclaimed]
+	left_hip_pitch_joint/effort [available] [unclaimed]
+	left_hip_roll_joint/effort [available] [unclaimed]
+	left_hip_yaw_joint/effort [available] [unclaimed]
+	left_knee_joint/effort [available] [unclaimed]
+	left_shoulder_pitch_joint/effort [available] [unclaimed]
+	left_shoulder_roll_joint/effort [available] [unclaimed]
+	left_shoulder_yaw_joint/effort [available] [unclaimed]
+	neck_pitch_joint/effort [available] [unclaimed]
+	neck_yaw_joint/effort [available] [unclaimed]
+	right_ankle_pitch_joint/effort [available] [unclaimed]
+	right_ankle_roll_joint/effort [available] [unclaimed]
+	right_elbow_joint/effort [available] [unclaimed]
+	right_hip_pitch_joint/effort [available] [unclaimed]
+	right_hip_roll_joint/effort [available] [unclaimed]
+	right_hip_yaw_joint/effort [available] [unclaimed]
+	right_knee_joint/effort [available] [unclaimed]
+	right_shoulder_pitch_joint/effort [available] [unclaimed]
+	right_shoulder_roll_joint/effort [available] [unclaimed]
+	right_shoulder_yaw_joint/effort [available] [unclaimed]
+	waist_yaw_joint/effort [available] [unclaimed]
+state interfaces
+	left_ankle_pitch_joint/effort
+	left_ankle_pitch_joint/position
+	left_ankle_pitch_joint/velocity
+	left_ankle_roll_joint/effort
+	left_ankle_roll_joint/position
+	left_ankle_roll_joint/velocity
+	left_elbow_joint/effort
+	left_elbow_joint/position
+	left_elbow_joint/velocity
+	left_foot_ft/force.x
+	left_foot_ft/force.y
+	left_foot_ft/force.z
+	left_foot_ft/torque.x
+	left_foot_ft/torque.y
+	left_foot_ft/torque.z
+	left_hip_pitch_joint/effort
+	left_hip_pitch_joint/position
+	left_hip_pitch_joint/velocity
+	left_hip_roll_joint/effort
+	left_hip_roll_joint/position
+	left_hip_roll_joint/velocity
+	left_hip_yaw_joint/effort
+	left_hip_yaw_joint/position
+	left_hip_yaw_joint/velocity
+	left_knee_joint/effort
+	left_knee_joint/position
+	left_knee_joint/velocity
+	left_shoulder_pitch_joint/effort
+	left_shoulder_pitch_joint/position
+	left_shoulder_pitch_joint/velocity
+	left_shoulder_roll_joint/effort
+	left_shoulder_roll_joint/position
+	left_shoulder_roll_joint/velocity
+	left_shoulder_yaw_joint/effort
+	left_shoulder_yaw_joint/position
+	left_shoulder_yaw_joint/velocity
+	left_wrist_yaw_joint/effort
+	left_wrist_yaw_joint/position
+	left_wrist_yaw_joint/velocity
+	neck_pitch_joint/effort
+	neck_pitch_joint/position
+	neck_pitch_joint/velocity
+	neck_yaw_joint/effort
+	neck_yaw_joint/position
+	neck_yaw_joint/velocity
+	pelvis_imu/angular_velocity.x
+	pelvis_imu/angular_velocity.y
+	pelvis_imu/angular_velocity.z
+	pelvis_imu/linear_acceleration.x
+	pelvis_imu/linear_acceleration.y
+	pelvis_imu/linear_acceleration.z
+	pelvis_imu/orientation.w
+	pelvis_imu/orientation.x
+	pelvis_imu/orientation.y
+	pelvis_imu/orientation.z
+	right_ankle_pitch_joint/effort
+	right_ankle_pitch_joint/position
+	right_ankle_pitch_joint/velocity
+	right_ankle_roll_joint/effort
+	right_ankle_roll_joint/position
+	right_ankle_roll_joint/velocity
+	right_elbow_joint/effort
+	right_elbow_joint/position
+	right_elbow_joint/velocity
+	right_foot_ft/force.x
+	right_foot_ft/force.y
+	right_foot_ft/force.z
+	right_foot_ft/torque.x
+	right_foot_ft/torque.y
+	right_foot_ft/torque.z
+	right_hip_pitch_joint/effort
+	right_hip_pitch_joint/position
+	right_hip_pitch_joint/velocity
+	right_hip_roll_joint/effort
+	right_hip_roll_joint/position
+	right_hip_roll_joint/velocity
+	right_hip_yaw_joint/effort
+	right_hip_yaw_joint/position
+	right_hip_yaw_joint/velocity
+	right_knee_joint/effort
+	right_knee_joint/position
+	right_knee_joint/velocity
+	right_shoulder_pitch_joint/effort
+	right_shoulder_pitch_joint/position
+	right_shoulder_pitch_joint/velocity
+	right_shoulder_roll_joint/effort
+	right_shoulder_roll_joint/position
+	right_shoulder_roll_joint/velocity
+	right_shoulder_yaw_joint/effort
+	right_shoulder_yaw_joint/position
+	right_shoulder_yaw_joint/velocity
+	right_wrist_yaw_joint/effort
+	right_wrist_yaw_joint/position
+	right_wrist_yaw_joint/velocity
+	waist_yaw_joint/effort
+	waist_yaw_joint/position
+	waist_yaw_joint/velocity
+
+Parsed command interfaces: 23
+Parsed state interfaces:   97
+
+========================================================================================================================
+M08.5 — COMMAND INTERFACE CONTRACT
+========================================================================================================================
+PASS: Command-interface name set exactly matches the canonical contract
+PASS: Exactly 23 command interfaces are registered
+left_ankle_pitch_joint/effort                    availability=available    ownership=unclaimed
+left_ankle_roll_joint/effort                     availability=available    ownership=unclaimed
+left_elbow_joint/effort                          availability=available    ownership=unclaimed
+left_hip_pitch_joint/effort                      availability=available    ownership=unclaimed
+left_hip_roll_joint/effort                       availability=available    ownership=unclaimed
+left_hip_yaw_joint/effort                        availability=available    ownership=unclaimed
+left_knee_joint/effort                           availability=available    ownership=unclaimed
+left_shoulder_pitch_joint/effort                 availability=available    ownership=unclaimed
+left_shoulder_roll_joint/effort                  availability=available    ownership=unclaimed
+left_shoulder_yaw_joint/effort                   availability=available    ownership=unclaimed
+neck_pitch_joint/effort                          availability=available    ownership=unclaimed
+neck_yaw_joint/effort                            availability=available    ownership=unclaimed
+right_ankle_pitch_joint/effort                   availability=available    ownership=unclaimed
+right_ankle_roll_joint/effort                    availability=available    ownership=unclaimed
+right_elbow_joint/effort                         availability=available    ownership=unclaimed
+right_hip_pitch_joint/effort                     availability=available    ownership=unclaimed
+right_hip_roll_joint/effort                      availability=available    ownership=unclaimed
+right_hip_yaw_joint/effort                       availability=available    ownership=unclaimed
+right_knee_joint/effort                          availability=available    ownership=unclaimed
+right_shoulder_pitch_joint/effort                availability=available    ownership=unclaimed
+right_shoulder_roll_joint/effort                 availability=available    ownership=unclaimed
+right_shoulder_yaw_joint/effort                  availability=available    ownership=unclaimed
+waist_yaw_joint/effort                           availability=available    ownership=unclaimed
+PASS: All command interfaces are available
+PASS: All command interfaces are unclaimed
+PASS: Every command interface is an effort interface
+PASS: No command interface exists for left_wrist_yaw_joint
+PASS: No command interface exists for right_wrist_yaw_joint
+PASS: No command interface exists for left_toe_joint
+PASS: No command interface exists for right_toe_joint
+
+========================================================================================================================
+M08.6 — 25-JOINT STATE INTERFACE CONTRACT
+========================================================================================================================
+PASS: Joint state-interface name set exactly matches the canonical contract
+PASS: Exactly 75 joint state interfaces are registered for 25 joints
+PASS: Canonical ROS state-joint name set exactly matches the canonical contract
+PASS: Exactly 25 canonical ROS state joints are registered
+PASS: left_hip_pitch_joint exposes position, velocity and effort
+PASS: left_hip_roll_joint exposes position, velocity and effort
+PASS: left_hip_yaw_joint exposes position, velocity and effort
+PASS: left_knee_joint exposes position, velocity and effort
+PASS: left_ankle_pitch_joint exposes position, velocity and effort
+PASS: left_ankle_roll_joint exposes position, velocity and effort
+PASS: right_hip_pitch_joint exposes position, velocity and effort
+PASS: right_hip_roll_joint exposes position, velocity and effort
+PASS: right_hip_yaw_joint exposes position, velocity and effort
+PASS: right_knee_joint exposes position, velocity and effort
+PASS: right_ankle_pitch_joint exposes position, velocity and effort
+PASS: right_ankle_roll_joint exposes position, velocity and effort
+PASS: waist_yaw_joint exposes position, velocity and effort
+PASS: neck_yaw_joint exposes position, velocity and effort
+PASS: neck_pitch_joint exposes position, velocity and effort
+PASS: right_shoulder_pitch_joint exposes position, velocity and effort
+PASS: right_shoulder_roll_joint exposes position, velocity and effort
+PASS: right_shoulder_yaw_joint exposes position, velocity and effort
+PASS: right_elbow_joint exposes position, velocity and effort
+PASS: left_shoulder_pitch_joint exposes position, velocity and effort
+PASS: left_shoulder_roll_joint exposes position, velocity and effort
+PASS: left_shoulder_yaw_joint exposes position, velocity and effort
+PASS: left_elbow_joint exposes position, velocity and effort
+PASS: left_wrist_yaw_joint exposes position, velocity and effort
+PASS: right_wrist_yaw_joint exposes position, velocity and effort
+PASS: left_wrist_yaw_joint is state-only/passive
+PASS: right_wrist_yaw_joint is state-only/passive
+PASS: left_toe_joint is excluded from the canonical 25-joint ROS state
+PASS: right_toe_joint is excluded from the canonical 25-joint ROS state
+
+========================================================================================================================
+M08.7 — PELVIS IMU STATE INTERFACES
+========================================================================================================================
+PASS: Pelvis IMU interface set exactly matches the canonical contract
+PASS: Exactly 10 pelvis IMU interfaces are registered
+
+========================================================================================================================
+M08.8 — DIAGNOSTIC-ONLY F/T STATE INTERFACES
+========================================================================================================================
+PASS: Diagnostic F/T interface set exactly matches the canonical contract
+PASS: Exactly 12 simulator F/T state interfaces are registered
+DIAGNOSTIC ONLY: left_foot_ft/force.x
+DIAGNOSTIC ONLY: left_foot_ft/force.y
+DIAGNOSTIC ONLY: left_foot_ft/force.z
+DIAGNOSTIC ONLY: left_foot_ft/torque.x
+DIAGNOSTIC ONLY: left_foot_ft/torque.y
+DIAGNOSTIC ONLY: left_foot_ft/torque.z
+DIAGNOSTIC ONLY: right_foot_ft/force.x
+DIAGNOSTIC ONLY: right_foot_ft/force.y
+DIAGNOSTIC ONLY: right_foot_ft/force.z
+DIAGNOSTIC ONLY: right_foot_ft/torque.x
+DIAGNOSTIC ONLY: right_foot_ft/torque.y
+DIAGNOSTIC ONLY: right_foot_ft/torque.z
+PASS: Simulator F/T state interfaces are classified as diagnostic-only
+
+========================================================================================================================
+M08.9 — COMPLETE STATE INTERFACE CONTRACT
+========================================================================================================================
+PASS: Complete live state-interface set exactly matches the canonical contract
+PASS: Exactly 97 total state interfaces are registered
+
+========================================================================================================================
+M08.10 — DIAGNOSTIC RUNTIME EXCLUSION
+========================================================================================================================
+PASS: Diagnostic node is not active: /left_foot_ft_broadcaster
+PASS: Diagnostic node is not active: /right_foot_ft_broadcaster
+PASS: Diagnostic node is not active: /foot_contact_state_publisher
+PASS: Diagnostic topic is absent: /left_foot_ft_broadcaster/wrench
+PASS: Diagnostic topic is absent: /right_foot_ft_broadcaster/wrench
+PASS: Diagnostic topic is absent: /foot_contact_state
+PASS: Diagnostic topic is absent: /left_foot/contact
+PASS: Diagnostic topic is absent: /right_foot/contact
+PASS: Diagnostic topic is absent: /left_foot/force_z
+PASS: Diagnostic topic is absent: /right_foot/force_z
+PASS: Diagnostic topic is absent: /left_foot/normal_force
+PASS: Diagnostic topic is absent: /right_foot/normal_force
+
+========================================================================================================================
+M08 — FINAL RESULT
+========================================================================================================================
+PASS: MujocoSystem is active
+PASS: Exactly 23 effort command interfaces exist
+PASS: All command interfaces are available and unclaimed
+PASS: Exactly 25 canonical ROS state joints exist
+PASS: Every canonical joint exposes position, velocity and effort
+PASS: Passive wrist joints are state-only
+PASS: Toe joints are excluded from the canonical ROS state
+PASS: Pelvis IMU exposes exactly 10 state interfaces
+PASS: Simulator F/T interfaces are diagnostic-only
+PASS: F/T-derived publishers and topics are absent
+
+PASS: CHECK M08 — ros2_control interface inventory accepted
+========================================================================================================================
