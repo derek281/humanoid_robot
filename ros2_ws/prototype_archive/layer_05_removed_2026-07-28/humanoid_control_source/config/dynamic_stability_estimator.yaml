@@ -1,0 +1,32 @@
+dynamic_stability_estimator:
+  ros__parameters:
+    use_sim_time: true
+
+    # Mandatory F/T-independent inputs.
+    com_topic: /humanoid/state/com
+    support_polygon_topic: /humanoid/state/support_polygon
+
+    output_topic: /humanoid/state/dynamic_stability
+    required_frame_id: pelvis_level
+
+    # Input synchronization and freshness.
+    # At the current 200-250 Hz COM rate, 100 samples retain
+    # approximately 0.4-0.5 seconds of recent COM history.
+    com_history_depth: 100
+    max_input_skew_sec: 0.020
+    max_source_age_sec: 0.150
+    future_tolerance_sec: 0.010
+
+    # Reject degenerate support polygons.
+    minimum_polygon_area_m2: 0.0010
+
+    # Constant-velocity short-horizon stability prediction.
+    prediction_horizon_sec: 0.250
+
+    # Inside-polygon margins below this value are warnings.
+    warning_margin_m: 0.020
+
+    # Below this speed, time-to-boundary is not calculated.
+    stationary_speed_mps: 0.005
+
+    diagnostic_rate_hz: 10.0

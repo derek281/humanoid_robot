@@ -1,0 +1,164 @@
+
+========================================================================================================================
+M09R.2.1 — MODEL AND CLOCK PUBLISHER CONTRACT
+========================================================================================================================
+Compiled MuJoCo timestep: 2000000 ns
+PASS: Canonical MuJoCo timestep is 2,000,000 ns
+PASS: /clock has exactly one publisher
+PASS: /clock publisher is mujoco_ros2_control_node
+
+========================================================================================================================
+M09R.2.2 — SIMULATION-TIME PARAMETERS
+========================================================================================================================
+/controller_manager: Boolean value is: True
+PASS: /controller_manager uses simulation time
+/mujoco_ros2_control_node: Boolean value is: True
+PASS: /mujoco_ros2_control_node uses simulation time
+/mujoco_control_description_publisher: Boolean value is: True
+PASS: /mujoco_control_description_publisher uses simulation time
+/joint_state_broadcaster: Boolean value is: True
+PASS: /joint_state_broadcaster uses simulation time
+/pelvis_imu_broadcaster: Boolean value is: True
+PASS: /pelvis_imu_broadcaster uses simulation time
+/safe_effort_controller: Boolean value is: True
+PASS: /safe_effort_controller uses simulation time
+
+========================================================================================================================
+M09R.2.3 — INDEPENDENT TIMESTAMP COLLECTION
+========================================================================================================================
+Collecting for 12.0 wall seconds...
+Observed wall duration: 12.013508 s
+clock                samples=6078
+PASS: clock supplied at least 500 samples
+joint_states         samples=6061
+PASS: joint_states supplied at least 500 samples
+pelvis_imu           samples=6026
+PASS: pelvis_imu supplied at least 500 samples
+floating_base        samples=6014
+PASS: floating_base supplied at least 500 samples
+
+========================================================================================================================
+M09R.2.4 — MONOTONICITY AND COMMON TIMESTEP LATTICE
+========================================================================================================================
+Authoritative clock lattice phase: 1999996 ns
+
+Stream: clock
+  first:      752.075999996 s
+  last:       764.229999995 s
+  backward:   0
+  duplicates: 0
+  maximum lattice residual: 1 ns
+  residual violations:      0
+PASS: clock never moves backward
+PASS: clock contains no duplicate timestamps
+PASS: clock uses the common 2 ms simulation-time lattice within 1000 ns quantization tolerance
+
+Stream: joint_states
+  first:      752.109999996 s
+  last:       764.231999995 s
+  backward:   0
+  duplicates: 0
+  maximum lattice residual: 1 ns
+  residual violations:      0
+PASS: joint_states never moves backward
+PASS: joint_states contains no duplicate timestamps
+PASS: joint_states uses the common 2 ms simulation-time lattice within 1000 ns quantization tolerance
+
+Stream: pelvis_imu
+  first:      752.177999996 s
+  last:       764.231999995 s
+  backward:   0
+  duplicates: 0
+  maximum lattice residual: 1 ns
+  residual violations:      0
+PASS: pelvis_imu never moves backward
+PASS: pelvis_imu contains no duplicate timestamps
+PASS: pelvis_imu uses the common 2 ms simulation-time lattice within 1000 ns quantization tolerance
+
+Stream: floating_base
+  first:      752.193999996 s
+  last:       764.221999995 s
+  backward:   0
+  duplicates: 0
+  maximum lattice residual: 1 ns
+  residual violations:      0
+PASS: floating_base never moves backward
+PASS: floating_base contains no duplicate timestamps
+PASS: floating_base uses the common 2 ms simulation-time lattice within 1000 ns quantization tolerance
+
+========================================================================================================================
+M09R.2.5 — STATE TIMESTAMPS AGAINST CLOCK VALUES
+========================================================================================================================
+
+Topic class: joint_states
+  analyzed samples:      5471
+  exact clock matches:   5471
+  exact-match fraction:  1.000000
+  median nearest clock:  0.000 ms
+  p99 nearest clock:     0.000 ms
+  maximum nearest clock: 0.000 ms
+PASS: joint_states exact-clock match fraction is at least 95%
+PASS: joint_states p99 nearest-clock distance is no more than 4 ms
+PASS: joint_states has no timestamp more than 20 ms from a received clock value
+
+Topic class: pelvis_imu
+  analyzed samples:      5470
+  exact clock matches:   5470
+  exact-match fraction:  1.000000
+  median nearest clock:  0.000 ms
+  p99 nearest clock:     0.000 ms
+  maximum nearest clock: 0.000 ms
+PASS: pelvis_imu exact-clock match fraction is at least 95%
+PASS: pelvis_imu p99 nearest-clock distance is no more than 4 ms
+PASS: pelvis_imu has no timestamp more than 20 ms from a received clock value
+
+Topic class: floating_base
+  analyzed samples:      5471
+  exact clock matches:   5471
+  exact-match fraction:  1.000000
+  median nearest clock:  0.000 ms
+  p99 nearest clock:     0.000 ms
+  maximum nearest clock: 0.000 ms
+PASS: floating_base exact-clock match fraction is at least 95%
+PASS: floating_base p99 nearest-clock distance is no more than 4 ms
+PASS: floating_base has no timestamp more than 20 ms from a received clock value
+
+========================================================================================================================
+M09R.2.6 — ARRIVAL-ORDER DIAGNOSTIC
+========================================================================================================================
+
+joint_states:
+  median lead:     0.000 ms
+  p95 lead:        12.000 ms
+  future fraction: 0.442359
+INFO: joint_states callback arrival variation is within the diagnostic reference limits
+PASS: joint_states arrival-order statistics were recorded as non-blocking diagnostic evidence
+
+pelvis_imu:
+  median lead:     2.000 ms
+  p95 lead:        12.000 ms
+  future fraction: 0.554127
+INFO: pelvis_imu callback arrival variation exceeds the diagnostic reference limits
+INFO: This does not fail M09 because ROS 2 does not guarantee cross-topic callback execution order.
+PASS: pelvis_imu arrival-order statistics were recorded as non-blocking diagnostic evidence
+
+floating_base:
+  median lead:     0.000 ms
+  p95 lead:        12.000 ms
+  future fraction: 0.427889
+INFO: floating_base callback arrival variation is within the diagnostic reference limits
+PASS: floating_base arrival-order statistics were recorded as non-blocking diagnostic evidence
+
+========================================================================================================================
+M09R.2 — FINAL RESULT
+========================================================================================================================
+PASS: Canonical MuJoCo timestep is 0.002 seconds
+PASS: /clock has one authoritative publisher
+PASS: Mandatory nodes use simulation time
+PASS: All mandatory streams are monotonic
+PASS: All mandatory streams use the same 2 ms simulation-time lattice
+PASS: State timestamps match authoritative clock values
+PASS: Cross-topic callback arrival order was retained as diagnostic-only evidence
+
+PASS: CHECK M09 — simulation-clock contract accepted
+========================================================================================================================

@@ -1,0 +1,663 @@
+#!/usr/bin/env python3
+
+"""
+Simulation-only startup joint-posture holder for Section 05-06.16.
+
+Purpose
+-------
+The uncontrolled floating-base humanoid begins falling immediately after
+reset_world. That motion prevents the conservative contact estimator from
+committing a support mode during static-geometry validation.
+
+This node captures the current actuated-joint positions and publishes bounded
+joint-space PD effort commands through safe_effort_controller.
+
+Mandatory input
+---------------
+/joint_states
+    sensor_msgs/msg/JointState
+
+Output
+------
+/safe_effort_controller/commands
+    std_msgs/msg/Float64MultiArray
+
+Services
+--------
+~/capture_and_enable
+    Capture the current actuated-joint position vector and enable holding.
+
+~/disable
+    Disable holding and publish zero effort.
+
+Safety and architectural constraints
+------------------------------------
+1. Simulation-only validation utility.
+2. No foot F/T, force-z, wrench, CoP, contact sensor, or ground-truth input.
+3. The desired posture is captured from measured joint positions.
+4. Commands are clamped to the canonical MJCF actuator control ranges.
+5. The standing-command gate remains DISARMED.
+6. This node is not the final humanoid standing controller.
+"""
+
+from __future__ import annotations
+
+import math
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+import mujoco
+import rclpy
+from rclpy.node import Node
+from rcl_interfaces.srv import GetParameters
+from rclpy.qos import QoSProfile, ReliabilityPolicy
+from sensor_msgs.msg import JointState
+from std_msgs.msg import Float64MultiArray
+from std_srvs.srv import Trigger
+
+
+MJCF_MODEL_PATH = Path(
+    "/home/member1/robot_project/humanoid_robot/ros2_ws/src/"
+    "humanoid_mujoco/models/asimo/xmls/asimov_integration.xml"
+)
+
+COMMAND_TOPIC = "/safe_effort_controller/commands"
+JOINT_STATE_TOPIC = "/joint_states"
+
+
+def finite(value: float) -> bool:
+    """Return True only for a finite numeric value."""
+
+    return math.isfinite(float(value))
+
+
+def load_controller_joints_from_runtime(
+    node: Node,
+) -> List[str]:
+    """
+    Read the authoritative ros2_control joint order.
+
+    ROS 2 Humble exposes node parameters through the standard
+    rcl_interfaces/srv/GetParameters service. This avoids relying on
+    unavailable rclpy parameter-client helper modules and avoids making
+    assumptions about controller YAML nesting.
+    """
+
+    service_name = (
+        "/safe_effort_controller/get_parameters"
+    )
+
+    client = node.create_client(
+        GetParameters,
+        service_name,
+    )
+
+    if not client.wait_for_service(
+        timeout_sec=10.0,
+    ):
+        raise RuntimeError(
+            "Controller parameter service is unavailable: "
+            f"{service_name}"
+        )
+
+    request = GetParameters.Request()
+    request.names = [
+        "joints",
+    ]
+
+    future = client.call_async(
+        request
+    )
+
+    rclpy.spin_until_future_complete(
+        node,
+        future,
+        timeout_sec=10.0,
+    )
+
+    if not future.done():
+        raise RuntimeError(
+            "Timed out while reading the live controller "
+            "joint parameter"
+        )
+
+    exception = future.exception()
+
+    if exception is not None:
+        raise RuntimeError(
+            "Controller parameter request failed: "
+            f"{type(exception).__name__}: {exception}"
+        )
+
+    response = future.result()
+
+    if (
+        response is None
+        or len(response.values) != 1
+    ):
+        raise RuntimeError(
+            "Controller parameter response did not contain "
+            "exactly one value"
+        )
+
+    joints = [
+        str(joint_name)
+        for joint_name
+        in response.values[0].string_array_value
+    ]
+
+    if not joints:
+        raise RuntimeError(
+            "The live safe_effort_controller joints "
+            "parameter is empty"
+        )
+
+    if len(joints) != len(set(joints)):
+        raise RuntimeError(
+            "The live controller joint list contains duplicates"
+        )
+
+    return joints
+
+
+def joint_gains(
+    joint_name: str,
+) -> Tuple[float, float]:
+    """
+    Return simulation-only proportional and derivative gains.
+
+    Large leg gains are required because pure joint-space PD must create
+    the static support torque through a small position error. Every command
+    remains clamped to the MJCF actuator control range.
+    """
+
+    if "knee" in joint_name:
+        return 500.0, 40.0
+
+    if (
+        "hip" in joint_name
+        or "ankle" in joint_name
+    ):
+        return 400.0, 32.0
+
+    if "waist" in joint_name:
+        return 140.0, 12.0
+
+    if "shoulder" in joint_name:
+        return 90.0, 8.0
+
+    if "elbow" in joint_name:
+        return 70.0, 7.0
+
+    if "neck" in joint_name:
+        return 35.0, 3.0
+
+    return 60.0, 6.0
+
+
+class SimulationStartupPostureHold(Node):
+    """Bounded joint-space PD hold for static MuJoCo validation."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "simulation_startup_posture_hold"
+        )
+
+        self.controller_joints = (
+            load_controller_joints_from_runtime(
+                self
+            )
+        )
+
+        if not MJCF_MODEL_PATH.is_file():
+            raise FileNotFoundError(
+                f"Canonical MJCF model is missing: "
+                f"{MJCF_MODEL_PATH}"
+            )
+
+        self.model = mujoco.MjModel.from_xml_path(
+            str(MJCF_MODEL_PATH)
+        )
+
+        self.command_limits: Dict[str, float] = {}
+        self.actuator_id_by_joint: Dict[str, int] = {}
+
+        # Resolve MJCF actuators through their transmission target.
+        #
+        # An MJCF actuator object does not have to share the name of the
+        # joint it drives. The authoritative relationship is:
+        #
+        #     actuator_trnid[actuator_id, 0] == joint_id
+        #
+        # Restrict the search to joint transmission types so a tendon or
+        # site actuator with an equal numeric target ID cannot be selected.
+        joint_transmission_types = {
+            int(mujoco.mjtTrn.mjTRN_JOINT),
+        }
+
+        if hasattr(
+            mujoco.mjtTrn,
+            "mjTRN_JOINTINPARENT",
+        ):
+            joint_transmission_types.add(
+                int(
+                    mujoco.mjtTrn.mjTRN_JOINTINPARENT
+                )
+            )
+
+        for joint_name in self.controller_joints:
+            joint_id = mujoco.mj_name2id(
+                self.model,
+                mujoco.mjtObj.mjOBJ_JOINT,
+                joint_name,
+            )
+
+            if joint_id < 0:
+                raise RuntimeError(
+                    "Controller joint is missing from the "
+                    f"canonical MJCF: {joint_name}"
+                )
+
+            matching_actuator_ids = []
+
+            for actuator_id in range(
+                int(self.model.nu)
+            ):
+                transmission_type = int(
+                    self.model.actuator_trntype[
+                        actuator_id
+                    ]
+                )
+
+                transmission_target_id = int(
+                    self.model.actuator_trnid[
+                        actuator_id,
+                        0,
+                    ]
+                )
+
+                if (
+                    transmission_type
+                    in joint_transmission_types
+                    and transmission_target_id
+                    == int(joint_id)
+                ):
+                    matching_actuator_ids.append(
+                        actuator_id
+                    )
+
+            if len(matching_actuator_ids) != 1:
+                raise RuntimeError(
+                    "Expected exactly one MJCF actuator "
+                    f"targeting joint {joint_name}, found "
+                    f"{len(matching_actuator_ids)}: "
+                    f"{matching_actuator_ids}"
+                )
+
+            actuator_id = int(
+                matching_actuator_ids[0]
+            )
+
+            self.actuator_id_by_joint[
+                joint_name
+            ] = actuator_id
+
+            actuator_name = mujoco.mj_id2name(
+                self.model,
+                mujoco.mjtObj.mjOBJ_ACTUATOR,
+                actuator_id,
+            )
+
+            if not actuator_name:
+                actuator_name = (
+                    f"<unnamed-actuator-{actuator_id}>"
+                )
+
+            if bool(
+                self.model.actuator_ctrllimited[
+                    actuator_id
+                ]
+            ):
+                lower_limit = float(
+                    self.model.actuator_ctrlrange[
+                        actuator_id,
+                        0,
+                    ]
+                )
+
+                upper_limit = float(
+                    self.model.actuator_ctrlrange[
+                        actuator_id,
+                        1,
+                    ]
+                )
+
+                command_limit = max(
+                    abs(lower_limit),
+                    abs(upper_limit),
+                )
+
+            else:
+                # Conservative simulation fallback for an actuator whose
+                # MJCF definition does not provide a control range.
+                command_limit = 50.0
+
+            if (
+                not finite(command_limit)
+                or command_limit <= 0.0
+            ):
+                raise RuntimeError(
+                    "Invalid actuator command limit for "
+                    f"{joint_name}: {command_limit}"
+                )
+
+            # Retain ten percent saturation headroom.
+            self.command_limits[joint_name] = (
+                0.90 * command_limit
+            )
+
+            self.get_logger().info(
+                "Mapped controller joint "
+                f"'{joint_name}' to MJCF actuator "
+                f"'{actuator_name}' "
+                f"(id={actuator_id}, "
+                f"limit={self.command_limits[joint_name]:.6f})"
+            )
+
+        qos = QoSProfile(
+            depth=100,
+            reliability=ReliabilityPolicy.RELIABLE,
+        )
+
+        self.joint_subscription = (
+            self.create_subscription(
+                JointState,
+                JOINT_STATE_TOPIC,
+                self.joint_state_callback,
+                qos,
+            )
+        )
+
+        self.command_publisher = (
+            self.create_publisher(
+                Float64MultiArray,
+                COMMAND_TOPIC,
+                qos,
+            )
+        )
+
+        self.capture_service = self.create_service(
+            Trigger,
+            "~/capture_and_enable",
+            self.capture_and_enable_callback,
+        )
+
+        self.disable_service = self.create_service(
+            Trigger,
+            "~/disable",
+            self.disable_callback,
+        )
+
+        # Use a wall-time node. It must continue refreshing the last
+        # command while MuJoCo simulation time is paused.
+        self.command_timer = self.create_timer(
+            0.002,
+            self.publish_command,
+        )
+
+        self.latest_position: Dict[str, float] = {}
+        self.latest_velocity: Dict[str, float] = {}
+
+        self.reference_position: Optional[
+            Dict[str, float]
+        ] = None
+
+        self.enabled = False
+        self.command_count = 0
+        self.saturation_count = 0
+        self.latest_max_position_error = math.nan
+        self.latest_max_speed = math.nan
+
+        self.get_logger().info(
+            "Started simulation-only startup posture hold: "
+            f"{len(self.controller_joints)} actuated joints, "
+            "joint-state PD only, no F/T feedback."
+        )
+
+    def joint_state_callback(
+        self,
+        message: JointState,
+    ) -> None:
+        """Store measured positions and velocities by joint name."""
+
+        position_by_name = {
+            str(name): float(position)
+            for name, position in zip(
+                message.name,
+                message.position,
+            )
+            if finite(position)
+        }
+
+        velocity_by_name = {
+            str(name): float(velocity)
+            for name, velocity in zip(
+                message.name,
+                message.velocity,
+            )
+            if finite(velocity)
+        }
+
+        for joint_name in self.controller_joints:
+            if joint_name in position_by_name:
+                self.latest_position[joint_name] = (
+                    position_by_name[joint_name]
+                )
+
+            self.latest_velocity[joint_name] = (
+                velocity_by_name.get(
+                    joint_name,
+                    0.0,
+                )
+            )
+
+    def capture_and_enable_callback(
+        self,
+        request: Trigger.Request,
+        response: Trigger.Response,
+    ) -> Trigger.Response:
+        """Capture the current complete actuator posture."""
+
+        del request
+
+        missing_joints = [
+            joint_name
+            for joint_name in self.controller_joints
+            if joint_name not in self.latest_position
+        ]
+
+        if missing_joints:
+            response.success = False
+            response.message = (
+                "Cannot capture startup posture; missing joints: "
+                + ", ".join(missing_joints)
+            )
+
+            return response
+
+        self.reference_position = {
+            joint_name: float(
+                self.latest_position[joint_name]
+            )
+            for joint_name in self.controller_joints
+        }
+
+        self.enabled = True
+        self.saturation_count = 0
+
+        self.publish_command()
+
+        response.success = True
+        response.message = (
+            "Captured and enabled simulation startup posture hold "
+            f"for {len(self.controller_joints)} actuated joints"
+        )
+
+        return response
+
+    def disable_callback(
+        self,
+        request: Trigger.Request,
+        response: Trigger.Response,
+    ) -> Trigger.Response:
+        """Disable the posture hold and force a zero command."""
+
+        del request
+
+        self.enabled = False
+        self.reference_position = None
+
+        self.publish_zero_command()
+
+        response.success = True
+        response.message = (
+            "Simulation startup posture hold disabled; "
+            "effort command forced to zero"
+        )
+
+        return response
+
+    def publish_zero_command(self) -> None:
+        """Publish one controller-order zero-effort vector."""
+
+        message = Float64MultiArray()
+        message.data = [
+            0.0
+            for _ in self.controller_joints
+        ]
+
+        self.command_publisher.publish(
+            message
+        )
+
+    def publish_command(self) -> None:
+        """Publish one bounded controller-order effort vector."""
+
+        if (
+            not self.enabled
+            or self.reference_position is None
+        ):
+            self.publish_zero_command()
+            return
+
+        if any(
+            joint_name not in self.latest_position
+            for joint_name in self.controller_joints
+        ):
+            self.publish_zero_command()
+            return
+
+        command: List[float] = []
+        maximum_error = 0.0
+        maximum_speed = 0.0
+
+        for joint_name in self.controller_joints:
+            measured_position = float(
+                self.latest_position[joint_name]
+            )
+
+            measured_velocity = float(
+                self.latest_velocity.get(
+                    joint_name,
+                    0.0,
+                )
+            )
+
+            desired_position = float(
+                self.reference_position[joint_name]
+            )
+
+            position_error = (
+                desired_position
+                - measured_position
+            )
+
+            proportional_gain, derivative_gain = (
+                joint_gains(joint_name)
+            )
+
+            requested_effort = (
+                proportional_gain * position_error
+                - derivative_gain * measured_velocity
+            )
+
+            command_limit = self.command_limits[
+                joint_name
+            ]
+
+            bounded_effort = max(
+                -command_limit,
+                min(
+                    command_limit,
+                    requested_effort,
+                ),
+            )
+
+            if abs(bounded_effort - requested_effort) > 1.0e-9:
+                self.saturation_count += 1
+
+            command.append(
+                float(bounded_effort)
+            )
+
+            maximum_error = max(
+                maximum_error,
+                abs(position_error),
+            )
+
+            maximum_speed = max(
+                maximum_speed,
+                abs(measured_velocity),
+            )
+
+        message = Float64MultiArray()
+        message.data = command
+
+        self.command_publisher.publish(
+            message
+        )
+
+        self.command_count += 1
+        self.latest_max_position_error = maximum_error
+        self.latest_max_speed = maximum_speed
+
+
+def main(args=None) -> None:
+    """Run the simulation-only posture holder."""
+
+    rclpy.init(args=args)
+
+    node = SimulationStartupPostureHold()
+
+    try:
+        rclpy.spin(node)
+
+    except KeyboardInterrupt:
+        pass
+
+    finally:
+        node.enabled = False
+
+        # Publish several zero vectors before shutdown so an active
+        # JointGroupEffortController cannot retain a previous effort.
+        for _ in range(10):
+            node.publish_zero_command()
+
+        node.destroy_node()
+
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+if __name__ == "__main__":
+    main()

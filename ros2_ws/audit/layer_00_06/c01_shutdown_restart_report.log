@@ -1,0 +1,53 @@
+
+========================================================================================================================
+L00-06-C01 — PREFLIGHT
+========================================================================================================================
+PASS: No pre-existing canonical runtime process exists
+PASS: No pre-existing canonical runtime node exists
+PASS: No Layer 03-01+, standing-control or F/T node exists
+
+========================================================================================================================
+L00-06-C01 — CYCLE 1
+========================================================================================================================
+INFO: Cycle 1 launch PID: 7854
+PASS: Cycle 1 reached the complete runtime readiness contract
+PASS: Cycle 1 supplied representative clock, JointState and pelvis IMU messages
+INFO: Cycle 1: sending SIGINT to the launch process group
+PASS: Cycle 1 launch return code accepted: 0
+PASS: Cycle 1 runtime log contains no fatal shutdown marker
+PASS: Cycle 1 left no runtime process or ROS node
+PASS: Cycle 1 start, operation and shutdown accepted
+
+========================================================================================================================
+L00-06-C01 — CYCLE 2
+========================================================================================================================
+INFO: Cycle 2 launch PID: 8136
+PASS: Cycle 2 reached the complete runtime readiness contract
+PASS: Cycle 2 supplied representative clock, JointState and pelvis IMU messages
+INFO: Cycle 2: sending SIGINT to the launch process group
+PASS: Cycle 2 launch return code accepted: 0
+PASS: Cycle 2 runtime log contains no fatal shutdown marker
+PASS: Cycle 2 left no runtime process or ROS node
+PASS: Cycle 2 start, operation and shutdown accepted
+
+========================================================================================================================
+L00-06-C01 — MACHINE-READABLE EVIDENCE
+========================================================================================================================
+PASS: Machine-readable C01 evidence created: /home/member1/robot_project/humanoid_robot/ros2_ws/audit/layer_00_06/c01_shutdown_restart_contract.json
+
+========================================================================================================================
+L00-06-C01 — FINAL RESULT
+========================================================================================================================
+PASS: Canonical runtime started successfully in cycle 1
+PASS: Cycle 1 restored the complete runtime contract
+PASS: Cycle 1 supplied representative state data
+PASS: Cycle 1 shut down without forced termination
+PASS: No cycle-1 process or ROS node remained
+PASS: Canonical runtime restarted successfully in cycle 2
+PASS: Cycle 2 restored the same runtime contract
+PASS: Cycle 2 supplied representative state data
+PASS: Cycle 2 shut down without forced termination
+PASS: No cycle-2 process or ROS node remained
+
+PASS: CHECK L00-06-C01 — clean shutdown and restart repeatability accepted
+========================================================================================================================

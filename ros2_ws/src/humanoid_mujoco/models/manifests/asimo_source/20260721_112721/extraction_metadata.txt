@@ -1,0 +1,32 @@
+Layer: 00
+Component: 00-06
+Section: 00-06.05
+Run ID: 20260721_112721
+Extraction date: 2026-07-21T12:15:20-07:00
+User: member1
+Hostname: DESKTOP-EGUH5NJ
+
+Archive:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo.rar
+
+Archive SHA-256:
+c8927fb8e6252e2639861124cb80044485d67a22d02dec9c85399c2ccfc2b525
+
+Extraction tool:
+unrar
+
+Final source-model directory:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo
+
+Original MJCF:
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo/xmls/asimov.xml
+
+STL mesh count:
+28
+
+Total extracted file count:
+30
+
+Source policy:
+The original archive and original asimov.xml must not be modified destructively.
+Integration changes must be created in separate wrapper or generated files.

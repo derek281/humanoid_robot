@@ -1,0 +1,1 @@
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml

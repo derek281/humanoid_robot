@@ -1,0 +1,38 @@
+support_polygon_estimator:
+  ros__parameters:
+    use_sim_time: true
+
+    # Mandatory state inputs.
+    humanoid_state_topic: /humanoid/state/synchronized
+    contact_state_topic: /humanoid/state/contact
+
+    # Generated polygon state.
+    output_topic: /humanoid/state/support_polygon
+    output_frame_id: pelvis_level
+
+    # Canonical complete rigid-body model.
+    model_path: /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml
+
+    # Required model identifiers.
+    pelvis_body_name: pelvis_link
+    left_ankle_joint_name: left_ankle_roll_joint
+    right_ankle_joint_name: right_ankle_roll_joint
+
+    # Passive model joints that are not present in the 25-joint state.
+    zero_assumed_joints:
+      - left_toe_joint
+      - right_toe_joint
+
+    # Input validity and synchronization limits.
+    max_input_skew_sec: 0.020
+    max_source_age_sec: 0.150
+    future_tolerance_sec: 0.010
+
+    # Keep only geometry close to each foot's lowest model point.
+    sole_height_tolerance_m: 0.040
+
+    # Reject degenerate model-derived polygons.
+    minimum_foot_polygon_area_m2: 0.0005
+    minimum_support_polygon_area_m2: 0.0010
+
+    diagnostic_rate_hz: 10.0

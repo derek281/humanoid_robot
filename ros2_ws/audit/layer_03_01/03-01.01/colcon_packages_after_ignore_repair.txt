@@ -1,0 +1,2 @@
+humanoid_control_msgs	src/humanoid_control_msgs	(ros.ament_cmake)
+humanoid_mujoco	src/humanoid_mujoco	(ros.ament_python)

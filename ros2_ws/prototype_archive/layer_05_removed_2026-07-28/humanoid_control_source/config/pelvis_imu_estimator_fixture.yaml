@@ -1,0 +1,24 @@
+# Section 05-06.19 diagnostic-fixture override.
+#
+# This file must be loaded only by the constrained MuJoCo fixture launch.
+#
+# The fixture exhibited bounded passive/upper-body joint motion near:
+#     0.050 rad/s
+#
+# A diagnostic limit of 0.06 rad/s successfully allowed:
+# - the stationary gate to complete;
+# - 400 gyro-bias samples to be collected;
+# - calibration state READY;
+# - bias_valid=true;
+# - estimate_valid=true.
+#
+# This value is not the normal or production estimator limit.
+#
+# No F/T, wrench, force-z, CoP, contact, COM, support-polygon, or balance
+# input is enabled by this configuration.
+
+pelvis_imu_estimator:
+  ros__parameters:
+
+    # Diagnostic fixture only.
+    stationary_max_joint_speed: 0.06

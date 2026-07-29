@@ -1,0 +1,113 @@
+
+========================================================================================================================
+M11.1 — CONTROLLER SAFETY
+========================================================================================================================
+joint_state_broadcaster joint_state_broadcaster/JointStateBroadcaster  active  
+safe_effort_controller  effort_controllers/JointGroupEffortController  inactive
+pelvis_imu_broadcaster  imu_sensor_broadcaster/IMUSensorBroadcaster    active
+PASS: joint_state_broadcaster is active
+PASS: pelvis_imu_broadcaster is active
+PASS: safe_effort_controller is inactive
+
+========================================================================================================================
+M11.2 — IMU TOPIC OWNERSHIP
+========================================================================================================================
+Type: sensor_msgs/msg/Imu
+
+Publisher count: 1
+
+Node name: pelvis_imu_broadcaster
+Node namespace: /
+Topic type: sensor_msgs/msg/Imu
+Endpoint type: PUBLISHER
+GID: 01.0f.a6.f4.40.1b.27.5d.00.00.00.00.00.00.b4.03.00.00.00.00.00.00.00.00
+QoS profile:
+  Reliability: RELIABLE
+  History (Depth): UNKNOWN
+  Durability: TRANSIENT_LOCAL
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
+
+Subscription count: 0
+PASS: Pelvis IMU topic has type sensor_msgs/msg/Imu
+PASS: Pelvis IMU topic has exactly one publisher
+PASS: Pelvis IMU publisher is pelvis_imu_broadcaster
+
+========================================================================================================================
+M11.3 — BROADCASTER PARAMETER CONTRACT
+========================================================================================================================
+/pelvis_imu_broadcaster.sensor_name: String value is: pelvis_imu
+/pelvis_imu_broadcaster.frame_id: String value is: pelvis_link
+PASS: Pelvis IMU broadcaster uses sensor_name=pelvis_imu
+PASS: Pelvis IMU has explicit frame_id=pelvis_link
+/pelvis_imu_broadcaster.use_sim_time: Boolean value is: True
+PASS: Pelvis IMU broadcaster uses simulation time
+
+========================================================================================================================
+M11.4 — LIVE IMU COLLECTION
+========================================================================================================================
+Collecting pelvis IMU messages for 8.0 wall seconds...
+Observed wall duration: 8.006488 s
+Collected messages:      4003
+Observed delivery rate:  499.970 messages/s
+PASS: Collected at least 500 IMU messages
+PASS: Pelvis IMU publication is continuous
+
+========================================================================================================================
+M11.5 — FRAME AND STRUCTURAL CONTRACT
+========================================================================================================================
+PASS: Pelvis IMU frame_id remains stable
+PASS: Every pelvis IMU message has a nonempty frame_id
+PASS: Message frame_id exactly matches the broadcaster configuration
+PASS: Every covariance field contains exactly nine values
+
+========================================================================================================================
+M11.6 — NUMERIC PAYLOAD VALIDITY
+========================================================================================================================
+Minimum quaternion norm: 1.000000000000
+Maximum quaternion norm: 1.000000000000
+Maximum absolute angular velocity: 0.000000121 rad/s
+Maximum absolute linear acceleration: 8.444957973 m/s²
+PASS: All IMU payload and covariance values are finite
+PASS: Every orientation quaternion is normalized
+PASS: No mandatory IMU field is marked unavailable
+PASS: Angular velocity remains within the relaxed corruption bound
+PASS: Linear acceleration remains within the relaxed corruption bound
+
+========================================================================================================================
+M11.7 — TIMESTAMP CONTINUITY
+========================================================================================================================
+First timestamp: 2563.227999953 s
+Last timestamp:  2571.231999953 s
+PASS: Pelvis IMU timestamps are positive
+PASS: Pelvis IMU timestamps never move backward
+PASS: Pelvis IMU contains no duplicate timestamps
+PASS: All positive IMU timestamp increments are integer multiples of the 2 ms MuJoCo timestep
+Median timestamp increment: 2000000 ns
+Maximum timestamp increment: 2000000 ns
+Observed simulation span: 8.004000000 s
+PASS: Median pelvis IMU timestamp increment is 2 ms
+PASS: Pelvis IMU observation spans at least one simulated second
+
+========================================================================================================================
+M11.8 — MACHINE-READABLE EVIDENCE
+========================================================================================================================
+PASS: Machine-readable evidence created: /home/member1/robot_project/humanoid_robot/ros2_ws/audit/layer_00_06/m11_pelvis_imu_contract.json
+
+========================================================================================================================
+M11 — FINAL RESULT
+========================================================================================================================
+PASS: Pelvis IMU has one authoritative publisher
+PASS: Pelvis IMU uses an explicit stable frame
+PASS: Orientation quaternions are finite and normalized
+PASS: Angular velocity values are finite
+PASS: Linear acceleration values are finite
+PASS: Covariance arrays satisfy the IMU message contract
+PASS: Pelvis IMU timestamps are positive and monotonic
+PASS: Pelvis IMU timestamp increments follow the 2 ms MuJoCo lattice
+PASS: Pelvis IMU publication is continuous
+
+PASS: CHECK M11 — pelvis IMU message contract accepted
+========================================================================================================================

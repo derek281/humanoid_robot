@@ -1,0 +1,46 @@
+# A complete high-level ASIMO v1 robot-state snapshot.
+#
+# This message is published only when:
+# - all 25 required joints are present;
+# - required position and velocity values are valid;
+# - pelvis IMU values are valid;
+# - source data is sufficiently fresh;
+# - joint and IMU timestamps are within the configured skew limit.
+#
+# Foot F/T data is intentionally excluded.
+
+std_msgs/Header header
+
+# Monotonically increasing output sequence.
+uint32 sequence
+
+# Original source timestamps.
+builtin_interfaces/Time joint_stamp
+builtin_interfaces/Time imu_stamp
+
+# Timing quality in seconds.
+float64 joint_age_sec
+float64 imu_age_sec
+float64 source_skew_sec
+
+# Canonical 25-joint ASIMO v1 order.
+string[] joint_names
+
+# SI joint-state values.
+float64[] position
+float64[] velocity
+
+# Estimated effort may be unavailable for some actuator families.
+# When effort_valid is false, entries are NaN rather than misleading zeros.
+float64[] effort
+bool effort_valid
+
+# Validated and normalized pelvis IMU state.
+geometry_msgs/Quaternion pelvis_orientation
+geometry_msgs/Vector3 pelvis_angular_velocity
+geometry_msgs/Vector3 pelvis_linear_acceleration
+
+# Explicit validity flags.
+bool joint_state_valid
+bool imu_valid
+bool synchronized

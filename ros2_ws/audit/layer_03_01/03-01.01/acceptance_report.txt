@@ -1,0 +1,8 @@
+Layer 03-01.01 clean-baseline report
+
+PASS: Old humanoid_control source is absent
+PASS: humanoid_control_msgs source remains
+PASS: HumanoidState.msg remains available
+PASS: humanoid_mujoco remains discoverable
+PASS: New Layer 03 package name is available
+PASS: No prototype runtime node is active

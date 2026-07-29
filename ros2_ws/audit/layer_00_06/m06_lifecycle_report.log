@@ -1,0 +1,119 @@
+
+========================================================================================================================
+M06.1 — CANONICAL MODEL RESOLUTION
+========================================================================================================================
+Source model:    /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml
+Installed model: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_mujoco/share/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml
+PASS: Source canonical model exists
+PASS: Installed canonical model exists
+Source SHA-256:    622bc3f1df14d48107b79559842b48533bcd96008b84c1e7cd39444c68633862
+Installed SHA-256: 622bc3f1df14d48107b79559842b48533bcd96008b84c1e7cd39444c68633862
+PASS: Source and installed canonical models are identical
+PASS: Installed canonical model compiles
+PASS: nq matches expected value 34
+PASS: nv matches expected value 33
+PASS: nu matches expected value 23
+PASS: neq matches expected value 0
+
+========================================================================================================================
+M06.2 — INITIAL RESET STATE
+========================================================================================================================
+Reset time:           0.000000000000000000 s
+qpos length:          34
+qvel length:          33
+control length:       23
+sensor-data length:   28
+initial contacts:     40
+PASS: Reset simulation time is zero
+PASS: Reset qpos length is 34
+PASS: Reset qvel length is 33
+PASS: Reset control length is 23
+PASS: All reset actuator controls are zero
+
+========================================================================================================================
+M06.3 — REPEATED RESET REPRODUCIBILITY
+========================================================================================================================
+PASS: Reset repetition 1 matches the baseline state
+PASS: Reset repetition 2 matches the baseline state
+PASS: Reset repetition 3 matches the baseline state
+PASS: Reset repetition 4 matches the baseline state
+PASS: Reset repetition 5 matches the baseline state
+
+========================================================================================================================
+M06.4 — SINGLE PHYSICS STEP
+========================================================================================================================
+Configured timestep:    0.002000000000000000 s
+Time before step:       0.000000000000000000 s
+Time after step:        0.002000000000000000 s
+Measured increment:     0.002000000000000000 s
+PASS: One mj_step() advances exactly one configured timestep
+
+========================================================================================================================
+M06.5 — MULTI-STEP SIMULATION-TIME PROGRESSION
+========================================================================================================================
+Number of steps:       100
+Expected time:         0.200000000000000011 s
+Measured time:         0.200000000000000150 s
+Absolute time error:   1.387778780781445676e-16 s
+PASS: Simulation time equals step count multiplied by the configured timestep
+
+========================================================================================================================
+M06.6 — PAUSE BY WITHHOLDING MJ_STEP
+========================================================================================================================
+Pausing wall-clock execution for 0.50 seconds
+PASS: MuJoCo state remains exactly unchanged while mj_step() is not called
+PASS: Simulation time does not advance during the pause
+
+========================================================================================================================
+M06.7 — RESUME AFTER PAUSE
+========================================================================================================================
+Time before resume:    0.002000000000000000 s
+Time after resume:     0.004000000000000000 s
+Resume increment:      0.002000000000000000 s
+PASS: The first resumed mj_step() advances exactly one timestep
+
+========================================================================================================================
+M06.8 — PAUSED AND UNINTERRUPTED TRAJECTORY COMPARISON
+========================================================================================================================
+PASS: A wall-clock pause does not alter the MuJoCo trajectory
+PASS: Resumed state matches the uninterrupted two-step reference
+
+========================================================================================================================
+M06.9 — TWO INDEPENDENT DETERMINISTIC RUNS
+========================================================================================================================
+Deterministic duration:       0.500000 s
+Deterministic step count:     250
+Maximum qpos difference:      0.000000000000000000e+00
+Maximum qvel difference:      0.000000000000000000e+00
+First differing step:         None
+PASS: Independent simulations with identical initial states and controls produce identical results
+
+========================================================================================================================
+M06.10 — RESET AFTER DYNAMIC MOTION
+========================================================================================================================
+PASS: Dynamic state changed before the reset test
+Time before reset:             0.750000000000000555 s
+Maximum speed before reset:    1.023679310798917497e+00
+Time after reset:              0.000000000000000000 s
+PASS: Reset after dynamic motion restores the complete baseline state
+PASS: Reset restores simulation time to zero
+PASS: Reset clears actuator controls
+
+========================================================================================================================
+M06 — FINAL RESULT
+========================================================================================================================
+PASS: Canonical model identity is valid
+PASS: Initial and repeated resets are reproducible
+PASS: Single-step simulation-time progression is correct
+PASS: Multi-step simulation-time progression is correct
+PASS: Pause leaves simulation state unchanged
+PASS: Resume continues with exactly one timestep
+PASS: Pausing does not alter the deterministic trajectory
+PASS: Independent repeated runs are deterministic
+PASS: Reset after motion restores the baseline state
+
+PASS: CHECK M06 — reset, pause, resume, and deterministic stepping accepted
+
+The standing command gate remains disarmed.
+No ROS controller or Layer 05-06 node was started.
+========================================================================================================================

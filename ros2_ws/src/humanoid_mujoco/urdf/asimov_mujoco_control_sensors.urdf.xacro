@@ -731,5 +731,33 @@
     </sensor>
     <!-- END GENERATED ROS2_CONTROL SENSORS: COMPONENT 00-06.16 -->
 
-  </ros2_control>
+  
+
+    <!--
+      Passive MuJoCo wrist state.
+
+      These joints exist in the MJCF model but currently have no actuator.
+      Exporting state interfaces allows joint_state_broadcaster to include
+      their real MuJoCo position and velocity in /joint_states.
+    -->
+    <joint name="left_wrist_yaw_joint">
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+
+    <!--
+      Passive MuJoCo wrist state.
+
+      These joints exist in the MJCF model but currently have no actuator.
+      Exporting state interfaces allows joint_state_broadcaster to include
+      their real MuJoCo position and velocity in /joint_states.
+    -->
+    <joint name="right_wrist_yaw_joint">
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+
+</ros2_control>
 </robot>
