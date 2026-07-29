@@ -31,3 +31,6 @@ videos/
 .omniverse/
 
 venvs/
+.venv_mujoco/
+*.pyc
+*.pyo
