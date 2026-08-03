@@ -1,0 +1,35 @@
+[INFO] [launch]: All log files can be found below /home/member1/.ros/log/2026-08-03-05-09-07-456242-DESKTOP-EGUH5NJ-134809
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [robot_state_publisher-1]: process started with pid [134812]
+[INFO] [ros2_control_node-2]: process started with pid [134814]
+[robot_state_publisher-1] [INFO] [1785715747.696715100] [mujoco_control_description_publisher]: got segment mujoco_control_root
+[ros2_control_node-2] [INFO] [1785715748.525445332] [controller_manager]: Subscribing to '~/robot_description' topic for robot description file.
+[ros2_control_node-2] [INFO] [1785715748.527763333] [controller_manager]: update rate is 500 Hz
+[ros2_control_node-2] [INFO] [1785715748.527829433] [controller_manager]: Overruns handling is : enabled
+[ros2_control_node-2] [INFO] [1785715748.527838533] [controller_manager]: Spawning controller_manager RT thread with scheduler priority: 50
+[ros2_control_node-2] [WARN] [1785715748.528063733] [controller_manager]: Could not enable FIFO RT scheduling policy: with error number <1>(Operation not permitted). See [https://control.ros.org/master/doc/ros2_control/controller_manager/doc/userdoc.html] for details on how to enable realtime scheduling.
+[ros2_control_node-2] [INFO] [1785715748.538417337] [controller_manager]: Received robot description file.
+[ros2_control_node-2] [ERROR] [1785715748.539117838] [controller_manager]: The published robot description file (urdf) seems not to be genuine. The following error was caught:no ros2_control tag
+[ros2_control_node-2] [INFO] [1785715748.539351938] [controller_manager]: Received robot description file.
+[ros2_control_node-2] [WARN] [1785715748.539374638] [controller_manager]: ResourceManager has already loaded an urdf file. Ignoring attempt to reload a robot description file.
+[ros2_control_node-2] [INFO] [1785715748.550069842] [controller_manager]: Received robot description file.
+[ros2_control_node-2] [WARN] [1785715748.550155342] [controller_manager]: ResourceManager has already loaded an urdf file. Ignoring attempt to reload a robot description file.
+[ros2_control_node-2] [INFO] [1785715748.561121847] [controller_manager]: Received robot description file.
+[ros2_control_node-2] [WARN] [1785715748.561181247] [controller_manager]: ResourceManager has already loaded an urdf file. Ignoring attempt to reload a robot description file.
+[INFO] [spawner-3]: process started with pid [134886]
+[spawner-3] [INFO] [1785715763.615584960] [spawner_joint_state_broadcaster]: waiting for service /controller_manager/list_controllers to become available...
+[INFO] [spawner-4]: process started with pid [134904]
+[spawner-4] [INFO] [1785715766.220354447] [spawner_safe_effort_controller]: waiting for service /controller_manager/list_controllers to become available...
+[INFO] [spawner-5]: process started with pid [134919]
+[spawner-5] [INFO] [1785715769.243216132] [spawner_pelvis_imu_broadcaster]: waiting for service /controller_manager/list_controllers to become available...
+[spawner-3] [FATAL] [1785715823.756060149] [spawner_joint_state_broadcaster]: Could not contact service /controller_manager/list_controllers
+[ERROR] [spawner-3]: process has died [pid 134886, exit code 1, cmd '/opt/ros/humble/lib/controller_manager/spawner joint_state_broadcaster --controller-manager /controller_manager --param-file /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/config/asimov_mujoco_controllers.yaml --controller-manager-timeout 60 --service-call-timeout 30 --switch-timeout 30 --ros-args'].
+[spawner-4] [FATAL] [1785715826.367283648] [spawner_safe_effort_controller]: Could not contact service /controller_manager/list_controllers
+[ERROR] [spawner-4]: process has died [pid 134904, exit code 1, cmd '/opt/ros/humble/lib/controller_manager/spawner safe_effort_controller --controller-manager /controller_manager --param-file /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/config/safe_effort_controller.yaml --controller-manager-timeout 60 --service-call-timeout 30 --switch-timeout 30 --inactive --ros-args'].
+[spawner-5] [FATAL] [1785715829.380615946] [spawner_pelvis_imu_broadcaster]: Could not contact service /controller_manager/list_controllers
+[ERROR] [spawner-5]: process has died [pid 134919, exit code 1, cmd '/opt/ros/humble/lib/controller_manager/spawner pelvis_imu_broadcaster --controller-manager /controller_manager --param-file /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/config/pelvis_imu_broadcaster.yaml --controller-manager-timeout 60 --service-call-timeout 30 --switch-timeout 30 --ros-args'].
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[ros2_control_node-2] [INFO] [1785717363.382313517] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[robot_state_publisher-1] [INFO] [1785717363.387017620] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [robot_state_publisher-1]: process has finished cleanly [pid 134812]
+[INFO] [ros2_control_node-2]: process has finished cleanly [pid 134814]

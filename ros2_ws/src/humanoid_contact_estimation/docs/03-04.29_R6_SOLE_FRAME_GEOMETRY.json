@@ -1,0 +1,64 @@
+{
+  "contact_config": {
+    "bootstrap_reference_enabled": false,
+    "left_sole_link": "left_sole_link",
+    "right_sole_link": "right_sole_link"
+  },
+  "left": {
+    "ankle_link": "left_ankle_roll_link",
+    "collision_count": 10,
+    "maximum_m": [
+      0.17253000000000002,
+      0.0456336,
+      -0.014732399999693965
+    ],
+    "minimum_m": [
+      -0.045,
+      -0.044990424319685175,
+      -0.034732400000306037
+    ],
+    "side": "left",
+    "sole_joint": "left_sole_joint",
+    "sole_link": "left_sole_link",
+    "sole_origin_in_ankle_frame_m": [
+      0.06376500000000002,
+      0.00032158784015741404,
+      -0.034732400000306037
+    ],
+    "vertex_count": 5140
+  },
+  "right": {
+    "ankle_link": "right_ankle_roll_link",
+    "collision_count": 10,
+    "maximum_m": [
+      0.17247,
+      0.044990424319685175,
+      -0.014732399999693965
+    ],
+    "minimum_m": [
+      -0.045,
+      -0.0457204,
+      -0.034732400000306037
+    ],
+    "side": "right",
+    "sole_joint": "right_sole_joint",
+    "sole_link": "right_sole_link",
+    "sole_origin_in_ankle_frame_m": [
+      0.06373500000000001,
+      -0.00036498784015741303,
+      -0.034732400000306037
+    ],
+    "vertex_count": 5140
+  },
+  "symmetry": {
+    "mirrored_y_difference_m": 4.3399999999998995e-05,
+    "x_difference_m": 3.0000000000002247e-05,
+    "z_difference_m": 0.0
+  },
+  "urdf": {
+    "joint_count": 27,
+    "link_count": 28,
+    "movable_joint_count": 25,
+    "robot": "asimov_v1"
+  }
+}

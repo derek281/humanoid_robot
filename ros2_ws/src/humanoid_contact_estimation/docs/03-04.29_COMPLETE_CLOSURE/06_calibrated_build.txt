@@ -1,0 +1,20 @@
+Starting >>> humanoid_contact_estimation
+running develop
+running egg_info
+writing humanoid_contact_estimation.egg-info/PKG-INFO
+writing dependency_links to humanoid_contact_estimation.egg-info/dependency_links.txt
+writing entry points to humanoid_contact_estimation.egg-info/entry_points.txt
+writing requirements to humanoid_contact_estimation.egg-info/requires.txt
+writing top-level names to humanoid_contact_estimation.egg-info/top_level.txt
+reading manifest file 'humanoid_contact_estimation.egg-info/SOURCES.txt'
+writing manifest file 'humanoid_contact_estimation.egg-info/SOURCES.txt'
+running build_ext
+Creating /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_contact_estimation/lib/python3.10/site-packages/humanoid-contact-estimation.egg-link (link to .)
+Installing contact_state_builder_node script to /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_contact_estimation/lib/humanoid_contact_estimation
+
+Installed /home/member1/robot_project/humanoid_robot/ros2_ws/build/humanoid_contact_estimation
+running symlink_data
+symbolically linking /home/member1/robot_project/humanoid_robot/ros2_ws/build/humanoid_contact_estimation/config/contact_state_builder_mujoco_calibrated.yaml -> /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_contact_estimation/share/humanoid_contact_estimation/config
+Finished <<< humanoid_contact_estimation [2.27s]
+
+Summary: 1 package finished [2.63s]

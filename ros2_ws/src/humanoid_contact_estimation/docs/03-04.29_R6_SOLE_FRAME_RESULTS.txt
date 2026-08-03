@@ -1,0 +1,11 @@
+BACKUP: /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_description/urdf/asimov/asimov.urdf.xacro.before_sole_frames_20260803_043007
+BACKUP: /home/member1/robot_project/humanoid_robot/ros2_ws/generated/asimov_contact.urdf.before_sole_frames_20260803_043007
+BACKUP: /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/config/contact_state_builder.yaml.before_sole_frames_20260803_043007
+PASS: added sole frames to /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_description/urdf/asimov/asimov.urdf.xacro
+PASS: updated sole-link configuration in /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/config/contact_state_builder.yaml
+PASS: regenerated /home/member1/robot_project/humanoid_robot/ros2_ws/generated/asimov_contact.urdf
+LEFT_SOLE_ORIGIN_M=0.063765 0.000321587840157 -0.0347324000003
+RIGHT_SOLE_ORIGIN_M=0.063735 -0.000364987840157 -0.0347324000003
+PASS: left/right sole geometry is symmetric
+PASS: generated URDF retains 25 movable joints
+REPAIR 03-04.29-R6 SOLE FRAME GATE: PASS

@@ -21,6 +21,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/StandingReferenceState.msg"
   "msg/StandingBalanceCommand.msg"
   "msg/GatedStandingBalanceCommand.msg"
+  "msg/FloatingBaseState.msg"
   DEPENDENCIES
     builtin_interfaces
     geometry_msgs

@@ -1,0 +1,17 @@
+test_ambiguous_clears_candidate_without_changing_state (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_classification_hysteresis (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_contact_persistence_uses_source_time (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_duplicate_time_cannot_complete_persistence (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_free_fall_entry_and_exit_persistence (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_invalid_evidence_resets_committed_state (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_invalid_threshold_order_fails_closed (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_nonfinite_free_fall_input_is_invalid (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_quaternion_roll_pitch (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_rotation_speed (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_support_truth_table (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_urdf_fk (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.002s
+
+OK

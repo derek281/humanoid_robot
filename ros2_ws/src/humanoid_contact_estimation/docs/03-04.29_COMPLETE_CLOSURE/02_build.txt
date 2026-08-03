@@ -1,0 +1,112 @@
+Starting >>> humanoid_description
+Starting >>> humanoid_contact_estimation
+-- Install configuration: ""
+-- Execute custom install script
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/urdf/asimov/asimov.urdf.xacro
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/urdf/asimov/asimov.urdf.xacro.before_sole_frames_20260803_043007
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_000_pelvis.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_001_right_hip_pitch_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_002_right_hip_roll_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_003_right_hip_yaw_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_004_right_knee_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_005_right_ankle_pitch_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_006_right_ankle_roll_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_007_right_toe_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_008_left_hip_pitch_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_009_left_hip_roll_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_010_left_hip_yaw_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_011_left_knee_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_012_left_ankle_pitch_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_013_left_ankle_roll_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_014_left_toe_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_015_waist_yaw_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_016_neck_yaw_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_017_neck_pitch_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_018_right_shoulder_pitch_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_019_right_shoulder_roll_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_020_right_shoulder_yaw_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_021_right_elbow_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_022_right_wrist_yaw_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_023_left_shoulder_pitch_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_024_left_shoulder_roll_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_025_left_shoulder_yaw_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_026_left_elbow_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_027_left_wrist_yaw_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_0275a9fc830f.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_045b6b770e9a.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_0dbedfc4ff5a.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_14bfb215dd00.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_47dfb4956946.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_530a73e59aac.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_69c93f0de7f3.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_787accfd268e.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_a1999dc17665.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_a3484c70d76f.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_c7be3afd7a30.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_cef3afba6d02.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_e1192abbdfa4.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_eb9e588c8076.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/asimov_compiled_mesh_manifest.json
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/asimov_joint_contract.yaml
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/asimov_link_frame_audit.json
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/asimov_mjcf_inventory.json
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/asimov_resolved_urdf_geometry_contract.json
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/asimov_tf_xacro_generation_report.json
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/asimov_urdf_joint_frame_contract.json
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/asimov_urdf_link_properties_contract.json
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/asimov_urdf_topology_contract.json
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/description_contract.yaml
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/launch/asimov_robot_state_publisher.launch.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/export_asimov_mjcf_inventory.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/validate_asimov_joint_contract.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/audit_asimov_link_frames.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/build_asimov_urdf_topology.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/build_asimov_urdf_joint_frames.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/build_asimov_urdf_link_properties.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/export_asimov_compiled_meshes.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/resolve_asimov_urdf_geometry.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/generate_asimov_tf_xacro.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/test_asimov_robot_state_publisher.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/ament_index/resource_index/package_run_dependencies/humanoid_description
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/ament_index/resource_index/parent_prefix_path/humanoid_description
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/environment/ament_prefix_path.sh
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/environment/ament_prefix_path.dsv
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/environment/path.sh
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/environment/path.dsv
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/local_setup.bash
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/local_setup.sh
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/local_setup.zsh
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/local_setup.dsv
+-- Symlinking: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/package.dsv
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/ament_index/resource_index/packages/humanoid_description
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/cmake/humanoid_descriptionConfig.cmake
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/cmake/humanoid_descriptionConfig-version.cmake
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/package.xml
+Finished <<< humanoid_description [2.96s]
+running develop
+running egg_info
+writing humanoid_contact_estimation.egg-info/PKG-INFO
+writing dependency_links to humanoid_contact_estimation.egg-info/dependency_links.txt
+writing entry points to humanoid_contact_estimation.egg-info/entry_points.txt
+writing requirements to humanoid_contact_estimation.egg-info/requires.txt
+writing top-level names to humanoid_contact_estimation.egg-info/top_level.txt
+reading manifest file 'humanoid_contact_estimation.egg-info/SOURCES.txt'
+writing manifest file 'humanoid_contact_estimation.egg-info/SOURCES.txt'
+running build_ext
+Creating /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_contact_estimation/lib/python3.10/site-packages/humanoid-contact-estimation.egg-link (link to .)
+Installing contact_state_builder_node script to /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_contact_estimation/lib/humanoid_contact_estimation
+
+Installed /home/member1/robot_project/humanoid_robot/ros2_ws/build/humanoid_contact_estimation
+running symlink_data
+Finished <<< humanoid_contact_estimation [4.94s]
+
+Summary: 2 packages finished [11.7s]
+[7.370s] WARNING:colcon.colcon_core.package_selection:Some selected packages are already built in one or more underlay workspaces:
+	'humanoid_description' is in: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description
+If a package in a merged underlay workspace is overridden and it installs headers, then all packages in the overlay must sort their include directories by workspace order. Failure to do so may result in build failures or undefined behavior at run time.
+If the overridden package is used by another package in any underlay, then the overriding package in the overlay must be API and ABI compatible or undefined behavior at run time may occur.
+
+If you understand the risks and want to override a package anyways, add the following to the command line:
+	--allow-overriding humanoid_description
+
+This may be promoted to an error in a future release of colcon-override-check.

@@ -1,0 +1,91 @@
+schema_version: 1
+
+robot:
+  name: asimov_v1
+  canonical_logical_joint_count: 25
+  current_actuated_joint_count: 23
+  current_state_only_joint_count: 2
+
+floating_base:
+  source_joint_name: floating_base
+  included_in_logical_joint_array: false
+  owner: layer_03_03_floating_base_estimation
+
+canonical_joint_order:
+  - left_hip_pitch_joint
+  - left_hip_roll_joint
+  - left_hip_yaw_joint
+  - left_knee_joint
+  - left_ankle_pitch_joint
+  - left_ankle_roll_joint
+
+  - right_hip_pitch_joint
+  - right_hip_roll_joint
+  - right_hip_yaw_joint
+  - right_knee_joint
+  - right_ankle_pitch_joint
+  - right_ankle_roll_joint
+
+  - waist_yaw_joint
+
+  - neck_yaw_joint
+  - neck_pitch_joint
+
+  - right_shoulder_pitch_joint
+  - right_shoulder_roll_joint
+  - right_shoulder_yaw_joint
+  - right_elbow_joint
+  - right_wrist_yaw_joint
+
+  - left_shoulder_pitch_joint
+  - left_shoulder_roll_joint
+  - left_shoulder_yaw_joint
+  - left_elbow_joint
+  - left_wrist_yaw_joint
+
+state_only_joints:
+  - right_wrist_yaw_joint
+  - left_wrist_yaw_joint
+
+actuated_joint_policy:
+  source: mjcf_actuator_targets
+  expected_count: 23
+  included_in_humanoid_state: true
+  included_in_control_commands: true
+  included_in_tf_joint_state: true
+
+state_only_joint_policy:
+  expected_count: 2
+  included_in_humanoid_state: true
+  included_in_control_commands: false
+  included_in_tf_joint_state: true
+
+simulation_only_joints:
+  - name: left_toe_joint
+    source_parent_body: left_foot
+    classification: passive_mjcf_only
+    included_in_humanoid_state: false
+    included_in_ros2_control: false
+    included_as_movable_urdf_joint: false
+    urdf_conversion: merge_child_body_into_parent_foot
+
+  - name: right_toe_joint
+    source_parent_body: right_foot
+    classification: passive_mjcf_only
+    included_in_humanoid_state: false
+    included_in_ros2_control: false
+    included_as_movable_urdf_joint: false
+    urdf_conversion: merge_child_body_into_parent_foot
+
+joint_count_equation:
+  mjcf_non_free_joint_count: 27
+  canonical_joint_count: 25
+  excluded_simulation_only_joint_count: 2
+
+rules:
+  - Do not increase HumanoidState joint arrays beyond 25 for toe joints.
+  - Do not add toe joints to the current controller command vector.
+  - Keep wrist-yaw joints movable and state-visible.
+  - Keep toe joints unchanged in the authoritative MuJoCo model.
+  - Merge toe-body geometry into foot links in the canonical ROS description.
+  - Do not fabricate toe joint states.

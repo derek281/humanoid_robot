@@ -1,0 +1,16 @@
+R8B_SOURCE_FILE_GATE: PASS
+R8B_CONTACT_CONFIG_GATE: PASS
+R8B_AGGREGATOR_EXECUTABLE_GATE: PASS
+R8B_AGGREGATOR_CONFIG_GATE: PASS
+R8B_CLEAN_TOPIC_GATE: PASS
+STARTED: R8B deterministic source: PID=134997, PGID=134997
+STARTED: R8B HumanoidState aggregator: PID=134998, PGID=134998
+R8B_AGGREGATOR_OUTPUT_GATE: FAIL
+FAIL: aggregator source publisher was not established
+CLEANUP: stop owned runtime group: R8B HumanoidState aggregator
+STOPPING: R8B HumanoidState aggregator: SIGINT -> PGID 134998
+STOPPED: R8B HumanoidState aggregator: exit_code=-2
+CLEANUP: stop owned runtime group: R8B deterministic source
+STOPPING: R8B deterministic source: SIGINT -> PGID 134997
+STOPPED: R8B deterministic source: exit_code=0
+CLEANUP: shutdown R8 source-validity probe

@@ -1,0 +1,4 @@
+PASS: collected 150 stable synchronized samples
+PASS: maximum left/right projection difference=0.000000 m
+CALIBRATED_SUPPORT_PLANE_OFFSET_M=-0.596347328087
+PASS: wrote MuJoCo test configuration: /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/config/contact_state_builder_mujoco_calibrated.yaml

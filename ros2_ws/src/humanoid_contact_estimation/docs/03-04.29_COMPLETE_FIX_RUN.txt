@@ -1,0 +1,331 @@
+03-04.29 WORKSPACE GATE: PASS: /home/member1/robot_project/humanoid_robot/ros2_ws
+03-04.29 ROS DISTRO GATE: PASS: humble
+PASS: no known Layer 03-04.29 runtime process exists
+PASS: all Layer 03-04.29 publishers removed
+03-04.29 FINAL PROCESS CLEANUP GATE: PASS: none
+03-04.29 URDF FILE GATE: PASS: /home/member1/robot_project/humanoid_robot/ros2_ws/generated/asimov_contact.urdf
+03-04.29 CONFIG FILE GATE: PASS: /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/config/contact_state_builder.yaml
+03-04.29 left_sole_link GATE: PASS
+03-04.29 left_sole_joint GATE: PASS
+03-04.29 left_sole_joint STRUCTURE GATE: PASS
+03-04.29 right_sole_link GATE: PASS
+03-04.29 right_sole_joint GATE: PASS
+03-04.29 right_sole_joint STRUCTURE GATE: PASS
+03-04.29 MOVABLE JOINT COUNT GATE: PASS: 25
+RUN: ros2 pkg prefix humanoid_state_processing
+/home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_state_processing
+03-04.29 CANONICAL JOINT ORDER GATE: PASS
+03-04.29 SOLE CONFIGURATION GATE: PASS
+03-04.29 BUNDLED AUDIT GATE: PASS: /home/member1/layer_03_04_29_complete_fix/mujoco_contact_runtime_audit.py
+BACKUP: /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/tools/mujoco_contact_runtime_audit.py.before_complete_fix_20260803_050819
+03-04.29 AUDIT INSTALL GATE: PASS: /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/tools/mujoco_contact_runtime_audit.py
+RUN: python3 -m py_compile /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/tools/mujoco_contact_runtime_audit.py /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/tools/layer_03_04_29_runner.py /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/tools/owned_process_group.py /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/tools/layer_03_04_29_runtime_control.py /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/tools/deterministic_standing_source.py /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/tools/test_deterministic_state_pipeline.py
+RUN: colcon build --packages-select humanoid_description humanoid_contact_estimation --symlink-install --event-handlers console_direct+
+Starting >>> humanoid_description
+Starting >>> humanoid_contact_estimation
+-- Install configuration: ""
+-- Execute custom install script
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/urdf/asimov/asimov.urdf.xacro
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/urdf/asimov/asimov.urdf.xacro.before_sole_frames_20260803_043007
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_000_pelvis.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_001_right_hip_pitch_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_002_right_hip_roll_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_003_right_hip_yaw_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_004_right_knee_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_005_right_ankle_pitch_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_006_right_ankle_roll_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_007_right_toe_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_008_left_hip_pitch_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_009_left_hip_roll_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_010_left_hip_yaw_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_011_left_knee_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_012_left_ankle_pitch_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_013_left_ankle_roll_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_014_left_toe_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_015_waist_yaw_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_016_neck_yaw_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_017_neck_pitch_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_018_right_shoulder_pitch_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_019_right_shoulder_roll_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_020_right_shoulder_yaw_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_021_right_elbow_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_022_right_wrist_yaw_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_023_left_shoulder_pitch_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_024_left_shoulder_roll_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_025_left_shoulder_yaw_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_026_left_elbow_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/compiled_mjcf/mjcf_mesh_027_left_wrist_yaw_link.STL.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_0275a9fc830f.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_045b6b770e9a.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_0dbedfc4ff5a.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_14bfb215dd00.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_47dfb4956946.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_530a73e59aac.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_69c93f0de7f3.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_787accfd268e.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_a1999dc17665.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_a3484c70d76f.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_c7be3afd7a30.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_cef3afba6d02.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_e1192abbdfa4.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/meshes/generated_primitives/generated_capsule_eb9e588c8076.obj
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/asimov_compiled_mesh_manifest.json
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/asimov_joint_contract.yaml
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/asimov_link_frame_audit.json
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/asimov_mjcf_inventory.json
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/asimov_resolved_urdf_geometry_contract.json
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/asimov_tf_xacro_generation_report.json
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/asimov_urdf_joint_frame_contract.json
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/asimov_urdf_link_properties_contract.json
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/asimov_urdf_topology_contract.json
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/description_contract.yaml
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/launch/asimov_robot_state_publisher.launch.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/export_asimov_mjcf_inventory.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/validate_asimov_joint_contract.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/audit_asimov_link_frames.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/build_asimov_urdf_topology.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/build_asimov_urdf_joint_frames.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/build_asimov_urdf_link_properties.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/export_asimov_compiled_meshes.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/resolve_asimov_urdf_geometry.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/generate_asimov_tf_xacro.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/lib/humanoid_description/test_asimov_robot_state_publisher.py
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/ament_index/resource_index/package_run_dependencies/humanoid_description
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/ament_index/resource_index/parent_prefix_path/humanoid_description
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/environment/ament_prefix_path.sh
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/environment/ament_prefix_path.dsv
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/environment/path.sh
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/environment/path.dsv
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/local_setup.bash
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/local_setup.sh
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/local_setup.zsh
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/local_setup.dsv
+-- Symlinking: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/package.dsv
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/ament_index/resource_index/packages/humanoid_description
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/cmake/humanoid_descriptionConfig.cmake
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/cmake/humanoid_descriptionConfig-version.cmake
+-- Up-to-date symlink: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/package.xml
+Finished <<< humanoid_description [2.96s]
+running develop
+running egg_info
+writing humanoid_contact_estimation.egg-info/PKG-INFO
+writing dependency_links to humanoid_contact_estimation.egg-info/dependency_links.txt
+writing entry points to humanoid_contact_estimation.egg-info/entry_points.txt
+writing requirements to humanoid_contact_estimation.egg-info/requires.txt
+writing top-level names to humanoid_contact_estimation.egg-info/top_level.txt
+reading manifest file 'humanoid_contact_estimation.egg-info/SOURCES.txt'
+writing manifest file 'humanoid_contact_estimation.egg-info/SOURCES.txt'
+running build_ext
+Creating /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_contact_estimation/lib/python3.10/site-packages/humanoid-contact-estimation.egg-link (link to .)
+Installing contact_state_builder_node script to /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_contact_estimation/lib/humanoid_contact_estimation
+
+Installed /home/member1/robot_project/humanoid_robot/ros2_ws/build/humanoid_contact_estimation
+running symlink_data
+Finished <<< humanoid_contact_estimation [4.94s]
+
+Summary: 2 packages finished [11.7s]
+[7.370s] WARNING:colcon.colcon_core.package_selection:Some selected packages are already built in one or more underlay workspaces:
+	'humanoid_description' is in: /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description
+If a package in a merged underlay workspace is overridden and it installs headers, then all packages in the overlay must sort their include directories by workspace order. Failure to do so may result in build failures or undefined behavior at run time.
+If the overridden package is used by another package in any underlay, then the overriding package in the overlay must be API and ABI compatible or undefined behavior at run time may occur.
+
+If you understand the risks and want to override a package anyways, add the following to the command line:
+	--allow-overriding humanoid_description
+
+This may be promoted to an error in a future release of colcon-override-check.
+RUN: python3 -m unittest discover -s src/humanoid_contact_estimation/test -p test_contact_estimator_core.py -v
+test_ambiguous_clears_candidate_without_changing_state (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_classification_hysteresis (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_contact_persistence_uses_source_time (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_duplicate_time_cannot_complete_persistence (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_free_fall_entry_and_exit_persistence (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_invalid_evidence_resets_committed_state (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_invalid_threshold_order_fails_closed (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_nonfinite_free_fall_input_is_invalid (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_quaternion_roll_pitch (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_rotation_speed (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_support_truth_table (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+test_urdf_fk (test_contact_estimator_core.ContactEstimatorCoreTests) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.001s
+
+OK
+RUN: python3 src/humanoid_contact_estimation/tools/test_deterministic_state_pipeline.py --self-test --workspace /home/member1/robot_project/humanoid_robot/ros2_ws --evidence /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/docs/03-04.29_COMPLETE_CLOSURE/04_canonical_pipeline.json
+R8_SOURCE_FILE_GATE: PASS
+R8_CONTACT_CONFIG_GATE: PASS
+R8_AGGREGATOR_EXECUTABLE_GATE: PASS
+R8_AGGREGATOR_CONFIG_GATE: PASS
+R8_JOINT_CONTRACT_GATE: PASS
+R8_CLEAN_TOPIC_GATE: PASS
+R8_CLEAN_NODE_GATE: PASS
+STARTED: deterministic standing source: PID=134468, PGID=134468
+R8_RAW_SOURCE_STARTUP_GATE: PASS
+STARTED: HumanoidState aggregator: PID=134479, PGID=134479
+R8_AGGREGATOR_STARTUP_GATE: PASS
+STARTED: profiled state pipeline: PID=134490, PGID=134490
+R8_PIPELINE_STARTUP_GATE: PASS
+R8_COMPLETE_TOPOLOGY_GATE: PASS
+R8_PIPELINE_NODE_GATE: PASS
+R8_NO_CONTROLLER_MANAGER_GATE: PASS
+R8_NO_CONTACT_ESTIMATOR_GATE: PASS
+R8_SOURCE_PROCESS_GATE: PASS
+R8_AGGREGATOR_PROCESS_GATE: PASS
+R8_PIPELINE_PROCESS_GATE: PASS
+R8_MESSAGE_COUNT_GATE: PASS
+R8_SOURCE_VALIDITY_GATE: PASS
+R8_CANONICAL_VALIDITY_GATE: PASS
+R8_SOURCE_STAMP_GATE: PASS
+R8_CANONICAL_STAMP_GATE: PASS
+R8_SOURCE_SEQUENCE_GATE: PASS
+R8_CANONICAL_SEQUENCE_GATE: PASS
+R8_SOURCE_FREQUENCY_GATE: PASS
+R8_CANONICAL_FREQUENCY_GATE: PASS
+R8_SOURCE_UNIQUE_STAMP_RATE_GATE: PASS
+R8_CANONICAL_UNIQUE_STAMP_RATE_GATE: PASS
+R8 timestamp observations: source_repeats=0, canonical_repeats=1, source_unique_rate_hz=100.160, canonical_unique_rate_hz=100.058
+R8_STAMP_CORRESPONDENCE_GATE: PASS
+STOPPING: profiled state pipeline: SIGINT -> PGID 134490
+STOPPED: profiled state pipeline: exit_code=0
+R8_PIPELINE_CLEANUP_GATE: PASS
+STOPPING: HumanoidState aggregator: SIGINT -> PGID 134479
+STOPPED: HumanoidState aggregator: exit_code=-2
+R8_AGGREGATOR_CLEANUP_GATE: PASS
+STOPPING: deterministic standing source: SIGINT -> PGID 134468
+STOPPED: deterministic standing source: exit_code=0
+R8_SOURCE_CLEANUP_GATE: PASS
+R8_FINAL_PUBLISHER_CLEANUP_GATE: PASS
+R8_FINAL_NODE_CLEANUP_GATE: PASS
+REPAIR 03-04.29-R8 CANONICAL STATE PIPELINE GATE: PASS
+CLEANUP: stop owned runtime group: profiled state pipeline
+CLEANUP: stop owned runtime group: HumanoidState aggregator
+CLEANUP: stop owned runtime group: deterministic standing source
+CLEANUP: shutdown deterministic pipeline probe
+RUN: ros2 pkg prefix humanoid_state_processing
+/home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_state_processing
+STARTED: deterministic standing source: PID=134590, PGID=134590
+PASS: exactly one publisher on all raw source topics
+STARTED: HumanoidState aggregator: PID=134605, PGID=134605
+PASS: exactly one MuJoCo-source HumanoidState publisher
+STARTED: profiled state pipeline: PID=134617, PGID=134617
+PASS: exactly one canonical HumanoidState publisher
+RUN: python3 /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/tools/calibrate_contact_reference.py --workspace /home/member1/robot_project/humanoid_robot/ros2_ws --topic /humanoid/state/synchronized --samples 150 --timeout 30 --maximum-foot-projection-difference-m 0.005 --output /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/config/contact_state_builder_mujoco_calibrated.yaml
+PASS: collected 150 stable synchronized samples
+PASS: maximum left/right projection difference=0.000000 m
+CALIBRATED_SUPPORT_PLANE_OFFSET_M=-0.596347328087
+PASS: wrote MuJoCo test configuration: /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/config/contact_state_builder_mujoco_calibrated.yaml
+03-04.29 CALIBRATED CONFIG FILE GATE: PASS: /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/config/contact_state_builder_mujoco_calibrated.yaml
+03-04.29 CALIBRATED NODE BLOCK GATE: PASS
+03-04.29 CALIBRATED PARAMETER BLOCK GATE: PASS
+03-04.29 CALIBRATION ENABLE GATE: PASS: True
+03-04.29 CALIBRATION OFFSET GATE: PASS: -0.596347328087
+03-04.29 CALIBRATED SOLE FRAME GATE: PASS
+BACKUP: /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/config/contact_state_builder.yaml.before_accepted_03_04_29_calibration_20260803_050847
+PASS: accepted calibrated configuration promoted to default
+RUN: colcon build --packages-select humanoid_contact_estimation --symlink-install --event-handlers console_direct+
+Starting >>> humanoid_contact_estimation
+running develop
+running egg_info
+writing humanoid_contact_estimation.egg-info/PKG-INFO
+writing dependency_links to humanoid_contact_estimation.egg-info/dependency_links.txt
+writing entry points to humanoid_contact_estimation.egg-info/entry_points.txt
+writing requirements to humanoid_contact_estimation.egg-info/requires.txt
+writing top-level names to humanoid_contact_estimation.egg-info/top_level.txt
+reading manifest file 'humanoid_contact_estimation.egg-info/SOURCES.txt'
+writing manifest file 'humanoid_contact_estimation.egg-info/SOURCES.txt'
+running build_ext
+Creating /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_contact_estimation/lib/python3.10/site-packages/humanoid-contact-estimation.egg-link (link to .)
+Installing contact_state_builder_node script to /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_contact_estimation/lib/humanoid_contact_estimation
+
+Installed /home/member1/robot_project/humanoid_robot/ros2_ws/build/humanoid_contact_estimation
+running symlink_data
+symbolically linking /home/member1/robot_project/humanoid_robot/ros2_ws/build/humanoid_contact_estimation/config/contact_state_builder_mujoco_calibrated.yaml -> /home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_contact_estimation/share/humanoid_contact_estimation/config
+Finished <<< humanoid_contact_estimation [2.27s]
+
+Summary: 1 package finished [2.63s]
+STARTED: contact estimator: PID=134752, PGID=134752
+PASS: contact estimator node and output publisher
+RUN: ros2 node info /contact_state_builder_node
+/contact_state_builder_node
+  Subscribers:
+    /clock: rosgraph_msgs/msg/Clock
+    /humanoid/state/synchronized: humanoid_control_msgs/msg/HumanoidState
+  Publishers:
+    /diagnostics: diagnostic_msgs/msg/DiagnosticArray
+    /humanoid/state/contact: humanoid_control_msgs/msg/ContactState
+    /parameter_events: rcl_interfaces/msg/ParameterEvent
+    /rosout: rcl_interfaces/msg/Log
+  Service Servers:
+    /contact_state_builder_node/describe_parameters: rcl_interfaces/srv/DescribeParameters
+    /contact_state_builder_node/get_parameter_types: rcl_interfaces/srv/GetParameterTypes
+    /contact_state_builder_node/get_parameters: rcl_interfaces/srv/GetParameters
+    /contact_state_builder_node/list_parameters: rcl_interfaces/srv/ListParameters
+    /contact_state_builder_node/reset: std_srvs/srv/Trigger
+    /contact_state_builder_node/set_parameters: rcl_interfaces/srv/SetParameters
+    /contact_state_builder_node/set_parameters_atomically: rcl_interfaces/srv/SetParametersAtomically
+  Service Clients:
+
+  Action Servers:
+
+  Action Clients:
+
+03-04.29 CANONICAL INPUT INTERFACE GATE: PASS
+03-04.29 NO BYPASS INTERFACE GATE: PASS: none
+RUN: python3 /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/tools/mujoco_contact_runtime_audit.py --duration 6.0 --input /humanoid/state/synchronized --output /humanoid/state/contact --minimum-input-messages 100 --minimum-output-messages 30 --minimum-valid-outputs 1 --evidence /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/docs/03-04.29_COMPLETE_CLOSURE/deterministic_stable_contact_audit.json --require-double-support --minimum-double-support-messages 20
+PASS: INPUT_MESSAGE_COUNT: count=442
+PASS: INPUT_VALIDITY: invalid=0
+PASS: INPUT_DIMENSIONS: bad_dimensions=0
+PASS: INPUT_FINITE: nonfinite=0
+PASS: INPUT_STAMPS_NONDECREASING: repeated=3
+PASS: INPUT_SEQUENCE_STRICTLY_INCREASING: first=940 last=1381
+PASS: OUTPUT_MESSAGE_COUNT: count=412
+PASS: OUTPUT_SEQUENCE_STRICTLY_INCREASING: first=342 last=753
+PASS: OUTPUT_SOURCE_STAMPS_NONDECREASING: repeated=0
+PASS: OUTPUT_VALUES_FINITE: invalid=0
+PASS: OUTPUT_SOURCE_STAMP_MATCH: ratio=1.000000
+PASS: VALID_CONTACT_OUTPUTS: count=412
+PASS: DIAGNOSTIC_RECEIVED: count=4
+PASS: MODEL_VALID: value=True
+PASS: MODEL_ERROR_EMPTY: latest=''; observed=none
+PASS: STABLE_DOUBLE_SUPPORT: count=412
+LAYER 03-04.29 RUNTIME AUDIT RESULT: PASS
+RUN: ros2 service call /contact_state_builder_node/reset std_srvs/srv/Trigger {}
+waiting for service to become available...
+requester: making request: std_srvs.srv.Trigger_Request()
+
+response:
+std_srvs.srv.Trigger_Response(success=True, message='Contact estimator reset complete; reacquisition required.')
+
+03-04.29 RESET SERVICE GATE: PASS
+RUN: python3 /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/tools/mujoco_contact_runtime_audit.py --duration 4.0 --input /humanoid/state/synchronized --output /humanoid/state/contact --minimum-input-messages 100 --minimum-output-messages 30 --minimum-valid-outputs 1 --evidence /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/docs/03-04.29_COMPLETE_CLOSURE/deterministic_reacquisition_audit.json --require-double-support --minimum-double-support-messages 20
+PASS: INPUT_MESSAGE_COUNT: count=384
+PASS: INPUT_VALIDITY: invalid=0
+PASS: INPUT_DIMENSIONS: bad_dimensions=0
+PASS: INPUT_FINITE: nonfinite=0
+PASS: INPUT_STAMPS_NONDECREASING: repeated=1
+PASS: INPUT_SEQUENCE_STRICTLY_INCREASING: first=1540 last=1923
+PASS: OUTPUT_MESSAGE_COUNT: count=354
+PASS: OUTPUT_SEQUENCE_STRICTLY_INCREASING: first=937 last=1290
+PASS: OUTPUT_SOURCE_STAMPS_NONDECREASING: repeated=0
+PASS: OUTPUT_VALUES_FINITE: invalid=0
+PASS: OUTPUT_SOURCE_STAMP_MATCH: ratio=1.000000
+PASS: VALID_CONTACT_OUTPUTS: count=354
+PASS: DIAGNOSTIC_RECEIVED: count=3
+PASS: MODEL_VALID: value=True
+PASS: MODEL_ERROR_EMPTY: latest=''; observed=none
+PASS: STABLE_DOUBLE_SUPPORT: count=354
+LAYER 03-04.29 RUNTIME AUDIT RESULT: PASS
+STOPPING: contact estimator: SIGINT -> PGID 134752
+STOPPED: contact estimator: exit_code=0
+STOPPING: profiled state pipeline: SIGINT -> PGID 134617
+STOPPED: profiled state pipeline: exit_code=0
+STOPPING: HumanoidState aggregator: SIGINT -> PGID 134605
+STOPPED: HumanoidState aggregator: exit_code=-2
+STOPPING: deterministic standing source: SIGINT -> PGID 134590
+STOPPED: deterministic standing source: exit_code=0
+PASS: all Layer 03-04.29 publishers removed
+03-04.29 FINAL PROCESS CLEANUP GATE: PASS: none
+RUN: ros2 pkg prefix humanoid_state_processing
+/home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_state_processing
+STARTED: canonical MuJoCo runtime: PID=134809, PGID=134809
+LAYER 03-04.29 COMPLETE RESULT: FAIL: FinalizationError: timeout waiting for exactly one publisher on all raw source topics

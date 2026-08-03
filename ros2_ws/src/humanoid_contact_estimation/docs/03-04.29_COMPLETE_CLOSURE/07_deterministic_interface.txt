@@ -1,0 +1,23 @@
+/contact_state_builder_node
+  Subscribers:
+    /clock: rosgraph_msgs/msg/Clock
+    /humanoid/state/synchronized: humanoid_control_msgs/msg/HumanoidState
+  Publishers:
+    /diagnostics: diagnostic_msgs/msg/DiagnosticArray
+    /humanoid/state/contact: humanoid_control_msgs/msg/ContactState
+    /parameter_events: rcl_interfaces/msg/ParameterEvent
+    /rosout: rcl_interfaces/msg/Log
+  Service Servers:
+    /contact_state_builder_node/describe_parameters: rcl_interfaces/srv/DescribeParameters
+    /contact_state_builder_node/get_parameter_types: rcl_interfaces/srv/GetParameterTypes
+    /contact_state_builder_node/get_parameters: rcl_interfaces/srv/GetParameters
+    /contact_state_builder_node/list_parameters: rcl_interfaces/srv/ListParameters
+    /contact_state_builder_node/reset: std_srvs/srv/Trigger
+    /contact_state_builder_node/set_parameters: rcl_interfaces/srv/SetParameters
+    /contact_state_builder_node/set_parameters_atomically: rcl_interfaces/srv/SetParametersAtomically
+  Service Clients:
+
+  Action Servers:
+
+  Action Clients:
+

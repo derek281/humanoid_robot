@@ -1,0 +1,20 @@
+Traceback (most recent call last):
+  File "/home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_state_processing/lib/humanoid_state_processing/humanoid_state_aggregator", line 33, in <module>
+    sys.exit(load_entry_point('humanoid-state-processing', 'console_scripts', 'humanoid_state_aggregator')())
+  File "/home/member1/robot_project/humanoid_robot/ros2_ws/build/humanoid_state_processing/humanoid_state_processing/humanoid_state_aggregator.py", line 901, in main
+    node = HumanoidStateAggregator()
+  File "/home/member1/robot_project/humanoid_robot/ros2_ws/build/humanoid_state_processing/humanoid_state_processing/humanoid_state_aggregator.py", line 150, in __init__
+    self._declare_and_validate_parameters()
+  File "/home/member1/robot_project/humanoid_robot/ros2_ws/build/humanoid_state_processing/humanoid_state_processing/humanoid_state_aggregator.py", line 353, in _declare_and_validate_parameters
+    self.declare_parameter(name, expected)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/node.py", line 367, in declare_parameter
+    return self.declare_parameters('', [args], ignore_override)[0]
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/node.py", line 493, in declare_parameters
+    self._set_parameters(
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/node.py", line 731, in _set_parameters
+    result = self._set_parameters_atomically(
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/node.py", line 880, in _set_parameters_atomically
+    self._parameter_event_publisher.publish(parameter_event)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/publisher.py", line 70, in publish
+    self.__publisher.publish(msg)
+KeyboardInterrupt

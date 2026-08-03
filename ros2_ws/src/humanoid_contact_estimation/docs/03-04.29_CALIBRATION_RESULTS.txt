@@ -1,0 +1,5 @@
+WARNING: temporary ankle-link references are asymmetric by 0.030254 m; this override is valid only for MuJoCo runtime integration and does not constitute production sole-plane calibration
+PASS: collected 100 stable synchronized samples
+PASS: maximum left/right projection difference=0.030254 m
+CALIBRATED_SUPPORT_PLANE_OFFSET_M=-0.062912602921
+PASS: wrote MuJoCo test configuration: /tmp/contact_state_builder_mujoco.yaml

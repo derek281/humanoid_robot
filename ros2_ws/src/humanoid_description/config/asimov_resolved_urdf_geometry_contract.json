@@ -1,0 +1,3735 @@
+{
+  "schema_version": 1,
+  "source_link_property_contract": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_description/config/asimov_urdf_link_properties_contract.json",
+  "source_compiled_mesh_manifest": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_description/config/asimov_compiled_mesh_manifest.json",
+  "coordinate_conventions": {
+    "distance": "meter",
+    "angle": "radian",
+    "source_quaternion_order": "wxyz",
+    "urdf_origin_rotation": "rpy",
+    "generated_mesh_axis": "z_when_applicable"
+  },
+  "summary": {
+    "source_geometry_instance_count": 61,
+    "resolved_geometry_instance_count": 61,
+    "direct_primitive_instance_count": 0,
+    "compiled_mesh_instance_count": 28,
+    "generated_mesh_instance_count": 33,
+    "unique_generated_mesh_asset_count": 14,
+    "visual_geometry_instance_count": 61,
+    "collision_geometry_instance_count": 33,
+    "excluded_no_role_instance_count": 0,
+    "unresolved_geometry_count": 0
+  },
+  "generation_policy": {
+    "capsule_conversion": "deterministic_triangle_mesh",
+    "ellipsoid_conversion": "deterministic_triangle_mesh",
+    "compiled_mesh_scale_xyz": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "generated_mesh_scale_xyz": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "portable_package_name": "humanoid_description"
+  },
+  "generated_mesh_assets": [
+    {
+      "geometry_type": "capsule",
+      "dimensions": {
+        "radius_m": 0.01,
+        "cylindrical_half_length_m": 0.0625
+      },
+      "filename": "generated_capsule_0275a9fc830f.obj",
+      "package_uri": "package://humanoid_description/meshes/generated_primitives/generated_capsule_0275a9fc830f.obj",
+      "sha256": "bd4728e20cdf3bd8bf774be156cb3e866e5658499f3e8759e5bbd4d314fff5da",
+      "vertex_count": 514,
+      "triangle_face_count": 1024,
+      "generation": {
+        "radial_segments": 32,
+        "hemisphere_segments": 8,
+        "axis": "z"
+      }
+    },
+    {
+      "geometry_type": "capsule",
+      "dimensions": {
+        "radius_m": 0.04,
+        "cylindrical_half_length_m": 0.01
+      },
+      "filename": "generated_capsule_045b6b770e9a.obj",
+      "package_uri": "package://humanoid_description/meshes/generated_primitives/generated_capsule_045b6b770e9a.obj",
+      "sha256": "cd9f82c81bee62d9adab362a99bf71e035611414e778dc50ddc5ea53169c7fba",
+      "vertex_count": 514,
+      "triangle_face_count": 1024,
+      "generation": {
+        "radial_segments": 32,
+        "hemisphere_segments": 8,
+        "axis": "z"
+      }
+    },
+    {
+      "geometry_type": "capsule",
+      "dimensions": {
+        "radius_m": 0.06,
+        "cylindrical_half_length_m": 0.125
+      },
+      "filename": "generated_capsule_0dbedfc4ff5a.obj",
+      "package_uri": "package://humanoid_description/meshes/generated_primitives/generated_capsule_0dbedfc4ff5a.obj",
+      "sha256": "b088ffa9006f57591fb4126ac3201e2fc63f38a9986c4dedb12c2d74ac09b634",
+      "vertex_count": 514,
+      "triangle_face_count": 1024,
+      "generation": {
+        "radial_segments": 32,
+        "hemisphere_segments": 8,
+        "axis": "z"
+      }
+    },
+    {
+      "geometry_type": "capsule",
+      "dimensions": {
+        "radius_m": 0.01,
+        "cylindrical_half_length_m": 0.01520690632574555
+      },
+      "filename": "generated_capsule_14bfb215dd00.obj",
+      "package_uri": "package://humanoid_description/meshes/generated_primitives/generated_capsule_14bfb215dd00.obj",
+      "sha256": "62cf3e376b1fede856df42303fc458f0cb6de17301f86abce1b2c01491f08e8a",
+      "vertex_count": 514,
+      "triangle_face_count": 1024,
+      "generation": {
+        "radial_segments": 32,
+        "hemisphere_segments": 8,
+        "axis": "z"
+      }
+    },
+    {
+      "geometry_type": "capsule",
+      "dimensions": {
+        "radius_m": 0.04,
+        "cylindrical_half_length_m": 0.09
+      },
+      "filename": "generated_capsule_47dfb4956946.obj",
+      "package_uri": "package://humanoid_description/meshes/generated_primitives/generated_capsule_47dfb4956946.obj",
+      "sha256": "8f8ec06cb305c32d17d196b7158bae475c1b5261890ac9b8d585929c554bfb8e",
+      "vertex_count": 514,
+      "triangle_face_count": 1024,
+      "generation": {
+        "radial_segments": 32,
+        "hemisphere_segments": 8,
+        "axis": "z"
+      }
+    },
+    {
+      "geometry_type": "capsule",
+      "dimensions": {
+        "radius_m": 0.01,
+        "cylindrical_half_length_m": 0.024999999999999998
+      },
+      "filename": "generated_capsule_530a73e59aac.obj",
+      "package_uri": "package://humanoid_description/meshes/generated_primitives/generated_capsule_530a73e59aac.obj",
+      "sha256": "5feca4358d134cd2f49b7ef432c0da48f48c970857841e7f1b6dc41ecf73f6b4",
+      "vertex_count": 514,
+      "triangle_face_count": 1024,
+      "generation": {
+        "radial_segments": 32,
+        "hemisphere_segments": 8,
+        "axis": "z"
+      }
+    },
+    {
+      "geometry_type": "capsule",
+      "dimensions": {
+        "radius_m": 0.03,
+        "cylindrical_half_length_m": 0.0570087712549569
+      },
+      "filename": "generated_capsule_69c93f0de7f3.obj",
+      "package_uri": "package://humanoid_description/meshes/generated_primitives/generated_capsule_69c93f0de7f3.obj",
+      "sha256": "a4d76071e86c1a5b263efe52fc2a5e1f5165eea7b0e4152acc0f1023267bf187",
+      "vertex_count": 514,
+      "triangle_face_count": 1024,
+      "generation": {
+        "radial_segments": 32,
+        "hemisphere_segments": 8,
+        "axis": "z"
+      }
+    },
+    {
+      "geometry_type": "capsule",
+      "dimensions": {
+        "radius_m": 0.01,
+        "cylindrical_half_length_m": 0.015
+      },
+      "filename": "generated_capsule_787accfd268e.obj",
+      "package_uri": "package://humanoid_description/meshes/generated_primitives/generated_capsule_787accfd268e.obj",
+      "sha256": "8f70f8593100fae4c1685cc4f7fedd036f034e99f8bf6ee5ad9b341a27d704a8",
+      "vertex_count": 514,
+      "triangle_face_count": 1024,
+      "generation": {
+        "radial_segments": 32,
+        "hemisphere_segments": 8,
+        "axis": "z"
+      }
+    },
+    {
+      "geometry_type": "capsule",
+      "dimensions": {
+        "radius_m": 0.05,
+        "cylindrical_half_length_m": 0.02
+      },
+      "filename": "generated_capsule_a1999dc17665.obj",
+      "package_uri": "package://humanoid_description/meshes/generated_primitives/generated_capsule_a1999dc17665.obj",
+      "sha256": "d9a95dbb38683486e681ba0e245dfd29f721278be14ae4056639926783a1251f",
+      "vertex_count": 514,
+      "triangle_face_count": 1024,
+      "generation": {
+        "radial_segments": 32,
+        "hemisphere_segments": 8,
+        "axis": "z"
+      }
+    },
+    {
+      "geometry_type": "capsule",
+      "dimensions": {
+        "radius_m": 0.04,
+        "cylindrical_half_length_m": 0.034999999999999996
+      },
+      "filename": "generated_capsule_a3484c70d76f.obj",
+      "package_uri": "package://humanoid_description/meshes/generated_primitives/generated_capsule_a3484c70d76f.obj",
+      "sha256": "ea3d02456f1d207a9a0e1e51c20e40d48e41d5976749d8c03072a7cba5ab228a",
+      "vertex_count": 514,
+      "triangle_face_count": 1024,
+      "generation": {
+        "radial_segments": 32,
+        "hemisphere_segments": 8,
+        "axis": "z"
+      }
+    },
+    {
+      "geometry_type": "capsule",
+      "dimensions": {
+        "radius_m": 0.01,
+        "cylindrical_half_length_m": 0.0225
+      },
+      "filename": "generated_capsule_c7be3afd7a30.obj",
+      "package_uri": "package://humanoid_description/meshes/generated_primitives/generated_capsule_c7be3afd7a30.obj",
+      "sha256": "196799bba6de2cebf7b989e97df6cec3b200628358feb8f33e1948ab474246f1",
+      "vertex_count": 514,
+      "triangle_face_count": 1024,
+      "generation": {
+        "radial_segments": 32,
+        "hemisphere_segments": 8,
+        "axis": "z"
+      }
+    },
+    {
+      "geometry_type": "capsule",
+      "dimensions": {
+        "radius_m": 0.01,
+        "cylindrical_half_length_m": 0.04506939094329987
+      },
+      "filename": "generated_capsule_cef3afba6d02.obj",
+      "package_uri": "package://humanoid_description/meshes/generated_primitives/generated_capsule_cef3afba6d02.obj",
+      "sha256": "2508a2eafeafed3ece002397ef65c5704e09cf9e0858e9d2939972ce4a18beeb",
+      "vertex_count": 514,
+      "triangle_face_count": 1024,
+      "generation": {
+        "radial_segments": 32,
+        "hemisphere_segments": 8,
+        "axis": "z"
+      }
+    },
+    {
+      "geometry_type": "capsule",
+      "dimensions": {
+        "radius_m": 0.04,
+        "cylindrical_half_length_m": 0.037500000000000006
+      },
+      "filename": "generated_capsule_e1192abbdfa4.obj",
+      "package_uri": "package://humanoid_description/meshes/generated_primitives/generated_capsule_e1192abbdfa4.obj",
+      "sha256": "848ee0fd419b8434bb89e889b87424459ce1d7ac317235f1aa2c7f5608f6efff",
+      "vertex_count": 514,
+      "triangle_face_count": 1024,
+      "generation": {
+        "radial_segments": 32,
+        "hemisphere_segments": 8,
+        "axis": "z"
+      }
+    },
+    {
+      "geometry_type": "capsule",
+      "dimensions": {
+        "radius_m": 0.035,
+        "cylindrical_half_length_m": 0.045
+      },
+      "filename": "generated_capsule_eb9e588c8076.obj",
+      "package_uri": "package://humanoid_description/meshes/generated_primitives/generated_capsule_eb9e588c8076.obj",
+      "sha256": "89930dacf62e042e703fab60954153875a9e40089f37ae7cf3ba6899bc97d383",
+      "vertex_count": 514,
+      "triangle_face_count": 1024,
+      "generation": {
+        "radial_segments": 32,
+        "hemisphere_segments": 8,
+        "axis": "z"
+      }
+    }
+  ],
+  "geometries": [
+    {
+      "source_geometry_id": 1,
+      "source_geometry_name": "pelvis_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "pelvis_link",
+      "target_link_name": "pelvis_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          -0.04,
+          0.0,
+          -0.0125
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_e1192abbdfa4.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "848ee0fd419b8434bb89e889b87424459ce1d7ac317235f1aa2c7f5608f6efff"
+      }
+    },
+    {
+      "source_geometry_id": 2,
+      "source_geometry_name": "pelvis_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "pelvis_link",
+      "target_link_name": "pelvis_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          -0.051927266700295606,
+          -2.8320153109895164e-05,
+          -0.011931771861380822
+        ],
+        "rpy_rad": [
+          0.0022903857280947,
+          0.013968839430739096,
+          0.00029918110610757887
+        ],
+        "source_quaternion_wxyz": [
+          0.9999749433305959,
+          0.0011441198745489097,
+          0.0069845295775019245,
+          0.00014158836500030998
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_000_pelvis.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "pelvis.STL",
+        "sha256": "b1274d79ffebadae4ba781bea42fbb0c5b43cffdf01a9f7b633c4daf63b6365a"
+      }
+    },
+    {
+      "source_geometry_id": 3,
+      "source_geometry_name": "left_hip_pitch_link_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "left_hip_pitch_link",
+      "target_link_name": "left_hip_pitch_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.0,
+          0.03,
+          0.0
+        ],
+        "rpy_rad": [
+          1.5707963267948963,
+          0.0,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865476,
+          0.7071067811865475,
+          0.0,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_045b6b770e9a.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "cd9f82c81bee62d9adab362a99bf71e035611414e778dc50ddc5ea53169c7fba"
+      }
+    },
+    {
+      "source_geometry_id": 4,
+      "source_geometry_name": "left_hip_pitch_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "left_hip_pitch_link",
+      "target_link_name": "left_hip_pitch_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          -0.004152839073643081,
+          0.039309543287265145,
+          0.00428730368548848
+        ],
+        "rpy_rad": [
+          0.927466341292715,
+          -0.18278742077687152,
+          1.6157127450655642
+        ],
+        "source_quaternion_wxyz": [
+          0.5859805775836314,
+          0.3668107324081395,
+          0.2655465076780264,
+          0.6719834086828052
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_008_left_hip_pitch_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "left_hip_pitch_link.STL",
+        "sha256": "c063e1f371c77b37a0a022c58176cd843966cdb9a5e79ca97e124351bf8297ce"
+      }
+    },
+    {
+      "source_geometry_id": 5,
+      "source_geometry_name": "left_hip_roll_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "left_hip_roll_link",
+      "target_link_name": "left_hip_roll_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          -0.014504862409062137,
+          -0.0002365843541804668,
+          -0.02667654319689137
+        ],
+        "rpy_rad": [
+          0.718885100851872,
+          -0.00024007770223619107,
+          1.5565816752692423
+        ],
+        "source_quaternion_wxyz": [
+          0.6665758045936865,
+          0.25056692308449086,
+          0.24687248393525824,
+          0.6572266659698816
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_009_left_hip_roll_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "left_hip_roll_link.STL",
+        "sha256": "2d48906061b41a66b789579eef1b2a6d655bba0765973e6ce7dd9dc0a20d9cd3"
+      }
+    },
+    {
+      "source_geometry_id": 6,
+      "source_geometry_name": "left_hip_yaw_link_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "left_hip_yaw_link",
+      "target_link_name": "left_hip_yaw_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.0,
+          0.0,
+          -0.08499999999999999
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_a3484c70d76f.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "ea3d02456f1d207a9a0e1e51c20e40d48e41d5976749d8c03072a7cba5ab228a"
+      }
+    },
+    {
+      "source_geometry_id": 7,
+      "source_geometry_name": "left_hip_yaw_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "left_hip_yaw_link",
+      "target_link_name": "left_hip_yaw_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.0059159768973447956,
+          0.004374263348507183,
+          -0.09193778902614899
+        ],
+        "rpy_rad": [
+          0.037042357843380114,
+          0.11514328941798645,
+          1.4591687587574593
+        ],
+        "source_quaternion_wxyz": [
+          0.7447991205185215,
+          -0.024564196401098328,
+          0.05521012442075989,
+          0.6645469979553361
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_010_left_hip_yaw_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "left_hip_yaw_link.STL",
+        "sha256": "a5ec17327859f576afdd4c42282fe5354c87d2680b07c4853016913aef16c00a"
+      }
+    },
+    {
+      "source_geometry_id": 8,
+      "source_geometry_name": "left_knee_link_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "left_knee_link",
+      "target_link_name": "left_knee_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.0,
+          0.0,
+          -0.13
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_47dfb4956946.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "8f8ec06cb305c32d17d196b7158bae475c1b5261890ac9b8d585929c554bfb8e"
+      }
+    },
+    {
+      "source_geometry_id": 9,
+      "source_geometry_name": "left_knee_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "left_knee_link",
+      "target_link_name": "left_knee_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          -0.000385983794871051,
+          -0.00019755670642612435,
+          -0.10725731194797983
+        ],
+        "rpy_rad": [
+          0.013663916763253188,
+          0.00758682466293114,
+          1.465348753325072
+        ],
+        "source_quaternion_wxyz": [
+          0.7433829157863678,
+          0.0025415247863101466,
+          0.007389461799395225,
+          0.668820437055443
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_011_left_knee_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "left_knee_link.STL",
+        "sha256": "256425a771e5246ecf7bfde4ca94343c8e0feb49d9b4140cb47ab49a05c45f7f"
+      }
+    },
+    {
+      "source_geometry_id": 10,
+      "source_geometry_name": "left_ankle_pitch_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "left_ankle_pitch_link",
+      "target_link_name": "left_ankle_pitch_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          -0.0011674171524257114,
+          4.29491900936403e-07,
+          -0.0063716461686743366
+        ],
+        "rpy_rad": [
+          0.061156523540942025,
+          0.0,
+          1.5707963267948968
+        ],
+        "source_quaternion_wxyz": [
+          0.7067762238848511,
+          0.02161872686054721,
+          0.02161872686054721,
+          0.7067762238848511
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_012_left_ankle_pitch_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "left_ankle_pitch_link.STL",
+        "sha256": "e57e86409c0d8ed0bae95f6e19af3497f965b31d1ba24c64195bb896d99435cf"
+      }
+    },
+    {
+      "source_geometry_id": 11,
+      "source_geometry_name": "left_ankle_roll_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "left_ankle_roll_link",
+      "target_link_name": "left_ankle_roll_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.02943981902636228,
+          0.0026449729931483554,
+          -0.012200411002461253
+        ],
+        "rpy_rad": [
+          1.238234117378539,
+          -1.4558622118212217,
+          1.8501351138545896
+        ],
+        "source_quaternion_wxyz": [
+          0.05751100203163888,
+          0.6934569358751015,
+          0.019942920113978368,
+          0.7179221703425516
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_013_left_ankle_roll_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "left_ankle_roll_link.STL",
+        "sha256": "1ab1c30ea35156ef9ad94b3c5c797e8fb635a4c9b0c0a8c423a67fcec5b5f17c"
+      }
+    },
+    {
+      "source_geometry_id": 12,
+      "source_geometry_name": "left_foot1_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "left_ankle_roll_link",
+      "target_link_name": "left_ankle_roll_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.075,
+          -0.0325,
+          -0.0247324
+        ],
+        "rpy_rad": [
+          -1.570796326794896,
+          -1.4056476493802705,
+          1.405647649380269
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865477,
+          -0.11624763874381938,
+          -0.6974858324629156,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_14bfb215dd00.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "62cf3e376b1fede856df42303fc458f0cb6de17301f86abce1b2c01491f08e8a"
+      }
+    },
+    {
+      "source_geometry_id": 13,
+      "source_geometry_name": "left_foot2_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "left_ankle_roll_link",
+      "target_link_name": "left_ankle_roll_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.027499999999999997,
+          -0.015,
+          -0.0247324
+        ],
+        "rpy_rad": [
+          0.0,
+          -1.5707963267948966,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865476,
+          0.0,
+          -0.7071067811865475,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_0275a9fc830f.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "bd4728e20cdf3bd8bf774be156cb3e866e5658499f3e8759e5bbd4d314fff5da"
+      }
+    },
+    {
+      "source_geometry_id": 14,
+      "source_geometry_name": "left_foot3_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "left_ankle_roll_link",
+      "target_link_name": "left_ankle_roll_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.027499999999999997,
+          0.0,
+          -0.0247324
+        ],
+        "rpy_rad": [
+          0.0,
+          -1.5707963267948966,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865476,
+          0.0,
+          -0.7071067811865475,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_0275a9fc830f.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "bd4728e20cdf3bd8bf774be156cb3e866e5658499f3e8759e5bbd4d314fff5da"
+      }
+    },
+    {
+      "source_geometry_id": 15,
+      "source_geometry_name": "left_foot4_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "left_ankle_roll_link",
+      "target_link_name": "left_ankle_roll_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.027499999999999997,
+          0.015,
+          -0.0247324
+        ],
+        "rpy_rad": [
+          0.0,
+          -1.5707963267948966,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865476,
+          0.0,
+          -0.7071067811865475,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_0275a9fc830f.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "bd4728e20cdf3bd8bf774be156cb3e866e5658499f3e8759e5bbd4d314fff5da"
+      }
+    },
+    {
+      "source_geometry_id": 16,
+      "source_geometry_name": "left_foot6_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "left_ankle_roll_link",
+      "target_link_name": "left_ankle_roll_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.045,
+          0.0325,
+          -0.0247324
+        ],
+        "rpy_rad": [
+          1.5707963267948926,
+          -1.515297821549183,
+          -1.5152978215491757
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865477,
+          0.039223227027636844,
+          -0.7060180864974624,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_cef3afba6d02.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "2508a2eafeafed3ece002397ef65c5704e09cf9e0858e9d2939972ce4a18beeb"
+      }
+    },
+    {
+      "source_geometry_id": 17,
+      "source_geometry_name": "left_toe_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "left_toe_link",
+      "target_link_name": "left_ankle_roll_link",
+      "merged_from_collapsed_body": true,
+      "origin": {
+        "xyz_m": [
+          0.1348464449252236,
+          -0.00307509887752658,
+          -0.02327539690232312
+        ],
+        "rpy_rad": [
+          0.9631980170757044,
+          -1.4638709784080548,
+          0.5678149664054236
+        ],
+        "source_quaternion_wxyz": [
+          0.5461676445205209,
+          0.4966772337986145,
+          -0.47206795774903426,
+          0.4818344869057409
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_014_left_toe_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "left_toe_link.STL",
+        "sha256": "e5b9896623f0524bc59e85d6a952f062837db778287c357e55566dcbc84517bf"
+      }
+    },
+    {
+      "source_geometry_id": 18,
+      "source_geometry_name": "left_toe1_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "left_toe_link",
+      "target_link_name": "left_ankle_roll_link",
+      "merged_from_collapsed_body": true,
+      "origin": {
+        "xyz_m": [
+          0.12753,
+          -0.0343664,
+          -0.024732399999999998
+        ],
+        "rpy_rad": [
+          0.0,
+          -1.5707963267948966,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865476,
+          0.0,
+          -0.7071067811865475,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_787accfd268e.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "8f70f8593100fae4c1685cc4f7fedd036f034e99f8bf6ee5ad9b341a27d704a8"
+      }
+    },
+    {
+      "source_geometry_id": 19,
+      "source_geometry_name": "left_toe2_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "left_toe_link",
+      "target_link_name": "left_ankle_roll_link",
+      "merged_from_collapsed_body": true,
+      "origin": {
+        "xyz_m": [
+          0.13502999999999998,
+          -0.0193664,
+          -0.024732399999999998
+        ],
+        "rpy_rad": [
+          0.0,
+          -1.5707963267948966,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865476,
+          0.0,
+          -0.7071067811865475,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_c7be3afd7a30.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "196799bba6de2cebf7b989e97df6cec3b200628358feb8f33e1948ab474246f1"
+      }
+    },
+    {
+      "source_geometry_id": 20,
+      "source_geometry_name": "left_toe3_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "left_toe_link",
+      "target_link_name": "left_ankle_roll_link",
+      "merged_from_collapsed_body": true,
+      "origin": {
+        "xyz_m": [
+          0.13752999999999999,
+          -0.0043664,
+          -0.024732399999999998
+        ],
+        "rpy_rad": [
+          0.0,
+          -1.5707963267948966,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865476,
+          0.0,
+          -0.7071067811865475,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_530a73e59aac.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "5feca4358d134cd2f49b7ef432c0da48f48c970857841e7f1b6dc41ecf73f6b4"
+      }
+    },
+    {
+      "source_geometry_id": 21,
+      "source_geometry_name": "left_toe4_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "left_toe_link",
+      "target_link_name": "left_ankle_roll_link",
+      "merged_from_collapsed_body": true,
+      "origin": {
+        "xyz_m": [
+          0.13502999999999998,
+          0.0156336,
+          -0.024732399999999998
+        ],
+        "rpy_rad": [
+          0.0,
+          -1.5707963267948966,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865476,
+          0.0,
+          -0.7071067811865475,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_c7be3afd7a30.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "196799bba6de2cebf7b989e97df6cec3b200628358feb8f33e1948ab474246f1"
+      }
+    },
+    {
+      "source_geometry_id": 22,
+      "source_geometry_name": "left_toe5_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "left_toe_link",
+      "target_link_name": "left_ankle_roll_link",
+      "merged_from_collapsed_body": true,
+      "origin": {
+        "xyz_m": [
+          0.12753,
+          0.0356336,
+          -0.024732399999999998
+        ],
+        "rpy_rad": [
+          0.0,
+          -1.5707963267948966,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865476,
+          0.0,
+          -0.7071067811865475,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_787accfd268e.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "8f70f8593100fae4c1685cc4f7fedd036f034e99f8bf6ee5ad9b341a27d704a8"
+      }
+    },
+    {
+      "source_geometry_id": 23,
+      "source_geometry_name": "right_hip_pitch_link_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "right_hip_pitch_link",
+      "target_link_name": "right_hip_pitch_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.0,
+          -0.03,
+          0.0
+        ],
+        "rpy_rad": [
+          -1.5707963267948963,
+          0.0,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865476,
+          -0.7071067811865475,
+          0.0,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_045b6b770e9a.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "cd9f82c81bee62d9adab362a99bf71e035611414e778dc50ddc5ea53169c7fba"
+      }
+    },
+    {
+      "source_geometry_id": 24,
+      "source_geometry_name": "right_hip_pitch_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "right_hip_pitch_link",
+      "target_link_name": "right_hip_pitch_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          -0.004154358199868148,
+          -0.039305753813033674,
+          0.0042822887566252126
+        ],
+        "rpy_rad": [
+          0.9290703267161529,
+          0.1840129794668707,
+          1.5257245534719173
+        ],
+        "source_quaternion_wxyz": [
+          0.671968356265689,
+          0.26571873918788363,
+          0.367636876227353,
+          0.5854017484256292
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_001_right_hip_pitch_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "right_hip_pitch_link.STL",
+        "sha256": "b00153f3067833c221d5e2b502d2e0318c3be274b688b14218cde9c38c8c6a48"
+      }
+    },
+    {
+      "source_geometry_id": 25,
+      "source_geometry_name": "right_hip_roll_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "right_hip_roll_link",
+      "target_link_name": "right_hip_roll_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          -0.014501640526425786,
+          0.00023961187582433133,
+          -0.026679078468556758
+        ],
+        "rpy_rad": [
+          0.7186783619377769,
+          0.00018780720008036136,
+          1.5851707803572617
+        ],
+        "source_quaternion_wxyz": [
+          0.657192373835357,
+          0.2468019542582217,
+          0.25050056272892,
+          0.6666606687209508
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_002_right_hip_roll_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "right_hip_roll_link.STL",
+        "sha256": "5765c79636db81f8b10391f5348fb9c9f0b2bd25382dc6ab605e6e6caba9418b"
+      }
+    },
+    {
+      "source_geometry_id": 26,
+      "source_geometry_name": "right_hip_yaw_link_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "right_hip_yaw_link",
+      "target_link_name": "right_hip_yaw_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.0,
+          0.0,
+          -0.08499999999999999
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_a3484c70d76f.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "ea3d02456f1d207a9a0e1e51c20e40d48e41d5976749d8c03072a7cba5ab228a"
+      }
+    },
+    {
+      "source_geometry_id": 27,
+      "source_geometry_name": "right_hip_yaw_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "right_hip_yaw_link",
+      "target_link_name": "right_hip_yaw_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.005916897941161077,
+          -0.0043743993923734585,
+          -0.09193026673355356
+        ],
+        "rpy_rad": [
+          0.03699933023428775,
+          -0.11515236170193677,
+          1.6826285727706254
+        ],
+        "source_quaternion_wxyz": [
+          0.6644717237915292,
+          0.0552017150831767,
+          -0.02457759238341069,
+          0.7448664584246123
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_003_right_hip_yaw_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "right_hip_yaw_link.STL",
+        "sha256": "b9e7af64848532dd99a276a77c148c7475af88a7d4a5ea3f3cb9a067ff8c2a44"
+      }
+    },
+    {
+      "source_geometry_id": 28,
+      "source_geometry_name": "right_knee_link_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "right_knee_link",
+      "target_link_name": "right_knee_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.0,
+          0.0,
+          -0.13
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_47dfb4956946.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "8f8ec06cb305c32d17d196b7158bae475c1b5261890ac9b8d585929c554bfb8e"
+      }
+    },
+    {
+      "source_geometry_id": 29,
+      "source_geometry_name": "right_knee_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "right_knee_link",
+      "target_link_name": "right_knee_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          -0.00034354634319447405,
+          0.00029319697592079,
+          -0.10725242420175424
+        ],
+        "rpy_rad": [
+          0.013563718862922248,
+          -0.0077241767595460364,
+          1.6793112546099227
+        ],
+        "source_quaternion_wxyz": [
+          0.6676793884482285,
+          0.007403225796097381,
+          0.002469704535345947,
+          0.7444080380065222
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_004_right_knee_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "right_knee_link.STL",
+        "sha256": "67b0293bdcd66647c4c13712fe70af179092c7fe8c52c18874ef208f21742684"
+      }
+    },
+    {
+      "source_geometry_id": 30,
+      "source_geometry_name": "right_ankle_pitch_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "right_ankle_pitch_link",
+      "target_link_name": "right_ankle_pitch_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          -0.00116797946704276,
+          -1.5506288649131694e-07,
+          -0.006369572873905667
+        ],
+        "rpy_rad": [
+          0.06136594226115868,
+          0.0,
+          1.5707963267948966
+        ],
+        "source_quaternion_wxyz": [
+          0.7067739563272344,
+          0.02169273282804034,
+          0.02169273282804034,
+          0.7067739563272344
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_005_right_ankle_pitch_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "right_ankle_pitch_link.STL",
+        "sha256": "30e6612817d75fbfd1a25c1adf89b86fc08640bd6407faa79cce0d64309fd278"
+      }
+    },
+    {
+      "source_geometry_id": 31,
+      "source_geometry_name": "right_ankle_roll_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "right_ankle_roll_link",
+      "target_link_name": "right_ankle_roll_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.02758271482086102,
+          -0.0026084124992409416,
+          -0.012040397618411672
+        ],
+        "rpy_rad": [
+          -1.3067792683183492,
+          -1.4547221321737536,
+          -1.7900132158486313
+        ],
+        "source_quaternion_wxyz": [
+          -0.055635251006390385,
+          0.6959252724584403,
+          -0.024012728522246125,
+          0.7155530189077665
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_006_right_ankle_roll_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "right_ankle_roll_link.STL",
+        "sha256": "40d1c34407aaccc041e8d20a4315d6d1a8b0c79a82fec456a16c3173d4519e1a"
+      }
+    },
+    {
+      "source_geometry_id": 32,
+      "source_geometry_name": "right_foot1_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "right_ankle_roll_link",
+      "target_link_name": "right_ankle_roll_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.045,
+          -0.0325,
+          -0.0247324
+        ],
+        "rpy_rad": [
+          -1.5707963267948926,
+          -1.515297821549183,
+          1.5152978215491757
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865477,
+          -0.039223227027636844,
+          -0.7060180864974624,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_cef3afba6d02.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "2508a2eafeafed3ece002397ef65c5704e09cf9e0858e9d2939972ce4a18beeb"
+      }
+    },
+    {
+      "source_geometry_id": 33,
+      "source_geometry_name": "right_foot2_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "right_ankle_roll_link",
+      "target_link_name": "right_ankle_roll_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.027499999999999997,
+          -0.015,
+          -0.0247324
+        ],
+        "rpy_rad": [
+          0.0,
+          -1.5707963267948966,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865476,
+          0.0,
+          -0.7071067811865475,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_0275a9fc830f.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "bd4728e20cdf3bd8bf774be156cb3e866e5658499f3e8759e5bbd4d314fff5da"
+      }
+    },
+    {
+      "source_geometry_id": 34,
+      "source_geometry_name": "right_foot3_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "right_ankle_roll_link",
+      "target_link_name": "right_ankle_roll_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.027499999999999997,
+          0.0,
+          -0.0247324
+        ],
+        "rpy_rad": [
+          0.0,
+          -1.5707963267948966,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865476,
+          0.0,
+          -0.7071067811865475,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_0275a9fc830f.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "bd4728e20cdf3bd8bf774be156cb3e866e5658499f3e8759e5bbd4d314fff5da"
+      }
+    },
+    {
+      "source_geometry_id": 35,
+      "source_geometry_name": "right_foot4_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "right_ankle_roll_link",
+      "target_link_name": "right_ankle_roll_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.027499999999999997,
+          0.015,
+          -0.0247324
+        ],
+        "rpy_rad": [
+          0.0,
+          -1.5707963267948966,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865476,
+          0.0,
+          -0.7071067811865475,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_0275a9fc830f.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "bd4728e20cdf3bd8bf774be156cb3e866e5658499f3e8759e5bbd4d314fff5da"
+      }
+    },
+    {
+      "source_geometry_id": 36,
+      "source_geometry_name": "right_foot5_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "right_ankle_roll_link",
+      "target_link_name": "right_ankle_roll_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.075,
+          0.0325,
+          -0.0247324
+        ],
+        "rpy_rad": [
+          1.570796326794896,
+          -1.4056476493802705,
+          -1.405647649380269
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865477,
+          0.11624763874381938,
+          -0.6974858324629156,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_14bfb215dd00.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "62cf3e376b1fede856df42303fc458f0cb6de17301f86abce1b2c01491f08e8a"
+      }
+    },
+    {
+      "source_geometry_id": 37,
+      "source_geometry_name": "right_toe_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "right_toe_link",
+      "target_link_name": "right_ankle_roll_link",
+      "merged_from_collapsed_body": true,
+      "origin": {
+        "xyz_m": [
+          0.13478703659680785,
+          0.0029912373795161146,
+          -0.02327192019301739
+        ],
+        "rpy_rad": [
+          2.1797489969087165,
+          -1.463815900335935,
+          -0.5690385269989383
+        ],
+        "source_quaternion_wxyz": [
+          0.4965992479844263,
+          0.5462274966251952,
+          -0.481844435800071,
+          0.47207059696658293
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_007_right_toe_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "right_toe_link.STL",
+        "sha256": "8f7e6d23478fefaf01d463d22f9d1e58f25dd5cce091a3d0439454f45dca3b53"
+      }
+    },
+    {
+      "source_geometry_id": 38,
+      "source_geometry_name": "right_toe1_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "right_toe_link",
+      "target_link_name": "right_ankle_roll_link",
+      "merged_from_collapsed_body": true,
+      "origin": {
+        "xyz_m": [
+          0.12747,
+          -0.0357204,
+          -0.024732399999999998
+        ],
+        "rpy_rad": [
+          0.0,
+          -1.5707963267948966,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865476,
+          0.0,
+          -0.7071067811865475,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_787accfd268e.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "8f70f8593100fae4c1685cc4f7fedd036f034e99f8bf6ee5ad9b341a27d704a8"
+      }
+    },
+    {
+      "source_geometry_id": 39,
+      "source_geometry_name": "right_toe2_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "right_toe_link",
+      "target_link_name": "right_ankle_roll_link",
+      "merged_from_collapsed_body": true,
+      "origin": {
+        "xyz_m": [
+          0.13497,
+          -0.015720400000000002,
+          -0.024732399999999998
+        ],
+        "rpy_rad": [
+          0.0,
+          -1.5707963267948966,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865476,
+          0.0,
+          -0.7071067811865475,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_c7be3afd7a30.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "196799bba6de2cebf7b989e97df6cec3b200628358feb8f33e1948ab474246f1"
+      }
+    },
+    {
+      "source_geometry_id": 40,
+      "source_geometry_name": "right_toe3_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "right_toe_link",
+      "target_link_name": "right_ankle_roll_link",
+      "merged_from_collapsed_body": true,
+      "origin": {
+        "xyz_m": [
+          0.13747,
+          0.0042796,
+          -0.024732399999999998
+        ],
+        "rpy_rad": [
+          0.0,
+          -1.5707963267948966,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865476,
+          0.0,
+          -0.7071067811865475,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_530a73e59aac.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "5feca4358d134cd2f49b7ef432c0da48f48c970857841e7f1b6dc41ecf73f6b4"
+      }
+    },
+    {
+      "source_geometry_id": 41,
+      "source_geometry_name": "right_toe4_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "right_toe_link",
+      "target_link_name": "right_ankle_roll_link",
+      "merged_from_collapsed_body": true,
+      "origin": {
+        "xyz_m": [
+          0.13497,
+          0.0192796,
+          -0.024732399999999998
+        ],
+        "rpy_rad": [
+          0.0,
+          -1.5707963267948966,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865476,
+          0.0,
+          -0.7071067811865475,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_c7be3afd7a30.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "196799bba6de2cebf7b989e97df6cec3b200628358feb8f33e1948ab474246f1"
+      }
+    },
+    {
+      "source_geometry_id": 42,
+      "source_geometry_name": "right_toe5_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "right_toe_link",
+      "target_link_name": "right_ankle_roll_link",
+      "merged_from_collapsed_body": true,
+      "origin": {
+        "xyz_m": [
+          0.12747,
+          0.0342796,
+          -0.024732399999999998
+        ],
+        "rpy_rad": [
+          0.0,
+          -1.5707963267948966,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.7071067811865476,
+          0.0,
+          -0.7071067811865475,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_787accfd268e.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "8f70f8593100fae4c1685cc4f7fedd036f034e99f8bf6ee5ad9b341a27d704a8"
+      }
+    },
+    {
+      "source_geometry_id": 43,
+      "source_geometry_name": "waist_yaw_link_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "waist_yaw_link",
+      "target_link_name": "waist_yaw_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.175
+        ],
+        "rpy_rad": [
+          3.141592653589793,
+          0.0,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          6.123233995736766e-17,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_0dbedfc4ff5a.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "b088ffa9006f57591fb4126ac3201e2fc63f38a9986c4dedb12c2d74ac09b634"
+      }
+    },
+    {
+      "source_geometry_id": 44,
+      "source_geometry_name": "waist_yaw_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "waist_yaw_link",
+      "target_link_name": "waist_yaw_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          -0.005327193102500659,
+          -9.462486189057354e-05,
+          0.18242880928740854
+        ],
+        "rpy_rad": [
+          -0.002650849172916997,
+          -0.17578270011251915,
+          -0.0037074797504686153
+        ],
+        "source_quaternion_wxyz": [
+          0.9961372388691773,
+          -0.0014830236256505075,
+          -0.08777555983491077,
+          -0.0019629250330719297
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_015_waist_yaw_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "waist_yaw_link.STL",
+        "sha256": "01f537c7a16cd90cf8cd4bbd6a95e641c25686ef981bd4fc838abed356da45ea"
+      }
+    },
+    {
+      "source_geometry_id": 45,
+      "source_geometry_name": "neck_yaw_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "neck_yaw_link",
+      "target_link_name": "neck_yaw_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          5.6953507697380096e-05,
+          -0.0009758792768396326,
+          0.03439668975978038
+        ],
+        "rpy_rad": [
+          -0.033501912171239816,
+          -0.027420557111031064,
+          1.5682245120151035
+        ],
+        "source_quaternion_wxyz": [
+          0.7080117794811953,
+          -0.0021777719229658975,
+          -0.021533232111116313,
+          0.7058688952915915
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_016_neck_yaw_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "neck_yaw_link.STL",
+        "sha256": "da08782cd12a3e94d1943501a62d7708e10078150edfe94030349667058864b6"
+      }
+    },
+    {
+      "source_geometry_id": 46,
+      "source_geometry_name": "neck_pitch_link_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "neck_pitch_link",
+      "target_link_name": "neck_pitch_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.03,
+          0.0,
+          0.02
+        ],
+        "rpy_rad": [
+          3.141592653589793,
+          0.0,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          6.123233995736766e-17,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_a1999dc17665.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "d9a95dbb38683486e681ba0e245dfd29f721278be14ae4056639926783a1251f"
+      }
+    },
+    {
+      "source_geometry_id": 47,
+      "source_geometry_name": "neck_pitch_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "neck_pitch_link",
+      "target_link_name": "neck_pitch_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.013154327833528977,
+          -7.325863992490724e-05,
+          0.046429756096607495
+        ],
+        "rpy_rad": [
+          2.0966218848215314,
+          0.019076182535519456,
+          1.580079927446452
+        ],
+        "source_quaternion_wxyz": [
+          0.3570852235977402,
+          0.6065057740676598,
+          0.6189254308443107,
+          0.348672052457499
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_017_neck_pitch_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "neck_pitch_link.STL",
+        "sha256": "4a18db504243457026a7b0767a12c79282e3052801cd06fc99b67f6ce068dc86"
+      }
+    },
+    {
+      "source_geometry_id": 48,
+      "source_geometry_name": "right_shoulder_pitch_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "right_shoulder_pitch_link",
+      "target_link_name": "right_shoulder_pitch_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          6.39895493937828e-05,
+          -0.030138222721548643,
+          -4.282648340756238e-05
+        ],
+        "rpy_rad": [
+          -1.5899942261293456,
+          -1.5699664191334382,
+          -1.5920247320904701
+        ],
+        "source_quaternion_wxyz": [
+          0.013998466076924149,
+          0.70696197549939,
+          -0.0145852990927863,
+          0.7069625712835631
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_018_right_shoulder_pitch_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "right_shoulder_pitch_link.STL",
+        "sha256": "c1a2b7838d622af0c8c528fb864bd221c7c26e780347509204f7fb6a3090195d"
+      }
+    },
+    {
+      "source_geometry_id": 49,
+      "source_geometry_name": "right_shoulder_roll_link_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "right_shoulder_roll_link",
+      "target_link_name": "right_shoulder_roll_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.0,
+          -0.01,
+          -0.065
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_eb9e588c8076.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "89930dacf62e042e703fab60954153875a9e40089f37ae7cf3ba6899bc97d383"
+      }
+    },
+    {
+      "source_geometry_id": 50,
+      "source_geometry_name": "right_shoulder_roll_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "right_shoulder_roll_link",
+      "target_link_name": "right_shoulder_roll_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          -0.0004629179904888667,
+          -2.6409532416790167e-05,
+          -0.03795404526077404
+        ],
+        "rpy_rad": [
+          0.0011219097852620214,
+          -0.00584591126066557,
+          -0.012179939632657013
+        ],
+        "source_quaternion_wxyz": [
+          0.9999770370922973,
+          0.0005431414913272217,
+          -0.002926312968154212,
+          -0.006088265585778491
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_019_right_shoulder_roll_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "right_shoulder_roll_link.STL",
+        "sha256": "227287d32dda99e509624360d719371b2df119104a71180a9400b973a59d13f1"
+      }
+    },
+    {
+      "source_geometry_id": 51,
+      "source_geometry_name": "right_shoulder_yaw_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "right_shoulder_yaw_link",
+      "target_link_name": "right_shoulder_yaw_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          -0.000265396580823407,
+          0.0005839406475338308,
+          -0.07251011896151903
+        ],
+        "rpy_rad": [
+          0.00974176945718907,
+          -0.00381583697619037,
+          -0.0009238394292421986
+        ],
+        "source_quaternion_wxyz": [
+          0.9999862148193656,
+          0.004869974788772089,
+          -0.0019101444385256651,
+          -0.0004526201701946173
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_020_right_shoulder_yaw_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "right_shoulder_yaw_link.STL",
+        "sha256": "fb8293f92cd770e963488814f119666dd78b0023bda5e6250c5bca81b969dcc4"
+      }
+    },
+    {
+      "source_geometry_id": 52,
+      "source_geometry_name": "right_elbow_link_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "right_elbow_link",
+      "target_link_name": "right_elbow_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.045,
+          -0.01,
+          -0.035
+        ],
+        "rpy_rad": [
+          0.0,
+          -0.9097531579442097,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.8983152602274217,
+          0.0,
+          -0.4393514461596089,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_69c93f0de7f3.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "a4d76071e86c1a5b263efe52fc2a5e1f5165eea7b0e4152acc0f1023267bf187"
+      }
+    },
+    {
+      "source_geometry_id": 53,
+      "source_geometry_name": "right_elbow_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "right_elbow_link",
+      "target_link_name": "right_elbow_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.04582536497412106,
+          -0.0002862628398639871,
+          -0.03903040607708866
+        ],
+        "rpy_rad": [
+          -3.1203902896569713,
+          -0.886103375433782,
+          0.002832374833794937
+        ],
+        "source_quaternion_wxyz": [
+          -0.010184506695888225,
+          0.9033895096310869,
+          0.00582399991809428,
+          0.4286604142404801
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_021_right_elbow_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "right_elbow_link.STL",
+        "sha256": "4ab1febeb3020bda426afc0ecac4a1be681e4cef8194830bb57719dfb408eb32"
+      }
+    },
+    {
+      "source_geometry_id": 54,
+      "source_geometry_name": "right_wrist_yaw_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "right_wrist_yaw_link",
+      "target_link_name": "right_wrist_yaw_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.00394852959173989,
+          8.466828983114003e-08,
+          -0.003313580893402499
+        ],
+        "rpy_rad": [
+          1.662501802572151,
+          0.6981474883468981,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.6333060453643712,
+          0.6942194180489344,
+          0.2305102111472902,
+          -0.25268141020971774
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_022_right_wrist_yaw_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "right_wrist_yaw_link.STL",
+        "sha256": "d85fda3fe8c2f6c7c5a3d9a2addeb3e617c7783346ded67f3daa01654d397670"
+      }
+    },
+    {
+      "source_geometry_id": 55,
+      "source_geometry_name": "left_shoulder_pitch_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "left_shoulder_pitch_link",
+      "target_link_name": "left_shoulder_pitch_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.00014800112987837786,
+          0.030138687245932713,
+          -3.4285794529961313e-07
+        ],
+        "rpy_rad": [
+          -1.1781072875607008,
+          -1.570779714626452,
+          -1.9199944598663807
+        ],
+        "source_quaternion_wxyz": [
+          -0.015380619374618563,
+          0.7069374757818312,
+          0.015369671723882282,
+          0.7069417338606951
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_023_left_shoulder_pitch_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "left_shoulder_pitch_link.STL",
+        "sha256": "1f0544a3ee21a2c41096429b3f49a34e4fae0e80d7b5df2322bdb04ea8e9744c"
+      }
+    },
+    {
+      "source_geometry_id": 56,
+      "source_geometry_name": "left_shoulder_roll_link_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "left_shoulder_roll_link",
+      "target_link_name": "left_shoulder_roll_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.0,
+          0.01,
+          -0.065
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_eb9e588c8076.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "89930dacf62e042e703fab60954153875a9e40089f37ae7cf3ba6899bc97d383"
+      }
+    },
+    {
+      "source_geometry_id": 57,
+      "source_geometry_name": "left_shoulder_roll_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "left_shoulder_roll_link",
+      "target_link_name": "left_shoulder_roll_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          -0.0004649315910977428,
+          2.652586813607251e-05,
+          -0.037959250726614116
+        ],
+        "rpy_rad": [
+          -0.0011183448154959443,
+          -0.005861336450273006,
+          0.013463154014095898
+        ],
+        "source_quaternion_wxyz": [
+          0.9999729034118959,
+          -0.000539429469670191,
+          -0.0029343612391572373,
+          0.0067298574983761985
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_024_left_shoulder_roll_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "left_shoulder_roll_link.STL",
+        "sha256": "8e80680832e8c13feb3fec62bd5b7a002bcd04416df52e8fb3406e1cb4b0b5d6"
+      }
+    },
+    {
+      "source_geometry_id": 58,
+      "source_geometry_name": "left_shoulder_yaw_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "left_shoulder_yaw_link",
+      "target_link_name": "left_shoulder_yaw_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          -0.00027123693625793116,
+          -1.7779460600683618e-05,
+          -0.07182069709707192
+        ],
+        "rpy_rad": [
+          0.0029011603301931036,
+          -0.0037980836738735957,
+          -3.2942707762321844e-05
+        ],
+        "source_quaternion_wxyz": [
+          0.9999971446409881,
+          0.0014505457607917364,
+          -0.0018990625902450598,
+          -1.3716597051115215e-05
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_025_left_shoulder_yaw_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "left_shoulder_yaw_link.STL",
+        "sha256": "c336c2a95437bd6b413d38d40b2bd3b4ca73bc0bc82754694b2685c35f96de09"
+      }
+    },
+    {
+      "source_geometry_id": 59,
+      "source_geometry_name": "left_elbow_link_collision",
+      "source_geometry_type": "capsule",
+      "source_body_name": "left_elbow_link",
+      "target_link_name": "left_elbow_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.045,
+          0.01,
+          -0.035
+        ],
+        "rpy_rad": [
+          0.0,
+          -0.9097531579442097,
+          0.0
+        ],
+        "source_quaternion_wxyz": [
+          0.8983152602274217,
+          0.0,
+          -0.4393514461596089,
+          0.0
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": true,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.20000000298023224,
+          0.6000000238418579,
+          0.20000000298023224,
+          0.30000001192092896
+        ],
+        "source_material_asset_name": null
+      },
+      "collision_filter_traceability": {
+        "contype": 1,
+        "conaffinity": 1
+      },
+      "resolution_source": "generated_primitive_mesh",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/generated_primitives/generated_capsule_69c93f0de7f3.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "generated_capsule_mesh",
+        "sha256": "a4d76071e86c1a5b263efe52fc2a5e1f5165eea7b0e4152acc0f1023267bf187"
+      }
+    },
+    {
+      "source_geometry_id": 60,
+      "source_geometry_name": "left_elbow_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "left_elbow_link",
+      "target_link_name": "left_elbow_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.04582591697357699,
+          0.0002873649360307081,
+          -0.03903023048108279
+        ],
+        "rpy_rad": [
+          3.1201797820468604,
+          -0.886108806113402,
+          -0.002564699622668137
+        ],
+        "source_quaternion_wxyz": [
+          0.010222211612549726,
+          0.9033880460552618,
+          -0.005748235399984416,
+          0.4286636238637366
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_026_left_elbow_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "left_elbow_link.STL",
+        "sha256": "e52ccf18e1b1863dc0c6055f106d92e246599aafff812314bfd863c7fb02ac07"
+      }
+    },
+    {
+      "source_geometry_id": 61,
+      "source_geometry_name": "left_wrist_yaw_link_visual",
+      "source_geometry_type": "mesh",
+      "source_body_name": "left_wrist_yaw_link",
+      "target_link_name": "left_wrist_yaw_link",
+      "merged_from_collapsed_body": false,
+      "origin": {
+        "xyz_m": [
+          0.003948743976840409,
+          2.1053977415682913e-07,
+          -0.0033134041938508913
+        ],
+        "rpy_rad": [
+          -0.5564087254335909,
+          0.698132161199359,
+          3.623234472564122e-17
+        ],
+        "source_quaternion_wxyz": [
+          0.9035614795606689,
+          -0.25806729014610275,
+          0.32886971894495926,
+          0.09392887932816918
+        ]
+      },
+      "roles": {
+        "emit_visual": true,
+        "emit_collision": false,
+        "excluded_no_urdf_role": false
+      },
+      "material": {
+        "rgba": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "source_material_asset_name": "visual_grey"
+      },
+      "collision_filter_traceability": {
+        "contype": 0,
+        "conaffinity": 0
+      },
+      "resolution_source": "compiled_mesh_manifest",
+      "urdf_geometry": {
+        "type": "mesh",
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_027_left_wrist_yaw_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "asset_class": "compiled_mjcf_mesh",
+        "mesh_asset_name": "left_wrist_yaw_link.STL",
+        "sha256": "3491af495cfe2349ee95ae9d9d406d0fe8b3489a28c6db7ca0641f5fdf49d52c"
+      }
+    }
+  ],
+  "rules": [
+    "Use native URDF primitives for boxes, spheres, and cylinders.",
+    "Use the compiled-mesh manifest for MuJoCo mesh geometries.",
+    "Represent capsules and ellipsoids with generated portable OBJ assets.",
+    "Use the recorded origin RPY without additional mesh normalization transforms.",
+    "Preserve geometries originating from collapsed toe bodies.",
+    "Do not generate the final URDF while any geometry remains unresolved."
+  ],
+  "errors": [],
+  "valid": true
+}

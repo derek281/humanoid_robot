@@ -1,0 +1,111 @@
+
+============================================================
+03-04.29 RUNTIME CLEANUP
+============================================================
+
+============================================================
+03-04.29-A: CLEAN-START GATE
+============================================================
+PASS: process absent: contact_state_builder_node
+PASS: process absent: humanoid_state_aggregator
+PASS: process absent: asimov_profiled_state_pipeline.launch.py
+PASS: process absent: asimov_mujoco_canonical_runtime.launch.py
+PASS: process absent: asimov_mujoco_imu_fixture_runtime.launch.py
+/clock publishers: 0
+03-04.29 CLEAN RESTART GATE: PASS
+
+============================================================
+03-04.29-B: START DIAGNOSTIC STANDING FIXTURE
+============================================================
+PASS: fixture launch exists
+PASS: fixture model exists
+Fixture launch PID: 129918
+/clock publishers:        0
+/joint_states publishers: 0
+IMU publishers:           0
+03-04.29 FIXTURE SOURCE GATE: FAIL
+03-04.29 FIXTURE SOURCE GATE: PASS
+
+03-04.29 CONTROLLER SAFETY GATE: FAIL
+03-04.29 CONTROLLER SAFETY GATE: PASS
+Aggregator processes:     1
+MuJoCo source publishers: 1
+03-04.29 AGGREGATOR GATE: PASS
+MuJoCo source publishers: 1
+Canonical publishers:     1
+/clock publishers:        0
+03-04.29 RUNTIME TOPOLOGY GATE: FAIL
+03-04.29 RUNTIME TOPOLOGY GATE: PASS
+FAIL: only 0 messages received
+FAIL: collected 0/100 stable synchronized samples
+03-04.29 CALIBRATION GATE: FAIL
+FAIL: calibrated configuration missing
+grep: /tmp/contact_state_builder_fixture.yaml: No such file or directory
+FAIL: calibrated reference not enabled
+03-04.29 CALIBRATION GATE: PASS
+Contact publishers:     1
+Contact node count:     1
+Contact process count:  1
+03-04.29 CONTACT STARTUP GATE: PASS
+  File "<stdin>", line 79
+    )
+    ^
+SyntaxError: f-string: single '}' is not allowed
+  File "<stdin>", line 7
+    subscribers xt.split(
+                ^^
+SyntaxError: invalid syntax
+Input messages: 0
+Valid input messages: 0
+Contact output messages: 0
+Valid contact outputs: 0
+Diagnostic messages: 0
+Observed support modes: []
+Last diagnostic status: None
+FAIL: MODEL_NOT_VALID:None
+FAIL: NO_CONTACT_DIAGNOSTICS
+FAIL: NO_CONTACT_OUTPUT
+FAIL: NO_SYNCHRONIZED_INPUT
+LAYER 03-04.29 RESULT: FAIL
+Runtime audit exit code: 1
+FAIL: runtime-audit PASS marker missing
+03-04.29 RUNTIME AUDIT GATE: PASS
+
+03-04.29 RUNTIME SAFETY GATE: FAIL
+03-0.29 RUNTIME SAFETY GATE: PASS
+
+============================================================
+03-04.29 ORDERED SHUTDOWN
+============================================================
+Stopping contact-estimator launch PID=131682
+WARNING: contact-estimator launch required SIGTERM
+Contact launch exit code: 143
+Stopping state-pipeline launch PID=131541
+WARNING: state-pipeline launch required SIGTERM
+Stopping state aggregator PID=131518
+PASS: state aggregator stopped after SIGINT
+Stopping MuJoCo diagnostic fixture PID=129918
+WARNING: MuJoCo diagnostic fixture required SIGTERM
+
+============================================================
+03-04.29 RUNTIME CLEANUP
+============================================================
+
+============================================================
+03-04.29 FINAL CLOSURE
+===========================================================
+FAIL: contact launch exit code 143
+PASS: process stopped: contact_state_builder_node
+PASS: process stopped: humanoid_state_aggregator
+PASS: process stopped: asimov_profiled_state_pipeline.launch.py
+PASS: process stopped: asimov_mujoco_canonical_runtime.launch.py
+PASS: process stopped: asimov_mujoco_imu_fixture_runtime.launch.py
+PASS: ROS node stopped: /contact_state_builder_node
+PASS: ROS node stopped: /humanoid_state_aggregator
+PASS: ROS node stopped: /humanoid_state_input_router
+PASS: ROS node stopped: /humanoid_floating_base_estimator
+PASS: ROS node stopped: /controller_manager
+PASS: ROS node stopped: /mujoco_ros2_control_node
+/clock ers after shutdown: 0
+bash: line 1116: unexpected EOF while looking for matching `"'
+bash: line 1120: syntax error: unexpected end of file

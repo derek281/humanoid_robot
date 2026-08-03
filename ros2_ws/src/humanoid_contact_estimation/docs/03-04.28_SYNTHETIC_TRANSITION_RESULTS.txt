@@ -1,0 +1,13 @@
+Synthetic support plane: -0.596347328 m
+Left lift height: 0.747894 m, pose={'left_hip_pitch_joint': 1.3, 'left_hip_roll_joint': 0.0, 'left_hip_yaw_joint': 0.0, 'left_knee_joint': 1.3, 'left_ankle_pitch_joint': 0.0, 'left_ankle_roll_joint': 0.0, 'right_hip_pitch_joint': 0.0, 'right_hip_roll_joint': 0.0, 'right_hip_yaw_joint': 0.0, 'right_knee_joint': 0.0, 'right_ankle_pitch_joint': 0.0, 'right_ankle_roll_joint': 0.0, 'waist_yaw_joint': 0.0, 'neck_yaw_joint': 0.0, 'neck_pitch_joint': 0.0, 'right_shoulder_pitch_joint': 0.0, 'right_shoulder_roll_joint': 0.0, 'right_shoulder_yaw_joint': 0.0, 'right_elbow_joint': 0.0, 'right_wrist_yaw_joint': 0.0, 'left_shoulder_pitch_joint': 0.0, 'left_shoulder_roll_joint': 0.0, 'left_shoulder_yaw_joint': 0.0, 'left_elbow_joint': 0.0, 'left_wrist_yaw_joint': 0.0}
+Right lift height: 0.747894 m, pose={'left_hip_pitch_joint': 0.0, 'left_hip_roll_joint': 0.0, 'left_hip_yaw_joint': 0.0, 'left_knee_joint': 0.0, 'left_ankle_pitch_joint': 0.0, 'left_ankle_roll_joint': 0.0, 'right_hip_pitch_joint': -1.3, 'right_hip_roll_joint': 0.0, 'right_hip_yaw_joint': 0.0, 'right_knee_joint': -1.3, 'right_ankle_pitch_joint': 0.0, 'right_ankle_roll_joint': 0.0, 'waist_yaw_joint': 0.0, 'neck_yaw_joint': 0.0, 'neck_pitch_joint': 0.0, 'right_shoulder_pitch_joint': 0.0, 'right_shoulder_roll_joint': 0.0, 'right_shoulder_yaw_joint': 0.0, 'right_elbow_joint': 0.0, 'right_wrist_yaw_joint': 0.0, 'left_shoulder_pitch_joint': 0.0, 'left_shoulder_roll_joint': 0.0, 'left_shoulder_yaw_joint': 0.0, 'left_elbow_joint': 0.0, 'left_wrist_yaw_joint': 0.0}
+PASS: double support: expected=3, observed=3, status=OK_DOUBLE_SUPPORT
+PASS: right foot released: expected=1, observed=1, status=OK_SINGLE_SUPPORT
+PASS: double support reacquired: expected=3, observed=3, status=OK_DOUBLE_SUPPORT
+PASS: left foot released: expected=2, observed=2, status=OK_SINGLE_SUPPORT
+PASS: double support reacquired again: expected=3, observed=3, status=OK_DOUBLE_SUPPORT
+PASS: free-fall override: expected=4, observed=4, status=FREE_FALL_OVERRIDE
+PASS: post-free-fall reacquisition: expected=3, observed=3, status=OK_DOUBLE_SUPPORT
+PASS: output sequence is strictly increasing
+LAYER 03-04.28 RESULT: PASS
+Synthetic node log: /tmp/contact_synthetic_transition.log

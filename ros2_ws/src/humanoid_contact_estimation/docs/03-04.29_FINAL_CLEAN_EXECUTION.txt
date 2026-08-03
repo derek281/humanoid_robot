@@ -1,0 +1,103 @@
+
+============================================================
+03-04.29 DUPLICATE-RUNTIME CLEANUP
+============================================================
+
+============================================================
+03-04.29-A: CLEAN-START GATE
+============================================================
+PASS: no process remains: contact_state_builder_node
+PASS: no process remains: humanoid_state_aggregator
+PASS: no process remains: asimov_profiled_state_pipeline.launch.py
+PASS: no process remains: asimov_mujoco_canonical_runtime.launch.py
+PASS: ROS node absent: /contact_state_builder_node
+PASS: ROS node absent: /humanoid_state_aggregator
+PASS: ROS node absent: /humanoid_state_input_router
+PASS: ROS node absent: /humanoid_floating_base_estimator
+PASS: ROS node absent: /controller_manager
+PASS: ROS node absent: /mujoco_ros2_control_node
+/clock publishers before restart: 0
+03-04.29 CLEAN RESTART GATE: PASS
+
+============================================================
+03-04.29-B: START ONE MUJOCO RUNTIME
+============================================================
+MuJoCo launch PID: 128011
+/clock publishers:                    1
+/joint_states publishers:             1
+/pelvis_imu_broadcaster/imu publishers: 1
+03-04.29 MUJOCO SOURCE GATE: PASS
+joint_state_broadcaster joint_state_broadcaster/JointStateBroadcaster  active  
+safe_effort_controller  effort_controllers/JointGroupEffortController  inactive
+pelvis_imu_broadcaster  imu_sensor_broadcaster/IMUSensorBroadcaster    active  
+03-04.29 CONTROLLER SAFETY GATE: PASS
+
+============================================================
+03-04.29-C: START ONE STATE AGGREGATOR
+============================================================
+Aggregator PID: 128349
+Aggregator processes:       1
+MuJoCo source publishers:   1
+03-04.29 AGGREGATOR GATE: PASS
+
+============================================================
+03-04.29-D: START ONE PROFILED STATE PIPELINE
+============================================================
+State-pipeline launch PID: 128372
+MuJoCo source publishers: 1
+Canonical publishers:     1
+/clock publishers:        1
+State launch processes:    1
+03-04.29 RUNTIME TOPOLOGY GATE: PASS
+
+============================================================
+03-04.29-E: INPUT FREQUENCY AND STAMP VALIDATION
+============================================================
+Messages received: 501
+Measured frequency: 99.982 Hz
+Invalid messages: 0
+Bad dimensions: 0
+Nonfinite messages: 0
+PASS: frequency at least 20 Hz
+PASS: all synchronized inputs valid
+PASS: every state contains 25 joints
+PASS: all state values finite
+PASS: source stamps strictly increasing
+03-04.29 INPUT FREQUENCY GATE: PASS
+
+============================================================
+03-04.29-F: CLEAN CALIBRATION
+============================================================
+FAIL: nominal left/right foot projection differs by 0.104129 m; accepted limit is 0.050000 m
+
+============================================================
+LAYER 03-04.29 STOPPED
+============================================================
+FAIL: contact-reference calibration failed
+
+INFO: failure detected; performing safe cleanup
+
+============================================================
+03-04.29 ORDERED RUNTIME SHUTDOWN
+============================================================
+Stopping state-pipeline launch PID=128372
+WARNING: state-pipeline launch required SIGTERM
+PASS: state-pipeline launch stopped after SIGTERM
+Stopping MuJoCo state aggregator PID=128349
+PASS: MuJoCo state aggregator stopped after SIGINT
+Stopping MuJoCo launch PID=128011
+WARNING: MuJoCo launch required SIGTERM
+PASS: MuJoCo launch stopped after SIGTERM
+
+============================================================
+03-04.29 DUPLICATE-RUNTIME CLEANUP
+============================================================
+Sending INT to PID 128382: /humanoid_state_input_router
+Sending INT to PID 128384: /humanoid_floating_base_estimator
+Sending INT to PID 128386: /humanoid_state_to_joint_state
+Sending INT to PID 128390: /humanoid_pipeline_watchdog
+Sending INT to PID 128392: /humanoid_odometry_publisher
+Sending INT to PID 128396: /humanoid_odom_tf_publisher
+Sending INT to PID 128398: /humanoid_pelvis_tf_publisher
+Sending INT to PID 128022: /opt/ros/humble/lib/mujoco_ros2_control/ros2_control_node
+Sending INT to PID 128020: /opt/ros/humble/lib/robot_state_publisher/robot_state_publisher.*mujoco_control_description_publisher

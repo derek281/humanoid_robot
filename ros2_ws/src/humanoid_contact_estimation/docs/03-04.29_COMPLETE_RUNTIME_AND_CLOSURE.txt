@@ -1,0 +1,17 @@
+============================================================
+03-04.29-A: DISCOVER CURRENT RUNTIME
+============================================================
+
+============================================================
+LAYER 03-04.29 STOPPED
+============================================================
+FAIL: expected exactly one MuJoCo launch process; found 0
+
+INFO: failure detected; performing complete safe shutdown
+
+============================================================
+03-04.29 RUNTIME SHUTDOWN
+============================================================
+INFO: no corrected state pipeline PID recorded
+INFO: no MuJoCo source aggregator PID recorded
+INFO: no MuJoCo canonical runtime PID recorded

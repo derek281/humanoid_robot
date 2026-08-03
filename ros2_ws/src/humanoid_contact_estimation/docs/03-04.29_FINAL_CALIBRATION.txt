@@ -1,0 +1,1 @@
+FAIL: nominal left/right foot projection differs by 0.104129 m; accepted limit is 0.050000 m

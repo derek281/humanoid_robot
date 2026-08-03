@@ -1,0 +1,12 @@
+SELF_TEST_INITIAL_GATE: PASS
+SELF_TEST_INTENTIONAL_GATE: FAIL
+FAIL: intentional failure used to verify fail-fast behavior
+CLEANUP: self-test cleanup
+SELF_TEST_CLEANUP_EXECUTED
+PASS: intentional failure returns exit code 1
+PASS: initial passing gate is recorded
+PASS: failed gate is recorded
+PASS: failed gate never prints PASS
+PASS: execution stops immediately after failure
+PASS: cleanup executes after failure
+REPAIR 03-04.29-R3 FAIL-FAST GATE: PASS

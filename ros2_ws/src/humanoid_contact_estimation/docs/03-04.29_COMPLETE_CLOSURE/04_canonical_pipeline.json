@@ -1,0 +1,53 @@
+{
+  "aggregator_pgid": 134479,
+  "aggregator_pid": 134479,
+  "canonical_errors": 0,
+  "canonical_frequency_hz": 100.3920147749367,
+  "canonical_message_count": 302,
+  "canonical_repeated_stamp_count": 1,
+  "canonical_sequence_first": 11,
+  "canonical_sequence_last": 313,
+  "canonical_stamp_match_ratio": 1.0,
+  "canonical_unique_stamp_frequency_hz": 100.05848648664787,
+  "contact_estimator_started": false,
+  "controller_manager_created": false,
+  "expected_pipeline_nodes": [
+    "/humanoid_floating_base_estimator",
+    "/humanoid_odom_tf_publisher",
+    "/humanoid_odometry_publisher",
+    "/humanoid_pelvis_tf_publisher",
+    "/humanoid_pipeline_watchdog",
+    "/humanoid_state_input_router",
+    "/humanoid_state_to_joint_state"
+  ],
+  "pipeline_pgid": 134490,
+  "pipeline_pid": 134490,
+  "publisher_counts_after_shutdown": {
+    "/clock": 0,
+    "/humanoid/state/synchronized": 0,
+    "/humanoid/state/synchronized/mujoco": 0,
+    "/joint_states": 0,
+    "/pelvis_imu_broadcaster/imu": 0
+  },
+  "publisher_counts_during_runtime": {
+    "/clock": 1,
+    "/humanoid/state/synchronized": 1,
+    "/humanoid/state/synchronized/mujoco": 1,
+    "/joint_states": 1,
+    "/pelvis_imu_broadcaster/imu": 1
+  },
+  "shutdown_order": [
+    "profiled state pipeline",
+    "HumanoidState aggregator",
+    "deterministic standing source"
+  ],
+  "source_errors": 0,
+  "source_frequency_hz": 100.16012206040621,
+  "source_message_count": 302,
+  "source_pgid": 134468,
+  "source_pid": 134468,
+  "source_repeated_stamp_count": 0,
+  "source_sequence_first": 190,
+  "source_sequence_last": 493,
+  "source_unique_stamp_frequency_hz": 100.16012206040621
+}

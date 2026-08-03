@@ -1,0 +1,8 @@
+support_mode: 3
+left_contact: True
+right_contact: True
+synchronized_inputs: True
+estimate_valid: True
+evidence_mode: 1
+status_message: OK_DOUBLE_SUPPORT
+03-04.29 STABLE CONTACT GATE: PASS

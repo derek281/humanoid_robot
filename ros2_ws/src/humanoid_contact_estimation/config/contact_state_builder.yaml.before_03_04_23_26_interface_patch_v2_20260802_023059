@@ -1,0 +1,54 @@
+contact_state_builder_node:
+  ros__parameters:
+    input_topic: /humanoid/state/synchronized
+    output_topic: /humanoid/state/contact
+
+    # REQUIRED: replace these with names verified from the accepted ASIMOV URDF.
+    root_link: ""
+    left_sole_link: ""
+    right_sole_link: ""
+
+    # Use an expanded URDF/XML file, not an unprocessed xacro file.
+    robot_description_file: ""
+    robot_description: ""
+
+    # Leave [""] to use the strict received-joint-count gate.
+    # Prefer replacing it with the canonical ordered 25-joint name list.
+    required_joint_names: [""]
+    required_joint_count: 25
+
+    # Fixed IMU-frame to kinematic-root-frame rotation.
+    imu_to_root_rpy: [0.0, 0.0, 0.0]
+    allow_root_up_fallback: true
+    gravity_direction_min_mps2: 4.0
+
+    # Disabled by default because bootstrap height must be calibrated.
+    bootstrap_reference_enabled: false
+    bootstrap_support_plane_offset_m: 0.0
+
+    contact_position_enter_m: 0.005
+    release_position_enter_m: 0.020
+
+    linear_contact_max_mps: 0.020
+    linear_release_min_mps: 0.080
+
+    angular_contact_max_radps: 0.10
+    angular_release_min_radps: 0.50
+
+    foot_contact_entry_persistence_sec: 0.040
+    foot_release_entry_persistence_sec: 0.030
+
+    free_fall_entry_accel_max_mps2: 2.0
+    free_fall_exit_accel_min_mps2: 4.0
+    free_fall_entry_persistence_sec: 0.020
+    free_fall_exit_persistence_sec: 0.100
+
+    maximum_source_age_sec: 0.100
+    callback_timeout_sec: 0.200
+    maximum_input_gap_sec: 0.050
+    future_stamp_tolerance_sec: 0.005
+    clock_stall_timeout_sec: 0.250
+
+    watchdog_hz: 20.0
+    diagnostics_hz: 1.0
+    invalid_heartbeat_hz: 10.0

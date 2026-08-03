@@ -1,0 +1,1 @@
+FAIL: collected 0/100 stable synchronized samples

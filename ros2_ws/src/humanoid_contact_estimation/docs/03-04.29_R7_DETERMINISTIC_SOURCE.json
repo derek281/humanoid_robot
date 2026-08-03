@@ -1,0 +1,23 @@
+{
+  "configured_rate_hz": 100.0,
+  "controller_manager_created": false,
+  "final_stamp_spread_ns": 10000000,
+  "imu_errors": 0,
+  "joint_count": 25,
+  "joint_errors": 0,
+  "messages": {
+    "clock": 250,
+    "imu": 250,
+    "joint_states": 251
+  },
+  "observed_joint_rate_hz": 100.01067277784396,
+  "publishers_after_shutdown": {
+    "/clock": 0,
+    "/joint_states": 0,
+    "/pelvis_imu_broadcaster/imu": 0
+  },
+  "source_pgid": 133655,
+  "source_pid": 133655,
+  "tick_ns": 10000000,
+  "unique_joint_count": 25
+}
