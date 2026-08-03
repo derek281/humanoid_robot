@@ -1,0 +1,134 @@
+{
+  "canonical_state": {
+    "input_topic": "/humanoid/state/synchronized",
+    "joint_count": 25,
+    "root_link": "pelvis_link",
+    "tf_topic": "/tf",
+    "validated_joint_state_topic": "/humanoid/state/joint_states_validated"
+  },
+  "checks": [
+    {
+      "details": "/home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_description/share/humanoid_description/config/asimov_urdf_joint_frame_contract.json",
+      "name": "installed joint-frame contract exists",
+      "passed": true
+    },
+    {
+      "details": "ros2 node list completed",
+      "name": "ROS node graph is readable",
+      "passed": true
+    },
+    {
+      "details": "observed count=1",
+      "name": "exactly one /humanoid_state_aggregator",
+      "passed": true
+    },
+    {
+      "details": "observed count=1",
+      "name": "exactly one /humanoid_state_to_joint_state",
+      "passed": true
+    },
+    {
+      "details": "observed count=1",
+      "name": "exactly one /asimov_robot_state_publisher",
+      "passed": true
+    },
+    {
+      "details": "publisher count=1",
+      "name": "exactly one publisher on /humanoid/state/synchronized",
+      "passed": true
+    },
+    {
+      "details": "publisher count=1",
+      "name": "exactly one publisher on /humanoid/state/joint_states_validated",
+      "passed": true
+    },
+    {
+      "details": "Double value is: 0.005",
+      "name": "adapter parameter position_limit_tolerance_rad",
+      "passed": true
+    },
+    {
+      "details": "Double value is: 0.05",
+      "name": "adapter parameter future_tolerance_sec",
+      "passed": true
+    },
+    {
+      "details": "Boolean value is: True",
+      "name": "adapter parameter use_sim_time",
+      "passed": true
+    },
+    {
+      "details": "node information read successfully",
+      "name": "node information available for /humanoid_state_aggregator",
+      "passed": true
+    },
+    {
+      "details": "node information read successfully",
+      "name": "node information available for /humanoid_state_to_joint_state",
+      "passed": true
+    },
+    {
+      "details": "node information read successfully",
+      "name": "node information available for /asimov_robot_state_publisher",
+      "passed": true
+    },
+    {
+      "details": "/humanoid/state/synchronized",
+      "name": "adapter consumes synchronized HumanoidState",
+      "passed": true
+    },
+    {
+      "details": "/humanoid/state/joint_states_validated",
+      "name": "adapter publishes validated JointState",
+      "passed": true
+    },
+    {
+      "details": "/humanoid/state/joint_states_validated",
+      "name": "robot_state_publisher consumes validated JointState",
+      "passed": true
+    },
+    {
+      "details": "no raw subscription",
+      "name": "raw /joint_states bypass is absent",
+      "passed": true
+    },
+    {
+      "details": "no forbidden interface token",
+      "name": "/humanoid_state_aggregator has no mandatory F/T dependency",
+      "passed": true
+    },
+    {
+      "details": "no forbidden interface token",
+      "name": "/humanoid_state_to_joint_state has no mandatory F/T dependency",
+      "passed": true
+    },
+    {
+      "details": "no forbidden interface token",
+      "name": "/asimov_robot_state_publisher has no mandatory F/T dependency",
+      "passed": true
+    },
+    {
+      "details": "process status=0",
+      "name": "live MuJoCo-to-TF validator",
+      "passed": true
+    }
+  ],
+  "continuation_allowed": true,
+  "evaluation_utc": "2026-07-30T01:59:00.780856+00:00",
+  "final_section": "03-02.18",
+  "layer": "03-02",
+  "project": "ASIMOV v1 humanoid robot",
+  "result": "LAYER_03_02_TF_ACCEPTED",
+  "safety_policy": {
+    "commands_or_actuation_created": false,
+    "mandatory_force_torque_dependency": false,
+    "raw_joint_state_bypass_allowed": false
+  },
+  "schema_version": 1,
+  "tf_ownership": {
+    "accepted_here": "pelvis_link to articulated body links",
+    "deferred_to_layer_03_03": "odom to base_footprint to pelvis_link",
+    "external_slam_ownership": "map to odom"
+  },
+  "validator_output": "============================================\n LAYER 03-02.17 LIVE TF PIPELINE\n============================================\nClock mode                  : simulation\nObservation duration        : 10.000 s\nHumanoidState samples       : 1001\nHumanoidState rate          : 100.031 Hz\nValidated JointState samples: 905\nValidated JointState rate   : 101.048 Hz\nMatching source timestamps  : 905\nInput order-remap samples   : 1001\nExpected TF pairs           : 25\nObserved expected TF pairs  : 25\nMissing TF pairs            : 0\nForbidden frames            : 0\nMaximum transport age       : 0.010000 s\nObserver clock-lag samples  : 274\nMaximum observer clock lag  : 348.550000 s\nMaximum reported joint age  : 0.008000 s\nMaximum source skew         : 0.002000 s\ninvalid state flags         : 0\ninvalid joint contract      : 0\nnon-finite joint values     : 0\nstale/future state          : 0\nexcessive source skew       : 0\nsequence regressions        : 0\njoint-stamp regressions     : 0\n\nPASS: live synchronized HumanoidState is continuous\nPASS: canonical validated JointState is continuous\nPASS: adapter preserved source joint timestamps\nPASS: all 25 live articulated transforms were observed\nPASS: no world, floating-base, or toe frame appeared\n============================================"
+}

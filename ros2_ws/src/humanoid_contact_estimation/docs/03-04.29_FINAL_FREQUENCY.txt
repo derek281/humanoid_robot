@@ -1,0 +1,11 @@
+Messages received: 501
+Measured frequency: 99.982 Hz
+Invalid messages: 0
+Bad dimensions: 0
+Nonfinite messages: 0
+PASS: frequency at least 20 Hz
+PASS: all synchronized inputs valid
+PASS: every state contains 25 joints
+PASS: all state values finite
+PASS: source stamps strictly increasing
+03-04.29 INPUT FREQUENCY GATE: PASS

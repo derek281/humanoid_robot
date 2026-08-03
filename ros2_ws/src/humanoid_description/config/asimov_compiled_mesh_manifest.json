@@ -1,0 +1,2307 @@
+{
+  "schema_version": 1,
+  "source_model": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml",
+  "source_link_property_contract": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_description/config/asimov_urdf_link_properties_contract.json",
+  "export_policy": {
+    "source_geometry": "compiled_mujoco_mesh_vertices_and_faces",
+    "output_format": "obj_triangle_mesh",
+    "mesh_normalization_reapplied": false,
+    "compiled_geom_pose_required": true,
+    "urdf_mesh_scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "package_name": "humanoid_description"
+  },
+  "summary": {
+    "mesh_geometry_instance_count": 28,
+    "unique_mesh_asset_count": 28,
+    "exported_mesh_asset_count": 28,
+    "exported_obj_file_count": 28,
+    "visual_mesh_asset_count": 28,
+    "collision_mesh_asset_count": 0,
+    "visual_and_collision_asset_count": 0,
+    "unresolved_mesh_asset_count": 0
+  },
+  "mesh_assets": [
+    {
+      "mesh_id": 12,
+      "mesh_asset_name": "left_ankle_pitch_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_012_left_ankle_pitch_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_012_left_ankle_pitch_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_012_left_ankle_pitch_link.STL.obj",
+      "sha256": "e57e86409c0d8ed0bae95f6e19af3497f965b31d1ba24c64195bb896d99435cf",
+      "vertex_count": 2213,
+      "triangle_face_count": 4422,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.025500429794192314,
+          -0.025678277015686035,
+          -0.027546226978302002
+        ],
+        "maximum_xyz_m": [
+          0.02549956925213337,
+          0.025898680090904236,
+          0.025454672053456306
+        ],
+        "dimensions_xyz_m": [
+          0.050999999046325684,
+          0.05157695710659027,
+          0.05300089903175831
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          -0.0011674171524257114,
+          4.29491900936403e-07,
+          -0.0063716461686743366
+        ],
+        "mesh_quat_wxyz": [
+          0.7067762238848515,
+          0.021618726860547225,
+          0.021618726860547225,
+          0.7067762238848515
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_012_left_ankle_pitch_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "left_ankle_pitch_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "left_ankle_pitch_link_visual",
+            "source_body_name": "left_ankle_pitch_link",
+            "target_link_name": "left_ankle_pitch_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 13,
+      "mesh_asset_name": "left_ankle_roll_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_013_left_ankle_roll_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_013_left_ankle_roll_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_013_left_ankle_roll_link.STL.obj",
+      "sha256": "1ab1c30ea35156ef9ad94b3c5c797e8fb635a4c9b0c0a8c423a67fcec5b5f17c",
+      "vertex_count": 34459,
+      "triangle_face_count": 70206,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.02902339957654476,
+          -0.053095582872629166,
+          -0.07811975479125977
+        ],
+        "maximum_xyz_m": [
+          0.04185808449983597,
+          0.043931059539318085,
+          0.07430850714445114
+        ],
+        "dimensions_xyz_m": [
+          0.07088148407638073,
+          0.09702664241194725,
+          0.1524282619357109
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          0.02943981902636228,
+          0.0026449729931483554,
+          -0.012200411002461253
+        ],
+        "mesh_quat_wxyz": [
+          0.057511002031639,
+          0.693456935875103,
+          0.019942920113978413,
+          0.7179221703425531
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_013_left_ankle_roll_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "left_ankle_roll_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "left_ankle_roll_link_visual",
+            "source_body_name": "left_ankle_roll_link",
+            "target_link_name": "left_ankle_roll_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 26,
+      "mesh_asset_name": "left_elbow_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_026_left_elbow_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_026_left_elbow_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_026_left_elbow_link.STL.obj",
+      "sha256": "e52ccf18e1b1863dc0c6055f106d92e246599aafff812314bfd863c7fb02ac07",
+      "vertex_count": 6102,
+      "triangle_face_count": 12428,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.0366189070045948,
+          -0.037241484969854355,
+          -0.0946669653058052
+        ],
+        "maximum_xyz_m": [
+          0.03625771775841713,
+          0.03913560509681702,
+          0.05327225849032402
+        ],
+        "dimensions_xyz_m": [
+          0.07287662476301193,
+          0.07637709006667137,
+          0.14793922379612923
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          0.04582591697357699,
+          0.0002873649360307081,
+          -0.03903023048108279
+        ],
+        "mesh_quat_wxyz": [
+          0.010222211612549742,
+          0.9033880460552632,
+          -0.005748235399984425,
+          0.42866362386373724
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_026_left_elbow_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "left_elbow_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "left_elbow_link_visual",
+            "source_body_name": "left_elbow_link",
+            "target_link_name": "left_elbow_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 8,
+      "mesh_asset_name": "left_hip_pitch_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_008_left_hip_pitch_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_008_left_hip_pitch_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_008_left_hip_pitch_link.STL.obj",
+      "sha256": "c063e1f371c77b37a0a022c58176cd843966cdb9a5e79ca97e124351bf8297ce",
+      "vertex_count": 11006,
+      "triangle_face_count": 22206,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.04946836829185486,
+          -0.05636508762836456,
+          -0.054177917540073395
+        ],
+        "maximum_xyz_m": [
+          0.054614655673503876,
+          0.05562858656048775,
+          0.05707789212465286
+        ],
+        "dimensions_xyz_m": [
+          0.10408302396535873,
+          0.11199367418885231,
+          0.11125580966472626
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          -0.004152839073643081,
+          0.039309543287265145,
+          0.00428730368548848
+        ],
+        "mesh_quat_wxyz": [
+          0.5859805775836322,
+          0.36681073240814,
+          0.26554650767802673,
+          0.671983408682806
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_008_left_hip_pitch_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "left_hip_pitch_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "left_hip_pitch_link_visual",
+            "source_body_name": "left_hip_pitch_link",
+            "target_link_name": "left_hip_pitch_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 9,
+      "mesh_asset_name": "left_hip_roll_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_009_left_hip_roll_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_009_left_hip_roll_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_009_left_hip_roll_link.STL.obj",
+      "sha256": "2d48906061b41a66b789579eef1b2a6d655bba0765973e6ce7dd9dc0a20d9cd3",
+      "vertex_count": 3292,
+      "triangle_face_count": 6652,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.029889462515711784,
+          -0.024872872978448868,
+          -0.05294400081038475
+        ],
+        "maximum_xyz_m": [
+          0.023532100021839142,
+          0.025561939924955368,
+          0.05184062197804451
+        ],
+        "dimensions_xyz_m": [
+          0.053421562537550926,
+          0.050434812903404236,
+          0.10478462278842926
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          -0.014504862409062137,
+          -0.0002365843541804668,
+          -0.02667654319689137
+        ],
+        "mesh_quat_wxyz": [
+          0.6665758045936869,
+          0.250566923084491,
+          0.2468724839352584,
+          0.657226665969882
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_009_left_hip_roll_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "left_hip_roll_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "left_hip_roll_link_visual",
+            "source_body_name": "left_hip_roll_link",
+            "target_link_name": "left_hip_roll_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 10,
+      "mesh_asset_name": "left_hip_yaw_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_010_left_hip_yaw_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_010_left_hip_yaw_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_010_left_hip_yaw_link.STL.obj",
+      "sha256": "a5ec17327859f576afdd4c42282fe5354c87d2680b07c4853016913aef16c00a",
+      "vertex_count": 18190,
+      "triangle_face_count": 36674,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.0680694729089737,
+          -0.06057092547416687,
+          -0.14321216940879822
+        ],
+        "maximum_xyz_m": [
+          0.04882641136646271,
+          0.06723691523075104,
+          0.1734304428100586
+        ],
+        "dimensions_xyz_m": [
+          0.1168958842754364,
+          0.1278078407049179,
+          0.3166426122188568
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          0.0059159768973447956,
+          0.004374263348507183,
+          -0.09193778902614899
+        ],
+        "mesh_quat_wxyz": [
+          0.7447991205185218,
+          -0.02456419640109834,
+          0.05521012442075992,
+          0.6645469979553364
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_010_left_hip_yaw_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "left_hip_yaw_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "left_hip_yaw_link_visual",
+            "source_body_name": "left_hip_yaw_link",
+            "target_link_name": "left_hip_yaw_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 11,
+      "mesh_asset_name": "left_knee_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_011_left_knee_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_011_left_knee_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_011_left_knee_link.STL.obj",
+      "sha256": "256425a771e5246ecf7bfde4ca94343c8e0feb49d9b4140cb47ab49a05c45f7f",
+      "vertex_count": 35645,
+      "triangle_face_count": 72544,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.055289626121520996,
+          -0.06450048834085464,
+          -0.20102941989898682
+        ],
+        "maximum_xyz_m": [
+          0.054134465754032135,
+          0.06670524924993515,
+          0.16900451481342316
+        ],
+        "dimensions_xyz_m": [
+          0.10942409187555313,
+          0.1312057375907898,
+          0.37003393471241
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          -0.000385983794871051,
+          -0.00019755670642612435,
+          -0.10725731194797983
+        ],
+        "mesh_quat_wxyz": [
+          0.7433829157863685,
+          0.002541524786310149,
+          0.007389461799395232,
+          0.6688204370554436
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_011_left_knee_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "left_knee_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "left_knee_link_visual",
+            "source_body_name": "left_knee_link",
+            "target_link_name": "left_knee_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 23,
+      "mesh_asset_name": "left_shoulder_pitch_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_023_left_shoulder_pitch_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_023_left_shoulder_pitch_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_023_left_shoulder_pitch_link.STL.obj",
+      "sha256": "1f0544a3ee21a2c41096429b3f49a34e4fae0e80d7b5df2322bdb04ea8e9744c",
+      "vertex_count": 7072,
+      "triangle_face_count": 14280,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.03335365280508995,
+          -0.07021583616733551,
+          -0.045275989919900894
+        ],
+        "maximum_xyz_m": [
+          0.0333540216088295,
+          0.049797557294368744,
+          0.045968372374773026
+        ],
+        "dimensions_xyz_m": [
+          0.06670767441391945,
+          0.12001339346170425,
+          0.09124436229467392
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          0.00014800112987837786,
+          0.030138687245932713,
+          -3.4285794529961313e-07
+        ],
+        "mesh_quat_wxyz": [
+          -0.015380619374618598,
+          0.7069374757818327,
+          0.015369671723882317,
+          0.7069417338606967
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_023_left_shoulder_pitch_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "left_shoulder_pitch_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "left_shoulder_pitch_link_visual",
+            "source_body_name": "left_shoulder_pitch_link",
+            "target_link_name": "left_shoulder_pitch_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 24,
+      "mesh_asset_name": "left_shoulder_roll_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_024_left_shoulder_roll_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_024_left_shoulder_roll_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_024_left_shoulder_roll_link.STL.obj",
+      "sha256": "8e80680832e8c13feb3fec62bd5b7a002bcd04416df52e8fb3406e1cb4b0b5d6",
+      "vertex_count": 26461,
+      "triangle_face_count": 53026,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.03703710809350014,
+          -0.05007067322731018,
+          -0.09559815376996994
+        ],
+        "maximum_xyz_m": [
+          0.038411129266023636,
+          0.0499202124774456,
+          0.08784191310405731
+        ],
+        "dimensions_xyz_m": [
+          0.07544823735952377,
+          0.09999088570475578,
+          0.18344006687402725
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          -0.0004649315910977428,
+          2.652586813607251e-05,
+          -0.037959250726614116
+        ],
+        "mesh_quat_wxyz": [
+          0.9999729034118959,
+          -0.000539429469670191,
+          -0.0029343612391572373,
+          0.0067298574983761985
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_024_left_shoulder_roll_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "left_shoulder_roll_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "left_shoulder_roll_link_visual",
+            "source_body_name": "left_shoulder_roll_link",
+            "target_link_name": "left_shoulder_roll_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 25,
+      "mesh_asset_name": "left_shoulder_yaw_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_025_left_shoulder_yaw_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_025_left_shoulder_yaw_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_025_left_shoulder_yaw_link.STL.obj",
+      "sha256": "c336c2a95437bd6b413d38d40b2bd3b4ca73bc0bc82754694b2685c35f96de09",
+      "vertex_count": 6780,
+      "triangle_face_count": 13702,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.034630436450242996,
+          -0.0318894125521183,
+          -0.058300767093896866
+        ],
+        "maximum_xyz_m": [
+          0.033926788717508316,
+          0.03274739533662796,
+          0.0769023597240448
+        ],
+        "dimensions_xyz_m": [
+          0.06855722516775131,
+          0.06463680788874626,
+          0.13520312681794167
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          -0.00027123693625793116,
+          -1.7779460600683618e-05,
+          -0.07182069709707192
+        ],
+        "mesh_quat_wxyz": [
+          0.9999971446409879,
+          0.0014505457607917362,
+          -0.0018990625902450594,
+          -1.3716597051115211e-05
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_025_left_shoulder_yaw_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "left_shoulder_yaw_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "left_shoulder_yaw_link_visual",
+            "source_body_name": "left_shoulder_yaw_link",
+            "target_link_name": "left_shoulder_yaw_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 14,
+      "mesh_asset_name": "left_toe_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_014_left_toe_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_014_left_toe_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_014_left_toe_link.STL.obj",
+      "sha256": "e5b9896623f0524bc59e85d6a952f062837db778287c357e55566dcbc84517bf",
+      "vertex_count": 2565,
+      "triangle_face_count": 5198,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.01802423782646656,
+          -0.04043644666671753,
+          -0.051862020045518875
+        ],
+        "maximum_xyz_m": [
+          0.02546045370399952,
+          0.03173622861504555,
+          0.04358355700969696
+        ],
+        "dimensions_xyz_m": [
+          0.04348469153046608,
+          0.07217267528176308,
+          0.09544557705521584
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          0.0323164449252236,
+          -0.00670869887752658,
+          -0.01654299690232312
+        ],
+        "mesh_quat_wxyz": [
+          0.5461676445205217,
+          0.49667723379861517,
+          -0.47206795774903487,
+          0.48183448690574154
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_014_left_toe_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "left_ankle_roll_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "left_toe_link_visual",
+            "source_body_name": "left_toe_link",
+            "target_link_name": "left_ankle_roll_link",
+            "merged_from_collapsed_body": true,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 27,
+      "mesh_asset_name": "left_wrist_yaw_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_027_left_wrist_yaw_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_027_left_wrist_yaw_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_027_left_wrist_yaw_link.STL.obj",
+      "sha256": "3491af495cfe2349ee95ae9d9d406d0fe8b3489a28c6db7ca0641f5fdf49d52c",
+      "vertex_count": 1610,
+      "triangle_face_count": 3208,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.009154737927019596,
+          -0.01880018599331379,
+          -0.018800104036927223
+        ],
+        "maximum_xyz_m": [
+          0.009845279157161713,
+          0.018799813464283943,
+          0.018799901008605957
+        ],
+        "dimensions_xyz_m": [
+          0.01900001708418131,
+          0.03759999945759773,
+          0.03760000504553318
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          0.003948743976840409,
+          2.1053977415682913e-07,
+          -0.0033134041938508913
+        ],
+        "mesh_quat_wxyz": [
+          0.9035614795606689,
+          -0.25806729014610275,
+          0.32886971894495926,
+          0.09392887932816918
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_027_left_wrist_yaw_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "left_wrist_yaw_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "left_wrist_yaw_link_visual",
+            "source_body_name": "left_wrist_yaw_link",
+            "target_link_name": "left_wrist_yaw_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 17,
+      "mesh_asset_name": "neck_pitch_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_017_neck_pitch_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_017_neck_pitch_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_017_neck_pitch_link.STL.obj",
+      "sha256": "4a18db504243457026a7b0767a12c79282e3052801cd06fc99b67f6ce068dc86",
+      "vertex_count": 8402,
+      "triangle_face_count": 16758,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.06490439921617508,
+          -0.08940454572439194,
+          -0.08966166526079178
+        ],
+        "maximum_xyz_m": [
+          0.06660837680101395,
+          0.08406522125005722,
+          0.10382749885320663
+        ],
+        "dimensions_xyz_m": [
+          0.13151277601718903,
+          0.17346976697444916,
+          0.1934891641139984
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          0.013154327833528977,
+          -7.325863992490724e-05,
+          0.046429756096607495
+        ],
+        "mesh_quat_wxyz": [
+          0.35708522359774075,
+          0.6065057740676607,
+          0.6189254308443117,
+          0.34867205245749955
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_017_neck_pitch_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "neck_pitch_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "neck_pitch_link_visual",
+            "source_body_name": "neck_pitch_link",
+            "target_link_name": "neck_pitch_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 16,
+      "mesh_asset_name": "neck_yaw_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_016_neck_yaw_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_016_neck_yaw_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_016_neck_yaw_link.STL.obj",
+      "sha256": "da08782cd12a3e94d1943501a62d7708e10078150edfe94030349667058864b6",
+      "vertex_count": 3486,
+      "triangle_face_count": 6928,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.03215991333127022,
+          -0.03537815064191818,
+          -0.03721778094768524
+        ],
+        "maximum_xyz_m": [
+          0.029565608128905296,
+          0.03531793877482414,
+          0.03831543028354645
+        ],
+        "dimensions_xyz_m": [
+          0.061725521460175514,
+          0.07069608941674232,
+          0.07553321123123169
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          5.6953507697380096e-05,
+          -0.0009758792768396326,
+          0.03439668975978038
+        ],
+        "mesh_quat_wxyz": [
+          0.7080117794811956,
+          -0.0021777719229658984,
+          -0.021533232111116324,
+          0.7058688952915918
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_016_neck_yaw_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "neck_yaw_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "neck_yaw_link_visual",
+            "source_body_name": "neck_yaw_link",
+            "target_link_name": "neck_yaw_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 0,
+      "mesh_asset_name": "pelvis.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_000_pelvis.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_000_pelvis.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_000_pelvis.STL.obj",
+      "sha256": "b1274d79ffebadae4ba781bea42fbb0c5b43cffdf01a9f7b633c4daf63b6365a",
+      "vertex_count": 29758,
+      "triangle_face_count": 60600,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.07143844664096832,
+          -0.0675966739654541,
+          -0.09235911816358566
+        ],
+        "maximum_xyz_m": [
+          0.06038108095526695,
+          0.06750625371932983,
+          0.09224444627761841
+        ],
+        "dimensions_xyz_m": [
+          0.13181952759623528,
+          0.13510292768478394,
+          0.18460356444120407
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          -0.051927266700295606,
+          -2.8320153109895164e-05,
+          -0.011931771861380822
+        ],
+        "mesh_quat_wxyz": [
+          0.9999749433305961,
+          0.00114411987454891,
+          0.006984529577501926,
+          0.00014158836500031
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_000_pelvis.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "pelvis_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "pelvis_visual",
+            "source_body_name": "pelvis_link",
+            "target_link_name": "pelvis_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 5,
+      "mesh_asset_name": "right_ankle_pitch_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_005_right_ankle_pitch_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_005_right_ankle_pitch_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_005_right_ankle_pitch_link.STL.obj",
+      "sha256": "30e6612817d75fbfd1a25c1adf89b86fc08640bd6407faa79cce0d64309fd278",
+      "vertex_count": 2214,
+      "triangle_face_count": 4424,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.025499844923615456,
+          -0.025680551305413246,
+          -0.027551230043172836
+        ],
+        "maximum_xyz_m": [
+          0.025500154122710228,
+          0.025898052379488945,
+          0.025456184521317482
+        ],
+        "dimensions_xyz_m": [
+          0.050999999046325684,
+          0.05157860368490219,
+          0.05300741456449032
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          -0.00116797946704276,
+          -1.5506288649131694e-07,
+          -0.006369572873905667
+        ],
+        "mesh_quat_wxyz": [
+          0.7067739563272348,
+          0.021692732828040354,
+          0.021692732828040354,
+          0.7067739563272348
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_005_right_ankle_pitch_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "right_ankle_pitch_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "right_ankle_pitch_link_visual",
+            "source_body_name": "right_ankle_pitch_link",
+            "target_link_name": "right_ankle_pitch_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 6,
+      "mesh_asset_name": "right_ankle_roll_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_006_right_ankle_roll_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_006_right_ankle_roll_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_006_right_ankle_roll_link.STL.obj",
+      "sha256": "40d1c34407aaccc041e8d20a4315d6d1a8b0c79a82fec456a16c3173d4519e1a",
+      "vertex_count": 47583,
+      "triangle_face_count": 96826,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.028917742893099785,
+          -0.04433957859873772,
+          -0.07621446996927261
+        ],
+        "maximum_xyz_m": [
+          0.04190944507718086,
+          0.052859023213386536,
+          0.07595833390951157
+        ],
+        "dimensions_xyz_m": [
+          0.07082718797028065,
+          0.09719860181212425,
+          0.15217280387878418
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          0.02758271482086102,
+          -0.0026084124992409416,
+          -0.012040397618411672
+        ],
+        "mesh_quat_wxyz": [
+          -0.055635251006390496,
+          0.6959252724584417,
+          -0.024012728522246174,
+          0.7155530189077679
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_006_right_ankle_roll_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "right_ankle_roll_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "right_ankle_roll_link_visual",
+            "source_body_name": "right_ankle_roll_link",
+            "target_link_name": "right_ankle_roll_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 21,
+      "mesh_asset_name": "right_elbow_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_021_right_elbow_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_021_right_elbow_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_021_right_elbow_link.STL.obj",
+      "sha256": "4ab1febeb3020bda426afc0ecac4a1be681e4cef8194830bb57719dfb408eb32",
+      "vertex_count": 6113,
+      "triangle_face_count": 12450,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.036618124693632126,
+          -0.03913440927863121,
+          -0.09466659277677536
+        ],
+        "maximum_xyz_m": [
+          0.036258481442928314,
+          0.03724220022559166,
+          0.053271785378456116
+        ],
+        "dimensions_xyz_m": [
+          0.07287660613656044,
+          0.07637660950422287,
+          0.14793837815523148
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          0.04582536497412106,
+          -0.0002862628398639871,
+          -0.03903040607708866
+        ],
+        "mesh_quat_wxyz": [
+          -0.010184506695888246,
+          0.9033895096310887,
+          0.005823999918094291,
+          0.42866041424048096
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_021_right_elbow_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "right_elbow_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "right_elbow_link_visual",
+            "source_body_name": "right_elbow_link",
+            "target_link_name": "right_elbow_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 1,
+      "mesh_asset_name": "right_hip_pitch_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_001_right_hip_pitch_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_001_right_hip_pitch_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_001_right_hip_pitch_link.STL.obj",
+      "sha256": "b00153f3067833c221d5e2b502d2e0318c3be274b688b14218cde9c38c8c6a48",
+      "vertex_count": 10980,
+      "triangle_face_count": 22116,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.05469953268766403,
+          -0.056363824754953384,
+          -0.05419698730111122
+        ],
+        "maximum_xyz_m": [
+          0.04949408024549484,
+          0.055672261863946915,
+          0.0570826530456543
+        ],
+        "dimensions_xyz_m": [
+          0.10419361293315887,
+          0.1120360866189003,
+          0.11127964034676552
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          -0.004154358199868148,
+          -0.039305753813033674,
+          0.0042822887566252126
+        ],
+        "mesh_quat_wxyz": [
+          0.67196835626569,
+          0.265718739187884,
+          0.3676368762273536,
+          0.5854017484256301
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_001_right_hip_pitch_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "right_hip_pitch_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "right_hip_pitch_link_visual",
+            "source_body_name": "right_hip_pitch_link",
+            "target_link_name": "right_hip_pitch_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 2,
+      "mesh_asset_name": "right_hip_roll_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_002_right_hip_roll_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_002_right_hip_roll_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_002_right_hip_roll_link.STL.obj",
+      "sha256": "5765c79636db81f8b10391f5348fb9c9f0b2bd25382dc6ab605e6e6caba9418b",
+      "vertex_count": 3408,
+      "triangle_face_count": 6884,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.023536911234259605,
+          -0.02487143874168396,
+          -0.052941225469112396
+        ],
+        "maximum_xyz_m": [
+          0.02988569252192974,
+          0.025575237348675728,
+          0.051840510219335556
+        ],
+        "dimensions_xyz_m": [
+          0.053422603756189346,
+          0.05044667609035969,
+          0.10478173568844795
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          -0.014501640526425786,
+          0.00023961187582433133,
+          -0.026679078468556758
+        ],
+        "mesh_quat_wxyz": [
+          0.6571923738353574,
+          0.24680195425822188,
+          0.2505005627289202,
+          0.6666606687209512
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_002_right_hip_roll_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "right_hip_roll_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "right_hip_roll_link_visual",
+            "source_body_name": "right_hip_roll_link",
+            "target_link_name": "right_hip_roll_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 3,
+      "mesh_asset_name": "right_hip_yaw_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_003_right_hip_yaw_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_003_right_hip_yaw_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_003_right_hip_yaw_link.STL.obj",
+      "sha256": "b9e7af64848532dd99a276a77c148c7475af88a7d4a5ea3f3cb9a067ff8c2a44",
+      "vertex_count": 18193,
+      "triangle_face_count": 36672,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.04883044213056564,
+          -0.06057238578796387,
+          -0.14321979880332947
+        ],
+        "maximum_xyz_m": [
+          0.0680713802576065,
+          0.06723441183567047,
+          0.1734228879213333
+        ],
+        "dimensions_xyz_m": [
+          0.11690182238817215,
+          0.12780679762363434,
+          0.3166426867246628
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          0.005916897941161077,
+          -0.0043743993923734585,
+          -0.09193026673355356
+        ],
+        "mesh_quat_wxyz": [
+          0.6644717237915295,
+          0.05520171508317673,
+          -0.0245775923834107,
+          0.7448664584246126
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_003_right_hip_yaw_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "right_hip_yaw_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "right_hip_yaw_link_visual",
+            "source_body_name": "right_hip_yaw_link",
+            "target_link_name": "right_hip_yaw_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 4,
+      "mesh_asset_name": "right_knee_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_004_right_knee_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_004_right_knee_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_004_right_knee_link.STL.obj",
+      "sha256": "67b0293bdcd66647c4c13712fe70af179092c7fe8c52c18874ef208f21742684",
+      "vertex_count": 35620,
+      "triangle_face_count": 72478,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.05426197499036789,
+          -0.06457766890525818,
+          -0.20103764533996582
+        ],
+        "maximum_xyz_m": [
+          0.055461589246988297,
+          0.06684568524360657,
+          0.16900330781936646
+        ],
+        "dimensions_xyz_m": [
+          0.10972356423735619,
+          0.13142335414886475,
+          0.3700409531593323
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          -0.00034354634319447405,
+          0.00029319697592079,
+          -0.10725242420175424
+        ],
+        "mesh_quat_wxyz": [
+          0.6676793884482289,
+          0.007403225796097386,
+          0.0024697045353459486,
+          0.7444080380065227
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_004_right_knee_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "right_knee_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "right_knee_link_visual",
+            "source_body_name": "right_knee_link",
+            "target_link_name": "right_knee_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 18,
+      "mesh_asset_name": "right_shoulder_pitch_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_018_right_shoulder_pitch_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_018_right_shoulder_pitch_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_018_right_shoulder_pitch_link.STL.obj",
+      "sha256": "c1a2b7838d622af0c8c528fb864bd221c7c26e780347509204f7fb6a3090195d",
+      "vertex_count": 7103,
+      "triangle_face_count": 14314,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.041339606046676636,
+          -0.04968256875872612,
+          -0.0451623760163784
+        ],
+        "maximum_xyz_m": [
+          0.04140318185091019,
+          0.07010512053966522,
+          0.04576026648283005
+        ],
+        "dimensions_xyz_m": [
+          0.08274278789758682,
+          0.11978768929839134,
+          0.09092264249920845
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          6.39895493937828e-05,
+          -0.030138222721548643,
+          -4.282648340756238e-05
+        ],
+        "mesh_quat_wxyz": [
+          0.013998466076924176,
+          0.7069619754993914,
+          -0.01458529909278633,
+          0.7069625712835645
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_018_right_shoulder_pitch_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "right_shoulder_pitch_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "right_shoulder_pitch_link_visual",
+            "source_body_name": "right_shoulder_pitch_link",
+            "target_link_name": "right_shoulder_pitch_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 19,
+      "mesh_asset_name": "right_shoulder_roll_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_019_right_shoulder_roll_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_019_right_shoulder_roll_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_019_right_shoulder_roll_link.STL.obj",
+      "sha256": "227287d32dda99e509624360d719371b2df119104a71180a9400b973a59d13f1",
+      "vertex_count": 26493,
+      "triangle_face_count": 53090,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.037001680582761765,
+          -0.04992164298892021,
+          -0.09560306370258331
+        ],
+        "maximum_xyz_m": [
+          0.038370538502931595,
+          0.05007088929414749,
+          0.08783677220344543
+        ],
+        "dimensions_xyz_m": [
+          0.07537221908569336,
+          0.0999925322830677,
+          0.18343983590602875
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          -0.0004629179904888667,
+          -2.6409532416790167e-05,
+          -0.03795404526077404
+        ],
+        "mesh_quat_wxyz": [
+          0.9999770370922973,
+          0.0005431414913272217,
+          -0.002926312968154212,
+          -0.006088265585778491
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_019_right_shoulder_roll_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "right_shoulder_roll_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "right_shoulder_roll_link_visual",
+            "source_body_name": "right_shoulder_roll_link",
+            "target_link_name": "right_shoulder_roll_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 20,
+      "mesh_asset_name": "right_shoulder_yaw_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_020_right_shoulder_yaw_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_020_right_shoulder_yaw_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_020_right_shoulder_yaw_link.STL.obj",
+      "sha256": "fb8293f92cd770e963488814f119666dd78b0023bda5e6250c5bca81b969dcc4",
+      "vertex_count": 24952,
+      "triangle_face_count": 49996,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.03463471308350563,
+          -0.033737871795892715,
+          -0.05810358002781868
+        ],
+        "maximum_xyz_m": [
+          0.03394552692770958,
+          0.032242462038993835,
+          0.07769323885440826
+        ],
+        "dimensions_xyz_m": [
+          0.06858024001121521,
+          0.06598033383488655,
+          0.13579681888222694
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          -0.000265396580823407,
+          0.0005839406475338308,
+          -0.07251011896151903
+        ],
+        "mesh_quat_wxyz": [
+          0.9999862148193654,
+          0.0048699747887720884,
+          -0.001910144438525665,
+          -0.00045262017019461723
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_020_right_shoulder_yaw_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "right_shoulder_yaw_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "right_shoulder_yaw_link_visual",
+            "source_body_name": "right_shoulder_yaw_link",
+            "target_link_name": "right_shoulder_yaw_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 7,
+      "mesh_asset_name": "right_toe_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_007_right_toe_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_007_right_toe_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_007_right_toe_link.STL.obj",
+      "sha256": "8f7e6d23478fefaf01d463d22f9d1e58f25dd5cce091a3d0439454f45dca3b53",
+      "vertex_count": 2583,
+      "triangle_face_count": 5240,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.01803264580667019,
+          -0.04043528437614441,
+          -0.043583307415246964
+        ],
+        "maximum_xyz_m": [
+          0.025457212701439857,
+          0.03174275532364845,
+          0.05186261981725693
+        ],
+        "dimensions_xyz_m": [
+          0.043489858508110046,
+          0.07217803969979286,
+          0.09544592723250389
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          0.03231703659680786,
+          0.006711637379516115,
+          -0.01653952019301739
+        ],
+        "mesh_quat_wxyz": [
+          0.49659924798442706,
+          0.5462274966251961,
+          -0.48184443580007175,
+          0.47207059696658366
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_007_right_toe_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "right_ankle_roll_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "right_toe_link_visual",
+            "source_body_name": "right_toe_link",
+            "target_link_name": "right_ankle_roll_link",
+            "merged_from_collapsed_body": true,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 22,
+      "mesh_asset_name": "right_wrist_yaw_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_022_right_wrist_yaw_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_022_right_wrist_yaw_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_022_right_wrist_yaw_link.STL.obj",
+      "sha256": "d85fda3fe8c2f6c7c5a3d9a2addeb3e617c7783346ded67f3daa01654d397670",
+      "vertex_count": 1585,
+      "triangle_face_count": 3206,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.009154974482953548,
+          -0.0187996793538332,
+          -0.018799955025315285
+        ],
+        "maximum_xyz_m": [
+          0.009845602326095104,
+          0.01880038157105446,
+          0.018800070509314537
+        ],
+        "dimensions_xyz_m": [
+          0.019000576809048653,
+          0.03760006092488766,
+          0.03760002553462982
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          0.00394852959173989,
+          8.466828983114003e-08,
+          -0.003313580893402499
+        ],
+        "mesh_quat_wxyz": [
+          0.6333060453643715,
+          0.6942194180489347,
+          0.2305102111472903,
+          -0.25268141020971785
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_022_right_wrist_yaw_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "right_wrist_yaw_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "right_wrist_yaw_link_visual",
+            "source_body_name": "right_wrist_yaw_link",
+            "target_link_name": "right_wrist_yaw_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "mesh_id": 15,
+      "mesh_asset_name": "waist_yaw_link.STL",
+      "export_format": "obj_triangle_mesh",
+      "exported_filename": "mjcf_mesh_015_waist_yaw_link.STL.obj",
+      "package_relative_path": "meshes/compiled_mjcf/mjcf_mesh_015_waist_yaw_link.STL.obj",
+      "package_uri": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_015_waist_yaw_link.STL.obj",
+      "sha256": "01f537c7a16cd90cf8cd4bbd6a95e641c25686ef981bd4fc838abed356da45ea",
+      "vertex_count": 86683,
+      "triangle_face_count": 174798,
+      "bounding_box": {
+        "minimum_xyz_m": [
+          -0.0923391804099083,
+          -0.12551695108413696,
+          -0.19144068658351898
+        ],
+        "maximum_xyz_m": [
+          0.10701579600572586,
+          0.1252318173646927,
+          0.2008311003446579
+        ],
+        "dimensions_xyz_m": [
+          0.19935497641563416,
+          0.25074876844882965,
+          0.3922717869281769
+        ]
+      },
+      "compiled_asset_metadata": {
+        "mesh_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh_pos": [
+          -0.005327193102500659,
+          -9.462486189057354e-05,
+          0.18242880928740854
+        ],
+        "mesh_quat_wxyz": [
+          0.9961372388691772,
+          -0.0014830236256505073,
+          -0.08777555983491075,
+          -0.0019629250330719292
+        ],
+        "metadata_policy": "traceability_only_do_not_apply_again"
+      },
+      "urdf_mesh": {
+        "filename": "package://humanoid_description/meshes/compiled_mjcf/mjcf_mesh_015_waist_yaw_link.STL.obj",
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "placement_source": "compiled_geom_origin_from_link_property_contract"
+      },
+      "usage": {
+        "role": "visual_only",
+        "visual_candidate": true,
+        "collision_candidate": false,
+        "geometry_instance_count": 1,
+        "target_links": [
+          "waist_yaw_link"
+        ],
+        "geometry_instances": [
+          {
+            "source_geometry_name": "waist_yaw_link_visual",
+            "source_body_name": "waist_yaw_link",
+            "target_link_name": "waist_yaw_link",
+            "merged_from_collapsed_body": false,
+            "visual_candidate": true,
+            "collision_candidate": false,
+            "rgba": [
+              0.5,
+              0.5,
+              0.5,
+              1.0
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "rules": [
+    "Use the package URI recorded in this manifest instead of source filesystem paths.",
+    "Use scale 1 1 1 for exported compiled OBJ assets.",
+    "Use the compiled geometry origin from the link-property contract.",
+    "Do not apply mesh_pos or mesh_quat a second time.",
+    "Do not edit generated OBJ files manually.",
+    "Regenerate assets when the authoritative MJCF changes."
+  ],
+  "errors": [],
+  "valid": true
+}

@@ -1,0 +1,5 @@
+[INFO] [launch]: All log files can be found below /home/member1/.ros/log/2026-08-03-05-08-50-682177-DESKTOP-EGUH5NJ-134752
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [contact_state_builder_node-1]: process started with pid [134754]
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [contact_state_builder_node-1]: process has finished cleanly [pid 134754]

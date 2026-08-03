@@ -1,0 +1,17 @@
+[INFO] [1785715723.676497257] [humanoid_state_aggregator]: Constructed Layer 03-01 humanoid_state_aggregator: 25 joints, joint input=/joint_states, IMU input=/pelvis_imu_broadcaster/imu, state output=/humanoid/state/synchronized, state rate=100.000 Hz, diagnostics rate=1.000 Hz
+Traceback (most recent call last):
+  File "/home/member1/robot_project/humanoid_robot/ros2_ws/install/humanoid_state_processing/lib/humanoid_state_processing/humanoid_state_aggregator", line 33, in <module>
+    sys.exit(load_entry_point('humanoid-state-processing', 'console_scripts', 'humanoid_state_aggregator')())
+  File "/home/member1/robot_project/humanoid_robot/ros2_ws/build/humanoid_state_processing/humanoid_state_processing/humanoid_state_aggregator.py", line 902, in main
+    rclpy.spin(node)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/__init__.py", line 229, in spin
+    executor.spin_once()
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 808, in spin_once
+    self._spin_once_impl(timeout_sec)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 797, in _spin_once_impl
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 780, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 677, in _wait_for_ready_callbacks
+    wait_set.wait(timeout_nsec)
+KeyboardInterrupt

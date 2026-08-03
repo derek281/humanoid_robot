@@ -1,0 +1,31 @@
+schema_version: 1
+
+robot:
+  name: asimov_v1
+  description_package: humanoid_description
+  canonical_root_frame: pelvis_link
+  logical_joint_count: 25
+  actuated_joint_count_current_simulation: 23
+  state_only_joint_count_current_simulation: 2
+
+ownership:
+  full_body_urdf_xacro: humanoid_description
+  mujoco_physics_model: humanoid_mujoco
+  ros2_control_interfaces: control_backend_description
+  dynamic_body_transforms: robot_state_publisher
+  floating_base_transforms: layer_03_03
+  map_to_odom_transform: slam_or_localization
+
+forbidden_as_canonical_body_root:
+  - mujoco_control_root
+
+forbidden_dependencies:
+  - force_torque_sensor
+  - simulator_contact_truth
+  - center_of_pressure
+  - foot_force_z
+
+status:
+  canonical_full_body_model_imported: false
+  canonical_joint_names_verified: false
+  canonical_tf_tree_verified: false

@@ -1,0 +1,166 @@
+Layer 03-04.13 foot-frame candidate audit
+
+Potential foot and sole link declarations:
+
+NO_CANDIDATE_FRAME_NAMES_FOUND
+
+Potential foot and sole frame references:
+
+src/humanoid_state_estimation/config/floating_base_estimator.yaml:52:    left_foot_frame_id: "left_ankle_roll_link"
+src/humanoid_state_estimation/config/floating_base_estimator.yaml:53:    right_foot_frame_id: "right_ankle_roll_link"
+src/humanoid_mujoco/urdf/asimov_mujoco_control_sensors.urdf.xacro:702:    <sensor name="left_foot_ft">
+src/humanoid_mujoco/urdf/asimov_mujoco_control_sensors.urdf.xacro:704:      <param name="mujoco_sensor_name">left_foot_ft</param>
+src/humanoid_mujoco/urdf/asimov_mujoco_control_sensors.urdf.xacro:718:    <sensor name="right_foot_ft">
+src/humanoid_mujoco/urdf/asimov_mujoco_control_sensors.urdf.xacro:720:      <param name="mujoco_sensor_name">right_foot_ft</param>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov.xml:129:                  <site name="left_foot" pos="0.04 0 -0.025"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov.xml:130:                  <geom name="left_foot1_collision" class="foot_capsule" fromto="0.06 -0.03 -0.022 0.09 -0.035 -0.022"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov.xml:131:                  <geom name="left_foot2_collision" class="foot_capsule" fromto="-0.035 -0.015 -0.022 0.09 -0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov.xml:132:                  <geom name="left_foot3_collision" class="foot_capsule" fromto="-0.035 0.0 -0.022 0.09 0.0 -0.022"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov.xml:133:                  <geom name="left_foot4_collision" class="foot_capsule" fromto="-0.035 0.015 -0.022 0.09 0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov.xml:134:                  <geom name="left_foot6_collision" class="foot_capsule" fromto="0.0 0.03 -0.022 0.09 0.035 -0.022"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov.xml:184:                  <site name="right_foot" pos="0.04 0 -0.025"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov.xml:185:                  <geom name="right_foot1_collision" class="foot_capsule" fromto="0.0 -0.03 -0.022 0.09 -0.035 -0.022"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov.xml:186:                  <geom name="right_foot2_collision" class="foot_capsule" fromto="-0.035 -0.015 -0.022 0.09 -0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov.xml:187:                  <geom name="right_foot3_collision" class="foot_capsule" fromto="-0.035 0.0 -0.022 0.09 0.0 -0.022"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov.xml:188:                  <geom name="right_foot4_collision" class="foot_capsule" fromto="-0.035 0.015 -0.022 0.09 0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov.xml:189:                  <geom name="right_foot5_collision" class="foot_capsule" fromto="0.06 0.030 -0.022 0.09 0.035 -0.022"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov_original.xml:129:                  <site name="left_foot" pos="0.04 0 -0.025"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov_original.xml:130:                  <geom name="left_foot1_collision" class="foot_capsule" fromto="0.06 -0.03 -0.022 0.09 -0.035 -0.022"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov_original.xml:131:                  <geom name="left_foot2_collision" class="foot_capsule" fromto="-0.035 -0.015 -0.022 0.09 -0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov_original.xml:132:                  <geom name="left_foot3_collision" class="foot_capsule" fromto="-0.035 0.0 -0.022 0.09 0.0 -0.022"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov_original.xml:133:                  <geom name="left_foot4_collision" class="foot_capsule" fromto="-0.035 0.015 -0.022 0.09 0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov_original.xml:134:                  <geom name="left_foot6_collision" class="foot_capsule" fromto="0.0 0.03 -0.022 0.09 0.035 -0.022"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov_original.xml:184:                  <site name="right_foot" pos="0.04 0 -0.025"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov_original.xml:185:                  <geom name="right_foot1_collision" class="foot_capsule" fromto="0.0 -0.03 -0.022 0.09 -0.035 -0.022"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov_original.xml:186:                  <geom name="right_foot2_collision" class="foot_capsule" fromto="-0.035 -0.015 -0.022 0.09 -0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov_original.xml:187:                  <geom name="right_foot3_collision" class="foot_capsule" fromto="-0.035 0.0 -0.022 0.09 0.0 -0.022"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov_original.xml:188:                  <geom name="right_foot4_collision" class="foot_capsule" fromto="-0.035 0.015 -0.022 0.09 0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo_backup_20260721_112721/xmls/asimov_original.xml:189:                  <geom name="right_foot5_collision" class="foot_capsule" fromto="0.06 0.030 -0.022 0.09 0.035 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_state_sensors_20260722_125509.xml:129:                  <site name="left_foot" pos="0.04 0 -0.025"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_state_sensors_20260722_125509.xml:130:                  <geom name="left_foot1_collision" class="foot_capsule" fromto="0.06 -0.03 -0.022 0.09 -0.035 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_state_sensors_20260722_125509.xml:131:                  <geom name="left_foot2_collision" class="foot_capsule" fromto="-0.035 -0.015 -0.022 0.09 -0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_state_sensors_20260722_125509.xml:132:                  <geom name="left_foot3_collision" class="foot_capsule" fromto="-0.035 0.0 -0.022 0.09 0.0 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_state_sensors_20260722_125509.xml:133:                  <geom name="left_foot4_collision" class="foot_capsule" fromto="-0.035 0.015 -0.022 0.09 0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_state_sensors_20260722_125509.xml:134:                  <geom name="left_foot6_collision" class="foot_capsule" fromto="0.0 0.03 -0.022 0.09 0.035 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_state_sensors_20260722_125509.xml:184:                  <site name="right_foot" pos="0.04 0 -0.025"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_state_sensors_20260722_125509.xml:185:                  <geom name="right_foot1_collision" class="foot_capsule" fromto="0.0 -0.03 -0.022 0.09 -0.035 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_state_sensors_20260722_125509.xml:186:                  <geom name="right_foot2_collision" class="foot_capsule" fromto="-0.035 -0.015 -0.022 0.09 -0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_state_sensors_20260722_125509.xml:187:                  <geom name="right_foot3_collision" class="foot_capsule" fromto="-0.035 0.0 -0.022 0.09 0.0 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_state_sensors_20260722_125509.xml:188:                  <geom name="right_foot4_collision" class="foot_capsule" fromto="-0.035 0.015 -0.022 0.09 0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_state_sensors_20260722_125509.xml:189:                  <geom name="right_foot5_collision" class="foot_capsule" fromto="0.06 0.030 -0.022 0.09 0.035 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov.xml:129:                  <site name="left_foot" pos="0.04 0 -0.025"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov.xml:130:                  <geom name="left_foot1_collision" class="foot_capsule" fromto="0.06 -0.03 -0.022 0.09 -0.035 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov.xml:131:                  <geom name="left_foot2_collision" class="foot_capsule" fromto="-0.035 -0.015 -0.022 0.09 -0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov.xml:132:                  <geom name="left_foot3_collision" class="foot_capsule" fromto="-0.035 0.0 -0.022 0.09 0.0 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov.xml:133:                  <geom name="left_foot4_collision" class="foot_capsule" fromto="-0.035 0.015 -0.022 0.09 0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov.xml:134:                  <geom name="left_foot6_collision" class="foot_capsule" fromto="0.0 0.03 -0.022 0.09 0.035 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov.xml:184:                  <site name="right_foot" pos="0.04 0 -0.025"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov.xml:185:                  <geom name="right_foot1_collision" class="foot_capsule" fromto="0.0 -0.03 -0.022 0.09 -0.035 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov.xml:186:                  <geom name="right_foot2_collision" class="foot_capsule" fromto="-0.035 -0.015 -0.022 0.09 -0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov.xml:187:                  <geom name="right_foot3_collision" class="foot_capsule" fromto="-0.035 0.0 -0.022 0.09 0.0 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov.xml:188:                  <geom name="right_foot4_collision" class="foot_capsule" fromto="-0.035 0.015 -0.022 0.09 0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov.xml:189:                  <geom name="right_foot5_collision" class="foot_capsule" fromto="0.06 0.030 -0.022 0.09 0.035 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_fixture.xml:105:                  <site name="left_foot" pos="0.04 0 -0.025" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_fixture.xml:106:                  <geom name="left_foot1_collision" class="foot_capsule" fromto="0.06 -0.03 -0.0247324 0.09 -0.035 -0.0247324" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_fixture.xml:107:                  <geom name="left_foot2_collision" class="foot_capsule" fromto="-0.035 -0.015 -0.0247324 0.09 -0.015 -0.0247324" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_fixture.xml:108:                  <geom name="left_foot3_collision" class="foot_capsule" fromto="-0.035 0.0 -0.0247324 0.09 0.0 -0.0247324" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_fixture.xml:109:                  <geom name="left_foot4_collision" class="foot_capsule" fromto="-0.035 0.015 -0.0247324 0.09 0.015 -0.0247324" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_fixture.xml:110:                  <geom name="left_foot6_collision" class="foot_capsule" fromto="0.0 0.03 -0.0247324 0.09 0.035 -0.0247324" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_fixture.xml:154:                  <site name="right_foot" pos="0.04 0 -0.025" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_fixture.xml:155:                  <geom name="right_foot1_collision" class="foot_capsule" fromto="0.0 -0.03 -0.0247324 0.09 -0.035 -0.0247324" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_fixture.xml:156:                  <geom name="right_foot2_collision" class="foot_capsule" fromto="-0.035 -0.015 -0.0247324 0.09 -0.015 -0.0247324" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_fixture.xml:157:                  <geom name="right_foot3_collision" class="foot_capsule" fromto="-0.035 0.0 -0.0247324 0.09 0.0 -0.0247324" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_fixture.xml:158:                  <geom name="right_foot4_collision" class="foot_capsule" fromto="-0.035 0.015 -0.0247324 0.09 0.015 -0.0247324" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_fixture.xml:159:                  <geom name="right_foot5_collision" class="foot_capsule" fromto="0.06 0.030 -0.0247324 0.09 0.035 -0.0247324" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_fixture.xml:290:    <force name="left_foot_ft_force" site="left_foot" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_fixture.xml:291:    <torque name="left_foot_ft_torque" site="left_foot" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_fixture.xml:292:    <force name="right_foot_ft_force" site="right_foot" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_fixture.xml:293:    <torque name="right_foot_ft_torque" site="right_foot" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_fixed_base_regression.xml:105:                  <site name="left_foot" pos="0.04 0 -0.025" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_fixed_base_regression.xml:106:                  <geom name="left_foot1_collision" class="foot_capsule" fromto="0.06 -0.03 -0.022 0.09 -0.035 -0.022" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_fixed_base_regression.xml:107:                  <geom name="left_foot2_collision" class="foot_capsule" fromto="-0.035 -0.015 -0.022 0.09 -0.015 -0.022" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_fixed_base_regression.xml:108:                  <geom name="left_foot3_collision" class="foot_capsule" fromto="-0.035 0.0 -0.022 0.09 0.0 -0.022" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_fixed_base_regression.xml:109:                  <geom name="left_foot4_collision" class="foot_capsule" fromto="-0.035 0.015 -0.022 0.09 0.015 -0.022" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_fixed_base_regression.xml:110:                  <geom name="left_foot6_collision" class="foot_capsule" fromto="0.0 0.03 -0.022 0.09 0.035 -0.022" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_fixed_base_regression.xml:154:                  <site name="right_foot" pos="0.04 0 -0.025" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_fixed_base_regression.xml:155:                  <geom name="right_foot1_collision" class="foot_capsule" fromto="0.0 -0.03 -0.022 0.09 -0.035 -0.022" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_fixed_base_regression.xml:156:                  <geom name="right_foot2_collision" class="foot_capsule" fromto="-0.035 -0.015 -0.022 0.09 -0.015 -0.022" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_fixed_base_regression.xml:157:                  <geom name="right_foot3_collision" class="foot_capsule" fromto="-0.035 0.0 -0.022 0.09 0.0 -0.022" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_fixed_base_regression.xml:158:                  <geom name="right_foot4_collision" class="foot_capsule" fromto="-0.035 0.015 -0.022 0.09 0.015 -0.022" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_fixed_base_regression.xml:159:                  <geom name="right_foot5_collision" class="foot_capsule" fromto="0.06 0.030 -0.022 0.09 0.035 -0.022" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_fixed_base_regression.xml:293:    <force name="left_foot_ft_force" site="left_foot" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_fixed_base_regression.xml:294:    <torque name="left_foot_ft_torque" site="left_foot" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_fixed_base_regression.xml:295:    <force name="right_foot_ft_force" site="right_foot" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_fixed_base_regression.xml:296:    <torque name="right_foot_ft_torque" site="right_foot" />
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:129:                  <site name="left_foot" pos="0.04 0 -0.025"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:130:                  <geom name="left_foot1_collision" class="foot_capsule" fromto="0.06 -0.03 -0.0247324 0.09 -0.035 -0.0247324"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:131:                  <geom name="left_foot2_collision" class="foot_capsule" fromto="-0.035 -0.015 -0.0247324 0.09 -0.015 -0.0247324"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:132:                  <geom name="left_foot3_collision" class="foot_capsule" fromto="-0.035 0.0 -0.0247324 0.09 0.0 -0.0247324"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:133:                  <geom name="left_foot4_collision" class="foot_capsule" fromto="-0.035 0.015 -0.0247324 0.09 0.015 -0.0247324"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:134:                  <geom name="left_foot6_collision" class="foot_capsule" fromto="0.0 0.03 -0.0247324 0.09 0.035 -0.0247324"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:184:                  <site name="right_foot" pos="0.04 0 -0.025"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:185:                  <geom name="right_foot1_collision" class="foot_capsule" fromto="0.0 -0.03 -0.0247324 0.09 -0.035 -0.0247324"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:186:                  <geom name="right_foot2_collision" class="foot_capsule" fromto="-0.035 -0.015 -0.0247324 0.09 -0.015 -0.0247324"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:187:                  <geom name="right_foot3_collision" class="foot_capsule" fromto="-0.035 0.0 -0.0247324 0.09 0.0 -0.0247324"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:188:                  <geom name="right_foot4_collision" class="foot_capsule" fromto="-0.035 0.015 -0.0247324 0.09 0.015 -0.0247324"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:189:                  <geom name="right_foot5_collision" class="foot_capsule" fromto="0.06 0.030 -0.0247324 0.09 0.035 -0.0247324"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:351:      name="left_foot_ft_force"
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:352:      site="left_foot"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:355:      name="left_foot_ft_torque"
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:356:      site="left_foot"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:364:      name="right_foot_ft_force"
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:365:      site="right_foot"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:368:      name="right_foot_ft_torque"
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml:369:      site="right_foot"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_actuators_20260721_132004.xml:129:                  <site name="left_foot" pos="0.04 0 -0.025"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_actuators_20260721_132004.xml:130:                  <geom name="left_foot1_collision" class="foot_capsule" fromto="0.06 -0.03 -0.022 0.09 -0.035 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_actuators_20260721_132004.xml:131:                  <geom name="left_foot2_collision" class="foot_capsule" fromto="-0.035 -0.015 -0.022 0.09 -0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_actuators_20260721_132004.xml:132:                  <geom name="left_foot3_collision" class="foot_capsule" fromto="-0.035 0.0 -0.022 0.09 0.0 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_actuators_20260721_132004.xml:133:                  <geom name="left_foot4_collision" class="foot_capsule" fromto="-0.035 0.015 -0.022 0.09 0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_actuators_20260721_132004.xml:134:                  <geom name="left_foot6_collision" class="foot_capsule" fromto="0.0 0.03 -0.022 0.09 0.035 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_actuators_20260721_132004.xml:184:                  <site name="right_foot" pos="0.04 0 -0.025"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_actuators_20260721_132004.xml:185:                  <geom name="right_foot1_collision" class="foot_capsule" fromto="0.0 -0.03 -0.022 0.09 -0.035 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_actuators_20260721_132004.xml:186:                  <geom name="right_foot2_collision" class="foot_capsule" fromto="-0.035 -0.015 -0.022 0.09 -0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_actuators_20260721_132004.xml:187:                  <geom name="right_foot3_collision" class="foot_capsule" fromto="-0.035 0.0 -0.022 0.09 0.0 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_actuators_20260721_132004.xml:188:                  <geom name="right_foot4_collision" class="foot_capsule" fromto="-0.035 0.015 -0.022 0.09 0.015 -0.022"/>
+src/humanoid_mujoco/models/asimo/xmls/asimov_integration_pre_actuators_20260721_132004.xml:189:                  <geom name="right_foot5_collision" class="foot_capsule" fromto="0.06 0.030 -0.022 0.09 0.035 -0.022"/>
+src/humanoid_mujoco/config/right_foot_ft_broadcaster.yaml:3:/**/right_foot_ft_broadcaster:
+src/humanoid_mujoco/config/right_foot_ft_broadcaster.yaml:5:    sensor_name: right_foot_ft
+src/humanoid_mujoco/config/right_foot_ft_broadcaster.yaml:6:    frame_id: right_foot_ft_frame
+src/humanoid_mujoco/config/left_foot_ft_broadcaster.yaml:3:/**/left_foot_ft_broadcaster:
+src/humanoid_mujoco/config/left_foot_ft_broadcaster.yaml:7:    #   left_foot_ft/force.x
+src/humanoid_mujoco/config/left_foot_ft_broadcaster.yaml:8:    #   left_foot_ft/force.y
+src/humanoid_mujoco/config/left_foot_ft_broadcaster.yaml:9:    #   left_foot_ft/force.z
+src/humanoid_mujoco/config/left_foot_ft_broadcaster.yaml:10:    #   left_foot_ft/torque.x
+src/humanoid_mujoco/config/left_foot_ft_broadcaster.yaml:11:    #   left_foot_ft/torque.y
+src/humanoid_mujoco/config/left_foot_ft_broadcaster.yaml:12:    #   left_foot_ft/torque.z
+src/humanoid_mujoco/config/left_foot_ft_broadcaster.yaml:13:    sensor_name: left_foot_ft
+src/humanoid_mujoco/config/left_foot_ft_broadcaster.yaml:16:    frame_id: left_foot_ft_frame
+src/humanoid_mujoco/config/asimov_state_sensor_controller_types.yaml:16:    left_foot_ft_broadcaster:
+src/humanoid_mujoco/config/asimov_state_sensor_controller_types.yaml:20:    right_foot_ft_broadcaster:
+src/humanoid_state_estimation_before_03_03_34_restart_20260731_165446/config/floating_base_estimator.yaml:52:    left_foot_frame_id: "left_ankle_roll_link"
+src/humanoid_state_estimation_before_03_03_34_restart_20260731_165446/config/floating_base_estimator.yaml:53:    right_foot_frame_id: "right_ankle_roll_link"
+src/humanoid_state_estimation_before_03_03_34_20260731_174405/config/floating_base_estimator.yaml:52:    left_foot_frame_id: "left_ankle_roll_link"
+src/humanoid_state_estimation_before_03_03_34_20260731_174405/config/floating_base_estimator.yaml:53:    right_foot_frame_id: "right_ankle_roll_link"
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:162:    <visual name="visual_012_left_foot1_collision">
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:169:    <collision name="collision_012_left_foot1_collision">
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:175:    <visual name="visual_013_left_foot2_collision">
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:182:    <collision name="collision_013_left_foot2_collision">
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:188:    <visual name="visual_014_left_foot3_collision">
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:195:    <collision name="collision_014_left_foot3_collision">
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:201:    <visual name="visual_015_left_foot4_collision">
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:208:    <collision name="collision_015_left_foot4_collision">
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:214:    <visual name="visual_016_left_foot6_collision">
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:221:    <collision name="collision_016_left_foot6_collision">
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:422:    <visual name="visual_032_right_foot1_collision">
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:429:    <collision name="collision_032_right_foot1_collision">
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:435:    <visual name="visual_033_right_foot2_collision">
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:442:    <collision name="collision_033_right_foot2_collision">
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:448:    <visual name="visual_034_right_foot3_collision">
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:455:    <collision name="collision_034_right_foot3_collision">
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:461:    <visual name="visual_035_right_foot4_collision">
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:468:    <collision name="collision_035_right_foot4_collision">
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:474:    <visual name="visual_036_right_foot5_collision">
+src/humanoid_description/urdf/asimov/asimov.urdf.xacro:481:    <collision name="collision_036_right_foot5_collision">
+src/humanoid_description/config/asimov_joint_contract.yaml:65:    source_parent_body: left_foot
+src/humanoid_description/config/asimov_joint_contract.yaml:73:    source_parent_body: right_foot

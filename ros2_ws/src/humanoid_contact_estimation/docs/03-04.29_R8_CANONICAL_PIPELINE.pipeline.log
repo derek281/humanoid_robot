@@ -1,0 +1,113 @@
+[INFO] [launch]: All log files can be found below /home/member1/.ros/log/2026-08-03-04-55-01-063120-DESKTOP-EGUH5NJ-134103
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch.user]: L03-03.49: starting profiled state pipeline; input_profile=mujoco
+[INFO] [launch.user]: L03-03.45: starting supervised full humanoid TF pipeline
+[INFO] [launch.user]: L03-03.42: starting complete odom-to-articulated-link TF pipeline
+[INFO] [launch.user]: L03-03.41 STAGE 1: starting floating-base estimator
+[INFO] [humanoid_state_input_router-1]: process started with pid [134105]
+[INFO] [humanoid_floating_base_estimator-2]: process started with pid [134107]
+[INFO] [humanoid_state_to_joint_state-3]: process started with pid [134109]
+[INFO] [robot_state_publisher-4]: process started with pid [134111]
+[INFO] [humanoid_pipeline_watchdog-5]: process started with pid [134113]
+[INFO] [launch.user]: L03-03.41 STAGE 2: estimator process started; starting odometry adapter
+[INFO] [humanoid_odometry_publisher-6]: process started with pid [134115]
+[INFO] [launch.user]: L03-03.41 STAGE 3: odometry adapter process started; starting both TF publishers
+[INFO] [humanoid_odom_tf_publisher-7]: process started with pid [134117]
+[INFO] [humanoid_pelvis_tf_publisher-8]: process started with pid [134119]
+[humanoid_state_to_joint_state-3] [INFO] [1785714902.909444054] [humanoid_state_to_joint_state]: Started validated HumanoidState-to-JointState adapter: input=/humanoid/state/synchronized, output=/humanoid/state/joint_states_validated, input_frame=pelvis_imu_link, output_frame=pelvis_link, joints=25
+[humanoid_state_input_router-1] [0m[INFO] [1785714903.024482761] [humanoid_state_input_router]: INPUT_ROUTER QOS_CONTRACT: input=BEST_EFFORT canonical=RELIABLE canonical_durability=VOLATILE status=RELIABLE_TRANSIENT_LOCAL.[0m
+[humanoid_state_input_router-1] [0m[INFO] [1785714903.031324362] [humanoid_state_input_router]: INPUT_ROUTER STARTING: profile=mujoco mujoco_topic=/humanoid/state/synchronized/mujoco real_topic=/humanoid/state/synchronized/real output_topic=/humanoid/state/synchronized status_topic=/humanoid/state/input_router_status.[0m
+[humanoid_state_to_joint_state-3] [WARN] [1785714903.034351762] [humanoid_state_to_joint_state]: Rejected HumanoidState: unexpected HumanoidState frame_id: detected='pelvis_link' expected='pelvis_imu_link'
+[robot_state_publisher-4] [WARN] [1785714903.271071276] [kdl_parser]: The root link pelvis_link has an inertia specified in the URDF, but KDL does not support a root link with an inertia.  As a workaround, you can add an extra dummy link to your URDF.
+[robot_state_publisher-4] [INFO] [1785714903.271302876] [asimov_robot_state_publisher]: got segment left_ankle_pitch_link
+[robot_state_publisher-4] [INFO] [1785714903.271407476] [asimov_robot_state_publisher]: got segment left_ankle_roll_link
+[robot_state_publisher-4] [INFO] [1785714903.271431976] [asimov_robot_state_publisher]: got segment left_elbow_link
+[robot_state_publisher-4] [INFO] [1785714903.271443076] [asimov_robot_state_publisher]: got segment left_hip_pitch_link
+[robot_state_publisher-4] [INFO] [1785714903.271451776] [asimov_robot_state_publisher]: got segment left_hip_roll_link
+[robot_state_publisher-4] [INFO] [1785714903.271461076] [asimov_robot_state_publisher]: got segment left_hip_yaw_link
+[robot_state_publisher-4] [INFO] [1785714903.271487276] [asimov_robot_state_publisher]: got segment left_knee_link
+[robot_state_publisher-4] [INFO] [1785714903.271495276] [asimov_robot_state_publisher]: got segment left_shoulder_pitch_link
+[robot_state_publisher-4] [INFO] [1785714903.271503876] [asimov_robot_state_publisher]: got segment left_shoulder_roll_link
+[robot_state_publisher-4] [INFO] [1785714903.271512176] [asimov_robot_state_publisher]: got segment left_shoulder_yaw_link
+[robot_state_publisher-4] [INFO] [1785714903.271520276] [asimov_robot_state_publisher]: got segment left_sole_link
+[robot_state_publisher-4] [INFO] [1785714903.271528276] [asimov_robot_state_publisher]: got segment left_wrist_yaw_link
+[robot_state_publisher-4] [INFO] [1785714903.271536376] [asimov_robot_state_publisher]: got segment neck_pitch_link
+[robot_state_publisher-4] [INFO] [1785714903.271544576] [asimov_robot_state_publisher]: got segment neck_yaw_link
+[robot_state_publisher-4] [INFO] [1785714903.271552576] [asimov_robot_state_publisher]: got segment pelvis_link
+[robot_state_publisher-4] [INFO] [1785714903.271561276] [asimov_robot_state_publisher]: got segment right_ankle_pitch_link
+[robot_state_publisher-4] [INFO] [1785714903.271569876] [asimov_robot_state_publisher]: got segment right_ankle_roll_link
+[robot_state_publisher-4] [INFO] [1785714903.271578176] [asimov_robot_state_publisher]: got segment right_elbow_link
+[robot_state_publisher-4] [INFO] [1785714903.271586276] [asimov_robot_state_publisher]: got segment right_hip_pitch_link
+[robot_state_publisher-4] [INFO] [1785714903.271594676] [asimov_robot_state_publisher]: got segment right_hip_roll_link
+[robot_state_publisher-4] [INFO] [1785714903.271603176] [asimov_robot_state_publisher]: got segment right_hip_yaw_link
+[robot_state_publisher-4] [INFO] [1785714903.271612276] [asimov_robot_state_publisher]: got segment right_knee_link
+[robot_state_publisher-4] [INFO] [1785714903.271621176] [asimov_robot_state_publisher]: got segment right_shoulder_pitch_link
+[robot_state_publisher-4] [INFO] [1785714903.271629776] [asimov_robot_state_publisher]: got segment right_shoulder_roll_link
+[robot_state_publisher-4] [INFO] [1785714903.271638576] [asimov_robot_state_publisher]: got segment right_shoulder_yaw_link
+[robot_state_publisher-4] [INFO] [1785714903.271647476] [asimov_robot_state_publisher]: got segment right_sole_link
+[robot_state_publisher-4] [INFO] [1785714903.271655976] [asimov_robot_state_publisher]: got segment right_wrist_yaw_link
+[robot_state_publisher-4] [INFO] [1785714903.271664876] [asimov_robot_state_publisher]: got segment waist_yaw_link
+[humanoid_odometry_publisher-6] [INFO] [1785714903.308137879] [humanoid_odometry_publisher]: Humanoid odometry publisher started: input='/humanoid/state/floating_base' output='/odom' frame='odom' child='base_footprint'; FloatingBaseState remains the canonical source; TF publication is disabled in this layer.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.397735484] [humanoid_floating_base_estimator]: Robot model loaded and validated: package='humanoid_description' path='urdf/asimov/asimov.urdf.xacro' robot='asimov_v1' root='pelvis_link' links=28 joints=27 movable_joints=25.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.398575284] [humanoid_floating_base_estimator]: Kinematic support paths accepted: pelvis_to_left_support_joints=('left_hip_pitch_joint', 'left_hip_roll_joint', 'left_hip_yaw_joint', 'left_knee_joint', 'left_ankle_pitch_joint', 'left_ankle_roll_joint') pelvis_to_right_support_joints=('right_hip_pitch_joint', 'right_hip_roll_joint', 'right_hip_yaw_joint', 'right_knee_joint', 'right_ankle_pitch_joint', 'right_ankle_roll_joint').
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.399005684] [humanoid_floating_base_estimator]: URDF joint geometry extracted: origins_xyz=27 origins_rpy=27 axes=27 movable_axes_normalized=25; forward-transform evaluation remains pending.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.399283284] [humanoid_floating_base_estimator]: Fixed pelvis IMU mount accepted: mode='simulation_identity' parent='pelvis_link' child='pelvis_imu_link' translation_xyz_m=(0.0, 0.0, 0.0) rotation_rpy_rad=(0.0, 0.0, 0.0) quaternion_xyzw=(0.0, 0.0, 0.0, 1.0); no TF is broadcast in this section.
+[humanoid_pipeline_watchdog-5] [INFO] [1785714903.404117385] [humanoid_pipeline_watchdog]: PIPELINE_WATCHDOG STARTING: required_tf_edges=27 required_streams=31 source_timeout_sec=0.350 output_timeout_sec=0.350 recovery_check_count=10 diagnostic_schema=1.0.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.476426989] [humanoid_floating_base_estimator]: Started humanoid floating-base estimator configuration skeleton.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.477007189] [humanoid_floating_base_estimator]: Accepted root frames: odom -> base_footprint -> pelvis_link
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.477710389] [humanoid_floating_base_estimator]: Configured synchronized input: /humanoid/state/synchronized
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.478396189] [humanoid_floating_base_estimator]: Configured nominal estimator rate: 100.000 Hz
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.478873589] [humanoid_floating_base_estimator]: Timing limits: joint_age=0.050000s imu_age=0.030000s joint_imu_skew=0.020000s
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.479556189] [humanoid_floating_base_estimator]: Feature switches: contact_aiding=True external_odom=False ground_truth_bypass=False
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.480282089] [humanoid_floating_base_estimator]: Current state: mode=0 status=1 epoch=0 next_sequence=0
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.480938990] [humanoid_floating_base_estimator]: Status reason: configuration accepted; waiting for structurally valid synchronized state
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.481548990] [humanoid_floating_base_estimator]: Synchronized-state subscription active: topic=/humanoid/state/synchronized type=humanoid_control_msgs/msg/HumanoidState history=KEEP_LAST depth=10 reliability=BEST_EFFORT durability=VOLATILE
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.482448590] [humanoid_floating_base_estimator]: Structural input gate active: expected_joint_count=25; nonempty unique joint names required; stable joint order required; joint_state_valid, imu_valid and synchronized must be true.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.483325890] [humanoid_floating_base_estimator]: Timing input gate active: header, joint and IMU timestamps validated; reported ages and skew cross-checked; source sequence must advance; sequence gaps are recorded; backward time latches RESETTING.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.484260390] [humanoid_floating_base_estimator]: Epoch reset manager active: backward synchronized time closes the old history; epoch increments; timing and source-sequence baselines clear; the trigger message is revalidated in the new epoch.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.484870790] [humanoid_floating_base_estimator]: Epoch policy: current_epoch=0 reset_odom_origin_on_epoch=True next_sequence=0.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.485571290] [humanoid_floating_base_estimator]: IMU interface contract active: required_frame_id='pelvis_imu_link' axis_convention='x_forward_y_left_z_up' orientation_semantics='imu_to_reference'; angular velocity and linear acceleration are expressed in the declared IMU frame.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.486412790] [humanoid_floating_base_estimator]: Joint numerical gate active: expected_joints=25 global_position_limit=6.500000 rad global_velocity_limit=50.000000 rad/s; per-joint model limits remain pending.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.487310990] [humanoid_floating_base_estimator]: Joint continuity gate active: maximum_dt=0.050000 s position_step_margin=0.050000 rad velocity_residual_abs_tolerance=0.050000 rad velocity_residual_relative_tolerance=0.250000.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.488386290] [humanoid_floating_base_estimator]: Joint continuity policy: consecutive accepted states are checked using timestamped position change and trapezoidal velocity integration; source gaps, long intervals and resets establish a new baseline instead of causing a false discontinuity.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.489398190] [humanoid_floating_base_estimator]: Optional joint effort contract active: complete_vector_limit=1000.000000 N*m; effort_valid=False is admissible and clears cached effort; effort_valid=True requires all 25 values to be finite and bounded.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.490359990] [humanoid_floating_base_estimator]: Actuator-feedback quality contract: quality=0.0 means complete effort unavailable; quality=1.0 means all 25 efforts are valid; partial-vector quality is not representable by the current HumanoidState interface.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.491459090] [humanoid_floating_base_estimator]: Gyroscope gate active: maximum_abs_component=20.000000 rad/s; bias_samples=400 stationary_joint_limit=0.050000 stationary_gyro_limit=0.050000 bias_stddev_limit=0.005000.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.492686890] [humanoid_floating_base_estimator]: Gyroscope propagation policy: body-frame bias-corrected angular velocity is integrated by right-multiplying an axis-angle quaternion increment; accelerometer correction is not active yet.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.493622990] [humanoid_floating_base_estimator]: Accelerometer gate active: gravity=9.80665 m/s^2 maximum_abs_component=100.000 stationary_norm_tolerance=0.750 roll_pitch_gain=0.020.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.494736990] [humanoid_floating_base_estimator]: Accelerometer processing policy: specific force is expressed in pelvis_imu_link; gravity-dominated samples correct roll and pitch; yaw remains gyroscope propagated; specific force is rotated into odom and gravity is removed.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.495825090] [humanoid_floating_base_estimator]: Quaternion gate active: minimum_norm=0.000001000000 normalization_tolerance=0.001000000000; non-finite, degenerate and excessively non-unit orientations are rejected.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.496953791] [humanoid_floating_base_estimator]: Initial orientation policy: normalized initialization quaternions are hemisphere aligned and averaged; the mean reference yaw becomes local odom yaw zero.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.497901591] [humanoid_floating_base_estimator]: Initialization state machine active: required_consecutive_samples=20 timeout_sec=5.000; rejected input resets incomplete progress.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.499281491] [humanoid_floating_base_estimator]: Initial odom-origin policy: the current base_footprint becomes position=(0,0,0), yaw=0 after the initialization sample gate passes; orientation initialization remains pending.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.500203391] [humanoid_floating_base_estimator]: No estimator publication, /odom publication, TF broadcaster, contact input or actuator interface is active in this section.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.500961991] [humanoid_floating_base_estimator]: Safety contract: this node estimates state only and has no authority to command robot joints or actuators.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.504034891] [humanoid_floating_base_estimator]: Accepted first state joint/model contract: state_joints=25 model_movable_joints=25 all_state_joints_movable=True; forward kinematics remain pending.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.504949991] [humanoid_floating_base_estimator]: Joint continuity baseline established: source_sequence=44 header_ns=5180000000 rebaseline_count=1; reason=joint continuity baseline is not yet available.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.505870391] [humanoid_floating_base_estimator]: Accepted first numerically valid joint state: joints=25 maximum_abs_position_rad=0.000000 maximum_abs_velocity_radps=0.000000; per-joint URDF limits remain pending.
+[humanoid_floating_base_estimator-2] [INFO] [1785714903.506812991] [humanoid_floating_base_estimator]: Accepted first complete joint effort vector: joints=25 maximum_abs_effort_nm=0.000000 feedback_quality=1.0; effort remains optional supporting evidence.
+[humanoid_floating_base_estimator-2] [WARN] [1785714903.507784591] [humanoid_floating_base_estimator]: Joint continuity baseline cleared: reason=header.frame_id='pelvis_link' does not match configured imu_frame_id='pelvis_imu_link'.
+[humanoid_floating_base_estimator-2] [WARN] [1785714903.508620991] [humanoid_floating_base_estimator]: Rejected synchronized HumanoidState IMU contract: header.frame_id='pelvis_link' does not match configured imu_frame_id='pelvis_imu_link'; reason_occurrence=1 received=1 timing_valid=1 imu_contract_valid=0 imu_contract_rejected=1 accepted_estimator_sequence=0
+[humanoid_floating_base_estimator-2] [WARN] [1785714903.510620191] [humanoid_floating_base_estimator]: Rejected synchronized HumanoidState timing: joint_age_sec is inconsistent with header.stamp and joint_stamp; reason_occurrence=1 received=2 timing_valid=1 timing_rejected=1 time_reset_pending=False accepted_estimator_sequence=0
+[humanoid_odom_tf_publisher-7] [INFO] [1785714903.536443393] [humanoid_odom_tf_publisher]: Humanoid odom TF publisher started: input='/odom' parent='odom' child='base_footprint'; publishing dynamic TF only; base_footprint-to-pelvis is not owned by this layer.
+[humanoid_pelvis_tf_publisher-8] [INFO] [1785714903.537570393] [humanoid_pelvis_tf_publisher]: Humanoid pelvis TF publisher started: input='/humanoid/state/floating_base' parent='base_footprint' child='pelvis_link'; publishing dynamic TF only.
+[humanoid_floating_base_estimator-2] [WARN] [1785714904.469060551] [humanoid_floating_base_estimator]: Rejected synchronized HumanoidState timing: joint_age_sec is inconsistent with header.stamp and joint_stamp; reason_occurrence=100 received=101 timing_valid=1 timing_rejected=100 time_reset_pending=False accepted_estimator_sequence=0
+[humanoid_floating_base_estimator-2] [WARN] [1785714905.468841313] [humanoid_floating_base_estimator]: Rejected synchronized HumanoidState timing: joint_age_sec is inconsistent with header.stamp and joint_stamp; reason_occurrence=200 received=201 timing_valid=1 timing_rejected=200 time_reset_pending=False accepted_estimator_sequence=0
+[humanoid_floating_base_estimator-2] [WARN] [1785714906.470343776] [humanoid_floating_base_estimator]: Rejected synchronized HumanoidState timing: joint_age_sec is inconsistent with header.stamp and joint_stamp; reason_occurrence=300 received=301 timing_valid=1 timing_rejected=300 time_reset_pending=False accepted_estimator_sequence=0
+[humanoid_floating_base_estimator-2] [WARN] [1785714907.469628437] [humanoid_floating_base_estimator]: Rejected synchronized HumanoidState timing: joint_age_sec is inconsistent with header.stamp and joint_stamp; reason_occurrence=400 received=401 timing_valid=1 timing_rejected=400 time_reset_pending=False accepted_estimator_sequence=0
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[humanoid_pipeline_watchdog-5] Shutting down humanoid pipeline watchdog.
+[robot_state_publisher-4] [INFO] [1785714907.519258540] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[humanoid_floating_base_estimator-2] [humanoid_floating_base_estimator] Shutting down humanoid floating-base estimator.
+[humanoid_state_input_router-1] Shutting down humanoid state input router.
+[humanoid_odometry_publisher-6] [humanoid_odometry_publisher] Shutting down humanoid odometry publisher.
+[humanoid_pelvis_tf_publisher-8] [humanoid_pelvis_tf_publisher] Shutting down humanoid pelvis TF publisher.
+[humanoid_odom_tf_publisher-7] [humanoid_odom_tf_publisher] Shutting down humanoid odom TF publisher.
+[INFO] [robot_state_publisher-4]: process has finished cleanly [pid 134111]
+[INFO] [humanoid_pipeline_watchdog-5]: process has finished cleanly [pid 134113]
+[INFO] [humanoid_state_input_router-1]: process has finished cleanly [pid 134105]
+[INFO] [humanoid_pelvis_tf_publisher-8]: process has finished cleanly [pid 134119]
+[INFO] [humanoid_state_to_joint_state-3]: process has finished cleanly [pid 134109]
+[INFO] [humanoid_odom_tf_publisher-7]: process has finished cleanly [pid 134117]
+[INFO] [humanoid_odometry_publisher-6]: process has finished cleanly [pid 134115]
+[INFO] [humanoid_floating_base_estimator-2]: process has finished cleanly [pid 134107]

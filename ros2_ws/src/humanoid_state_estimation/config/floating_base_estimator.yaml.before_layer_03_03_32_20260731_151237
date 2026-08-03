@@ -1,0 +1,332 @@
+# Layer 03-03 floating-base estimator configuration.
+#
+# This file is intentionally attached through the wildcard node selector.
+# The parameter file is passed only to the estimator process, so the wildcard
+# also supports namespaces and ROS node-name remapping without duplicating
+# configuration blocks.
+#
+# Parameters are treated as startup-only configuration. The estimator declares
+# them read-only so that a running filter cannot silently change frame names,
+# timing limits or covariance contracts midway through one estimator epoch.
+
+/**:
+  ros__parameters:
+
+    ###########################################################################
+    # ROS TIME
+    ###########################################################################
+
+    # MuJoCo publishes /clock, so simulation uses ROS simulation time.
+    # Change this to false for hardware bringup when no simulated clock exists.
+    use_sim_time: true
+
+
+    ###########################################################################
+    # FRAME CONTRACT
+    ###########################################################################
+
+    # Layer 03-03 owns:
+    #
+    #   odom -> base_footprint
+    #   base_footprint -> pelvis_link
+    #
+    # Frame names must not begin with '/'.
+    odom_frame_id: "odom"
+    base_footprint_frame_id: "base_footprint"
+    pelvis_frame_id: "pelvis_link"
+
+    # This value must match the rigid IMU frame in the final URDF and the
+    # frame_id used by the pelvis IMU source.
+    imu_frame_id: "pelvis_imu_link"
+
+    # Canonical right-handed body convention consumed by the estimator.
+    # Hardware-specific axis conversion belongs in the hardware adapter.
+    imu_axis_convention: "x_forward_y_left_z_up"
+
+    # pelvis_orientation rotates IMU-frame vectors into the local inertial
+    # reference frame.
+    imu_orientation_semantics: "imu_to_reference"
+
+
+    # Current support-link endpoints in the canonical ASIMOV tree.
+    left_foot_frame_id: "left_ankle_roll_link"
+    right_foot_frame_id: "right_ankle_roll_link"
+
+
+    ###########################################################################
+    # ROBOT MODEL CONTRACT
+    ###########################################################################
+
+    robot_model_package: "humanoid_description"
+    robot_model_xacro_relative_path: "urdf/asimov/asimov.urdf.xacro"
+
+    robot_model_expected_root_link: "pelvis_link"
+
+    robot_model_minimum_link_count: 26
+    robot_model_minimum_movable_joint_count: 25
+
+    require_all_state_joints_in_model: true
+
+
+    ###########################################################################
+    # FIXED PELVIS-IMU MOUNT CONTRACT
+    ###########################################################################
+
+    # Current MuJoCo state messages express the pelvis IMU as co-located and
+    # axis-aligned with pelvis_link. Real hardware must replace this with a
+    # mechanically measured calibrated_extrinsic contract.
+    imu_mount_contract_mode: "simulation_identity"
+
+    imu_mount_parent_frame_id: "pelvis_link"
+
+    imu_mount_translation_xyz_m:
+      [0.0, 0.0, 0.0]
+
+    imu_mount_rotation_rpy_rad:
+      [0.0, 0.0, 0.0]
+
+
+    ###########################################################################
+    # INITIAL SUPPORT-FOOT ANCHOR
+    ###########################################################################
+
+    # This section supports one fixed initial anchor only. Dynamic support
+    # switching and double-support blending are introduced later.
+    support_anchor_mode: "dynamic_contact_handover"
+
+    # Accepted values: left or right.
+    initial_support_foot: "left"
+
+
+    ###########################################################################
+    # SUPPORT-CONSTRAINED PELVIS LINEAR VELOCITY
+    ###########################################################################
+
+    # The derivative is rejected if the accepted-position interval lies
+    # outside this range.
+    pelvis_velocity_minimum_dt_sec: 0.001
+    pelvis_velocity_maximum_dt_sec: 0.100
+
+    # v_filtered = alpha * v_raw + (1 - alpha) * v_previous.
+    pelvis_velocity_filter_alpha: 0.25
+
+    # Raw support-constrained speeds above this limit are rejected.
+    maximum_pelvis_linear_speed_mps: 3.0
+
+
+    ###########################################################################
+    # SUPPORT-CONSTRAINT QUALITY
+    ###########################################################################
+
+    # Layer 03-03.29 assumes that both feet remain stationary during
+    # initialization and fixed double-support standing.
+    support_quality_mode: "initial_double_support"
+
+    # Maximum absolute component residual when the reconstructed pelvis pose
+    # is projected back to the selected fixed support-foot anchor.
+    maximum_support_anchor_matrix_error: 1.0e-8
+
+    # Maximum accepted disagreement between left-anchor and right-anchor
+    # pelvis-position reconstructions.
+    maximum_bilateral_pelvis_disagreement_m: 0.020
+
+
+    ###########################################################################
+    # CONTACT-STATE CONTRACT COMPLETION
+    ###########################################################################
+
+    contact_state_max_age_sec: 0.150
+    contact_state_max_source_skew_sec: 0.020
+    contact_state_min_confidence: 0.60
+    contact_state_required_candidate_samples: 5
+    support_mode_policy: "dynamic_support_with_handover"
+
+    ###########################################################################
+    # CONTINUITY-SAFE SUPPORT-ANCHOR HANDOVER
+    ###########################################################################
+
+    # Maximum accepted pelvis-position discontinuity when the
+    # operational support mode changes.
+    support_handover_maximum_pelvis_jump_m: 0.010
+
+    # A left-to-right or right-to-left transition must pass
+    # through a qualified double-support state.
+    support_handover_require_double_support_transition: true
+
+    ###########################################################################
+    # TOPIC CONTRACT
+    ###########################################################################
+
+    synchronized_state_topic: "/humanoid/state/synchronized"
+    floating_base_state_topic: "/humanoid/state/floating_base"
+    odom_topic: "/odom"
+    contact_state_topic: "/humanoid/state/contact"
+    external_odom_topic: "/humanoid/state/external_odom"
+    diagnostics_topic: "/diagnostics"
+
+
+    ###########################################################################
+    # TIMING AND INITIALIZATION
+    ###########################################################################
+
+    # Expected update rate. The estimator remains measurement driven; this is
+    # used for validation and diagnostics rather than blindly timestamping old
+    # state from a periodic timer.
+    nominal_update_rate_hz: 100.0
+
+    max_joint_state_age_sec: 0.05
+    max_imu_age_sec: 0.03
+    max_contact_state_age_sec: 0.10
+    max_external_odom_age_sec: 0.20
+
+    max_joint_imu_skew_sec: 0.02
+    max_propagation_dt_sec: 0.05
+
+    # Maximum durations during which unaided inertial propagation can continue
+    # to claim velocity or position validity.
+    max_unaided_velocity_sec: 0.50
+    max_unaided_position_sec: 2.00
+
+    # A negative time difference larger than this tolerance begins a new epoch.
+    backward_time_tolerance_sec: 0.000001
+
+    initialization_timeout_sec: 5.0
+    initialization_sample_count: 20
+
+
+    ###########################################################################
+    # JOINT POSITION AND VELOCITY NUMERICAL VALIDATION
+    ###########################################################################
+
+    # Broad corruption guard. Detailed joint-specific mechanical limits will
+    # later be loaded from the validated robot model.
+    joint_position_max_abs_rad: 6.5
+
+    # Broad physical plausibility limit for every reported joint velocity.
+    joint_velocity_max_abs_radps: 50.0
+
+    # Complete-vector corruption guard for declared-valid joint effort.
+    # Detailed actuator and joint-specific torque limits remain upstream.
+    joint_effort_max_abs_nm: 1000.0
+
+
+    ###########################################################################
+    # JOINT TEMPORAL CONTINUITY AND VELOCITY CONSISTENCY
+    ###########################################################################
+
+    # Continuity is checked only across temporally adjacent samples.
+    joint_continuity_max_dt_sec: 0.05
+
+    # Added to the maximum velocity-derived position-step allowance.
+    joint_position_step_margin_rad: 0.05
+
+    # Fixed residual allowance between measured and velocity-predicted motion.
+    joint_velocity_consistency_abs_tolerance_rad: 0.05
+
+    # Scale-dependent residual allowance.
+    joint_velocity_consistency_relative_tolerance: 0.25
+
+
+    ###########################################################################
+    # GYROSCOPE VALIDATION, BIAS AND ORIENTATION PROPAGATION
+    ###########################################################################
+
+    # Four seconds of stationary data at the nominal 100 Hz update rate.
+    gyro_bias_sample_count: 400
+
+    # Bias collection is admitted only when both the articulated mechanism and
+    # pelvis gyroscope appear stationary.
+    gyro_bias_max_joint_speed_radps: 0.05
+    gyro_bias_max_angular_speed_radps: 0.05
+
+    # Maximum per-axis sample standard deviation accepted for startup bias.
+    gyro_bias_max_stddev_radps: 0.005
+
+    # Physical plausibility gate for each raw gyroscope component.
+    gyro_max_abs_rate_radps: 20.0
+
+
+    ###########################################################################
+    # ACCELEROMETER, GRAVITY AND ROLL/PITCH CORRECTION
+    ###########################################################################
+
+    # Standard gravitational acceleration used by the local odometry frame.
+    gravity_mps2: 9.80665
+
+    # Physical plausibility gate for every raw accelerometer component.
+    accelerometer_max_abs_component_mps2: 100.0
+
+    # Gravity-direction correction is permitted only when the measured
+    # specific-force magnitude is close to the configured gravity magnitude.
+    accelerometer_stationary_norm_tolerance_mps2: 0.75
+
+    # Fraction of the roll/pitch error corrected on each admitted sample.
+    accelerometer_roll_pitch_correction_gain: 0.02
+
+    # Gravity correction is suppressed during significant body rotation.
+    accelerometer_correction_max_angular_speed_radps: 0.50
+
+    # Gravity correction is suppressed during significant articulated motion.
+    accelerometer_correction_max_joint_speed_radps: 0.50
+
+
+    ###########################################################################
+    # QUATERNION, TRANSFORM AND COVARIANCE VALIDATION
+    ###########################################################################
+
+    quaternion_min_norm: 0.000001
+    quaternion_normalization_tolerance: 0.001
+
+    root_reconstruction_position_tolerance_m: 0.000001
+    root_reconstruction_angle_tolerance_rad: 0.000001
+
+    covariance_symmetry_tolerance: 0.000000001
+
+    # Positive magnitude of the small negative eigenvalue accepted as numerical
+    # roundoff when testing covariance positive-semidefiniteness.
+    covariance_negative_eigenvalue_tolerance: 0.000000001
+
+    position_covariance_limit_m2: 1.0
+    velocity_covariance_limit_m2ps2: 1.0
+    heading_covariance_limit_rad2: 0.25
+
+
+    ###########################################################################
+    # SUPPORT-CONSTRAINT POLICY
+    ###########################################################################
+
+    enable_contact_aiding: true
+    contact_confidence_threshold: 0.70
+
+    support_velocity_residual_limit_mps: 0.08
+    support_position_residual_limit_m: 0.04
+    double_support_consistency_limit_m: 0.04
+
+    anchor_switch_debounce_sec: 0.05
+
+
+    ###########################################################################
+    # OPTIONAL EXTERNAL ODOMETRY
+    ###########################################################################
+
+    enable_external_odom: false
+    external_odom_position_gate_m: 0.50
+    external_odom_yaw_gate_rad: 0.50
+
+
+    ###########################################################################
+    # OUTPUT AND TEST MODES
+    ###########################################################################
+
+    # These interfaces are introduced in later sections. Declaring their
+    # switches now keeps the package contract stable.
+    publish_floating_base_state: true
+    publish_odom: true
+    publish_tf: true
+    publish_diagnostics: true
+
+    # Must remain false during production-estimator verification.
+    ground_truth_bypass_enabled: false
+
+    # A new ROS-time epoch receives a new local odom origin.
+    reset_odom_origin_on_epoch: true

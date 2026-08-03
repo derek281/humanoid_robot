@@ -1,0 +1,32 @@
+R5_WORKER_SCRIPT_GATE: PASS
+STARTED: runtime A: PID=133114, PGID=133114
+R5_RUNTIME_A_CHILD_FILE_GATE: PASS
+R5_RUNTIME_A_CHILD_FILE_GATE_CONTENT: PASS
+R5_RUNTIME_A_ACTIVE_GATE: PASS
+R5_RUNTIME_A_CHILD_ACTIVE_GATE: PASS
+STARTED: runtime B: PID=133116, PGID=133116
+R5_RUNTIME_B_CHILD_FILE_GATE: PASS
+R5_RUNTIME_B_CHILD_FILE_GATE_CONTENT: PASS
+R5_RUNTIME_B_ACTIVE_GATE: PASS
+R5_RUNTIME_B_CHILD_ACTIVE_GATE: PASS
+R5_EVIDENCE_FILE_GATE: PASS
+R5_INTENTIONAL_RUNTIME_GATE: FAIL
+FAIL: intentional failure verifies reverse-order owned runtime cleanup
+CLEANUP: stop owned runtime group: runtime B
+STOPPING: runtime B: SIGINT -> PGID 133116
+STOPPED: runtime B: exit_code=130
+CLEANUP: stop owned runtime group: runtime A
+STOPPING: runtime A: SIGINT -> PGID 133114
+STOPPED: runtime A: exit_code=130
+PASS: intentional runtime failure returns exit code 1
+PASS: two owned runtime groups were recorded
+PASS: intentional runtime gate failed
+PASS: failed runtime gate never printed PASS
+PASS: execution stopped after the failed gate
+PASS: unrelated process survived owned cleanup
+PASS: cleanup stopped runtime B before runtime A
+PASS: runtime A leader stopped
+PASS: runtime A child stopped
+PASS: runtime B leader stopped
+PASS: runtime B child stopped
+REPAIR 03-04.29-R5 RUNTIME REGISTRY GATE: PASS

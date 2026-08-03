@@ -1,0 +1,43 @@
+{
+  "bad_input_dimension_count": 0,
+  "diagnostic_message_count": 3,
+  "double_support_count": 0,
+  "duration_sec": 6.0,
+  "input_frequency_hz": 100.19268573888611,
+  "input_message_count": 602,
+  "input_repeated_stamp_count": 0,
+  "input_topic": "/humanoid/state/synchronized",
+  "invalid_input_count": 0,
+  "latest_diagnostic": {
+    "callback_age_sec": "0.0070151",
+    "current_status": "ACQUIRING_SUPPORT",
+    "estimate_valid": "True",
+    "free_fall_state": "0",
+    "input_received": "True",
+    "last_accepted_source_stamp_ns": "4405989999980",
+    "last_received_source_stamp_ns": "4405989999980",
+    "left_state": "1",
+    "model_error": "",
+    "model_valid": "True",
+    "output_sequence": "45895",
+    "reset_count": "1",
+    "right_state": "1",
+    "support_mode": "4"
+  },
+  "model_errors": {},
+  "nonfinite_input_count": 0,
+  "output_frequency_hz": 100.06035912276187,
+  "output_message_count": 355,
+  "output_repeated_source_stamp_count": 0,
+  "output_source_stamp_match_ratio": 1.0,
+  "output_topic": "/humanoid/state/contact",
+  "require_double_support": false,
+  "result": "PASS",
+  "status_messages": {
+    "ACQUIRING_SUPPORT": 355
+  },
+  "support_modes": {
+    "4": 355
+  },
+  "valid_contact_output_count": 355
+}

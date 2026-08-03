@@ -1,85 +1,34 @@
-<?xml version="1.0"?>
+<?xml version='1.0' encoding='utf-8'?>
 <package format="3">
   <name>humanoid_state_processing</name>
   <version>0.1.0</version>
-
   <description>
     Hardware-independent synchronized state processing for the ASIMOV v1
     humanoid robot.
   </description>
-
   <maintainer email="member1@todo.todo">member1</maintainer>
   <license>Apache-2.0</license>
-
-  <!--
-    This is an ament_python runtime package.
-    It contains state-processing nodes, not ROS message definitions.
-  -->
   <buildtool_depend>ament_python</buildtool_depend>
-
-  <!--
-    Core Python ROS 2 client library used by all nodes in this package.
-  -->
   <exec_depend>rclpy</exec_depend>
-
-  <!--
-    Provides the raw JointState and Imu input message definitions.
-  -->
   <exec_depend>sensor_msgs</exec_depend>
-
-  <!--
-    Provides DiagnosticArray and DiagnosticStatus output messages.
-  -->
   <exec_depend>diagnostic_msgs</exec_depend>
-
-  <!--
-    Provides standard ROS headers and primitive wrapper messages when needed.
-  -->
   <exec_depend>std_msgs</exec_depend>
-
-  <!--
-    Provides Time and Duration message types used by state contracts.
-  -->
   <exec_depend>builtin_interfaces</exec_depend>
-
-  <!--
-    Provides Quaternion and Vector3 geometry types.
-  -->
   <exec_depend>geometry_msgs</exec_depend>
-
-  <!--
-    Provides the frozen HumanoidState interface and shared YAML contracts.
-  -->
   <exec_depend>humanoid_control_msgs</exec_depend>
-
-  <!--
-    Used to locate installed package share directories at runtime.
-  -->
   <exec_depend>ament_index_python</exec_depend>
-
-  <!--
-    Used to load the installed joint-order and aggregator YAML contracts.
-  -->
   <exec_depend>python3-yaml</exec_depend>
-
-  <!--
-    Required by the future package launch file.
-  -->
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
-
-  <!--
-    Standard ROS 2 Python package quality checks.
-  -->
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>
   <test_depend>ament_pep257</test_depend>
   <test_depend>python3-pytest</test_depend>
-
   <export>
-    <!--
-      This build type tells colcon to install the package with setuptools.
-    -->
     <build_type>ament_python</build_type>
   </export>
+  <exec_depend>humanoid_description</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>tf2_msgs</exec_depend>
 </package>

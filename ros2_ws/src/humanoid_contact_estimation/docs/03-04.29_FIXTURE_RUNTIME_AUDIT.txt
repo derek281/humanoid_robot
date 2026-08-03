@@ -1,0 +1,12 @@
+Input messages: 0
+Valid input messages: 0
+Contact output messages: 0
+Valid contact outputs: 0
+Diagnostic messages: 0
+Observed support modes: []
+Last diagnostic status: None
+FAIL: MODEL_NOT_VALID:None
+FAIL: NO_CONTACT_DIAGNOSTICS
+FAIL: NO_CONTACT_OUTPUT
+FAIL: NO_SYNCHRONIZED_INPUT
+LAYER 03-04.29 RESULT: FAIL

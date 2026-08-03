@@ -1,0 +1,1086 @@
+{
+  "schema_version": 1,
+  "source_topology_contract": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_description/config/asimov_urdf_topology_contract.json",
+  "coordinate_conventions": {
+    "distance": "meter",
+    "angle": "radian",
+    "joint_axis_frame": "joint_frame",
+    "quaternion_order_in_source": "wxyz",
+    "urdf_origin_rotation_representation": "rpy"
+  },
+  "conversion_conditions": {
+    "all_joint_pivots_at_child_body_origin": true,
+    "all_child_body_quaternions_identity": true,
+    "direct_origin_conversion_permitted": true
+  },
+  "summary": {
+    "joint_count": 25,
+    "actuated_joint_count": 23,
+    "state_only_joint_count": 2,
+    "limited_joint_count": 25,
+    "continuous_joint_count": 0,
+    "missing_effort_limit_count": 25,
+    "missing_velocity_limit_count": 25
+  },
+  "joints": [
+    {
+      "sequence_index": 0,
+      "joint_name": "left_hip_pitch_joint",
+      "parent_link": "pelvis_link",
+      "child_link": "left_hip_pitch_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          -0.052,
+          0.0675,
+          -0.044045
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -2.094395,
+        "upper_rad": 1.0,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 1,
+      "joint_name": "left_hip_roll_joint",
+      "parent_link": "left_hip_pitch_link",
+      "child_link": "left_hip_roll_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          0.0422501,
+          0.0400002759400924,
+          0.0
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -0.785398,
+        "upper_rad": 0.785398,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 2,
+      "joint_name": "left_hip_yaw_joint",
+      "parent_link": "left_hip_roll_link",
+      "child_link": "left_hip_yaw_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          -0.0422499999999954,
+          0.0,
+          -0.0520000000000006
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -0.785398,
+        "upper_rad": 0.785398,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 3,
+      "joint_name": "left_knee_joint",
+      "parent_link": "left_hip_yaw_link",
+      "child_link": "left_knee_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          0.0,
+          0.0,
+          -0.195639999999998
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": 0.0,
+        "upper_rad": 1.5,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 4,
+      "joint_name": "left_ankle_pitch_joint",
+      "parent_link": "left_knee_link",
+      "child_link": "left_ankle_pitch_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          0.0,
+          0.0,
+          -0.294662336087024
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -0.35,
+        "upper_rad": 0.35,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 5,
+      "joint_name": "left_ankle_roll_joint",
+      "parent_link": "left_ankle_pitch_link",
+      "child_link": "left_ankle_roll_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          -0.00149999999999975,
+          0.0,
+          -0.00999999200000223
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -0.1,
+        "upper_rad": 0.1,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 6,
+      "joint_name": "right_hip_pitch_joint",
+      "parent_link": "pelvis_link",
+      "child_link": "right_hip_pitch_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          -0.0519999999999999,
+          -0.0675,
+          -0.0440449999999999
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -1.0,
+        "upper_rad": 2.094395,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 7,
+      "joint_name": "right_hip_roll_joint",
+      "parent_link": "right_hip_pitch_link",
+      "child_link": "right_hip_roll_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          0.04225,
+          -0.04,
+          0.0
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -0.785398,
+        "upper_rad": 0.785398,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 8,
+      "joint_name": "right_hip_yaw_joint",
+      "parent_link": "right_hip_roll_link",
+      "child_link": "right_hip_yaw_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          -0.0422499999999986,
+          0.0,
+          -0.0520000000000019
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -0.785398,
+        "upper_rad": 0.785398,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 9,
+      "joint_name": "right_knee_joint",
+      "parent_link": "right_hip_yaw_link",
+      "child_link": "right_knee_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          0.0,
+          0.0,
+          -0.195639999999998
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -1.5,
+        "upper_rad": 0.0,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 10,
+      "joint_name": "right_ankle_pitch_joint",
+      "parent_link": "right_knee_link",
+      "child_link": "right_ankle_pitch_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          0.0,
+          9.99999999979628e-05,
+          -0.294662336087023
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -0.35,
+        "upper_rad": 0.35,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 11,
+      "joint_name": "right_ankle_roll_joint",
+      "parent_link": "right_ankle_pitch_link",
+      "child_link": "right_ankle_roll_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          -0.0015,
+          0.0,
+          -0.00999999200000001
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -0.1,
+        "upper_rad": 0.1,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 12,
+      "joint_name": "waist_yaw_joint",
+      "parent_link": "pelvis_link",
+      "child_link": "waist_yaw_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          -0.052,
+          0.0,
+          0.074755
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -1.570796,
+        "upper_rad": 1.570796,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 13,
+      "joint_name": "neck_yaw_joint",
+      "parent_link": "waist_yaw_link",
+      "child_link": "neck_yaw_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          -0.0165987745492247,
+          0.0,
+          0.37816702955645
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -1.570796,
+        "upper_rad": 1.570796,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 14,
+      "joint_name": "neck_pitch_joint",
+      "parent_link": "neck_yaw_link",
+      "child_link": "neck_pitch_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          0.0,
+          0.0,
+          0.0373499999999998
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -0.785398,
+        "upper_rad": 0.785398,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 15,
+      "joint_name": "right_shoulder_pitch_joint",
+      "parent_link": "waist_yaw_link",
+      "child_link": "right_shoulder_pitch_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          -0.0262128253533167,
+          -0.0964999999999998,
+          0.261140483320038
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -0.872665,
+        "upper_rad": 3.141593,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 16,
+      "joint_name": "right_shoulder_roll_joint",
+      "parent_link": "right_shoulder_pitch_link",
+      "child_link": "right_shoulder_roll_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          0.0,
+          -0.0653532232325457,
+          -6.33413504113611e-05
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": 0.0,
+        "upper_rad": 1.570796,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 17,
+      "joint_name": "right_shoulder_yaw_joint",
+      "parent_link": "right_shoulder_roll_link",
+      "child_link": "right_shoulder_yaw_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          0.0,
+          0.0,
+          -0.128998749978416
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -1.570796,
+        "upper_rad": 1.570796,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 18,
+      "joint_name": "right_elbow_joint",
+      "parent_link": "right_shoulder_yaw_link",
+      "child_link": "right_elbow_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          0.0,
+          0.0,
+          -0.0966012999998862
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -2.443461,
+        "upper_rad": 0.0,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 19,
+      "joint_name": "right_wrist_yaw_joint",
+      "parent_link": "right_elbow_link",
+      "child_link": "right_wrist_yaw_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          0.0865630220726329,
+          0.0,
+          -0.0726349998945883
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        0.766044443118981,
+        0.0,
+        -0.642787609686536
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -3.141593,
+        "upper_rad": 3.141593,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "state_only",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": false
+    },
+    {
+      "sequence_index": 20,
+      "joint_name": "left_shoulder_pitch_joint",
+      "parent_link": "waist_yaw_link",
+      "child_link": "left_shoulder_pitch_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          -0.0262128253533159,
+          0.0965000000000001,
+          0.261140483320038
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -3.141593,
+        "upper_rad": 0.872665,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 21,
+      "joint_name": "left_shoulder_roll_joint",
+      "parent_link": "left_shoulder_pitch_link",
+      "child_link": "left_shoulder_roll_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          0.000100000000001779,
+          0.0653532232325531,
+          0.0
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -1.570796,
+        "upper_rad": 0.0,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 22,
+      "joint_name": "left_shoulder_yaw_joint",
+      "parent_link": "left_shoulder_roll_link",
+      "child_link": "left_shoulder_yaw_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          0.0,
+          0.0,
+          -0.128998749978194
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -1.570796,
+        "upper_rad": 1.570796,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 23,
+      "joint_name": "left_elbow_joint",
+      "parent_link": "left_shoulder_yaw_link",
+      "child_link": "left_elbow_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          0.0,
+          0.0,
+          -0.0963013000001065
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": 0.0,
+        "upper_rad": 2.443461,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "actuated",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": true
+    },
+    {
+      "sequence_index": 24,
+      "joint_name": "left_wrist_yaw_joint",
+      "parent_link": "left_elbow_link",
+      "child_link": "left_wrist_yaw_link",
+      "urdf_joint_type": "revolute",
+      "origin": {
+        "xyz_m": [
+          0.0865630220759433,
+          0.0,
+          -0.0726349998946764
+        ],
+        "rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "axis_xyz": [
+        0.7660444431189267,
+        0.0,
+        -0.6427876096866006
+      ],
+      "position_limit": {
+        "limited": true,
+        "lower_rad": -3.141593,
+        "upper_rad": 3.141593,
+        "source": "compiled_mjcf_joint_range"
+      },
+      "velocity_limit": {
+        "value_rad_per_second": null,
+        "source": "pending_joint_safety_contract"
+      },
+      "effort_limit": {
+        "value_newton_meter": null,
+        "source": "pending_encos_hardware_contract"
+      },
+      "interface_class": "state_only",
+      "included_in_humanoid_state": true,
+      "included_in_tf_joint_state": true,
+      "included_in_current_command_vector": false
+    }
+  ],
+  "rules": [
+    "Do not invent effort limits before the ENCOS hardware contract is accepted.",
+    "Do not invent velocity limits before the joint safety contract is accepted.",
+    "Preserve all 25 canonical joint names and their parent-child relationships.",
+    "Keep both wrist-yaw joints movable and visible to robot_state_publisher.",
+    "Do not add the two simulation-only toe joints."
+  ],
+  "errors": [],
+  "valid": true
+}

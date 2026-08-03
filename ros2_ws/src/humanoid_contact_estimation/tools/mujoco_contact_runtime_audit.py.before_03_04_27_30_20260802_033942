@@ -1,0 +1,162 @@
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+import math
+import time
+
+import rclpy
+from diagnostic_msgs.msg import DiagnosticArray
+from humanoid_control_msgs.msg import ContactState, HumanoidState
+from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
+
+
+@dataclass
+class AuditCounts:
+    input_messages: int = 0
+    valid_input_messages: int = 0
+    output_messages: int = 0
+    valid_output_messages: int = 0
+    diagnostic_messages: int = 0
+
+
+class RuntimeAudit(Node):
+    def __init__(self, input_topic: str, output_topic: str) -> None:
+        super().__init__("mujoco_contact_runtime_audit")
+        best_effort = QoSProfile(
+            history=HistoryPolicy.KEEP_LAST,
+            depth=20,
+            reliability=ReliabilityPolicy.BEST_EFFORT,
+            durability=DurabilityPolicy.VOLATILE,
+        )
+        reliable = QoSProfile(
+            history=HistoryPolicy.KEEP_LAST,
+            depth=50,
+            reliability=ReliabilityPolicy.RELIABLE,
+            durability=DurabilityPolicy.VOLATILE,
+        )
+        self.counts = AuditCounts()
+        self.input_stamps: list[int] = []
+        self.output_source_stamps: list[int] = []
+        self.output_sequences: list[int] = []
+        self.support_modes: set[int] = set()
+        self.last_model_valid: str | None = None
+        self.last_model_error: str | None = None
+        self.last_status: str | None = None
+        self.failures: list[str] = []
+        self.create_subscription(HumanoidState, input_topic, self._on_input, best_effort)
+        self.create_subscription(ContactState, output_topic, self._on_output, reliable)
+        self.create_subscription(DiagnosticArray, "/diagnostics", self._on_diagnostics, reliable)
+
+    @staticmethod
+    def _stamp_ns(stamp) -> int:
+        return int(stamp.sec) * 1_000_000_000 + int(stamp.nanosec)
+
+    def _on_input(self, message: HumanoidState) -> None:
+        self.counts.input_messages += 1
+        self.input_stamps.append(self._stamp_ns(message.header.stamp))
+        if message.joint_state_valid and message.imu_valid and message.synchronized:
+            self.counts.valid_input_messages += 1
+
+    def _on_output(self, message: ContactState) -> None:
+        self.counts.output_messages += 1
+        self.output_sequences.append(int(message.sequence))
+        self.output_source_stamps.append(self._stamp_ns(message.source_stamp))
+        self.support_modes.add(int(message.support_mode))
+        if message.estimate_valid:
+            self.counts.valid_output_messages += 1
+        for name in (
+            "source_age_sec",
+            "support_state_age_sec",
+            "left_contact_confidence",
+            "right_contact_confidence",
+            "left_leg_speed",
+            "right_leg_speed",
+            "pelvis_roll",
+            "pelvis_pitch",
+        ):
+            if not math.isfinite(float(getattr(message, name))):
+                self.failures.append(f"NONFINITE_OUTPUT:{name}")
+
+    def _on_diagnostics(self, message: DiagnosticArray) -> None:
+        for status in message.status:
+            if status.name != "humanoid_contact_estimation/contact_state_builder":
+                continue
+            self.counts.diagnostic_messages += 1
+            values = {item.key: item.value for item in status.values}
+            self.last_model_valid = values.get("model_valid")
+            self.last_model_error = values.get("model_error")
+            self.last_status = values.get("current_status")
+
+
+def strictly_increasing(values: list[int]) -> bool:
+    return all(current > previous for previous, current in zip(values, values[1:]))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--duration", type=float, default=10.0)
+    parser.add_argument("--input", default="/humanoid/state/synchronized")
+    parser.add_argument("--output", default="/humanoid/state/contact")
+    args = parser.parse_args()
+
+    rclpy.init(args=None)
+    node = RuntimeAudit(args.input, args.output)
+    deadline = time.monotonic() + args.duration
+    try:
+        while time.monotonic() < deadline:
+            rclpy.spin_once(node, timeout_sec=0.1)
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+
+    failures = list(node.failures)
+    counts = node.counts
+    if counts.input_messages == 0:
+        failures.append("NO_SYNCHRONIZED_INPUT")
+    if counts.output_messages == 0:
+        failures.append("NO_CONTACT_OUTPUT")
+    if counts.diagnostic_messages == 0:
+        failures.append("NO_CONTACT_DIAGNOSTICS")
+    if counts.valid_input_messages != counts.input_messages:
+        failures.append("INVALID_SYNCHRONIZED_INPUT_OBSERVED")
+    if len(node.input_stamps) >= 2 and not strictly_increasing(node.input_stamps):
+        failures.append("INPUT_STAMPS_NOT_STRICTLY_INCREASING")
+    if len(node.output_sequences) >= 2 and not strictly_increasing(node.output_sequences):
+        failures.append("OUTPUT_SEQUENCE_NOT_STRICTLY_INCREASING")
+    accepted_sources = set(node.input_stamps)
+    unmatched = [stamp for stamp in node.output_source_stamps if stamp and stamp not in accepted_sources]
+    if unmatched:
+        failures.append(f"OUTPUT_SOURCE_STAMP_NOT_OBSERVED:{unmatched[:3]}")
+    if node.last_model_valid != "True":
+        failures.append(f"MODEL_NOT_VALID:{node.last_model_valid}")
+    if node.last_model_error not in ("", None):
+        failures.append(f"MODEL_ERROR:{node.last_model_error}")
+
+    print(f"Input messages: {counts.input_messages}")
+    print(f"Valid input messages: {counts.valid_input_messages}")
+    print(f"Contact output messages: {counts.output_messages}")
+    print(f"Valid contact outputs: {counts.valid_output_messages}")
+    print(f"Diagnostic messages: {counts.diagnostic_messages}")
+    print(f"Observed support modes: {sorted(node.support_modes)}")
+    print(f"Last diagnostic status: {node.last_status}")
+
+    if failures:
+        for failure in sorted(set(failures)):
+            print(f"FAIL: {failure}")
+        print("LAYER 03-04.29 RESULT: FAIL")
+        return 1
+
+    print("PASS: synchronized input is present and valid")
+    print("PASS: contact output and diagnostics are present")
+    print("PASS: source stamps and output sequences are monotonic")
+    print("PASS: output source stamps correspond to observed input stamps")
+    print("PASS: robot model remains valid")
+    print("LAYER 03-04.29 RESULT: PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

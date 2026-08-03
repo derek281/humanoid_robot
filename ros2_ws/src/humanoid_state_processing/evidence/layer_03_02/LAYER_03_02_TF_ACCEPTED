@@ -1,0 +1,6 @@
+LAYER_03_02_TF_ACCEPTED
+section: 03-02.18
+joint_count: 25
+root_link: pelvis_link
+continuation_allowed: true
+next: Layer 03-03.01

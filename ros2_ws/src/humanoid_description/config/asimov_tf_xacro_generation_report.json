@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "output_xacro": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_description/urdf/asimov/asimov.urdf.xacro",
+  "output_xacro_sha256": "d1273a21f2e79a1acdfa625a8b239e1cf6aa04ba8b92fce52bb948921a03e37e",
+  "source_contracts": {
+    "topology": {
+      "path": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_description/config/asimov_urdf_topology_contract.json",
+      "sha256": "39d4ee0d375d66da308f79ea272d1d793ac3d92e6577a38b8162375a41906a38"
+    },
+    "joint_frames": {
+      "path": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_description/config/asimov_urdf_joint_frame_contract.json",
+      "sha256": "2c521b24ff9469f64eda4b95bdafffe1e5e757952308ab39ac03fd4cce495f71"
+    },
+    "link_properties": {
+      "path": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_description/config/asimov_urdf_link_properties_contract.json",
+      "sha256": "7f74cfba54e8024f67b1c38a803ad34903ceb4a04c0e694123b658666a33e54d"
+    },
+    "resolved_geometry": {
+      "path": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_description/config/asimov_resolved_urdf_geometry_contract.json",
+      "sha256": "f9b7a32cb1e804812be2cc0bd7e351b359d161624f58c093983222e24c17b975"
+    }
+  },
+  "summary": {
+    "root_link": "pelvis_link",
+    "link_count": 26,
+    "joint_count": 25,
+    "material_count": 2,
+    "visual_count": 61,
+    "collision_count": 33,
+    "mesh_geometry_instance_count": 61,
+    "native_primitive_instance_count": 0,
+    "excluded_no_role_geometry_count": 0
+  },
+  "readiness": {
+    "xml_well_formed": true,
+    "tf_structure_ready": true,
+    "robot_state_publisher_candidate": true,
+    "production_control_limit_ready": false,
+    "ros2_control_description": false
+  },
+  "tf_only_limit_policy": {
+    "effort_value": 0.0,
+    "velocity_value": 0.0,
+    "meaning": "disabled sentinel values required only to form a complete TF-oriented URDF"
+  },
+  "forbidden_content": {
+    "world_link_present": false,
+    "floating_base_joint_present": false,
+    "toe_links_present": false,
+    "toe_joints_present": false,
+    "ros2_control_present": false,
+    "transmissions_present": false
+  },
+  "valid": true
+}

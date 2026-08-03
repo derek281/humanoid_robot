@@ -60,6 +60,10 @@ setup(
     entry_points={
         "console_scripts": [
             'humanoid_state_aggregator = humanoid_state_processing.humanoid_state_aggregator:main',
+            "humanoid_state_to_joint_state = humanoid_state_processing.humanoid_state_to_joint_state:main",
+            "test_humanoid_state_to_joint_state = humanoid_state_processing.test_humanoid_state_to_joint_state:main",
+            "test_asimov_validated_tf_pipeline = humanoid_state_processing.test_asimov_validated_tf_pipeline:main",
+            "validate_asimov_live_tf_pipeline = humanoid_state_processing.validate_asimov_live_tf_pipeline:main",
         ],
     },
 )
