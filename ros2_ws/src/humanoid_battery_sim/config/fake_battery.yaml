@@ -1,0 +1,19 @@
+fake_battery_node:
+  ros__parameters:
+    output_topic: /battery/status
+    publish_rate_hz: 5.0
+    publish_enabled: true
+
+    voltage_v: 48.1
+    current_a: -3.5
+    percentage: 0.75
+    temperature_c: 30.0
+
+    power_supply_status: 2
+    power_supply_health: 1
+    power_supply_technology: 2
+
+    present: true
+    frame_id: battery_link
+    location: torso_battery_bay
+    serial_number: FAKE-BATTERY-001

@@ -1,0 +1,17 @@
+power_monitor_node:
+  ros__parameters:
+    input_topic: /battery/status
+    output_topic: /humanoid/state/power
+
+    publish_rate_hz: 10.0
+    stale_timeout_sec: 1.0
+
+    low_voltage_v: 43.0
+    critical_voltage_v: 40.3
+    overvoltage_v: 55.0
+
+    low_percentage: 0.20
+    critical_percentage: 0.10
+
+    high_temperature_c: 55.0
+    critical_temperature_c: 65.0
