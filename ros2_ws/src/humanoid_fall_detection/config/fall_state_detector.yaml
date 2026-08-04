@@ -1,0 +1,66 @@
+fall_state_detector_node:
+  ros__parameters:
+    # Interfaces
+    floating_base_topic: /humanoid/state/floating_base
+    contact_topic: /humanoid/state/contact
+    fall_state_topic: /humanoid/state/fall
+    diagnostics_topic: /diagnostics
+    expected_odom_frame_id: odom
+
+    # Execution rates
+    evaluation_rate_hz: 100.0
+    diagnostic_rate_hz: 10.0
+
+    # Input freshness and synchronization
+    floating_base_stale_timeout_sec: 0.15
+    contact_stale_timeout_sec: 0.15
+    maximum_input_skew_sec: 0.05
+
+    # Orientation validation
+    quaternion_norm_tolerance: 0.05
+
+    # Upright and tilting hysteresis
+    upright_entry_tilt_rad: 0.174533
+    upright_exit_tilt_rad: 0.261799
+    upright_tilt_rate_max_rad_s: 0.40
+
+    # Active-fall evidence
+    falling_tilt_rad: 0.523599
+    falling_tilt_rate_rad_s: 1.00
+    downward_velocity_threshold_m_s: -0.30
+
+    # Fallen-state evidence
+    fallen_tilt_rad: 1.047198
+    fallen_without_height_tilt_rad: 1.308997
+    settled_tilt_rate_max_rad_s: 0.25
+
+    # Recovery evidence
+    recovery_entry_tilt_rad: 0.872665
+    recovery_upright_tilt_rad: 0.174533
+    recovery_tilt_rate_max_rad_s: 0.60
+    recovery_min_tilt_decrease_rate_rad_s: 0.05
+
+    # Height evidence remains disabled until Layer 03-03
+    # pelvis-height semantics are formally verified.
+    use_height_evidence: false
+    standing_pelvis_height_m: 0.596
+    falling_height_drop_m: 0.08
+    fallen_height_drop_m: 0.22
+    recovery_height_drop_max_m: 0.12
+
+    # Direction remains disabled until ASIMOV roll/pitch
+    # signs are verified against the accepted TF convention.
+    direction_enabled: false
+    forward_pitch_sign: 1
+    left_roll_sign: 1
+    direction_dominance_ratio: 1.20
+
+    # State-transition persistence
+    startup_upright_duration_sec: 0.50
+    tilting_entry_duration_sec: 0.10
+    falling_entry_duration_sec: 0.06
+    fallen_entry_duration_sec: 0.35
+    recovering_entry_duration_sec: 0.30
+    upright_reentry_duration_sec: 0.60
+    tilting_recovery_duration_sec: 0.25
+    fall_arrest_duration_sec: 0.20

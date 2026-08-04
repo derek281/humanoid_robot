@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>humanoid_fall_detection</name>
+  <version>0.1.0</version>
+
+  <description>
+    Canonical humanoid fall-state detection from accepted floating-base
+    and contact states.
+  </description>
+
+  <maintainer email="robot@example.com">
+    Humanoid Robot Development Team
+  </maintainer>
+
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_python</buildtool_depend>
+
+  <depend>rclpy</depend>
+  <depend>diagnostic_msgs</depend>
+  <depend>humanoid_control_msgs</depend>
+  <depend>launch</depend>
+  <depend>launch_ros</depend>
+
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

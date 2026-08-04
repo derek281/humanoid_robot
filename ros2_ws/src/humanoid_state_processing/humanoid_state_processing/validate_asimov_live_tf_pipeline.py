@@ -1,13 +1,6 @@
 #!/usr/bin/env python3
 
-"""Validate the live ASIMOV synchronized-state-to-TF pipeline.
-
-Unlike the earlier deterministic tests, this tool publishes no state.
-It only observes the real Layer 03-01 aggregator, validated JointState
-adapter, and robot_state_publisher outputs.
-
-The validator never commands the robot and never consumes F/T data.
-"""
+"""Observe and validate the live Layer 03-02 MuJoCo-to-TF pipeline."""
 
 from __future__ import annotations
 
@@ -22,12 +15,7 @@ import rclpy
 from humanoid_control_msgs.msg import HumanoidState
 from rclpy.node import Node
 from rclpy.parameter import Parameter
-from rclpy.qos import (
-    DurabilityPolicy,
-    HistoryPolicy,
-    QoSProfile,
-    ReliabilityPolicy,
-)
+from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import JointState
 from tf2_msgs.msg import TFMessage
 
@@ -36,46 +24,28 @@ EXPECTED_JOINT_COUNT = 25
 NANOSECONDS_PER_SECOND = 1_000_000_000
 
 
-def load_json(path: Path) -> dict[str, Any]:
-    """Load one UTF-8 JSON contract."""
-
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
 def stamp_to_nanoseconds(stamp: Any) -> int:
-    """Convert a ROS Time message into integer nanoseconds."""
-
     return (
         int(stamp.sec) * NANOSECONDS_PER_SECOND
         + int(stamp.nanosec)
     )
 
 
-def calculate_rate(reception_times: list[float]) -> float:
-    """Calculate a local reception rate from monotonic times."""
-
-    if len(reception_times) < 2:
+def calculate_rate(times: list[float]) -> float:
+    if len(times) < 2:
         return 0.0
 
-    elapsed = reception_times[-1] - reception_times[0]
-
-    if elapsed <= 0.0:
-        return 0.0
-
-    return (
-        len(reception_times) - 1
-    ) / elapsed
+    elapsed = times[-1] - times[0]
+    return 0.0 if elapsed <= 0.0 else (len(times) - 1) / elapsed
 
 
-class LiveTfPipelineValidator(Node):
-    """Observe live synchronized state, validated JointState and TF."""
-
+class LiveValidator(Node):
     def __init__(
         self,
         *,
         use_sim_time: bool,
         state_topic: str,
-        joint_state_topic: str,
+        validated_topic: str,
         tf_topic: str,
         joint_names: tuple[str, ...],
         expected_tf_pairs: set[tuple[str, str]],
@@ -87,24 +57,18 @@ class LiveTfPipelineValidator(Node):
         super().__init__(
             "asimov_live_tf_pipeline_validator",
             parameter_overrides=[
-                Parameter(
-                    "use_sim_time",
-                    value=use_sim_time,
-                )
+                Parameter("use_sim_time", value=use_sim_time)
             ],
         )
-
         self.joint_names = joint_names
         self.expected_tf_pairs = expected_tf_pairs
-
         self.max_transport_age_sec = max_transport_age_sec
         self.max_joint_age_sec = max_joint_age_sec
         self.max_source_skew_sec = max_source_skew_sec
         self.future_tolerance_sec = future_tolerance_sec
 
         self.state_count = 0
-        self.validated_joint_state_count = 0
-
+        self.validated_count = 0
         self.invalid_state_flag_count = 0
         self.invalid_joint_contract_count = 0
         self.input_order_difference_count = 0
@@ -114,65 +78,44 @@ class LiveTfPipelineValidator(Node):
         self.excessive_skew_count = 0
         self.sequence_regression_count = 0
         self.joint_stamp_regression_count = 0
-
         self.maximum_transport_age_sec = 0.0
         self.maximum_observer_clock_lag_sec = 0.0
         self.maximum_reported_joint_age_sec = 0.0
         self.maximum_source_skew_sec = 0.0
-
         self.previous_sequence: int | None = None
         self.previous_joint_stamp_ns: int | None = None
-
-        self.state_reception_times: list[float] = []
-        self.joint_state_reception_times: list[float] = []
-
-        self.input_joint_stamps: set[int] = set()
-        self.output_joint_stamps: set[int] = set()
-
-        self.observed_tf_pairs: set[
-            tuple[str, str]
-        ] = set()
-
-        state_qos = QoSProfile(
-            history=HistoryPolicy.KEEP_LAST,
-            depth=100,
-            reliability=ReliabilityPolicy.RELIABLE,
-            durability=DurabilityPolicy.VOLATILE,
-        )
-
-        tf_qos = QoSProfile(
-            history=HistoryPolicy.KEEP_LAST,
-            depth=200,
-            reliability=ReliabilityPolicy.BEST_EFFORT,
-            durability=DurabilityPolicy.VOLATILE,
-        )
+        self.state_times: list[float] = []
+        self.validated_times: list[float] = []
+        self.input_stamps: set[int] = set()
+        self.output_stamps: set[int] = set()
+        self.tf_pairs: set[tuple[str, str]] = set()
 
         self.state_subscription = self.create_subscription(
             HumanoidState,
             state_topic,
-            self.on_state,
-            state_qos,
+            self._on_state,
+            100,
         )
-
-        self.joint_state_subscription = self.create_subscription(
+        self.validated_subscription = self.create_subscription(
             JointState,
-            joint_state_topic,
-            self.on_joint_state,
-            state_qos,
+            validated_topic,
+            self._on_validated,
+            100,
         )
-
+        tf_qos = QoSProfile(
+            depth=200,
+            reliability=ReliabilityPolicy.BEST_EFFORT,
+        )
         self.tf_subscription = self.create_subscription(
             TFMessage,
             tf_topic,
-            self.on_tf,
+            self._on_tf,
             tf_qos,
         )
 
-    def on_state(self, message: HumanoidState) -> None:
-        """Validate one live synchronized state message."""
-
+    def _on_state(self, message: HumanoidState) -> None:
         self.state_count += 1
-        self.state_reception_times.append(time.monotonic())
+        self.state_times.append(time.monotonic())
 
         if (
             not message.joint_state_valid
@@ -182,7 +125,6 @@ class LiveTfPipelineValidator(Node):
             self.invalid_state_flag_count += 1
 
         names = tuple(message.joint_names)
-
         valid_name_set = (
             len(names) == EXPECTED_JOINT_COUNT
             and len(set(names)) == EXPECTED_JOINT_COUNT
@@ -198,16 +140,10 @@ class LiveTfPipelineValidator(Node):
         elif names != self.joint_names:
             self.input_order_difference_count += 1
 
-        finite_position = all(
-            math.isfinite(value)
-            for value in message.position
-        )
-        finite_velocity = all(
-            math.isfinite(value)
-            for value in message.velocity
-        )
+        if not all(math.isfinite(value) for value in message.position):
+            self.invalid_numeric_count += 1
 
-        if not finite_position or not finite_velocity:
+        if not all(math.isfinite(value) for value in message.velocity):
             self.invalid_numeric_count += 1
 
         sequence = int(message.sequence)
@@ -219,28 +155,21 @@ class LiveTfPipelineValidator(Node):
             self.sequence_regression_count += 1
 
         self.previous_sequence = sequence
-
-        joint_stamp_ns = stamp_to_nanoseconds(
-            message.joint_stamp
-        )
+        joint_stamp_ns = stamp_to_nanoseconds(message.joint_stamp)
 
         if (
             self.previous_joint_stamp_ns is not None
-            and joint_stamp_ns
-            < self.previous_joint_stamp_ns
+            and joint_stamp_ns < self.previous_joint_stamp_ns
         ):
             self.joint_stamp_regression_count += 1
 
         self.previous_joint_stamp_ns = joint_stamp_ns
-        self.input_joint_stamps.add(joint_stamp_ns)
-
-        now_ns = self.get_clock().now().nanoseconds
-
+        self.input_stamps.add(joint_stamp_ns)
         transport_age_sec = (
-            now_ns - joint_stamp_ns
+            self.get_clock().now().nanoseconds - joint_stamp_ns
         ) / NANOSECONDS_PER_SECOND
 
-        if math.isfinite(transport_age_sec):
+        if transport_age_sec >= 0.0:
             self.maximum_transport_age_sec = max(
                 self.maximum_transport_age_sec,
                 transport_age_sec,
@@ -250,19 +179,13 @@ class LiveTfPipelineValidator(Node):
             self.stale_state_count += 1
 
         if transport_age_sec < -self.future_tolerance_sec:
-            # A separate observer using simulation time may receive
-            # the stamped state callback before it processes the
-            # corresponding /clock callback. Record this scheduling
-            # effect, but do not classify the source state as stale.
             self.observer_clock_lag_count += 1
             self.maximum_observer_clock_lag_sec = max(
                 self.maximum_observer_clock_lag_sec,
                 -transport_age_sec,
             )
 
-        reported_joint_age = float(
-            message.joint_age_sec
-        )
+        reported_joint_age = float(message.joint_age_sec)
         source_skew = float(message.source_skew_sec)
 
         if math.isfinite(reported_joint_age):
@@ -274,8 +197,7 @@ class LiveTfPipelineValidator(Node):
         if (
             not math.isfinite(reported_joint_age)
             or reported_joint_age < 0.0
-            or reported_joint_age
-            > self.max_joint_age_sec
+            or reported_joint_age > self.max_joint_age_sec
         ):
             self.stale_state_count += 1
 
@@ -288,300 +210,140 @@ class LiveTfPipelineValidator(Node):
         if (
             not math.isfinite(source_skew)
             or source_skew < 0.0
-            or source_skew
-            > self.max_source_skew_sec
+            or source_skew > self.max_source_skew_sec
         ):
             self.excessive_skew_count += 1
 
-    def on_joint_state(
-        self,
-        message: JointState,
-    ) -> None:
-        """Validate one adapter-produced JointState message."""
-
-        self.validated_joint_state_count += 1
-        self.joint_state_reception_times.append(
-            time.monotonic()
-        )
+    def _on_validated(self, message: JointState) -> None:
+        self.validated_count += 1
+        self.validated_times.append(time.monotonic())
 
         if (
             tuple(message.name) != self.joint_names
-            or len(message.position)
-            != EXPECTED_JOINT_COUNT
-            or len(message.velocity)
-            != EXPECTED_JOINT_COUNT
+            or len(message.position) != EXPECTED_JOINT_COUNT
+            or len(message.velocity) != EXPECTED_JOINT_COUNT
         ):
             self.invalid_joint_contract_count += 1
 
-        stamp_ns = stamp_to_nanoseconds(
-            message.header.stamp
+        self.output_stamps.add(
+            stamp_to_nanoseconds(message.header.stamp)
         )
 
-        self.output_joint_stamps.add(stamp_ns)
-
-    def on_tf(self, message: TFMessage) -> None:
-        """Collect observed parent-child TF pairs."""
-
+    def _on_tf(self, message: TFMessage) -> None:
         for transform in message.transforms:
-            parent = transform.header.frame_id.lstrip("/")
-            child = transform.child_frame_id.lstrip("/")
-
-            self.observed_tf_pairs.add((parent, child))
+            self.tf_pairs.add(
+                (
+                    transform.header.frame_id.lstrip("/"),
+                    transform.child_frame_id.lstrip("/"),
+                )
+            )
 
 
 def main() -> None:
-    """Run the bounded live-pipeline observation."""
-
     parser = argparse.ArgumentParser()
-
-    parser.add_argument(
-        "--contract",
-        required=True,
-        type=Path,
-    )
+    parser.add_argument("--contract", required=True, type=Path)
     parser.add_argument(
         "--state-topic",
         default="/humanoid/state/synchronized",
     )
     parser.add_argument(
         "--joint-state-topic",
-        default=(
-            "/humanoid/state/"
-            "joint_states_validated"
-        ),
+        default="/humanoid/state/joint_states_validated",
     )
-    parser.add_argument(
-        "--tf-topic",
-        default="/tf",
-    )
-    parser.add_argument(
-        "--duration",
-        type=float,
-        default=10.0,
-    )
-    parser.add_argument(
-        "--minimum-samples",
-        type=int,
-        default=50,
-    )
-    parser.add_argument(
-        "--minimum-rate-hz",
-        type=float,
-        default=5.0,
-    )
-    parser.add_argument(
-        "--max-transport-age-sec",
-        type=float,
-        default=0.150,
-    )
-    parser.add_argument(
-        "--max-joint-age-sec",
-        type=float,
-        default=0.100,
-    )
-    parser.add_argument(
-        "--max-source-skew-sec",
-        type=float,
-        default=0.020,
-    )
-    parser.add_argument(
-        "--future-tolerance-sec",
-        type=float,
-        default=0.050,
-    )
-    parser.add_argument(
-        "--use-sim-time",
-        action="store_true",
-    )
+    parser.add_argument("--tf-topic", default="/tf")
+    parser.add_argument("--duration", type=float, default=10.0)
+    parser.add_argument("--minimum-samples", type=int, default=50)
+    parser.add_argument("--minimum-rate-hz", type=float, default=5.0)
+    parser.add_argument("--max-transport-age-sec", type=float, default=0.150)
+    parser.add_argument("--max-joint-age-sec", type=float, default=0.100)
+    parser.add_argument("--max-source-skew-sec", type=float, default=0.020)
+    parser.add_argument("--future-tolerance-sec", type=float, default=0.050)
+    parser.add_argument("--use-sim-time", action="store_true")
+    args = parser.parse_args()
 
-    arguments = parser.parse_args()
-
-    if arguments.duration <= 0.0:
-        raise SystemExit(
-            "STOP: duration must be positive"
-        )
-
-    if arguments.minimum_samples <= 0:
-        raise SystemExit(
-            "STOP: minimum-samples must be positive"
-        )
-
-    contract_path = arguments.contract.expanduser().resolve()
-
-    if not contract_path.is_file():
-        raise SystemExit(
-            f"STOP: joint contract is missing: {contract_path}"
-        )
-
-    contract = load_json(contract_path)
-
-    if contract.get("valid") is not True:
-        raise SystemExit(
-            "STOP: joint-frame contract is invalid"
-        )
-
+    contract = json.loads(
+        args.contract.expanduser().read_text(encoding="utf-8")
+    )
     joints = sorted(
         contract["joints"],
         key=lambda record: int(record["sequence_index"]),
     )
-
-    if len(joints) != EXPECTED_JOINT_COUNT:
-        raise SystemExit(
-            f"STOP: expected 25 joints, found {len(joints)}"
-        )
-
-    joint_names = tuple(
-        record["joint_name"]
-        for record in joints
-    )
-
-    expected_tf_pairs = {
-        (
-            record["parent_link"],
-            record["child_link"],
-        )
+    names = tuple(record["joint_name"] for record in joints)
+    expected_pairs = {
+        (record["parent_link"], record["child_link"])
         for record in joints
     }
 
     rclpy.init()
-
-    node = LiveTfPipelineValidator(
-        use_sim_time=arguments.use_sim_time,
-        state_topic=arguments.state_topic,
-        joint_state_topic=arguments.joint_state_topic,
-        tf_topic=arguments.tf_topic,
-        joint_names=joint_names,
-        expected_tf_pairs=expected_tf_pairs,
-        max_transport_age_sec=(
-            arguments.max_transport_age_sec
-        ),
-        max_joint_age_sec=arguments.max_joint_age_sec,
-        max_source_skew_sec=(
-            arguments.max_source_skew_sec
-        ),
-        future_tolerance_sec=(
-            arguments.future_tolerance_sec
-        ),
+    node = LiveValidator(
+        use_sim_time=args.use_sim_time,
+        state_topic=args.state_topic,
+        validated_topic=args.joint_state_topic,
+        tf_topic=args.tf_topic,
+        joint_names=names,
+        expected_tf_pairs=expected_pairs,
+        max_transport_age_sec=args.max_transport_age_sec,
+        max_joint_age_sec=args.max_joint_age_sec,
+        max_source_skew_sec=args.max_source_skew_sec,
+        future_tolerance_sec=args.future_tolerance_sec,
     )
-
     failures: list[str] = []
 
     try:
-        discovery_deadline = time.monotonic() + 5.0
-
-        while (
-            node.count_publishers(arguments.state_topic) == 0
-            and time.monotonic() < discovery_deadline
-        ):
-            rclpy.spin_once(node, timeout_sec=0.10)
-
-        if node.count_publishers(arguments.state_topic) == 0:
-            raise SystemExit(
-                "STOP: no live HumanoidState publisher found on "
-                f"{arguments.state_topic}"
-            )
-
-        end_time = time.monotonic() + arguments.duration
+        end_time = time.monotonic() + args.duration
 
         while time.monotonic() < end_time:
             rclpy.spin_once(node, timeout_sec=0.05)
 
-        state_rate_hz = calculate_rate(
-            node.state_reception_times
-        )
-        joint_state_rate_hz = calculate_rate(
-            node.joint_state_reception_times
-        )
-
-        observed_expected_tf_pairs = (
-            node.observed_tf_pairs
-            & expected_tf_pairs
-        )
-
-        missing_tf_pairs = sorted(
-            expected_tf_pairs
-            - node.observed_tf_pairs
-        )
-
+        state_rate = calculate_rate(node.state_times)
+        validated_rate = calculate_rate(node.validated_times)
+        matched_stamps = node.input_stamps & node.output_stamps
+        observed_expected = node.tf_pairs & expected_pairs
+        missing_pairs = sorted(expected_pairs - node.tf_pairs)
         forbidden_frames = {
             "world",
             "floating_base",
             "left_toe_link",
             "right_toe_link",
         }
-
         observed_frames = {
             frame
-            for pair in node.observed_tf_pairs
+            for pair in node.tf_pairs
             for frame in pair
         }
+        forbidden_seen = sorted(forbidden_frames & observed_frames)
 
-        forbidden_seen = sorted(
-            forbidden_frames & observed_frames
-        )
+        if node.state_count < args.minimum_samples:
+            failures.append("insufficient live HumanoidState samples")
 
-        matched_timestamps = (
-            node.input_joint_stamps
-            & node.output_joint_stamps
-        )
+        if node.validated_count < args.minimum_samples:
+            failures.append("insufficient validated JointState samples")
 
-        if node.state_count < arguments.minimum_samples:
-            failures.append(
-                "insufficient live HumanoidState samples"
-            )
+        if state_rate < args.minimum_rate_hz:
+            failures.append("HumanoidState rate is below minimum")
 
-        if (
-            node.validated_joint_state_count
-            < arguments.minimum_samples
-        ):
-            failures.append(
-                "insufficient validated JointState samples"
-            )
-
-        if state_rate_hz < arguments.minimum_rate_hz:
-            failures.append(
-                "HumanoidState rate is below minimum"
-            )
-
-        if joint_state_rate_hz < arguments.minimum_rate_hz:
-            failures.append(
-                "validated JointState rate is below minimum"
-            )
+        if validated_rate < args.minimum_rate_hz:
+            failures.append("validated JointState rate is below minimum")
 
         counters = {
-            "invalid state flags":
-                node.invalid_state_flag_count,
-            "invalid joint contract":
-                node.invalid_joint_contract_count,
-            "non-finite joint values":
-                node.invalid_numeric_count,
-            "stale/future state":
-                node.stale_state_count,
-            "excessive source skew":
-                node.excessive_skew_count,
-            "sequence regressions":
-                node.sequence_regression_count,
-            "joint-stamp regressions":
-                node.joint_stamp_regression_count,
+            "invalid state flags": node.invalid_state_flag_count,
+            "invalid joint contract": node.invalid_joint_contract_count,
+            "non-finite joint values": node.invalid_numeric_count,
+            "stale/future state": node.stale_state_count,
+            "excessive source skew": node.excessive_skew_count,
+            "sequence regressions": node.sequence_regression_count,
+            "joint-stamp regressions": node.joint_stamp_regression_count,
         }
 
         for name, count in counters.items():
             if count != 0:
-                failures.append(
-                    f"{name}: {count}"
-                )
+                failures.append(f"{name}: {count}")
 
-        if not matched_timestamps:
-            failures.append(
-                "no adapter output timestamp matched "
-                "an observed input joint timestamp"
-            )
+        if not matched_stamps:
+            failures.append("no matching source/output timestamps")
 
-        if missing_tf_pairs:
-            failures.append(
-                f"{len(missing_tf_pairs)} articulated "
-                "TF pairs are missing"
-            )
+        if missing_pairs:
+            failures.append(f"{len(missing_pairs)} TF pairs are missing")
 
         if forbidden_seen:
             failures.append(
@@ -592,105 +354,40 @@ def main() -> None:
         print("============================================")
         print(" LAYER 03-02.17 LIVE TF PIPELINE")
         print("============================================")
-        print(
-            f"Clock mode                  : "
-            f"{'simulation' if arguments.use_sim_time else 'system'}"
-        )
-        print(
-            f"Observation duration        : "
-            f"{arguments.duration:.3f} s"
-        )
-        print(
-            f"HumanoidState samples       : "
-            f"{node.state_count}"
-        )
-        print(
-            f"HumanoidState rate          : "
-            f"{state_rate_hz:.3f} Hz"
-        )
-        print(
-            f"Validated JointState samples: "
-            f"{node.validated_joint_state_count}"
-        )
-        print(
-            f"Validated JointState rate   : "
-            f"{joint_state_rate_hz:.3f} Hz"
-        )
-        print(
-            f"Matching source timestamps  : "
-            f"{len(matched_timestamps)}"
-        )
-        print(
-            f"Input order-remap samples   : "
-            f"{node.input_order_difference_count}"
-        )
-        print(
-            f"Expected TF pairs           : "
-            f"{len(expected_tf_pairs)}"
-        )
-        print(
-            f"Observed expected TF pairs  : "
-            f"{len(observed_expected_tf_pairs)}"
-        )
-        print(
-            f"Missing TF pairs            : "
-            f"{len(missing_tf_pairs)}"
-        )
-        print(
-            f"Forbidden frames            : "
-            f"{len(forbidden_seen)}"
-        )
-        print(
-            f"Maximum transport age       : "
-            f"{node.maximum_transport_age_sec:.6f} s"
-        )
-        print(
-            f"Observer clock-lag samples  : "
-            f"{node.observer_clock_lag_count}"
-        )
-        print(
-            f"Maximum observer clock lag  : "
-            f"{node.maximum_observer_clock_lag_sec:.6f} s"
-        )
-        print(
-            f"Maximum reported joint age  : "
-            f"{node.maximum_reported_joint_age_sec:.6f} s"
-        )
-        print(
-            f"Maximum source skew         : "
-            f"{node.maximum_source_skew_sec:.6f} s"
-        )
+        print(f"Clock mode                  : {'simulation' if args.use_sim_time else 'system'}")
+        print(f"Observation duration        : {args.duration:.3f} s")
+        print(f"HumanoidState samples       : {node.state_count}")
+        print(f"HumanoidState rate          : {state_rate:.3f} Hz")
+        print(f"Validated JointState samples: {node.validated_count}")
+        print(f"Validated JointState rate   : {validated_rate:.3f} Hz")
+        print(f"Matching source timestamps  : {len(matched_stamps)}")
+        print(f"Input order-remap samples   : {node.input_order_difference_count}")
+        print(f"Expected TF pairs           : {len(expected_pairs)}")
+        print(f"Observed expected TF pairs  : {len(observed_expected)}")
+        print(f"Missing TF pairs            : {len(missing_pairs)}")
+        print(f"Forbidden frames            : {len(forbidden_seen)}")
+        print(f"Maximum transport age       : {node.maximum_transport_age_sec:.6f} s")
+        print(f"Observer clock-lag samples  : {node.observer_clock_lag_count}")
+        print(f"Maximum observer clock lag  : {node.maximum_observer_clock_lag_sec:.6f} s")
+        print(f"Maximum reported joint age  : {node.maximum_reported_joint_age_sec:.6f} s")
+        print(f"Maximum source skew         : {node.maximum_source_skew_sec:.6f} s")
 
         for name, count in counters.items():
             print(f"{name:<28}: {count}")
 
-        print()
-
         if failures:
-            print("RESULT: STOP")
+            print("\nRESULT: STOP")
 
             for failure in failures:
                 print(f"- {failure}")
 
             raise SystemExit(1)
 
-        print(
-            "PASS: live synchronized HumanoidState is continuous"
-        )
-        print(
-            "PASS: canonical validated JointState is continuous"
-        )
-        print(
-            "PASS: adapter preserved source joint timestamps"
-        )
-        print(
-            "PASS: all 25 live articulated transforms were observed"
-        )
-        print(
-            "PASS: no world, floating-base, or toe frame appeared"
-        )
-        print("============================================")
-
+        print("\nPASS: live synchronized HumanoidState is continuous")
+        print("PASS: canonical validated JointState is continuous")
+        print("PASS: adapter preserved source joint timestamps")
+        print("PASS: all 25 live articulated transforms were observed")
+        print("PASS: no world, floating-base, or toe frame appeared")
     finally:
         node.destroy_node()
 

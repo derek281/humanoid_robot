@@ -1,4 +1,5 @@
-"""Profile-selectable full ASIMOV state and TF pipeline."""
+#!/usr/bin/env python3
+"""Launch the compact ASIMOV Layer 03-03 state-estimation pipeline."""
 
 from pathlib import Path
 
@@ -6,23 +7,14 @@ from ament_index_python.packages import (
     get_package_share_directory,
 )
 from launch import LaunchDescription
-from launch.actions import (
-    DeclareLaunchArgument,
-    IncludeLaunchDescription,
-    LogInfo,
-)
-from launch.launch_description_sources import (
-    PythonLaunchDescriptionSource,
-)
+from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
-from launch_ros.parameter_descriptions import (
-    ParameterValue,
-)
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description() -> LaunchDescription:
-    """Create the profile-selectable full state pipeline."""
+    """Create the compact profiled state pipeline."""
 
     package_share = Path(
         get_package_share_directory(
@@ -30,10 +22,22 @@ def generate_launch_description() -> LaunchDescription:
         )
     )
 
-    existing_pipeline_launch = (
+    estimator_config = str(
         package_share
-        / "launch"
-        / "asimov_full_tf_with_watchdog.launch.py"
+        / "config"
+        / "floating_base_estimator.yaml"
+    )
+
+    root_config = str(
+        package_share
+        / "config"
+        / "root_state_publishers.yaml"
+    )
+
+    supervision_config = str(
+        package_share
+        / "config"
+        / "pipeline_supervision.yaml"
     )
 
     input_profile = LaunchConfiguration(
@@ -44,217 +48,162 @@ def generate_launch_description() -> LaunchDescription:
         "use_sim_time"
     )
 
+    source_timeout_sec = LaunchConfiguration(
+        "source_timeout_sec"
+    )
+
+    output_timeout_sec = LaunchConfiguration(
+        "output_timeout_sec"
+    )
+
+    startup_grace_sec = LaunchConfiguration(
+        "startup_grace_sec"
+    )
+
+    recovery_check_count = LaunchConfiguration(
+        "recovery_check_count"
+    )
+
+    common_time_parameter = {
+        "use_sim_time": ParameterValue(
+            use_sim_time,
+            value_type=bool,
+        ),
+    }
+
     router = Node(
         package="humanoid_state_estimation",
         executable="humanoid_state_input_router",
         name="humanoid_state_input_router",
         output="screen",
-        emulate_tty=True,
         parameters=[
+            supervision_config,
+            common_time_parameter,
             {
-                "use_sim_time":
-                    ParameterValue(
-                        use_sim_time,
-                        value_type=bool,
-                    ),
-
-                "input_profile":
-                    input_profile,
-
-                "mujoco_input_topic":
-                    LaunchConfiguration(
-                        "mujoco_input_topic"
-                    ),
-
-                "real_input_topic":
-                    LaunchConfiguration(
-                        "real_input_topic"
-                    ),
-
-                "canonical_output_topic":
-                    LaunchConfiguration(
-                        "canonical_output_topic"
-                    ),
-
-                "status_topic":
-                    LaunchConfiguration(
-                        "router_status_topic"
-                    ),
-
-                "mujoco_timeout_sec":
-                    ParameterValue(
-                        LaunchConfiguration(
-                            "mujoco_timeout_sec"
-                        ),
-                        value_type=float,
-                    ),
-
-                "real_timeout_sec":
-                    ParameterValue(
-                        LaunchConfiguration(
-                            "real_timeout_sec"
-                        ),
-                        value_type=float,
-                    ),
-
-                "failback_stable_sec":
-                    ParameterValue(
-                        LaunchConfiguration(
-                            "failback_stable_sec"
-                        ),
-                        value_type=float,
-                    ),
-
-                "minimum_switch_interval_sec":
-                    ParameterValue(
-                        LaunchConfiguration(
-                            "minimum_switch_interval_sec"
-                        ),
-                        value_type=float,
-                    ),
-
-                "check_period_sec":
-                    ParameterValue(
-                        LaunchConfiguration(
-                            "router_check_period_sec"
-                        ),
-                        value_type=float,
-                    ),
-            }
+                "input_profile": input_profile,
+                "source_timeout_sec": ParameterValue(
+                    source_timeout_sec,
+                    value_type=float,
+                ),
+                "startup_grace_sec": ParameterValue(
+                    startup_grace_sec,
+                    value_type=float,
+                ),
+            },
         ],
     )
 
-    existing_pipeline = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            str(
-                existing_pipeline_launch
-            )
-        ),
-        launch_arguments={
-            "use_sim_time":
-                use_sim_time,
-
-            "publish_frequency":
-                LaunchConfiguration(
-                    "publish_frequency"
-                ),
-
-            "source_timeout_sec":
-                LaunchConfiguration(
-                    "source_timeout_sec"
-                ),
-
-            "output_timeout_sec":
-                LaunchConfiguration(
-                    "output_timeout_sec"
-                ),
-
-            "recovery_check_count":
-                LaunchConfiguration(
-                    "recovery_check_count"
-                ),
-        }.items(),
+    estimator = Node(
+        package="humanoid_state_estimation",
+        executable="humanoid_floating_base_estimator",
+        name="humanoid_floating_base_estimator",
+        output="screen",
+        parameters=[
+            estimator_config,
+            common_time_parameter,
+        ],
     )
 
-    return LaunchDescription([
-        DeclareLaunchArgument(
-            "input_profile",
-            default_value="real",
-            description=(
-                "Input profile: mujoco, real, "
-                "or auto_failover."
+    odometry = Node(
+        package="humanoid_state_estimation",
+        executable="humanoid_odometry_publisher",
+        name="humanoid_odometry_publisher",
+        output="screen",
+        parameters=[
+            root_config,
+            common_time_parameter,
+        ],
+    )
+
+    odom_tf = Node(
+        package="humanoid_state_estimation",
+        executable="humanoid_odom_tf_publisher",
+        name="humanoid_odom_tf_publisher",
+        output="screen",
+        parameters=[
+            root_config,
+            common_time_parameter,
+        ],
+    )
+
+    pelvis_tf = Node(
+        package="humanoid_state_estimation",
+        executable="humanoid_pelvis_tf_publisher",
+        name="humanoid_pelvis_tf_publisher",
+        output="screen",
+        parameters=[
+            root_config,
+            common_time_parameter,
+        ],
+    )
+
+    watchdog = Node(
+        package="humanoid_state_estimation",
+        executable="humanoid_pipeline_watchdog",
+        name="humanoid_pipeline_watchdog",
+        output="screen",
+        parameters=[
+            supervision_config,
+            common_time_parameter,
+            {
+                "source_timeout_sec": ParameterValue(
+                    source_timeout_sec,
+                    value_type=float,
+                ),
+                "output_timeout_sec": ParameterValue(
+                    output_timeout_sec,
+                    value_type=float,
+                ),
+                "startup_grace_sec": ParameterValue(
+                    startup_grace_sec,
+                    value_type=float,
+                ),
+                "recovery_check_count": ParameterValue(
+                    recovery_check_count,
+                    value_type=int,
+                ),
+            },
+        ],
+    )
+
+    return LaunchDescription(
+        [
+            DeclareLaunchArgument(
+                "input_profile",
+                default_value="mujoco",
+                description=(
+                    "Selected fixed input profile: "
+                    "mujoco or real."
+                ),
             ),
-        ),
-
-        DeclareLaunchArgument(
-            "mujoco_input_topic",
-            default_value=(
-                "/humanoid/state/"
-                "synchronized/mujoco"
+            DeclareLaunchArgument(
+                "use_sim_time",
+                default_value="true",
+                description=(
+                    "Use the ROS simulation clock."
+                ),
             ),
-        ),
-
-        DeclareLaunchArgument(
-            "real_input_topic",
-            default_value=(
-                "/humanoid/state/"
-                "synchronized/real"
+            DeclareLaunchArgument(
+                "source_timeout_sec",
+                default_value="0.750",
             ),
-        ),
-
-        DeclareLaunchArgument(
-            "canonical_output_topic",
-            default_value=(
-                "/humanoid/state/synchronized"
+            DeclareLaunchArgument(
+                "output_timeout_sec",
+                default_value="0.750",
             ),
-        ),
-
-        DeclareLaunchArgument(
-            "router_status_topic",
-            default_value=(
-                "/humanoid/state/"
-                "input_router_status"
+            DeclareLaunchArgument(
+                "startup_grace_sec",
+                default_value="3.000",
             ),
-        ),
-
-        DeclareLaunchArgument(
-            "mujoco_timeout_sec",
-            default_value="0.350",
-        ),
-
-        DeclareLaunchArgument(
-            "real_timeout_sec",
-            default_value="0.350",
-        ),
-
-        DeclareLaunchArgument(
-            "failback_stable_sec",
-            default_value="1.000",
-        ),
-
-        DeclareLaunchArgument(
-            "minimum_switch_interval_sec",
-            default_value="0.500",
-        ),
-
-        DeclareLaunchArgument(
-            "router_check_period_sec",
-            default_value="0.050",
-        ),
-
-        DeclareLaunchArgument(
-            "use_sim_time",
-            default_value="false",
-        ),
-
-        DeclareLaunchArgument(
-            "publish_frequency",
-            default_value="50.0",
-        ),
-
-        DeclareLaunchArgument(
-            "source_timeout_sec",
-            default_value="0.350",
-        ),
-
-        DeclareLaunchArgument(
-            "output_timeout_sec",
-            default_value="0.350",
-        ),
-
-        DeclareLaunchArgument(
-            "recovery_check_count",
-            default_value="10",
-        ),
-
-        LogInfo(
-            msg=[
-                "L03-03.49: starting profiled "
-                "state pipeline; input_profile=",
-                input_profile,
-            ]
-        ),
-
-        router,
-        existing_pipeline,
-    ])
+            DeclareLaunchArgument(
+                "recovery_check_count",
+                default_value="10",
+            ),
+            router,
+            estimator,
+            odometry,
+            odom_tf,
+            pelvis_tf,
+            watchdog,
+        ]
+    )
