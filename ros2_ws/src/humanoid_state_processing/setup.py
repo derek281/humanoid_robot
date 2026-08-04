@@ -1,3 +1,4 @@
+import os
 from glob import glob
 from setuptools import find_packages, setup
 
@@ -8,6 +9,10 @@ setup(
     version="0.3.2",
     packages=find_packages(exclude=["test"]),
     data_files=[
+        (
+            os.path.join("share", package_name, "config"),
+            glob("config/*.yaml"),
+        ),        
         (
             "share/ament_index/resource_index/packages",
             [f"resource/{package_name}"],
@@ -42,6 +47,10 @@ setup(
             (
                 "validate_asimov_live_tf_pipeline = "
                 "humanoid_state_processing.validate_asimov_live_tf_pipeline:main"
+            ),
+            (
+                "humanoid_state_aggregator = "
+                "humanoid_state_processing.humanoid_state_aggregator:main"
             ),
         ],
     },
