@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """ROS 2 runtime shell for the Layer 03-01 humanoid state aggregator.
 
 This section creates the node constructor and runtime entities only.

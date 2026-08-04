@@ -1,0 +1,27 @@
+/humanoid_odometry_publisher:
+  ros__parameters:
+    use_sim_time: false
+
+    floating_base_state_topic: /humanoid/state/floating_base
+    odometry_topic: /odom
+
+    odom_frame_id: odom
+    base_footprint_frame_id: base_footprint
+
+/humanoid_odom_tf_publisher:
+  ros__parameters:
+    use_sim_time: false
+
+    floating_base_state_topic: /humanoid/state/floating_base
+
+    odom_frame_id: odom
+    base_footprint_frame_id: base_footprint
+
+/humanoid_pelvis_tf_publisher:
+  ros__parameters:
+    use_sim_time: false
+
+    floating_base_state_topic: /humanoid/state/floating_base
+
+    base_footprint_frame_id: base_footprint
+    pelvis_frame_id: pelvis_link

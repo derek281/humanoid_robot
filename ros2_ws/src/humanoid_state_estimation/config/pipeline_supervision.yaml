@@ -1,0 +1,38 @@
+/humanoid_state_input_router:
+  ros__parameters:
+    use_sim_time: false
+
+    input_profile: mujoco
+
+    mujoco_state_topic: /humanoid/state/synchronized/mujoco
+    real_state_topic: /humanoid/state/synchronized/real
+    canonical_state_topic: /humanoid/state/synchronized
+
+    status_topic: /humanoid/state/input_router_status
+
+    source_timeout_sec: 0.750
+    startup_grace_sec: 2.000
+    check_period_sec: 0.050
+
+/humanoid_pipeline_watchdog:
+  ros__parameters:
+    use_sim_time: false
+
+    canonical_state_topic: /humanoid/state/synchronized
+    floating_base_state_topic: /humanoid/state/floating_base
+    odometry_topic: /odom
+    tf_topic: /tf
+
+    health_topic: /humanoid/state/pipeline_health
+
+    check_period_sec: 0.050
+    startup_grace_sec: 3.000
+
+    source_timeout_sec: 0.750
+    output_timeout_sec: 0.750
+
+    recovery_check_count: 10
+
+    odom_frame_id: odom
+    base_footprint_frame_id: base_footprint
+    pelvis_frame_id: pelvis_link

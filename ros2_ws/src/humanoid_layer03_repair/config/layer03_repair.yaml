@@ -1,0 +1,80 @@
+humanoid_state_aggregator:
+  ros__parameters:
+    joint_state_topic: /joint_states
+    pelvis_imu_topic: /pelvis_imu_broadcaster/imu
+    output_topic: /humanoid/state/synchronized/mujoco
+    diagnostics_topic: /diagnostics
+    pelvis_frame_id: pelvis_link
+    publish_rate_hz: 100.0
+    diagnostics_rate_hz: 1.0
+    max_joint_age_sec: 0.10
+    max_imu_age_sec: 0.10
+    max_source_skew_sec: 0.03
+    quaternion_norm_tolerance: 0.02
+
+humanoid_state_input_router:
+  ros__parameters:
+    input_profile: mujoco
+    mujoco_input_topic: /humanoid/state/synchronized/mujoco
+    real_input_topic: /humanoid/state/synchronized/real
+    output_topic: /humanoid/state/synchronized
+    source_timeout_sec: 0.75
+    prefer_real_in_auto: true
+    diagnostics_topic: /diagnostics
+
+humanoid_state_to_joint_state:
+  ros__parameters:
+    input_topic: /humanoid/state/synchronized
+    output_topic: /humanoid/state/joint_states_validated
+    diagnostics_topic: /diagnostics
+
+humanoid_floating_base_estimator:
+  ros__parameters:
+    input_topic: /humanoid/state/synchronized
+    output_topic: /humanoid/state/floating_base
+    diagnostics_topic: /diagnostics
+    odom_frame_id: odom
+    base_footprint_frame_id: base_footprint
+    pelvis_frame_id: pelvis_link
+    nominal_pelvis_height_m: 0.596347328087
+    max_input_age_sec: 0.15
+
+humanoid_odometry_publisher:
+  ros__parameters:
+    input_topic: /humanoid/state/floating_base
+    output_topic: /odom
+    odom_frame_id: odom
+    base_footprint_frame_id: base_footprint
+
+humanoid_odom_tf_publisher:
+  ros__parameters:
+    input_topic: /humanoid/state/floating_base
+    odom_frame_id: odom
+    base_footprint_frame_id: base_footprint
+
+humanoid_pelvis_tf_publisher:
+  ros__parameters:
+    input_topic: /humanoid/state/floating_base
+    base_footprint_frame_id: base_footprint
+    pelvis_frame_id: pelvis_link
+
+humanoid_pipeline_watchdog:
+  ros__parameters:
+    stream_timeout_sec: 0.75
+    startup_grace_sec: 3.0
+    diagnostics_topic: /diagnostics
+
+contact_state_builder_node:
+  ros__parameters:
+    input_topic: /humanoid/state/synchronized
+    output_topic: /humanoid/state/contact
+    diagnostics_topic: /diagnostics
+    maximum_source_age_sec: 0.15
+    support_speed_max_radps: 0.03
+    swing_speed_min_radps: 0.10
+    pelvis_stationary_angular_speed_max_radps: 0.08
+    stationary_accel_norm_tolerance_mps2: 1.50
+    free_fall_accel_max_mps2: 3.0
+    single_support_tilt_max_rad: 0.60
+    entry_persistence_samples: 4
+    release_persistence_samples: 3
