@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import IntEnum
-from math import acos, cos, isfinite, sin, sqrt
+from math import acos, cos, isfinite, sin
 from pathlib import Path
 from typing import Any, Optional
 import xml.etree.ElementTree as ET
@@ -84,7 +84,11 @@ class FootMachine:
             return
 
         self.candidate_samples += 1
-        required_ns = contact_persistence_ns if target is FootState.CONTACT else release_persistence_ns
+        required_ns = (
+            contact_persistence_ns
+            if target is FootState.CONTACT
+            else release_persistence_ns
+        )
         age_ns = stamp_ns - self.candidate_start_ns
 
         if age_ns >= required_ns and self.candidate_samples >= 2:
@@ -207,12 +211,29 @@ class UrdfKinematics:
                 continue
 
             origin_el = joint.find("origin")
-            xyz = _parse_vec(origin_el.attrib.get("xyz", "0 0 0") if origin_el is not None else "0 0 0")
-            rpy = _parse_vec(origin_el.attrib.get("rpy", "0 0 0") if origin_el is not None else "0 0 0")
+            origin_xyz = (
+                origin_el.attrib.get("xyz", "0 0 0")
+                if origin_el is not None
+                else "0 0 0"
+            )
+            xyz = _parse_vec(origin_xyz)
+
+            origin_rpy = (
+                origin_el.attrib.get("rpy", "0 0 0")
+                if origin_el is not None
+                else "0 0 0"
+            )
+            rpy = _parse_vec(origin_rpy)
 
             axis_el = joint.find("axis")
-            axis = _parse_vec(axis_el.attrib.get("xyz", "1 0 0") if axis_el is not None else "1 0 0")
+            axis_xyz = (
+                axis_el.attrib.get("xyz", "1 0 0")
+                if axis_el is not None
+                else "1 0 0"
+            )
+            axis = _parse_vec(axis_xyz)
             axis_norm = np.linalg.norm(axis)
+
             if axis_norm <= 1e-12:
                 raise ValueError(f"Joint {name} has a zero axis")
             axis = axis / axis_norm
@@ -559,7 +580,10 @@ class ContactStateBuilderNode(Node):
         response.message = "Contact estimator reset complete; reacquisition required."
         return response
 
-    def _extract_joint_data(self, msg: HumanoidState) -> tuple[list[str], list[float], list[float]]:
+    def _extract_joint_data(
+        self,
+        msg: HumanoidState,
+    ) -> tuple[list[str], list[float], list[float]]:
         joint_container = _first_attr(msg, ("joint_state", "joints")) or msg
         names = _first_attr(joint_container, ("joint_names", "name", "names"))
         positions = _first_attr(joint_container, ("joint_positions", "position", "positions"))
@@ -1034,10 +1058,26 @@ class ContactStateBuilderNode(Node):
             int(max(self._left.candidate_samples, self._right.candidate_samples)),
         )
         _set_any(output, ("status_message",), status_message)
-        _set_any(output, ("left_foot_state", "left_contact_state"), self._message_state_value(self._left.state))
-        _set_any(output, ("right_foot_state", "right_contact_state"), self._message_state_value(self._right.state))
-        _set_any(output, ("left_contact", "left_foot_contact"), self._left.state is FootState.CONTACT)
-        _set_any(output, ("right_contact", "right_foot_contact"), self._right.state is FootState.CONTACT)
+        _set_any(
+            output,
+            ("left_foot_state", "left_contact_state"),
+            self._message_state_value(self._left.state),
+        )
+        _set_any(
+            output,
+            ("right_foot_state", "right_contact_state"),
+            self._message_state_value(self._right.state),
+        )
+        _set_any(
+            output,
+            ("left_contact", "left_foot_contact"),
+            self._left.state is FootState.CONTACT,
+        )
+        _set_any(
+            output,
+            ("right_contact", "right_foot_contact"),
+            self._right.state is FootState.CONTACT,
+        )
         _set_any(output, ("left_foot_valid", "left_contact_valid"), left_valid)
         _set_any(output, ("right_foot_valid", "right_contact_valid"), right_valid)
         _set_any(output, ("support_mode",), support_mode)
@@ -1046,12 +1086,66 @@ class ContactStateBuilderNode(Node):
         _set_any(output, ("right_contact_confidence", "right_confidence"), float(right_confidence))
         _set_any(output, ("support_confidence",), float(support_confidence))
         _set_any(output, ("evidence_mode",), evidence_mode)
-        _set_any(output, ("left_sole_height_m",), float(left_height) if left_height is not None else float("nan"))
-        _set_any(output, ("right_sole_height_m",), float(right_height) if right_height is not None else float("nan"))
-        _set_any(output, ("left_foot_linear_speed_mps",), float(left_speed) if left_speed is not None else float("nan"))
-        _set_any(output, ("right_foot_linear_speed_mps",), float(right_speed) if right_speed is not None else float("nan"))
-        _set_any(output, ("left_foot_angular_speed_radps",), float(left_angular) if left_angular is not None else float("nan"))
-        _set_any(output, ("right_foot_angular_speed_radps",), float(right_angular) if right_angular is not None else float("nan"))
+        left_height_value = (
+            float(left_height)
+            if left_height is not None
+            else float("nan")
+        )
+        _set_any(
+            output,
+            ("left_sole_height_m",),
+            left_height_value,
+        )
+        right_height_value = (
+            float(right_height)
+            if right_height is not None
+            else float("nan")
+        )
+        _set_any(
+            output,
+            ("right_sole_height_m",),
+            right_height_value,
+        )
+        left_speed_value = (
+            float(left_speed)
+            if left_speed is not None
+            else float("nan")
+        )
+        _set_any(
+            output,
+            ("left_foot_linear_speed_mps",),
+            left_speed_value,
+        )
+        right_speed_value = (
+            float(right_speed)
+            if right_speed is not None
+            else float("nan")
+        )
+        _set_any(
+            output,
+            ("right_foot_linear_speed_mps",),
+            right_speed_value,
+        )
+        left_angular_value = (
+            float(left_angular)
+            if left_angular is not None
+            else float("nan")
+        )
+        _set_any(
+            output,
+            ("left_foot_angular_speed_radps",),
+            left_angular_value,
+        )
+        right_angular_value = (
+            float(right_angular)
+            if right_angular is not None
+            else float("nan")
+        )
+        _set_any(
+            output,
+            ("right_foot_angular_speed_radps",),
+            right_angular_value,
+        )
         _set_any(output, ("left_candidate_age_sec",), self._left.candidate_age_sec(stamp_ns))
         _set_any(output, ("right_candidate_age_sec",), self._right.candidate_age_sec(stamp_ns))
         _set_any(output, ("specific_force_norm_mps2",), float(specific_force_norm))

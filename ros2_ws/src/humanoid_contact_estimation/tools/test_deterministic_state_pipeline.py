@@ -81,7 +81,6 @@ EXPECTED_PIPELINE_NODES = {
 
 def package_prefix(package_name: str) -> Path:
     """Resolve one installed ROS package prefix."""
-
     result = subprocess.run(
         [
             "ros2",
@@ -112,7 +111,6 @@ def package_prefix(package_name: str) -> Path:
 
 def stamp_to_ns(stamp: object) -> int:
     """Convert a ROS stamp to integer nanoseconds."""
-
     return (
         int(stamp.sec) * 1_000_000_000
         + int(stamp.nanosec)
@@ -121,7 +119,6 @@ def stamp_to_ns(stamp: object) -> int:
 
 def nondecreasing(values: list[int]) -> bool:
     """Require timestamps never to move backward."""
-
     return (
         len(values) >= 2
         and all(
@@ -136,7 +133,6 @@ def nondecreasing(values: list[int]) -> bool:
 
 def strictly_increasing(values: list[int]) -> bool:
     """Require output identity values to increase."""
-
     return (
         len(values) >= 2
         and all(
@@ -154,7 +150,6 @@ def unique_stamp_frequency_hz(
     arrivals: list[float],
 ) -> float:
     """Calculate the rate at which source time advances."""
-
     if len(stamps) < 2 or len(arrivals) < 2:
         return 0.0
 
@@ -176,7 +171,6 @@ def unique_stamp_frequency_hz(
 
 def repeated_stamp_count(values: list[int]) -> int:
     """Count permitted equal consecutive source timestamps."""
-
     return sum(
         current == previous
         for previous, current in zip(
@@ -185,9 +179,9 @@ def repeated_stamp_count(values: list[int]) -> int:
         )
     )
 
+
 def full_node_names(node: Node) -> set[str]:
     """Return fully qualified node names."""
-
     result: set[str] = set()
 
     for name, namespace in (
@@ -205,7 +199,6 @@ def full_node_names(node: Node) -> set[str]:
 
 class StatePipelineProbe(Node):
     """Collect source and canonical HumanoidState output."""
-
     def __init__(
         self,
         expected_joint_names: list[str],
@@ -253,7 +246,6 @@ class StatePipelineProbe(Node):
 
     def reset_samples(self) -> None:
         """Discard startup samples before measurement."""
-
         self.source_stamps.clear()
         self.canonical_stamps.clear()
 
@@ -333,7 +325,6 @@ class StatePipelineProbe(Node):
 
 def frequency_hz(arrivals: list[float]) -> float:
     """Calculate observed wall-clock arrival frequency."""
-
     if len(arrivals) < 2:
         return 0.0
 
@@ -349,7 +340,6 @@ def publisher_counts(
     probe: StatePipelineProbe,
 ) -> dict[str, int]:
     """Return all publisher counts relevant to this test."""
-
     return {
         CLOCK_TOPIC: probe.count_publishers(
             CLOCK_TOPIC
@@ -375,7 +365,6 @@ def spin_for(
     duration_sec: float,
 ) -> None:
     """Spin one probe for the requested wall-clock duration."""
-
     deadline = time.monotonic() + duration_sec
 
     while time.monotonic() < deadline:
@@ -391,7 +380,6 @@ def wait_for_graph(
     timeout_sec: float,
 ) -> bool:
     """Spin until one graph predicate returns true."""
-
     deadline = time.monotonic() + timeout_sec
 
     while time.monotonic() < deadline:
@@ -410,7 +398,6 @@ def cleanup_probe(
     probe: StatePipelineProbe,
 ) -> None:
     """Destroy the local probe and shut down rclpy."""
-
     probe.destroy_node()
 
     if rclpy.ok():
@@ -423,7 +410,6 @@ def test_operation(
     evidence_path: Path,
 ) -> None:
     """Run the complete deterministic state-pipeline test."""
-
     tools_directory = (
         workspace
         / "src"
@@ -1107,7 +1093,6 @@ def test_operation(
 
 def parse_arguments() -> argparse.Namespace:
     """Parse test arguments."""
-
     parser = argparse.ArgumentParser(
         description=(
             "Test the deterministic canonical "
@@ -1138,7 +1123,6 @@ def parse_arguments() -> argparse.Namespace:
 
 def main() -> int:
     """Program entry point."""
-
     arguments = parse_arguments()
 
     return run_controlled(

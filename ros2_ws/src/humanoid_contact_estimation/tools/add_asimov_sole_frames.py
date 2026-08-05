@@ -29,7 +29,6 @@ import sys
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
 
 
 Vector3 = tuple[float, float, float]
@@ -43,7 +42,6 @@ Matrix3 = tuple[
 @dataclass(frozen=True)
 class Transform:
     """Rigid transform from a child coordinate system to its parent."""
-
     rotation: Matrix3
     translation: Vector3
 
@@ -51,7 +49,6 @@ class Transform:
 @dataclass(frozen=True)
 class FootGeometry:
     """Calculated sole-frame position in one ankle-roll frame."""
-
     side: str
     ankle_link: str
     sole_link: str
@@ -106,7 +103,6 @@ def compose(parent: Transform, child: Transform) -> Transform:
     child maps frame B to frame A.
     Result maps frame B to the root.
     """
-
     rotation = matmul(parent.rotation, child.rotation)
 
     translation = add(
@@ -274,7 +270,6 @@ def fixed_descendant_transforms(
 
     Moving descendants are intentionally excluded.
     """
-
     children: dict[str, list[ET.Element]] = {}
 
     for joint in robot.findall("joint"):

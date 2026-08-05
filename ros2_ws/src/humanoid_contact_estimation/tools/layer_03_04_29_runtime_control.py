@@ -33,7 +33,6 @@ from owned_process_group import (
 @dataclass
 class RuntimeProcessRegistry:
     """Registry of every process group owned by one runtime test."""
-
     harness: RuntimeHarness
     groups: list[OwnedProcessGroup] = field(
         default_factory=list
@@ -53,7 +52,6 @@ class RuntimeProcessRegistry:
         Cleanup registration occurs immediately after successful startup.
         RuntimeHarness later executes these callbacks in reverse order.
         """
-
         group = OwnedProcessGroup(
             name=name,
             command=command,
@@ -77,7 +75,6 @@ class RuntimeProcessRegistry:
         group: OwnedProcessGroup,
     ) -> None:
         """Require an owned process-group leader to remain active."""
-
         self.harness.gate(
             name,
             group.is_running(),
@@ -95,7 +92,6 @@ def wait_for_child_pid(
     timeout_sec: float = 5.0,
 ) -> int:
     """Wait for an owned worker to report its child PID."""
-
     deadline = time.monotonic() + timeout_sec
 
     while (
@@ -133,7 +129,6 @@ def intentional_runtime_failure(
     The harness must stop runtime B before runtime A. Code after the failed
     gate must remain unreachable.
     """
-
     evidence_directory.mkdir(
         parents=True,
         exist_ok=True,
@@ -235,7 +230,6 @@ def intentional_runtime_failure(
 
 def self_test() -> int:
     """Run the registry failure test in a separate child process."""
-
     temporary_root = Path(
         tempfile.mkdtemp(
             prefix="layer_03_04_29_runtime_registry_"
@@ -404,7 +398,6 @@ def self_test() -> int:
 
 def parse_arguments() -> argparse.Namespace:
     """Parse command-line arguments."""
-
     parser = argparse.ArgumentParser(
         description=(
             "Layer 03-04.29 owned runtime registry"
@@ -441,7 +434,6 @@ def parse_arguments() -> argparse.Namespace:
 
 def main() -> int:
     """Program entry point."""
-
     arguments = parse_arguments()
 
     if arguments.self_test:

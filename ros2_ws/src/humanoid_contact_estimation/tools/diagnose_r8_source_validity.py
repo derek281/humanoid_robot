@@ -54,7 +54,6 @@ SOURCE_TOPIC = "/humanoid/state/synchronized/mujoco"
 
 def package_prefix(package_name: str) -> Path:
     """Resolve an installed ROS package prefix."""
-
     result = subprocess.run(
         [
             "ros2",
@@ -85,7 +84,6 @@ def package_prefix(package_name: str) -> Path:
 
 def stamp_to_ns(stamp: object) -> int:
     """Convert one ROS timestamp to integer nanoseconds."""
-
     return (
         int(stamp.sec) * 1_000_000_000
         + int(stamp.nanosec)
@@ -94,7 +92,6 @@ def stamp_to_ns(stamp: object) -> int:
 
 class ValidityProbe(Node):
     """Collect detailed failure reasons from aggregator output."""
-
     def __init__(
         self,
         expected_joint_names: list[str],
@@ -275,7 +272,6 @@ def cleanup_probe(
     probe: ValidityProbe,
 ) -> None:
     """Destroy the diagnostic node."""
-
     probe.destroy_node()
 
     if rclpy.ok():
@@ -288,7 +284,6 @@ def test_operation(
     evidence_path: Path,
 ) -> None:
     """Run the focused source-validity diagnostic."""
-
     source_script = (
         workspace
         / "src"
@@ -531,7 +526,6 @@ def test_operation(
 
 def parse_arguments() -> argparse.Namespace:
     """Parse command-line arguments."""
-
     parser = argparse.ArgumentParser(
         description=(
             "Diagnose R8 aggregated HumanoidState validity"
@@ -561,7 +555,6 @@ def parse_arguments() -> argparse.Namespace:
 
 def main() -> int:
     """Program entry point."""
-
     arguments = parse_arguments()
 
     return run_controlled(
