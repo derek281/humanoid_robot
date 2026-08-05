@@ -30,7 +30,6 @@ def process_is_active(pid: int) -> bool:
 
     Reading /proc avoids treating a zombie as a healthy running process.
     """
-
     stat_path = Path(f"/proc/{pid}/stat")
 
     try:
@@ -52,7 +51,6 @@ def wait_until_inactive(
     timeout_sec: float,
 ) -> bool:
     """Wait until a process disappears or becomes a zombie."""
-
     deadline = time.monotonic() + timeout_sec
 
     while time.monotonic() < deadline:
@@ -68,7 +66,6 @@ def stop_single_process(
     process: subprocess.Popen[str],
 ) -> None:
     """Stop one non-owned test process."""
-
     if process.poll() is not None:
         return
 
@@ -92,7 +89,6 @@ class OwnedProcessGroup:
     The command is started in a new session. On Linux, the session leader's
     PID is also its process-group ID.
     """
-
     name: str
     command: Sequence[str]
     cwd: Path | None = None
@@ -105,7 +101,6 @@ class OwnedProcessGroup:
     @property
     def pid(self) -> int | None:
         """Return the owned leader PID."""
-
         if self.process is None:
             return None
 
@@ -113,7 +108,6 @@ class OwnedProcessGroup:
 
     def start(self) -> int:
         """Start the command in a private session and process group."""
-
         if (
             self.process is not None
             and self.process.poll() is None
@@ -201,7 +195,6 @@ class OwnedProcessGroup:
 
     def is_running(self) -> bool:
         """Return whether the owned leader is active."""
-
         return (
             self.process is not None
             and self.process.poll() is None
@@ -221,7 +214,6 @@ class OwnedProcessGroup:
         2. SIGTERM
         3. SIGKILL
         """
-
         if self.process is None:
             self._close_log()
             return None
@@ -302,7 +294,6 @@ class OwnedProcessGroup:
 
     def _close_log(self) -> None:
         """Close the managed log file once."""
-
         if self._log_handle is not None:
             self._log_handle.close()
             self._log_handle = None
@@ -314,7 +305,6 @@ def worker_main(child_pid_file: Path) -> int:
 
     The worker and its child inherit the same owned process group.
     """
-
     child = subprocess.Popen(
         [
             sys.executable,
@@ -363,11 +353,10 @@ def worker_main(child_pid_file: Path) -> int:
 def owned_group_self_test(
     harness: RuntimeHarness,
 ) -> None:
-    """
-    Prove that owned cleanup stops a complete process tree but leaves an
-    unrelated process untouched.
-    """
+    """Run the owned process-group self-test.
 
+    Verify process startup, ownership, shutdown, and cleanup.
+    """
     temporary_root = Path(
         tempfile.mkdtemp(
             prefix="layer_03_04_29_owned_group_"
@@ -536,7 +525,6 @@ def owned_group_self_test(
 
 def parse_arguments() -> argparse.Namespace:
     """Parse command-line arguments."""
-
     parser = argparse.ArgumentParser(
         description=(
             "Owned process-group utility for "
@@ -574,7 +562,6 @@ def parse_arguments() -> argparse.Namespace:
 
 def main() -> int:
     """Program entry point."""
-
     arguments = parse_arguments()
 
     if arguments.worker:

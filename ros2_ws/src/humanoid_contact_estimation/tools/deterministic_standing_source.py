@@ -38,7 +38,6 @@ GRAVITY_MPS2 = 9.80665
 
 def read_required_joint_names(config_path: Path) -> list[str]:
     """Read required_joint_names without adding a YAML dependency."""
-
     lines = config_path.read_text(
         encoding="utf-8"
     ).splitlines()
@@ -94,7 +93,6 @@ def read_required_joint_names(config_path: Path) -> list[str]:
 
 def time_message_from_ns(stamp_ns: int) -> TimeMessage:
     """Convert an integer nanosecond timestamp to a ROS Time message."""
-
     message = TimeMessage()
     message.sec = stamp_ns // 1_000_000_000
     message.nanosec = stamp_ns % 1_000_000_000
@@ -104,7 +102,6 @@ def time_message_from_ns(stamp_ns: int) -> TimeMessage:
 
 class DeterministicStandingSource(Node):
     """Publish one deterministic stationary robot-state stream."""
-
     def __init__(
         self,
         joint_names: list[str],

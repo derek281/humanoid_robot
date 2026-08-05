@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import copy
 import os
 from pathlib import Path
 import signal
@@ -148,7 +147,11 @@ def main() -> int:
         )
         print(
             f"{'PASS' if ok else 'FAIL'}: {name}: "
-            f"status={output.status_message}, support={output.support_mode}, valid={output.estimate_valid}"
+            (
+                f"status={output.status_message}, "
+                f"support={output.support_mode}, "
+                f"valid={output.estimate_valid}"
+            )
         )
         if not ok:
             failures.append(name)

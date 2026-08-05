@@ -6,9 +6,7 @@ import os
 from pathlib import Path
 import signal
 import subprocess
-import sys
 import time
-from typing import Iterable
 
 import numpy as np
 import rclpy
@@ -324,13 +322,76 @@ def main() -> int:
         normal = (0.0, 0.0, 9.81)
         free_fall = (0.0, 0.0, 0.0)
 
-        results.append(stage(driver, "double support", zero, normal, 0.45, ContactState.SUPPORT_DOUBLE))
-        results.append(stage(driver, "right foot released", right_lift, normal, 0.40, ContactState.SUPPORT_LEFT))
-        results.append(stage(driver, "double support reacquired", zero, normal, 0.45, ContactState.SUPPORT_DOUBLE))
-        results.append(stage(driver, "left foot released", left_lift, normal, 0.40, ContactState.SUPPORT_RIGHT))
-        results.append(stage(driver, "double support reacquired again", zero, normal, 0.45, ContactState.SUPPORT_DOUBLE))
-        results.append(stage(driver, "free-fall override", zero, free_fall, 0.18, ContactState.SUPPORT_FLIGHT))
-        results.append(stage(driver, "post-free-fall reacquisition", zero, normal, 0.45, ContactState.SUPPORT_DOUBLE))
+        results.append(
+            stage(
+                driver,
+                "double support",
+                zero,
+                normal,
+                0.45,
+                ContactState.SUPPORT_DOUBLE,
+            )
+        )
+        results.append(
+            stage(
+                driver,
+                "right foot released",
+                right_lift,
+                normal,
+                0.40,
+                ContactState.SUPPORT_LEFT,
+            )
+        )
+        results.append(
+            stage(
+                driver,
+                "double support reacquired",
+                zero,
+                normal,
+                0.45,
+                ContactState.SUPPORT_DOUBLE,
+            )
+        )
+        results.append(
+            stage(
+                driver,
+                "left foot released",
+                left_lift,
+                normal,
+                0.40,
+                ContactState.SUPPORT_RIGHT,
+            )
+        )
+        results.append(
+            stage(
+                driver,
+                "double support reacquired again",
+                zero,
+                normal,
+                0.45,
+                ContactState.SUPPORT_DOUBLE,
+            )
+        )
+        results.append(
+            stage(
+                driver,
+                "free-fall override",
+                zero,
+                free_fall,
+                0.18,
+                ContactState.SUPPORT_FLIGHT,
+            )
+        )
+        results.append(
+            stage(
+                driver,
+                "post-free-fall reacquisition",
+                zero,
+                normal,
+                0.45,
+                ContactState.SUPPORT_DOUBLE,
+            )
+        )
 
         failed = [result for result in results if result.observed != result.expected]
         if failed:
