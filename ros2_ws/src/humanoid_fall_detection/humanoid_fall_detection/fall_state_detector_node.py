@@ -672,39 +672,17 @@ class FallStateDetectorNode(Node):
                 f'expected={self.expected_odom_frame_id!r}.',
             )
 
-        if (
-            message.estimator_mode
-            != FloatingBaseState.MODE_READY
-        ):
-            return (
-                False,
-                'Floating-base estimator is not MODE_READY.',
-            )
-
-        if (
-            message.status_code
-            != FloatingBaseState.STATUS_OK
-        ):
-            return (
-                False,
-                'Floating-base status is not STATUS_OK: '
-                f'code={message.status_code}.',
-            )
-
         required_flags = (
             message.orientation_valid,
             message.angular_velocity_valid,
-            message.linear_velocity_valid,
-            message.position_valid,
             message.timing_valid,
-            message.complete_state_valid,
         )
 
         if not all(required_flags):
             return (
                 False,
-                'One or more required floating-base '
-                'validity flags are false.',
+                'Required floating-base orientation, angular-velocity, '
+                'or timing validity is false.',
             )
 
         if (
