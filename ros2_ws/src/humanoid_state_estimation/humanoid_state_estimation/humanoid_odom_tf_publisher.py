@@ -29,7 +29,6 @@ from humanoid_control_msgs.msg import FloatingBaseState
 
 class HumanoidOdomTfPublisher(Node):
     """Own and publish only odom-to-base_footprint."""
-
     def __init__(self) -> None:
         super().__init__(
             "humanoid_odom_tf_publisher"
@@ -105,7 +104,6 @@ class HumanoidOdomTfPublisher(Node):
 
     def _validate_configuration(self) -> None:
         """Validate topics and frames."""
-
         for name, value in (
             (
                 "floating_base_state_topic",
@@ -138,7 +136,6 @@ class HumanoidOdomTfPublisher(Node):
     @staticmethod
     def _stamp_to_nanoseconds(stamp) -> int:
         """Convert a ROS timestamp to nanoseconds."""
-
         return (
             int(stamp.sec) * 1_000_000_000
             + int(stamp.nanosec)
@@ -150,7 +147,6 @@ class HumanoidOdomTfPublisher(Node):
         source,
     ) -> None:
         """Copy one ROS timestamp."""
-
         destination.sec = int(
             source.sec
         )
@@ -164,7 +160,6 @@ class HumanoidOdomTfPublisher(Node):
         reason: str,
     ) -> None:
         """Record a rejected input."""
-
         self.rejected_count += 1
 
         if (
@@ -184,7 +179,6 @@ class HumanoidOdomTfPublisher(Node):
         message: FloatingBaseState,
     ) -> None:
         """Publish odom-to-base_footprint."""
-
         self.received_count += 1
 
         if not bool(
@@ -286,7 +280,6 @@ def main(
     args: Optional[list[str]] = None,
 ) -> None:
     """Run the odom TF publisher."""
-
     rclpy.init(
         args=args
     )
