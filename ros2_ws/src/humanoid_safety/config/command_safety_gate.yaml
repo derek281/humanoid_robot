@@ -1,0 +1,53 @@
+command_safety_gate_node:
+  ros__parameters:
+    use_sim_time: true
+
+    synchronized_state_topic: /humanoid/state/synchronized
+    contact_state_topic: /humanoid/state/contact
+    power_state_topic: /humanoid/state/power
+    fall_state_topic: /humanoid/state/fall
+
+    candidate_command_topic: /humanoid/control/effort_candidate
+    final_command_topic: /safe_effort_controller/commands
+
+    status_topic: /humanoid/safety/command_gate_status
+    diagnostics_topic: /diagnostics
+
+    authorization_service: /humanoid/safety/set_command_authorization
+    fault_reset_service: /humanoid/safety/reset_faults
+
+    publish_rate_hz: 20.0
+
+    synchronized_state_timeout_sec: 0.15
+    contact_state_timeout_sec: 0.15
+    power_state_timeout_sec: 1.0
+    fall_state_timeout_sec: 0.15
+    candidate_command_timeout_sec: 0.10
+
+    expected_candidate_size: 23
+
+    # Layer 04-01 baseline remains zero-effort-only.
+    candidate_effort_abs_limits_nm:
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
