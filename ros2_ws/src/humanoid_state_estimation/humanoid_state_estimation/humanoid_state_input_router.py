@@ -24,7 +24,6 @@ from humanoid_control_msgs.msg import HumanoidState
 
 class HumanoidStateInputRouter(Node):
     """Forward the configured source to the canonical state topic."""
-
     VALID_PROFILES = (
         "mujoco",
         "real",
@@ -213,7 +212,6 @@ class HumanoidStateInputRouter(Node):
 
     def _validate_configuration(self) -> None:
         """Validate router parameters."""
-
         if self.input_profile not in self.VALID_PROFILES:
             raise ValueError(
                 "input_profile must be mujoco or real."
@@ -263,7 +261,6 @@ class HumanoidStateInputRouter(Node):
         message: HumanoidState,
     ) -> None:
         """Receive a source-specific state message."""
-
         now = time.monotonic()
 
         self.source_counts[source_name] += 1
@@ -306,7 +303,6 @@ class HumanoidStateInputRouter(Node):
         now: float,
     ) -> Optional[float]:
         """Return the selected source receipt age."""
-
         receipt_time = self.last_source_receipt[
             self.input_profile
         ]
@@ -321,7 +317,6 @@ class HumanoidStateInputRouter(Node):
 
     def _status_timer_callback(self) -> None:
         """Publish router state and freshness."""
-
         now = time.monotonic()
 
         source_age_sec = self._selected_source_age(
@@ -394,7 +389,6 @@ def main(
     args: Optional[list[str]] = None,
 ) -> None:
     """Run the state input router."""
-
     rclpy.init(
         args=args
     )

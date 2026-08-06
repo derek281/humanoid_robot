@@ -55,7 +55,6 @@ TfPair = Tuple[
 
 class HumanoidPipelineWatchdog(Node):
     """Monitor Layer 03-03 streams and root TF edges."""
-
     HEALTH_CODES = {
         "STARTING": 10,
         "HEALTHY": 20,
@@ -328,7 +327,6 @@ class HumanoidPipelineWatchdog(Node):
 
     def _validate_configuration(self) -> None:
         """Validate watchdog timing and frame parameters."""
-
         if self.check_period_sec <= 0.0:
             raise ValueError(
                 "check_period_sec must be positive."
@@ -378,7 +376,6 @@ class HumanoidPipelineWatchdog(Node):
         message: HumanoidState,
     ) -> None:
         """Record canonical-state freshness and validity."""
-
         self.last_receipt[
             "canonical_state"
         ] = time.monotonic()
@@ -396,7 +393,6 @@ class HumanoidPipelineWatchdog(Node):
         message: FloatingBaseState,
     ) -> None:
         """Record floating-base freshness and validity."""
-
         self.last_receipt[
             "floating_base_state"
         ] = time.monotonic()
@@ -413,7 +409,6 @@ class HumanoidPipelineWatchdog(Node):
         _message: Odometry,
     ) -> None:
         """Record odometry freshness."""
-
         self.last_receipt[
             "odometry"
         ] = time.monotonic()
@@ -423,7 +418,6 @@ class HumanoidPipelineWatchdog(Node):
         message: TFMessage,
     ) -> None:
         """Record required dynamic TF edges."""
-
         now = time.monotonic()
 
         for transform in message.transforms:
@@ -441,7 +435,6 @@ class HumanoidPipelineWatchdog(Node):
         receipt_time: Optional[float],
     ) -> Optional[float]:
         """Calculate receipt age."""
-
         if receipt_time is None:
             return None
 
@@ -455,7 +448,6 @@ class HumanoidPipelineWatchdog(Node):
         now: float,
     ) -> List[Dict[str, str]]:
         """Calculate all current pipeline faults."""
-
         faults: List[
             Dict[str, str]
         ] = []
@@ -611,7 +603,6 @@ class HumanoidPipelineWatchdog(Node):
         elapsed_sec: float,
     ) -> None:
         """Update the watchdog state machine."""
-
         if self.health_state == "STARTING":
             if not faults_present:
                 self.health_state = "HEALTHY"
@@ -645,7 +636,6 @@ class HumanoidPipelineWatchdog(Node):
 
     def _diagnostic_level(self) -> int:
         """Return the standard diagnostic level."""
-
         if self.health_state == "HEALTHY":
             return DiagnosticStatus.OK
 
@@ -659,7 +649,6 @@ class HumanoidPipelineWatchdog(Node):
         faults: List[Dict[str, str]],
     ) -> None:
         """Publish compact JSON and standard diagnostics."""
-
         fault_codes = [
             fault["code"]
             for fault in faults
@@ -763,7 +752,6 @@ class HumanoidPipelineWatchdog(Node):
 
     def _check_timer_callback(self) -> None:
         """Evaluate the complete compact pipeline."""
-
         now = time.monotonic()
 
         elapsed_sec = (
@@ -806,7 +794,6 @@ def main(
     args: Optional[list[str]] = None,
 ) -> None:
     """Run the compact pipeline watchdog."""
-
     rclpy.init(
         args=args
     )

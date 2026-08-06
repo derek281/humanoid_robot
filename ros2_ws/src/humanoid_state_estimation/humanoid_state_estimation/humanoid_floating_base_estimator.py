@@ -55,7 +55,6 @@ QuaternionTuple = Tuple[
 
 class HumanoidFloatingBaseEstimator(Node):
     """Validate synchronized state and publish orientation-only root state."""
-
     def __init__(self) -> None:
         super().__init__(
             "humanoid_floating_base_estimator"
@@ -250,7 +249,6 @@ class HumanoidFloatingBaseEstimator(Node):
 
     def _validate_configuration(self) -> None:
         """Reject invalid startup configuration."""
-
         for parameter_name, value in (
             (
                 "synchronized_state_topic",
@@ -342,7 +340,6 @@ class HumanoidFloatingBaseEstimator(Node):
     @staticmethod
     def _stamp_to_nanoseconds(stamp) -> int:
         """Convert one ROS timestamp to integer nanoseconds."""
-
         return (
             int(stamp.sec) * 1_000_000_000
             + int(stamp.nanosec)
@@ -354,7 +351,6 @@ class HumanoidFloatingBaseEstimator(Node):
         source,
     ) -> None:
         """Copy one ROS timestamp without replacing its acquisition time."""
-
         destination.sec = int(
             source.sec
         )
@@ -368,7 +364,6 @@ class HumanoidFloatingBaseEstimator(Node):
         values: Sequence[float],
     ) -> bool:
         """Return true only when every numeric value is finite."""
-
         return all(
             isfinite(
                 float(value)
@@ -382,7 +377,6 @@ class HumanoidFloatingBaseEstimator(Node):
         diagonal: Sequence[float],
     ) -> None:
         """Set a six-by-six covariance matrix from six diagonal values."""
-
         if len(diagonal) != 6:
             raise ValueError(
                 "Covariance diagonal must contain six values."
@@ -403,7 +397,6 @@ class HumanoidFloatingBaseEstimator(Node):
         reason: str,
     ) -> None:
         """Record and rate-limit an input rejection."""
-
         self.rejected_count += 1
 
         if (
@@ -426,7 +419,6 @@ class HumanoidFloatingBaseEstimator(Node):
         str,
     ]:
         """Validate and normalize the pelvis orientation quaternion."""
-
         quaternion = message.pelvis_orientation
 
         components = (
@@ -493,7 +485,6 @@ class HumanoidFloatingBaseEstimator(Node):
         str,
     ]:
         """Validate one complete synchronized state."""
-
         if not bool(
             message.synchronized
         ):
@@ -734,7 +725,6 @@ class HumanoidFloatingBaseEstimator(Node):
         orientation: QuaternionTuple,
     ) -> FloatingBaseState:
         """Build one complete but explicitly degraded floating-base state."""
-
         output = FloatingBaseState()
 
         self._copy_time(
@@ -940,7 +930,6 @@ class HumanoidFloatingBaseEstimator(Node):
         message: HumanoidState,
     ) -> None:
         """Validate and process one synchronized state."""
-
         self.received_count += 1
 
         (
@@ -1001,7 +990,6 @@ def main(
     args: Optional[list[str]] = None,
 ) -> None:
     """Run the minimal floating-base estimator."""
-
     rclpy.init(
         args=args
     )

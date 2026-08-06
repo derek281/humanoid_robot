@@ -29,7 +29,6 @@ from humanoid_control_msgs.msg import FloatingBaseState
 
 class HumanoidPelvisTfPublisher(Node):
     """Own and publish only base_footprint-to-pelvis_link."""
-
     def __init__(self) -> None:
         super().__init__(
             "humanoid_pelvis_tf_publisher"
@@ -106,7 +105,6 @@ class HumanoidPelvisTfPublisher(Node):
 
     def _validate_configuration(self) -> None:
         """Validate topics and frames."""
-
         for name, value in (
             (
                 "floating_base_state_topic",
@@ -138,7 +136,6 @@ class HumanoidPelvisTfPublisher(Node):
     @staticmethod
     def _stamp_to_nanoseconds(stamp) -> int:
         """Convert a ROS timestamp to nanoseconds."""
-
         return (
             int(stamp.sec) * 1_000_000_000
             + int(stamp.nanosec)
@@ -150,7 +147,6 @@ class HumanoidPelvisTfPublisher(Node):
         source,
     ) -> None:
         """Copy a ROS timestamp."""
-
         destination.sec = int(
             source.sec
         )
@@ -164,7 +160,6 @@ class HumanoidPelvisTfPublisher(Node):
         reason: str,
     ) -> None:
         """Record a rejected input."""
-
         self.rejected_count += 1
 
         if (
@@ -184,7 +179,6 @@ class HumanoidPelvisTfPublisher(Node):
         message: FloatingBaseState,
     ) -> None:
         """Publish base_footprint-to-pelvis_link."""
-
         self.received_count += 1
 
         if not bool(
@@ -295,7 +289,6 @@ def main(
     args: Optional[list[str]] = None,
 ) -> None:
     """Run the pelvis TF publisher."""
-
     rclpy.init(
         args=args
     )

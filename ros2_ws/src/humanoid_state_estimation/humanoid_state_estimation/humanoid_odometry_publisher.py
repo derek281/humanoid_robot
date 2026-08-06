@@ -32,7 +32,6 @@ from humanoid_control_msgs.msg import FloatingBaseState
 
 class HumanoidOdometryPublisher(Node):
     """Convert FloatingBaseState into nav_msgs/Odometry."""
-
     def __init__(self) -> None:
         super().__init__(
             "humanoid_odometry_publisher"
@@ -126,7 +125,6 @@ class HumanoidOdometryPublisher(Node):
 
     def _validate_configuration(self) -> None:
         """Reject empty topic or frame parameters."""
-
         for name, value in (
             (
                 "floating_base_state_topic",
@@ -153,7 +151,6 @@ class HumanoidOdometryPublisher(Node):
     @staticmethod
     def _stamp_to_nanoseconds(stamp) -> int:
         """Convert a ROS timestamp to nanoseconds."""
-
         return (
             int(stamp.sec) * 1_000_000_000
             + int(stamp.nanosec)
@@ -165,7 +162,6 @@ class HumanoidOdometryPublisher(Node):
         source,
     ) -> None:
         """Copy a ROS timestamp."""
-
         destination.sec = int(
             source.sec
         )
@@ -180,7 +176,6 @@ class HumanoidOdometryPublisher(Node):
         source,
     ) -> None:
         """Copy a geometry pose."""
-
         destination.position.x = float(
             source.position.x
         )
@@ -215,7 +210,6 @@ class HumanoidOdometryPublisher(Node):
         source: Sequence[float],
     ) -> None:
         """Copy a six-by-six covariance matrix."""
-
         if len(source) != 36:
             raise ValueError(
                 "Pose covariance must contain 36 values."
@@ -231,7 +225,6 @@ class HumanoidOdometryPublisher(Node):
         covariance,
     ) -> None:
         """Represent unavailable twist with large covariance."""
-
         for index in range(36):
             covariance[index] = 0.0
 
@@ -246,7 +239,6 @@ class HumanoidOdometryPublisher(Node):
         reason: str,
     ) -> None:
         """Record a rejected estimator state."""
-
         self.rejected_count += 1
 
         if (
@@ -266,7 +258,6 @@ class HumanoidOdometryPublisher(Node):
         message: FloatingBaseState,
     ) -> None:
         """Publish one odometry message."""
-
         self.received_count += 1
 
         if not bool(
@@ -368,7 +359,6 @@ def main(
     args: Optional[list[str]] = None,
 ) -> None:
     """Run the odometry publisher."""
-
     rclpy.init(
         args=args
     )
