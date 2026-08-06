@@ -93,4 +93,19 @@ dpkg-scanpackages . /dev/null > Packages
 gzip -9c Packages > Packages.gz
 ```
 
+```bash
+ start aggregator
+cd ~/robot_project/humanoid_robot/ros2_ws
+
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+
+ros2 run \
+  humanoid_state_processing \
+  humanoid_state_aggregator \
+  --ros-args \
+  -r __node:=humanoid_state_aggregator \
+  -p use_sim_time:=true \
+  -r /humanoid/state/synchronized:=/humanoid/state/synchronized/mujoco
+```
 
