@@ -172,3 +172,34 @@ ros2 launch \
   joint_limit_checker_passive.launch.py \
   use_sim_time:=true
 ```
+### Terminal 6 — Start the contact esimator node
+
+``` bash
+cd ~/robot_project/humanoid_robot/ros2_ws
+
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+
+ros2 launch \
+  humanoid_contact_estimation \
+  contact_state_builder.launch.py \
+  config_file:="$HOME/robot_project/humanoid_robot/ros2_ws/src/humanoid_contact_estimation/config/contact_state_builder.yaml" \
+  use_sim_time:=true
+```
+
+### Terminal 7 — Start the fall state detector node
+
+
+``` bash
+cd ~/robot_project/humanoid_robot/ros2_ws
+
+source ~/robot_project/humanoid_robot/.venv_mujoco/bin/activate
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+
+ros2 launch \
+  humanoid_fall_detection \
+  fall_state_detector.launch.py \
+  use_sim_time:=true
+```
+```
