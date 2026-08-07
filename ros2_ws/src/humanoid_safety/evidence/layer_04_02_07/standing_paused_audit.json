@@ -1,0 +1,812 @@
+{
+  "acquisition": {
+    "callback_settle_wall_sec": 0.02,
+    "final_callback_drain_wall_sec": 0.03,
+    "maximum_steps": 30,
+    "minimum_steps": 5,
+    "satisfied": true,
+    "simulated_duration_sec": 0.01,
+    "simulated_steps": 5,
+    "simulation_step_sec": 0.002
+  },
+  "audit_name": "standing_home_pose_pause_audit",
+  "clock_after_hold_ns": 1431819999979,
+  "clock_before_hold_ns": 1431819999979,
+  "command_published": false,
+  "contact_state_diagnostic": {
+    "left_contact": false,
+    "left_leg_speed": 5.3179885144403074e-08,
+    "message_count": 123,
+    "raw": {
+      "candidate_sample_count": 0,
+      "estimate_valid": true,
+      "evidence_mode": 0,
+      "header": {
+        "frame_id": "pelvis_link",
+        "stamp": {
+          "nanosec": 809999979,
+          "sec": 1431
+        }
+      },
+      "left_contact": false,
+      "left_contact_confidence": 0.75,
+      "left_leg_speed": 5.3179885144403074e-08,
+      "pelvis_pitch": -1.0369371428420462,
+      "pelvis_roll": -1.7314913086682444,
+      "pelvis_stationary": true,
+      "right_contact": false,
+      "right_contact_confidence": 0.75,
+      "right_leg_speed": 1.420631662564469e-05,
+      "sequence": 136925,
+      "source_age_sec": 0.002,
+      "source_stamp": {
+        "nanosec": 809999979,
+        "sec": 1431
+      },
+      "status_message": "ACQUIRING_SUPPORT",
+      "support_mode": 4,
+      "support_state_age_sec": 1371.189999979,
+      "synchronized_inputs": true
+    },
+    "reasons": [],
+    "received": true,
+    "right_contact": false,
+    "right_leg_speed": 1.420631662564469e-05,
+    "status_message": "ACQUIRING_SUPPORT",
+    "support_mode": 4,
+    "valid": true
+  },
+  "controller_activation_requested": false,
+  "counts_before": {
+    "clock": 78,
+    "contact_state": 101,
+    "fall_state": 18,
+    "joint_limit_status": 1,
+    "joint_state": 73,
+    "synchronized_state": 101
+  },
+  "counts_pre_pause": {
+    "clock": 89,
+    "contact_state": 123,
+    "fall_state": 39,
+    "joint_limit_status": 13,
+    "joint_state": 99,
+    "synchronized_state": 123
+  },
+  "direct_joint_limit_audit": {
+    "contract_path": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_description/config/asimov_urdf_joint_frame_contract.json",
+    "joint_count": 25,
+    "ok_joint_count": 16,
+    "position_observation_tolerance_rad": 0.005,
+    "position_warning_margin_rad": 0.05,
+    "reasons": [],
+    "received": true,
+    "status": "WARNING",
+    "valid": true,
+    "violation_joint_count": 0,
+    "violation_joints": [],
+    "warning_joint_count": 9,
+    "warning_joints": [
+      {
+        "classification": "OUTSIDE_LIMIT_WITHIN_TOLERANCE",
+        "joint_name": "left_hip_roll_joint",
+        "lower_rad": -0.785398,
+        "nearest_margin_rad": -0.0004883734369262038,
+        "position_rad": -0.7858863734369262,
+        "upper_rad": 0.785398
+      },
+      {
+        "classification": "OUTSIDE_LIMIT_WITHIN_TOLERANCE",
+        "joint_name": "left_hip_yaw_joint",
+        "lower_rad": -0.785398,
+        "nearest_margin_rad": -0.0018687084886563898,
+        "position_rad": -0.7872667084886564,
+        "upper_rad": 0.785398
+      },
+      {
+        "classification": "OUTSIDE_LIMIT_WITHIN_TOLERANCE",
+        "joint_name": "left_knee_joint",
+        "lower_rad": 0.0,
+        "nearest_margin_rad": -0.0004041004638992707,
+        "position_rad": 1.5004041004638993,
+        "upper_rad": 1.5
+      },
+      {
+        "classification": "OUTSIDE_LIMIT_WITHIN_TOLERANCE",
+        "joint_name": "left_ankle_pitch_joint",
+        "lower_rad": -0.35,
+        "nearest_margin_rad": -1.95069006321269e-05,
+        "position_rad": 0.3500195069006321,
+        "upper_rad": 0.35
+      },
+      {
+        "classification": "OUTSIDE_LIMIT_WITHIN_TOLERANCE",
+        "joint_name": "left_ankle_roll_joint",
+        "lower_rad": -0.1,
+        "nearest_margin_rad": -0.0004917057835907429,
+        "position_rad": 0.10049170578359075,
+        "upper_rad": 0.1
+      },
+      {
+        "classification": "OUTSIDE_LIMIT_WITHIN_TOLERANCE",
+        "joint_name": "right_ankle_pitch_joint",
+        "lower_rad": -0.35,
+        "nearest_margin_rad": -0.00014941165631210396,
+        "position_rad": 0.3501494116563121,
+        "upper_rad": 0.35
+      },
+      {
+        "classification": "OUTSIDE_LIMIT_WITHIN_TOLERANCE",
+        "joint_name": "right_ankle_roll_joint",
+        "lower_rad": -0.1,
+        "nearest_margin_rad": -0.0002710882947107862,
+        "position_rad": 0.10027108829471079,
+        "upper_rad": 0.1
+      },
+      {
+        "classification": "NEAR_LIMIT",
+        "joint_name": "right_shoulder_pitch_joint",
+        "lower_rad": -0.872665,
+        "nearest_margin_rad": 0.007622222413731783,
+        "position_rad": -0.8650427775862682,
+        "upper_rad": 3.141593
+      },
+      {
+        "classification": "OUTSIDE_LIMIT_WITHIN_TOLERANCE",
+        "joint_name": "left_shoulder_pitch_joint",
+        "lower_rad": -3.141593,
+        "nearest_margin_rad": -0.0001322580639486759,
+        "position_rad": -3.1417252580639485,
+        "upper_rad": 0.872665
+      }
+    ]
+  },
+  "fall_state_diagnostic": {
+    "candidate_state": 4,
+    "message_count": 39,
+    "raw": {
+      "candidate_age_sec": 653.7399999840001,
+      "candidate_state": 4,
+      "contact_age_sec": 0.002,
+      "contact_fresh": true,
+      "contact_stamp": {
+        "nanosec": 801999979,
+        "sec": 1431
+      },
+      "contact_valid": true,
+      "direction": 0,
+      "estimate_valid": true,
+      "floating_base_age_sec": 0.002,
+      "floating_base_fresh": true,
+      "floating_base_stamp": {
+        "nanosec": 801999979,
+        "sec": 1431
+      },
+      "floating_base_valid": true,
+      "header": {
+        "frame_id": "odom",
+        "stamp": {
+          "nanosec": 811999979,
+          "sec": 1431
+        }
+      },
+      "input_skew_sec": 0.0,
+      "inputs_synchronized": true,
+      "left_contact": false,
+      "pelvis_height_m": 0.0,
+      "pelvis_pitch_rad": -1.0369371429561596,
+      "pelvis_roll_rad": -1.731491308316405,
+      "pelvis_tilt_rad": 1.6523062157375774,
+      "pitch_rate_rad_s": 1.1411242525047269e-08,
+      "right_contact": false,
+      "roll_rate_rad_s": -3.5183794658597524e-08,
+      "sequence": 65399,
+      "state": 4,
+      "state_age_sec": 653.7399999840001,
+      "status_message": "Fallen state retained until qualified recovery evidence appears.",
+      "support_mode": 4,
+      "tilt_rate_rad_s": 5.304760710510237e-05,
+      "vertical_velocity_m_s": 0.0
+    },
+    "reasons": [],
+    "received": true,
+    "state": 4,
+    "upright": false,
+    "valid": true
+  },
+  "fresh_after_reset": {
+    "clock": true,
+    "contact_state": true,
+    "fall_state": true,
+    "joint_limit_status": true,
+    "joint_state": true,
+    "synchronized_state": true
+  },
+  "joint_state": {
+    "header_stamp": {
+      "nanosec": 819999979,
+      "sec": 1431
+    },
+    "joint_count": 25,
+    "maximum_abs_velocity": 0.08440903573343954,
+    "message_count": 99,
+    "names": [
+      "left_knee_joint",
+      "left_ankle_roll_joint",
+      "right_hip_yaw_joint",
+      "right_hip_roll_joint",
+      "right_ankle_pitch_joint",
+      "left_hip_roll_joint",
+      "waist_yaw_joint",
+      "right_hip_pitch_joint",
+      "right_ankle_roll_joint",
+      "neck_yaw_joint",
+      "right_elbow_joint",
+      "left_wrist_yaw_joint",
+      "left_ankle_pitch_joint",
+      "right_wrist_yaw_joint",
+      "right_shoulder_pitch_joint",
+      "neck_pitch_joint",
+      "left_elbow_joint",
+      "right_shoulder_roll_joint",
+      "left_hip_pitch_joint",
+      "left_hip_yaw_joint",
+      "right_knee_joint",
+      "left_shoulder_roll_joint",
+      "left_shoulder_pitch_joint",
+      "left_shoulder_yaw_joint",
+      "right_shoulder_yaw_joint"
+    ],
+    "positions": [
+      -5.064131619166389e-05,
+      -0.00015496261457340684,
+      -5.7411775784632006e-05,
+      1.4185441107653998e-05,
+      0.00077027386868085,
+      -8.214324367429902e-06,
+      -3.449189092681679e-07,
+      -0.0002375709638058082,
+      0.0001554570887815824,
+      -2.8010411919822955e-08,
+      2.193650459405338e-05,
+      1.9959931949302342e-10,
+      -0.0007755816868472033,
+      1.8124164593156548e-10,
+      -1.4776707050258628e-05,
+      2.6775201242720693e-05,
+      -2.176577953212849e-05,
+      1.868864143131519e-08,
+      0.00023815271679958282,
+      5.661514014246766e-05,
+      5.1071907457375397e-05,
+      1.3560071002588396e-07,
+      1.5404987366057238e-05,
+      -2.665306546696301e-08,
+      1.2194756570262866e-09
+    ],
+    "reasons": [],
+    "received": true,
+    "valid": true,
+    "velocities": [
+      -0.0031496194034915086,
+      -0.019496929058779502,
+      -0.0038797082220147928,
+      0.001708141551226219,
+      0.0837218795859051,
+      -0.0007990517487687065,
+      -3.718325831922243e-05,
+      -0.034799702605663764,
+      0.019621225003011285,
+      -3.1465495473369642e-06,
+      0.0018437823369645634,
+      2.2168009689533338e-08,
+      -0.08440903573343954,
+      1.955395014314373e-08,
+      -0.00320719404387325,
+      0.0036533550623390433,
+      -0.0018310890158466575,
+      8.03704020238162e-06,
+      0.03487090809560477,
+      0.0038564691028790538,
+      0.0031694955972202035,
+      1.2257258587373434e-05,
+      0.003320340062574619,
+      -4.822849064999265e-06,
+      3.0202072748114954e-07
+    ]
+  },
+  "layer": "04-02.07",
+  "paused": true,
+  "production_joint_limit_after_pause": {
+    "message_count": 13,
+    "payload": {
+      "command_output_created": false,
+      "contract_errors": [],
+      "contract_path": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_description/config/asimov_urdf_joint_frame_contract.json",
+      "contract_valid": true,
+      "controller_activation_requested": false,
+      "effort_limit_check_enabled": false,
+      "expected_joint_count": 25,
+      "invalid_reasons": [],
+      "joint_order_matches_contract": false,
+      "joint_order_reordered_by_name": true,
+      "joint_state_valid": true,
+      "limit_status": 2,
+      "limit_status_name": "WARNING",
+      "limit_status_value_meanings": {
+        "0": "UNKNOWN: no trustworthy result exists; authorization must remain inhibited.",
+        "1": "OK: every joint is valid and outside its warning margins.",
+        "2": "WARNING: a position is legal but near a limit, or is outside a physical limit only within the approved observation tolerance.",
+        "3": "VIOLATION: a physical position limit is exceeded beyond the approved observation tolerance.",
+        "4": "INVALID: the contract or state is missing, stale, malformed, unsynchronized, or nonfinite."
+      },
+      "node": "/joint_limit_checker_node",
+      "ok_joint_count": 16,
+      "output_sequence": 27678,
+      "passive_observer": true,
+      "position_observation_tolerance_rad": 0.005,
+      "position_warning_margin_rad": 0.05,
+      "schema_version": 1,
+      "source_sequence": 139085,
+      "state_age_sec": 0.004819400000087626,
+      "state_message_count": 138195,
+      "state_received": true,
+      "state_synchronized": true,
+      "state_timeout_sec": 0.15,
+      "state_topic": "/humanoid/state/synchronized",
+      "status_message": "9 joint(s) are near a limit.",
+      "status_topic": "/humanoid/safety/joint_limit_status",
+      "uptime_sec": 1384.173787025,
+      "velocity_limit_check_enabled": false,
+      "violation_joint_count": 0,
+      "violation_joints": [],
+      "warning_joint_count": 9,
+      "warning_joints": [
+        {
+          "classification": "BELOW_LIMIT_WITHIN_TOLERANCE",
+          "contract_index": 1,
+          "distance_to_lower_rad": -0.0004883734966014686,
+          "distance_to_upper_rad": 1.5712843734966015,
+          "interface_class": "actuated",
+          "joint_name": "left_hip_roll_joint",
+          "lower_rad": -0.785398,
+          "position_rad": -0.7858863734966015,
+          "state_index": 1,
+          "upper_rad": 0.785398
+        },
+        {
+          "classification": "BELOW_LIMIT_WITHIN_TOLERANCE",
+          "contract_index": 2,
+          "distance_to_lower_rad": -0.0018687087208650865,
+          "distance_to_upper_rad": 1.5726647087208652,
+          "interface_class": "actuated",
+          "joint_name": "left_hip_yaw_joint",
+          "lower_rad": -0.785398,
+          "position_rad": -0.7872667087208651,
+          "state_index": 2,
+          "upper_rad": 0.785398
+        },
+        {
+          "classification": "ABOVE_LIMIT_WITHIN_TOLERANCE",
+          "contract_index": 3,
+          "distance_to_lower_rad": 1.5004041006241455,
+          "distance_to_upper_rad": -0.0004041006241455314,
+          "interface_class": "actuated",
+          "joint_name": "left_knee_joint",
+          "lower_rad": 0.0,
+          "position_rad": 1.5004041006241455,
+          "state_index": 3,
+          "upper_rad": 1.5
+        },
+        {
+          "classification": "ABOVE_LIMIT_WITHIN_TOLERANCE",
+          "contract_index": 4,
+          "distance_to_lower_rad": 0.70001950691827,
+          "distance_to_upper_rad": -1.9506918270018048e-05,
+          "interface_class": "actuated",
+          "joint_name": "left_ankle_pitch_joint",
+          "lower_rad": -0.35,
+          "position_rad": 0.35001950691827,
+          "state_index": 4,
+          "upper_rad": 0.35
+        },
+        {
+          "classification": "ABOVE_LIMIT_WITHIN_TOLERANCE",
+          "contract_index": 5,
+          "distance_to_lower_rad": 0.20049170583475773,
+          "distance_to_upper_rad": -0.0004917058347577302,
+          "interface_class": "actuated",
+          "joint_name": "left_ankle_roll_joint",
+          "lower_rad": -0.1,
+          "position_rad": 0.10049170583475774,
+          "state_index": 5,
+          "upper_rad": 0.1
+        },
+        {
+          "classification": "ABOVE_LIMIT_WITHIN_TOLERANCE",
+          "contract_index": 10,
+          "distance_to_lower_rad": 0.7001494116399339,
+          "distance_to_upper_rad": -0.00014941163993398288,
+          "interface_class": "actuated",
+          "joint_name": "right_ankle_pitch_joint",
+          "lower_rad": -0.35,
+          "position_rad": 0.35014941163993396,
+          "state_index": 10,
+          "upper_rad": 0.35
+        },
+        {
+          "classification": "ABOVE_LIMIT_WITHIN_TOLERANCE",
+          "contract_index": 11,
+          "distance_to_lower_rad": 0.20027108827292173,
+          "distance_to_upper_rad": -0.00027108827292171567,
+          "interface_class": "actuated",
+          "joint_name": "right_ankle_roll_joint",
+          "lower_rad": -0.1,
+          "position_rad": 0.10027108827292172,
+          "state_index": 11,
+          "upper_rad": 0.1
+        },
+        {
+          "classification": "NEAR_LOWER_LIMIT",
+          "contract_index": 15,
+          "distance_to_lower_rad": 0.007627232805649364,
+          "distance_to_upper_rad": 4.00663076719435,
+          "interface_class": "actuated",
+          "joint_name": "right_shoulder_pitch_joint",
+          "lower_rad": -0.872665,
+          "position_rad": -0.8650377671943507,
+          "state_index": 17,
+          "upper_rad": 3.141593
+        },
+        {
+          "classification": "BELOW_LIMIT_WITHIN_TOLERANCE",
+          "contract_index": 20,
+          "distance_to_lower_rad": -0.00013225577735775929,
+          "distance_to_upper_rad": 4.014390255777357,
+          "interface_class": "actuated",
+          "joint_name": "left_shoulder_pitch_joint",
+          "lower_rad": -3.141593,
+          "position_rad": -3.1417252557773576,
+          "state_index": 12,
+          "upper_rad": 0.872665
+        }
+      ]
+    },
+    "reasons": [],
+    "received": true,
+    "valid": true
+  },
+  "safety_mode": "PASSIVE_ZERO_COMMAND",
+  "schema_version": 3,
+  "service_calls": [
+    {
+      "request": {
+        "paused": true
+      },
+      "response": {
+        "message": "Simulation paused.",
+        "success": true
+      },
+      "service": "/mujoco_ros2_control_node/set_pause",
+      "service_type": "mujoco_ros2_control_msgs/srv/SetPause"
+    },
+    {
+      "request": {
+        "keyframe": ""
+      },
+      "response": {
+        "message": "Successfully reset the MuJoCo world to the initial state.",
+        "success": true
+      },
+      "service": "/mujoco_ros2_control_node/reset_world",
+      "service_type": "mujoco_ros2_control_msgs/srv/ResetWorld"
+    },
+    {
+      "request": {
+        "steps": 1
+      },
+      "response": {
+        "message": "Completed 1 simulation step(s).",
+        "success": true
+      },
+      "service": "/mujoco_ros2_control_node/step_simulation",
+      "service_type": "mujoco_ros2_control_msgs/srv/StepSimulation"
+    },
+    {
+      "request": {
+        "steps": 1
+      },
+      "response": {
+        "message": "Completed 1 simulation step(s).",
+        "success": true
+      },
+      "service": "/mujoco_ros2_control_node/step_simulation",
+      "service_type": "mujoco_ros2_control_msgs/srv/StepSimulation"
+    },
+    {
+      "request": {
+        "steps": 1
+      },
+      "response": {
+        "message": "Completed 1 simulation step(s).",
+        "success": true
+      },
+      "service": "/mujoco_ros2_control_node/step_simulation",
+      "service_type": "mujoco_ros2_control_msgs/srv/StepSimulation"
+    },
+    {
+      "request": {
+        "steps": 1
+      },
+      "response": {
+        "message": "Completed 1 simulation step(s).",
+        "success": true
+      },
+      "service": "/mujoco_ros2_control_node/step_simulation",
+      "service_type": "mujoco_ros2_control_msgs/srv/StepSimulation"
+    },
+    {
+      "request": {
+        "steps": 1
+      },
+      "response": {
+        "message": "Completed 1 simulation step(s).",
+        "success": true
+      },
+      "service": "/mujoco_ros2_control_node/step_simulation",
+      "service_type": "mujoco_ros2_control_msgs/srv/StepSimulation"
+    },
+    {
+      "request": {
+        "paused": true
+      },
+      "response": {
+        "message": "Simulation is already paused.",
+        "success": true
+      },
+      "service": "/mujoco_ros2_control_node/set_pause",
+      "service_type": "mujoco_ros2_control_msgs/srv/SetPause"
+    }
+  ],
+  "synchronized_state": {
+    "imu_valid": true,
+    "joint_count": 25,
+    "joint_names": [
+      "left_hip_pitch_joint",
+      "left_hip_roll_joint",
+      "left_hip_yaw_joint",
+      "left_knee_joint",
+      "left_ankle_pitch_joint",
+      "left_ankle_roll_joint",
+      "right_hip_pitch_joint",
+      "right_hip_roll_joint",
+      "right_hip_yaw_joint",
+      "right_knee_joint",
+      "right_ankle_pitch_joint",
+      "right_ankle_roll_joint",
+      "left_shoulder_pitch_joint",
+      "left_shoulder_roll_joint",
+      "left_shoulder_yaw_joint",
+      "left_elbow_joint",
+      "left_wrist_yaw_joint",
+      "right_shoulder_pitch_joint",
+      "right_shoulder_roll_joint",
+      "right_shoulder_yaw_joint",
+      "right_elbow_joint",
+      "right_wrist_yaw_joint",
+      "waist_yaw_joint",
+      "neck_yaw_joint",
+      "neck_pitch_joint"
+    ],
+    "joint_state_valid": true,
+    "message_count": 123,
+    "positions": [
+      0.7156772129269231,
+      -0.7858863734369262,
+      -0.7872667084886564,
+      1.5004041004638993,
+      0.3500195069006321,
+      0.10049170578359075,
+      -0.9155916154049795,
+      -0.6015773860013222,
+      -0.6537672087088885,
+      -1.3350173165902233,
+      0.3501494116563121,
+      0.10027108829471079,
+      -3.1417252580639485,
+      -1.0792713396057525,
+      -1.3963032283930357,
+      1.630544305693261,
+      0.5252057645903249,
+      -0.8650427775862682,
+      1.4802583376334517,
+      -0.8234314038214733,
+      -1.904124412838161,
+      -0.02711377923574121,
+      -0.5347740618623469,
+      -7.016477576444063e-06,
+      -0.0020973312302678595
+    ],
+    "raw": {
+      "effort": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "effort_valid": true,
+      "header": {
+        "frame_id": "pelvis_link",
+        "stamp": {
+          "nanosec": 809999979,
+          "sec": 1431
+        }
+      },
+      "imu_age_sec": 0.002,
+      "imu_stamp": {
+        "nanosec": 809999979,
+        "sec": 1431
+      },
+      "imu_valid": true,
+      "joint_age_sec": 0.002,
+      "joint_names": [
+        "left_hip_pitch_joint",
+        "left_hip_roll_joint",
+        "left_hip_yaw_joint",
+        "left_knee_joint",
+        "left_ankle_pitch_joint",
+        "left_ankle_roll_joint",
+        "right_hip_pitch_joint",
+        "right_hip_roll_joint",
+        "right_hip_yaw_joint",
+        "right_knee_joint",
+        "right_ankle_pitch_joint",
+        "right_ankle_roll_joint",
+        "left_shoulder_pitch_joint",
+        "left_shoulder_roll_joint",
+        "left_shoulder_yaw_joint",
+        "left_elbow_joint",
+        "left_wrist_yaw_joint",
+        "right_shoulder_pitch_joint",
+        "right_shoulder_roll_joint",
+        "right_shoulder_yaw_joint",
+        "right_elbow_joint",
+        "right_wrist_yaw_joint",
+        "waist_yaw_joint",
+        "neck_yaw_joint",
+        "neck_pitch_joint"
+      ],
+      "joint_stamp": {
+        "nanosec": 809999979,
+        "sec": 1431
+      },
+      "joint_state_valid": true,
+      "pelvis_angular_velocity": {
+        "x": -4.5827932331707775e-05,
+        "y": 2.6718110809070518e-05,
+        "z": 4.342368934090285e-06
+      },
+      "pelvis_linear_acceleration": {
+        "x": 8.44493560071825,
+        "y": -4.927595566074368,
+        "z": -0.7987268850676128
+      },
+      "pelvis_orientation": {
+        "w": 0.5128484677271928,
+        "x": 0.1347489804461268,
+        "y": -0.7228779588935739,
+        "z": 0.44303117042084106
+      },
+      "position": [
+        0.7156772129269231,
+        -0.7858863734369262,
+        -0.7872667084886564,
+        1.5004041004638993,
+        0.3500195069006321,
+        0.10049170578359075,
+        -0.9155916154049795,
+        -0.6015773860013222,
+        -0.6537672087088885,
+        -1.3350173165902233,
+        0.3501494116563121,
+        0.10027108829471079,
+        -3.1417252580639485,
+        -1.0792713396057525,
+        -1.3963032283930357,
+        1.630544305693261,
+        0.5252057645903249,
+        -0.8650427775862682,
+        1.4802583376334517,
+        -0.8234314038214733,
+        -1.904124412838161,
+        -0.02711377923574121,
+        -0.5347740618623469,
+        -7.016477576444063e-06,
+        -0.0020973312302678595
+      ],
+      "sequence": 139087,
+      "source_skew_sec": 0.0,
+      "synchronized": true,
+      "velocity": [
+        5.3179885144403074e-08,
+        3.3152782404933543e-09,
+        1.2900675301223516e-08,
+        -8.902460815095885e-09,
+        -9.798733444718296e-10,
+        -2.842587444514775e-09,
+        1.3912969296631613e-05,
+        9.202423604539969e-06,
+        -1.420631662564469e-05,
+        8.550313346925184e-06,
+        9.098745112848947e-10,
+        1.2104869733315756e-09,
+        -1.2703272578571793e-07,
+        0.0007330981586231184,
+        -9.710722168975367e-06,
+        0.0005905844319640598,
+        0.0009127111526221095,
+        -0.0002783558757375689,
+        8.366443981691159e-05,
+        0.00029394917407911674,
+        4.986994505454669e-05,
+        -3.641068419298948e-05,
+        -2.399729227066146e-05,
+        -1.385404893624959e-08,
+        3.1552484958510017e-10
+      ]
+    },
+    "reasons": [],
+    "received": true,
+    "sequence": 139087,
+    "synchronized": true,
+    "valid": true,
+    "velocities": [
+      5.3179885144403074e-08,
+      3.3152782404933543e-09,
+      1.2900675301223516e-08,
+      -8.902460815095885e-09,
+      -9.798733444718296e-10,
+      -2.842587444514775e-09,
+      1.3912969296631613e-05,
+      9.202423604539969e-06,
+      -1.420631662564469e-05,
+      8.550313346925184e-06,
+      9.098745112848947e-10,
+      1.2104869733315756e-09,
+      -1.2703272578571793e-07,
+      0.0007330981586231184,
+      -9.710722168975367e-06,
+      0.0005905844319640598,
+      0.0009127111526221095,
+      -0.0002783558757375689,
+      8.366443981691159e-05,
+      0.00029394917407911674,
+      4.986994505454669e-05,
+      -3.641068419298948e-05,
+      -2.399729227066146e-05,
+      -1.385404893624959e-08,
+      3.1552484958510017e-10
+    ]
+  }
+}
