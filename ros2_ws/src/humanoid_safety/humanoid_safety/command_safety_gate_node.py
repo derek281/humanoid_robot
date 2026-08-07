@@ -9,6 +9,7 @@ from typing import Any
 from typing import Optional
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from diagnostic_msgs.msg import DiagnosticArray
 from diagnostic_msgs.msg import DiagnosticStatus
 from diagnostic_msgs.msg import KeyValue
@@ -28,6 +29,11 @@ from std_msgs.msg import String
 from std_srvs.srv import SetBool
 from std_srvs.srv import Trigger
 
+JOINT_LIMIT_STATUS_UNKNOWN = 0
+JOINT_LIMIT_STATUS_OK = 1
+JOINT_LIMIT_STATUS_WARNING = 2
+JOINT_LIMIT_STATUS_VIOLATION = 3
+JOINT_LIMIT_STATUS_INVALID = 4
 
 @dataclass
 class InputSlot:
@@ -88,6 +94,11 @@ class CommandSafetyGateNode(Node):
             ),
         }
 
+        self._joint_limit_status = InputSlot(
+            self._joint_limit_status_timeout_sec
+        )
+        self._joint_limit_status_parse_error = ""
+
         self._candidate_command = InputSlot(
             self._candidate_command_timeout_sec
         )
@@ -107,6 +118,7 @@ class CommandSafetyGateNode(Node):
 
         self.get_logger().warning(
             "Command safety gate started DISARMED. "
+            "Joint-limit policy is ONLY_OK_PASSES. "
             "Final output is zero-only. "
             "Controller activation is never requested automatically."
         )
@@ -127,6 +139,10 @@ class CommandSafetyGateNode(Node):
         self.declare_parameter(
             "fall_state_topic",
             "/humanoid/state/fall",
+        )
+        self.declare_parameter(
+            "joint_limit_status_topic",
+            "/humanoid/safety/joint_limit_status",
         )
         self.declare_parameter(
             "candidate_command_topic",
@@ -172,6 +188,10 @@ class CommandSafetyGateNode(Node):
             0.15,
         )
         self.declare_parameter(
+            "joint_limit_status_timeout_sec",
+            0.25,
+        )
+        self.declare_parameter(
             "candidate_command_timeout_sec",
             0.10,
         )
@@ -199,6 +219,11 @@ class CommandSafetyGateNode(Node):
         )
         self._fall_state_topic = str(
             self.get_parameter("fall_state_topic").value
+        )
+        self._joint_limit_status_topic = str(
+            self.get_parameter(
+                "joint_limit_status_topic"
+            ).value
         )
         self._candidate_command_topic = str(
             self.get_parameter(
@@ -246,6 +271,11 @@ class CommandSafetyGateNode(Node):
                 "fall_state_timeout_sec"
             ).value
         )
+        self._joint_limit_status_timeout_sec = float(
+            self.get_parameter(
+                "joint_limit_status_timeout_sec"
+            ).value
+        )
         self._candidate_command_timeout_sec = float(
             self.get_parameter(
                 "candidate_command_timeout_sec"
@@ -275,6 +305,8 @@ class CommandSafetyGateNode(Node):
                 self._power_state_timeout_sec,
             "fall_state_timeout_sec":
                 self._fall_state_timeout_sec,
+            "joint_limit_status_timeout_sec":
+                self._joint_limit_status_timeout_sec,
             "candidate_command_timeout_sec":
                 self._candidate_command_timeout_sec,
         }
@@ -380,6 +412,15 @@ class CommandSafetyGateNode(Node):
             )
         )
 
+        self._joint_limit_status_subscription = (
+            self.create_subscription(
+                String,
+                self._joint_limit_status_topic,
+                self._on_joint_limit_status,
+                input_qos,
+            )
+        )
+
         self._candidate_command_subscription = (
             self.create_subscription(
                 Float64MultiArray,
@@ -454,6 +495,298 @@ class CommandSafetyGateNode(Node):
         self._candidate_command.receive_time_sec = (
             self._steady_now_sec()
         )
+
+    def _on_joint_limit_status(
+        self,
+        message: String,
+    ) -> None:
+        self._joint_limit_status.message_count += 1
+        self._joint_limit_status.receive_time_sec = (
+            self._steady_now_sec()
+        )
+        self._joint_limit_status_parse_error = ""
+
+        try:
+            payload = json.loads(message.data)
+        except (
+            json.JSONDecodeError,
+            TypeError,
+        ) as error:
+            self._joint_limit_status.message = None
+            self._joint_limit_status_parse_error = (
+                "JSON_DECODE_ERROR"
+                f"({type(error).__name__})"
+            )
+            return
+
+        if not isinstance(payload, dict):
+            self._joint_limit_status.message = None
+            self._joint_limit_status_parse_error = (
+                "STATUS_PAYLOAD_NOT_OBJECT"
+            )
+            return
+
+        self._joint_limit_status.message = payload
+
+    def _evaluate_joint_limit_status(
+        self,
+        now_sec: float,
+    ) -> GateResult:
+        slot = self._joint_limit_status
+        reasons: list[str] = []
+
+        age_sec = self._slot_age(slot, now_sec)
+
+        if slot.receive_time_sec is None:
+            return GateResult(
+                False,
+                ["NO_MESSAGE"],
+            )
+
+        if age_sec is None:
+            return GateResult(
+                False,
+                ["NO_RECEIVE_TIME"],
+            )
+
+        if age_sec > slot.timeout_sec:
+            return GateResult(
+                False,
+                [
+                    (
+                        "RECEIVE_TIMEOUT"
+                        f"({age_sec:.3f}>"
+                        f"{slot.timeout_sec:.3f})"
+                    )
+                ],
+            )
+
+        if self._joint_limit_status_parse_error:
+            return GateResult(
+                False,
+                [
+                    self._joint_limit_status_parse_error
+                ],
+            )
+
+        payload = slot.message
+
+        if not isinstance(payload, dict):
+            return GateResult(
+                False,
+                ["NO_VALID_PAYLOAD"],
+            )
+
+        schema_version = payload.get(
+            "schema_version"
+        )
+
+        if schema_version != 1:
+            reasons.append(
+                "SCHEMA_VERSION_INVALID"
+                f"({schema_version!r})"
+            )
+
+        limit_status = payload.get(
+            "limit_status"
+        )
+
+        if (
+            isinstance(limit_status, bool)
+            or not isinstance(limit_status, int)
+        ):
+            reasons.append(
+                "LIMIT_STATUS_NOT_INTEGER"
+            )
+
+        contract_valid = (
+            payload.get("contract_valid")
+            is True
+        )
+        state_received = (
+            payload.get("state_received")
+            is True
+        )
+        joint_state_valid = (
+            payload.get("joint_state_valid")
+            is True
+        )
+        state_synchronized = (
+            payload.get("state_synchronized")
+            is True
+        )
+
+        if not contract_valid:
+            reasons.append("CONTRACT_INVALID")
+
+        if not state_received:
+            reasons.append(
+                "SOURCE_STATE_NOT_RECEIVED"
+            )
+
+        if not joint_state_valid:
+            reasons.append(
+                "SOURCE_JOINT_STATE_INVALID"
+            )
+
+        if not state_synchronized:
+            reasons.append(
+                "SOURCE_STATE_UNSYNCHRONIZED"
+            )
+
+        warning_joint_count = payload.get(
+            "warning_joint_count",
+            0,
+        )
+        violation_joint_count = payload.get(
+            "violation_joint_count",
+            0,
+        )
+
+        warning_count_valid = (
+            not isinstance(
+                warning_joint_count,
+                bool,
+            )
+            and isinstance(
+                warning_joint_count,
+                int,
+            )
+            and warning_joint_count >= 0
+        )
+
+        violation_count_valid = (
+            not isinstance(
+                violation_joint_count,
+                bool,
+            )
+            and isinstance(
+                violation_joint_count,
+                int,
+            )
+            and violation_joint_count >= 0
+        )
+
+        if not warning_count_valid:
+            reasons.append(
+                "WARNING_COUNT_INVALID"
+            )
+
+        if not violation_count_valid:
+            reasons.append(
+                "VIOLATION_COUNT_INVALID"
+            )
+
+        if reasons:
+            return GateResult(
+                False,
+                reasons,
+            )
+
+        if limit_status == JOINT_LIMIT_STATUS_OK:
+            if warning_joint_count != 0:
+                reasons.append(
+                    "OK_WITH_NONZERO_WARNING_COUNT"
+                )
+
+            if violation_joint_count != 0:
+                reasons.append(
+                    "OK_WITH_NONZERO_VIOLATION_COUNT"
+                )
+
+            return GateResult(
+                len(reasons) == 0,
+                reasons,
+            )
+
+        if (
+            limit_status
+            == JOINT_LIMIT_STATUS_UNKNOWN
+        ):
+            reasons.append(
+                "LIMIT_STATUS_UNKNOWN"
+            )
+        elif (
+            limit_status
+            == JOINT_LIMIT_STATUS_WARNING
+        ):
+            reasons.append(
+                "LIMIT_STATUS_WARNING"
+                f"({warning_joint_count})"
+            )
+        elif (
+            limit_status
+            == JOINT_LIMIT_STATUS_VIOLATION
+        ):
+            reasons.append(
+                "LIMIT_STATUS_VIOLATION"
+                f"({violation_joint_count})"
+            )
+        elif (
+            limit_status
+            == JOINT_LIMIT_STATUS_INVALID
+        ):
+            reasons.append(
+                "LIMIT_STATUS_INVALID"
+            )
+        else:
+            reasons.append(
+                "LIMIT_STATUS_UNSUPPORTED"
+                f"({limit_status})"
+            )
+
+        return GateResult(
+            False,
+            reasons,
+        )
+
+    def _joint_limit_status_summary(
+        self,
+        now_sec: float,
+    ) -> dict[str, Any]:
+        slot = self._joint_limit_status
+        payload = (
+            slot.message
+            if isinstance(slot.message, dict)
+            else {}
+        )
+
+        return {
+            "topic":
+                self._joint_limit_status_topic,
+            "policy":
+                "ONLY_OK_PASSES",
+            "timeout_sec":
+                slot.timeout_sec,
+            "message_count":
+                slot.message_count,
+            "receive_age_sec":
+                self._slot_age(slot, now_sec),
+            "parse_error":
+                self._joint_limit_status_parse_error,
+            "schema_version":
+                payload.get("schema_version"),
+            "limit_status":
+                payload.get("limit_status"),
+            "limit_status_name":
+                payload.get("limit_status_name"),
+            "contract_valid":
+                payload.get("contract_valid"),
+            "state_received":
+                payload.get("state_received"),
+            "joint_state_valid":
+                payload.get("joint_state_valid"),
+            "state_synchronized":
+                payload.get("state_synchronized"),
+            "warning_joint_count":
+                payload.get(
+                    "warning_joint_count"
+                ),
+            "violation_joint_count":
+                payload.get(
+                    "violation_joint_count"
+                ),
+        }
 
     @staticmethod
     def _slot_age(
@@ -758,6 +1091,12 @@ class CommandSafetyGateNode(Node):
             for name in self._state_inputs
         }
 
+        state_results["joint_limit_status"] = (
+            self._evaluate_joint_limit_status(
+                now_sec
+            )
+        )
+
         state_preconditions_met = all(
             result.passed
             for result in state_results.values()
@@ -957,7 +1296,7 @@ class CommandSafetyGateNode(Node):
         inhibit_reasons = self._snapshot_reasons(snapshot)
 
         payload = {
-            "schema_version": 4,
+            "schema_version": 5,
             "node": self.get_fully_qualified_name(),
             "mode": mode,
             "command_authorized":
@@ -989,6 +1328,12 @@ class CommandSafetyGateNode(Node):
             "expected_candidate_size":
                 self._expected_candidate_size,
             "controller_activation_requested": False,
+            "joint_limit_policy":
+                "ONLY_OK_PASSES",
+            "joint_limit_status":
+                self._joint_limit_status_summary(
+                    now_sec
+                ),
             "state_gate_results": {
                 name: {
                     "passed": result.passed,
@@ -1075,6 +1420,26 @@ class CommandSafetyGateNode(Node):
                 value="false",
             ),
             KeyValue(
+                key="joint_limit_policy",
+                value="ONLY_OK_PASSES",
+            ),
+            KeyValue(
+                key="joint_limit_gate_passed",
+                value=str(
+                    snapshot.state_results[
+                        "joint_limit_status"
+                    ].passed
+                ).lower(),
+            ),
+            KeyValue(
+                key="joint_limit_gate_reasons",
+                value=",".join(
+                    snapshot.state_results[
+                        "joint_limit_status"
+                    ].reasons
+                ),
+            ),
+            KeyValue(
                 key="inhibit_reasons",
                 value=",".join(inhibit_reasons),
             ),
@@ -1099,7 +1464,10 @@ def main(
     try:
         node = CommandSafetyGateNode()
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (
+        KeyboardInterrupt,
+        ExternalShutdownException,
+    ):
         pass
     finally:
         if node is not None:
