@@ -90,7 +90,7 @@ class JointLimitCheckerNode(Node):
             "position_warning_margin_rad":
                 0.05,
             "require_canonical_order":
-                True,
+                False,
         }
 
         for name, value in defaults.items():
@@ -626,6 +626,12 @@ class JointLimitCheckerNode(Node):
             "state_synchronized":
                 False,
 
+            "joint_order_matches_contract":
+                False,
+
+            "joint_order_reordered_by_name":
+                False,
+
             "ok_joint_count":
                 0,
 
@@ -808,10 +814,21 @@ class JointLimitCheckerNode(Node):
                 "UNKNOWN_OR_MISSING_JOINT"
             )
 
+        order_matches_contract = (
+            names == self._canonical_names
+            )
+
+        result["joint_order_matches_contract"] = (
+            order_matches_contract
+        )
+
+        result["joint_order_reordered_by_name"] = (
+            not order_matches_contract
+        )
+
         if (
             self._require_order
-            and names
-            != self._canonical_names
+            and not order_matches_contract
         ):
             reasons.append(
                 "JOINT_ORDER_MISMATCH"
@@ -843,6 +860,12 @@ class JointLimitCheckerNode(Node):
                 ),
             )
 
+        state_index_by_name = {
+            joint_name: state_index
+            for state_index, joint_name
+            in enumerate(names)
+        }
+
         warnings: list[
             dict[str, Any]
         ] = []
@@ -853,15 +876,19 @@ class JointLimitCheckerNode(Node):
 
         ok_count = 0
 
-        for index, limit in enumerate(
+        for contract_index, limit in enumerate(
             self._limits
         ):
+            state_index = state_index_by_name[
+                limit["name"]
+            ]
+
             if not limit["limited"]:
                 ok_count += 1
                 continue
 
             position = float(
-                positions[index]
+                positions[state_index]
             )
 
             lower = float(
@@ -881,8 +908,11 @@ class JointLimitCheckerNode(Node):
             )
 
             detail = {
-                "index":
-                    index,
+                "contract_index":
+                    contract_index,
+
+                "state_index":
+                    state_index,
 
                 "joint_name":
                     limit["name"],
@@ -1176,7 +1206,9 @@ def main(
 
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == "__main__":

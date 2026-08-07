@@ -43,7 +43,10 @@ setup(
         "console_scripts": [
             (
                 "command_safety_gate_node = "
-                "humanoid_safety.command_safety_gate_node:main"
+                "humanoid_safety.command_safety_gate_node:main",
+
+                "joint_limit_checker_node = "
+                "humanoid_safety.joint_limit_checker_node:main",
             ),
         ],
     },
