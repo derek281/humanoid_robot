@@ -24,6 +24,9 @@ command_safety_gate_node:
     fall_state_timeout_sec: 0.15
     candidate_command_timeout_sec: 0.10
 
+    joint_limit_status_topic: "/humanoid/safety/joint_limit_status"
+    joint_limit_status_timeout_sec: 0.25
+
     expected_candidate_size: 23
 
     # Layer 04-01 baseline remains zero-effort-only.
