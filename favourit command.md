@@ -202,4 +202,19 @@ ros2 launch \
   fall_state_detector.launch.py \
   use_sim_time:=true
 ```
+
+### Terminal 8 — Start effort limit checker passive
+
+```bash
+cd ~/robot_project/humanoid_robot/ros2_ws
+
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+
+ros2 launch \
+  humanoid_safety \
+  effort_limit_checker_passive.launch.py \
+  use_sim_time:=true
 ```
+git commit -m \
+  "Layer 04-03.06: add deterministic effort limit fault validation"
