@@ -42,11 +42,9 @@ setup(
     entry_points={
         "console_scripts": [
             (
-                "command_safety_gate_node = "
-                "humanoid_safety.command_safety_gate_node:main",
-
-                "joint_limit_checker_node = "
-                "humanoid_safety.joint_limit_checker_node:main",
+                'command_safety_gate_node = humanoid_safety.command_safety_gate_node:main',
+                'joint_limit_checker_node = humanoid_safety.joint_limit_checker_node:main',
+                'effort_limit_checker_node = humanoid_safety.effort_limit_checker_node:main',
             ),
         ],
     },
