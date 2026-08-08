@@ -1,0 +1,212 @@
+# ASIMOV v1 Layer 04 joint-effort safety contract.
+#
+# This file defines the configuration boundary for Layer 04-03.
+#
+# IMPORTANT:
+# - max_abs_effort_nm values are intentionally null until validated.
+# - null MUST NOT be interpreted as 0.0 N*m.
+# - null MUST NOT be replaced with a guessed actuator rating.
+# - hardware_limits_validated=false prevents production authorization.
+# - backend_semantics_approved=false prevents the current MuJoCo effort
+#   state from being treated as certified physical torque feedback.
+#
+# The 1000 N*m Layer 03 effort corruption guard is NOT a safety limit
+# and must not be copied into this contract.
+
+schema_version: 1
+
+robot_id: asimov_v1
+
+contract_name: asimov_v1_joint_effort_limits
+
+units: N*m
+
+source:
+  topic: /humanoid/state/synchronized
+  message_type: humanoid_control_msgs/msg/HumanoidState
+  canonical_joint_count: 25
+
+policy:
+  state_timeout_sec: 0.15
+
+  # Software warning policy only.
+  # This does not assert any physical actuator capability.
+  warning_ratio: 0.80
+
+  # A validated maximum absolute effort corresponds to ratio 1.0.
+  violation_ratio: 1.00
+
+  # Layer 04 fail-closed policy.
+  authorization_policy: ONLY_OK_PASSES
+
+  require_effort_valid: true
+  require_joint_state_valid: true
+  require_synchronized: true
+  require_finite_effort: true
+
+qualification:
+  # 04-03.02 determined that the current transport is numerically valid,
+  # but the exact MuJoCo effort-state physics have not yet been certified
+  # for the Layer 04 actuator torque protection function.
+  backend_semantics_approved: false
+
+  # Real ENCOS per-joint torque limits have not yet been validated.
+  hardware_limits_validated: false
+
+  # Production torque enforcement must remain unavailable while either
+  # qualification field above is false.
+  production_enforcement_enabled: false
+
+joints:
+
+  - name: left_hip_pitch_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: left_hip_roll_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: left_hip_yaw_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: left_knee_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: left_ankle_pitch_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: left_ankle_roll_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: right_hip_pitch_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: right_hip_roll_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: right_hip_yaw_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: right_knee_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: right_ankle_pitch_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: right_ankle_roll_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: left_shoulder_pitch_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: left_shoulder_roll_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: left_shoulder_yaw_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: left_elbow_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: left_wrist_yaw_joint
+    monitor: false
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: STATE_ONLY_CURRENT_MUJOCO
+    disabled_reason: no_current_effort_command_interface
+
+  - name: right_shoulder_pitch_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: right_shoulder_roll_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: right_shoulder_yaw_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: right_elbow_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: right_wrist_yaw_joint
+    monitor: false
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: STATE_ONLY_CURRENT_MUJOCO
+    disabled_reason: no_current_effort_command_interface
+
+  - name: waist_yaw_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: neck_yaw_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
+
+  - name: neck_pitch_joint
+    monitor: true
+    max_abs_effort_nm: null
+    validated: false
+    limit_source: UNVALIDATED
