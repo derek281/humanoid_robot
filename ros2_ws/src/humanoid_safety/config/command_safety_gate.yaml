@@ -2,19 +2,19 @@ command_safety_gate_node:
   ros__parameters:
     use_sim_time: true
 
-    synchronized_state_topic: /humanoid/state/synchronized
-    contact_state_topic: /humanoid/state/contact
-    power_state_topic: /humanoid/state/power
-    fall_state_topic: /humanoid/state/fall
+    synchronized_state_topic: "/humanoid/state/synchronized"
+    contact_state_topic: "/humanoid/state/contact"
+    power_state_topic: "/humanoid/state/power"
+    fall_state_topic: "/humanoid/state/fall"
 
-    candidate_command_topic: /humanoid/control/effort_candidate
-    final_command_topic: /safe_effort_controller/commands
+    candidate_command_topic: "/humanoid/control/effort_candidate"
+    final_command_topic: "/safe_effort_controller/commands"
 
-    status_topic: /humanoid/safety/command_gate_status
-    diagnostics_topic: /diagnostics
+    status_topic: "/humanoid/safety/command_gate_status"
+    diagnostics_topic: "/diagnostics"
 
-    authorization_service: /humanoid/safety/set_command_authorization
-    fault_reset_service: /humanoid/safety/reset_faults
+    authorization_service: "/humanoid/safety/set_command_authorization"
+    fault_reset_service: "/humanoid/safety/reset_faults"
 
     publish_rate_hz: 20.0
 
@@ -22,10 +22,25 @@ command_safety_gate_node:
     contact_state_timeout_sec: 0.15
     power_state_timeout_sec: 1.0
     fall_state_timeout_sec: 0.15
-    candidate_command_timeout_sec: 0.10
 
     joint_limit_status_topic: "/humanoid/safety/joint_limit_status"
+    effort_limit_status_topic: "/humanoid/safety/effort_limit_status"
+    thermal_status_topic: "/humanoid/safety/thermal_status"
+
+    # Layer 04-05 E-stop supervisory status.
+    # This is the output of /estop_supervisor_node.
+    # Do NOT use /humanoid/hardware/estop_state here.
+    estop_status_topic: "/humanoid/safety/estop_status"
+
     joint_limit_status_timeout_sec: 0.25
+    effort_limit_status_timeout_sec: 0.25
+    thermal_status_timeout_sec: 0.50
+
+    # Command-gate watchdog for the supervisor output only.
+    # This is NOT the production physical E-stop telemetry timeout.
+    estop_status_timeout_sec: 0.25
+
+    candidate_command_timeout_sec: 0.10
 
     expected_candidate_size: 23
 
