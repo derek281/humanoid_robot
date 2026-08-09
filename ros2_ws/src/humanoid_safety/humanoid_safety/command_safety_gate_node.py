@@ -48,6 +48,13 @@ THERMAL_STATUS_WARNING = 2
 THERMAL_STATUS_CRITICAL = 3
 THERMAL_STATUS_INVALID = 4
 
+ESTOP_STATUS_UNKNOWN = 0
+ESTOP_STATUS_CLEAR = 1
+ESTOP_STATUS_ACTIVE = 2
+ESTOP_STATUS_RESET_REQUIRED = 3
+ESTOP_STATUS_HARDWARE_FAULT = 4
+ESTOP_STATUS_INVALID = 5
+
 
 @dataclass
 class InputSlot:
@@ -74,7 +81,17 @@ class SafetySnapshot:
 
 
 class CommandSafetyGateNode(Node):
-    """Fail-closed authorization and zero-only command gate."""
+    """Fail-closed Layer 04 command authorization gate.
+
+    Layer 04-05 schema 8 adds emergency-stop supervision to the existing
+    state, joint-limit, effort-limit, and thermal safety prerequisites.
+
+    The E-stop gate consumes only the authoritative supervisory status topic.
+    It never resets physical E-stop hardware, closes a contactor, enables
+    actuator power, or activates a controller.
+
+    The current MuJoCo final command vector remains 23 elements.
+    """
 
     MODE_DISARMED_READY = "DISARMED_READY"
     MODE_DISARMED_INHIBITED = "DISARMED_INHIBITED"
@@ -123,6 +140,11 @@ class CommandSafetyGateNode(Node):
         )
         self._thermal_status_parse_error = ""
 
+        self._estop_status = InputSlot(
+            self._estop_status_timeout_sec
+        )
+        self._estop_status_parse_error = ""
+
         self._candidate_command = InputSlot(
             self._candidate_command_timeout_sec
         )
@@ -142,9 +164,10 @@ class CommandSafetyGateNode(Node):
 
         self.get_logger().warning(
             "Command safety gate started DISARMED. "
-            "Joint-limit, effort-limit, and thermal policies are "
-            "ONLY_OK_PASSES. "
-            "Final output is zero-only. "
+            "Joint-limit, effort-limit, thermal, and E-stop "
+            "prerequisites are fail-closed. "
+            "E-stop policy is ONLY_ESTOP_CLEAR_PASSES. "
+            "Final output remains zero while inhibited. "
             "Controller activation is never requested automatically."
         )
 
@@ -245,6 +268,14 @@ class CommandSafetyGateNode(Node):
             0.50
         )
         self.declare_parameter(
+            "estop_status_topic",
+            "/humanoid/safety/estop_status"
+        )
+        self.declare_parameter(
+            "estop_status_timeout_sec",
+            0.25
+        )
+        self.declare_parameter(
             "candidate_effort_abs_limits_nm",
             [0.0] * 23,
         )
@@ -289,6 +320,12 @@ class CommandSafetyGateNode(Node):
         self._thermal_status_topic = str(
             self.get_parameter(
                 "thermal_status_topic"
+            ).value
+        )
+
+        self._estop_status_topic = str(
+            self.get_parameter(
+                "estop_status_topic"
             ).value
         )
 
@@ -376,6 +413,12 @@ class CommandSafetyGateNode(Node):
             ).value
         )
 
+        self._estop_status_timeout_sec = float(
+            self.get_parameter(
+                "estop_status_timeout_sec"
+            ).value
+        )
+
         self._candidate_command_timeout_sec = float(
             self.get_parameter(
                 "candidate_command_timeout_sec"
@@ -413,6 +456,8 @@ class CommandSafetyGateNode(Node):
                 self._effort_limit_status_timeout_sec,
             "thermal_status_timeout_sec":
                 self._thermal_status_timeout_sec,
+            "estop_status_timeout_sec":
+                self._estop_status_timeout_sec,
             "candidate_command_timeout_sec":
                 self._candidate_command_timeout_sec,
         }
@@ -559,6 +604,15 @@ class CommandSafetyGateNode(Node):
                 String,
                 self._thermal_status_topic,
                 self._on_thermal_status,
+                input_qos,
+            )
+        )
+
+        self._estop_status_subscription = (
+            self.create_subscription(
+                String,
+                self._estop_status_topic,
+                self._on_estop_status,
                 input_qos,
             )
         )
@@ -784,6 +838,50 @@ class CommandSafetyGateNode(Node):
             return
 
         self._thermal_status.message = payload
+
+    def _on_estop_status(
+        self,
+        message: String,
+    ) -> None:
+        self._estop_status.message_count += 1
+
+        self._estop_status.receive_time_sec = (
+            self._steady_now_sec()
+        )
+
+        self._estop_status_parse_error = ""
+
+        try:
+            payload = json.loads(
+                message.data
+            )
+
+        except (
+            json.JSONDecodeError,
+            TypeError,
+        ) as error:
+            self._estop_status.message = None
+
+            self._estop_status_parse_error = (
+                "JSON_DECODE_ERROR"
+                f"({type(error).__name__})"
+            )
+
+            return
+
+        if not isinstance(
+            payload,
+            dict,
+        ):
+            self._estop_status.message = None
+
+            self._estop_status_parse_error = (
+                "STATUS_PAYLOAD_NOT_OBJECT"
+            )
+
+            return
+
+        self._estop_status.message = payload
 
     def _evaluate_joint_limit_status(
         self,
@@ -1606,6 +1704,311 @@ class CommandSafetyGateNode(Node):
             reasons,
         )
 
+    def _evaluate_estop_status(
+        self,
+        now_sec: float,
+    ) -> GateResult:
+        slot = self._estop_status
+
+        reasons: list[str] = []
+
+        age_sec = self._slot_age(
+            slot,
+            now_sec,
+        )
+
+        if slot.receive_time_sec is None:
+            return GateResult(
+                False,
+                ["NO_MESSAGE"],
+            )
+
+        if age_sec is None:
+            return GateResult(
+                False,
+                ["NO_RECEIVE_TIME"],
+            )
+
+        if age_sec > slot.timeout_sec:
+            return GateResult(
+                False,
+                [
+                    (
+                        "RECEIVE_TIMEOUT"
+                        f"({age_sec:.3f}>"
+                        f"{slot.timeout_sec:.3f})"
+                    )
+                ],
+            )
+
+        if self._estop_status_parse_error:
+            return GateResult(
+                False,
+                [
+                    self._estop_status_parse_error
+                ],
+            )
+
+        payload = slot.message
+
+        if not isinstance(
+            payload,
+            dict,
+        ):
+            return GateResult(
+                False,
+                ["NO_VALID_PAYLOAD"],
+            )
+
+        schema_version = payload.get(
+            "schema_version"
+        )
+
+        if schema_version != 1:
+            reasons.append(
+                "SCHEMA_VERSION_INVALID"
+                f"({schema_version!r})"
+            )
+
+        estop_status = payload.get(
+            "estop_status"
+        )
+
+        if (
+            isinstance(estop_status, bool)
+            or not isinstance(
+                estop_status,
+                int,
+            )
+        ):
+            reasons.append(
+                "ESTOP_STATUS_NOT_INTEGER"
+            )
+
+        if (
+            payload.get(
+                "contract_valid"
+            )
+            is not True
+        ):
+            reasons.append(
+                "CONTRACT_INVALID"
+            )
+
+        if (
+            payload.get(
+                "authorization_policy"
+            )
+            != "ONLY_ESTOP_CLEAR_PASSES"
+        ):
+            reasons.append(
+                "ESTOP_POLICY_INVALID"
+            )
+
+        if (
+            payload.get(
+                "passive_observer"
+            )
+            is not True
+        ):
+            reasons.append(
+                "ESTOP_SUPERVISOR_NOT_PASSIVE"
+            )
+
+        forbidden_authority_fields = (
+            "physical_estop_reset_requested",
+            "contactor_close_requested",
+            "actuator_power_enable_requested",
+            "automatic_rearm_requested",
+            "controller_activation_requested",
+            "command_output_created",
+        )
+
+        for field in forbidden_authority_fields:
+            if payload.get(field) is not False:
+                reasons.append(
+                    "FORBIDDEN_ESTOP_AUTHORITY:"
+                    f"{field}"
+                )
+
+        if reasons:
+            return GateResult(
+                False,
+                reasons,
+            )
+
+        # Effective CLEAR is the only passing E-stop state.
+        if estop_status == ESTOP_STATUS_CLEAR:
+            if (
+                payload.get(
+                    "input_received"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "ESTOP_INPUT_NOT_RECEIVED"
+                )
+
+            if (
+                payload.get(
+                    "observed_estop_status"
+                )
+                != ESTOP_STATUS_CLEAR
+            ):
+                reasons.append(
+                    "OBSERVED_ESTOP_NOT_CLEAR"
+                )
+
+            if (
+                payload.get(
+                    "source_class"
+                )
+                != "PRODUCTION"
+            ):
+                reasons.append(
+                    "ESTOP_SOURCE_NOT_PRODUCTION"
+                )
+
+            if (
+                payload.get(
+                    "production_qualification_complete"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "ESTOP_PRODUCTION_"
+                    "QUALIFICATION_INCOMPLETE"
+                )
+
+            if (
+                payload.get(
+                    "passes_estop_gate"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "SUPERVISOR_ESTOP_GATE_NOT_PASSED"
+                )
+
+            invalid_reasons = payload.get(
+                "invalid_reasons"
+            )
+
+            if not isinstance(
+                invalid_reasons,
+                list,
+            ):
+                reasons.append(
+                    "INVALID_REASONS_NOT_LIST"
+                )
+            elif invalid_reasons:
+                reasons.append(
+                    "CLEAR_WITH_INVALID_REASONS"
+                )
+
+            hardware_fault_reasons = (
+                payload.get(
+                    "hardware_fault_reasons"
+                )
+            )
+
+            if not isinstance(
+                hardware_fault_reasons,
+                list,
+            ):
+                reasons.append(
+                    "HARDWARE_FAULT_REASONS_NOT_LIST"
+                )
+            elif hardware_fault_reasons:
+                reasons.append(
+                    "CLEAR_WITH_HARDWARE_FAULT_REASONS"
+                )
+
+            qualification_reasons = (
+                payload.get(
+                    "qualification_reasons"
+                )
+            )
+
+            if not isinstance(
+                qualification_reasons,
+                list,
+            ):
+                reasons.append(
+                    "QUALIFICATION_REASONS_NOT_LIST"
+                )
+            elif qualification_reasons:
+                reasons.append(
+                    "CLEAR_WITH_QUALIFICATION_REASONS"
+                )
+
+            return GateResult(
+                len(reasons) == 0,
+                reasons,
+            )
+
+        # A non-CLEAR state must never advertise a passing E-stop gate.
+        if (
+            payload.get(
+                "passes_estop_gate"
+            )
+            is True
+        ):
+            reasons.append(
+                "NONCLEAR_STATUS_WITH_PASS_TRUE"
+            )
+
+        if (
+            estop_status
+            == ESTOP_STATUS_UNKNOWN
+        ):
+            reasons.append(
+                "ESTOP_STATUS_UNKNOWN"
+            )
+
+        elif (
+            estop_status
+            == ESTOP_STATUS_ACTIVE
+        ):
+            reasons.append(
+                "ESTOP_STATUS_ACTIVE"
+            )
+
+        elif (
+            estop_status
+            == ESTOP_STATUS_RESET_REQUIRED
+        ):
+            reasons.append(
+                "ESTOP_STATUS_RESET_REQUIRED"
+            )
+
+        elif (
+            estop_status
+            == ESTOP_STATUS_HARDWARE_FAULT
+        ):
+            reasons.append(
+                "ESTOP_STATUS_HARDWARE_FAULT"
+            )
+
+        elif (
+            estop_status
+            == ESTOP_STATUS_INVALID
+        ):
+            reasons.append(
+                "ESTOP_STATUS_INVALID"
+            )
+
+        else:
+            reasons.append(
+                "ESTOP_STATUS_UNSUPPORTED"
+                f"({estop_status})"
+            )
+
+        return GateResult(
+            False,
+            reasons,
+        )
+
     def _joint_limit_status_summary(
         self,
         now_sec: float,
@@ -1887,6 +2290,135 @@ class CommandSafetyGateNode(Node):
             "qualification_reasons":
                 payload.get(
                     "qualification_reasons"
+                ),
+        }
+
+    def _estop_status_summary(
+        self,
+        now_sec: float,
+    ) -> dict[str, Any]:
+        slot = self._estop_status
+
+        payload = (
+            slot.message
+            if isinstance(
+                slot.message,
+                dict,
+            )
+            else {}
+        )
+
+        return {
+            "topic":
+                self._estop_status_topic,
+            "policy":
+                "ONLY_ESTOP_CLEAR_PASSES",
+            "timeout_sec":
+                slot.timeout_sec,
+            "message_count":
+                slot.message_count,
+            "receive_age_sec":
+                self._slot_age(
+                    slot,
+                    now_sec,
+                ),
+            "parse_error":
+                self._estop_status_parse_error,
+            "schema_version":
+                payload.get(
+                    "schema_version"
+                ),
+            "authorization_policy":
+                payload.get(
+                    "authorization_policy"
+                ),
+            "estop_status":
+                payload.get(
+                    "estop_status"
+                ),
+            "estop_status_name":
+                payload.get(
+                    "estop_status_name"
+                ),
+            "observed_estop_status":
+                payload.get(
+                    "observed_estop_status"
+                ),
+            "observed_estop_status_name":
+                payload.get(
+                    "observed_estop_status_name"
+                ),
+            "contract_valid":
+                payload.get(
+                    "contract_valid"
+                ),
+            "input_received":
+                payload.get(
+                    "input_received"
+                ),
+            "input_age_sec":
+                payload.get(
+                    "input_age_sec"
+                ),
+            "source":
+                payload.get(
+                    "source"
+                ),
+            "source_class":
+                payload.get(
+                    "source_class"
+                ),
+            "source_sequence":
+                payload.get(
+                    "source_sequence"
+                ),
+            "passes_estop_gate":
+                payload.get(
+                    "passes_estop_gate"
+                ),
+            "production_qualification_complete":
+                payload.get(
+                    "production_qualification_complete"
+                ),
+            "invalid_reasons":
+                payload.get(
+                    "invalid_reasons"
+                ),
+            "hardware_fault_reasons":
+                payload.get(
+                    "hardware_fault_reasons"
+                ),
+            "qualification_reasons":
+                payload.get(
+                    "qualification_reasons"
+                ),
+            "passive_observer":
+                payload.get(
+                    "passive_observer"
+                ),
+            "physical_estop_reset_requested":
+                payload.get(
+                    "physical_estop_reset_requested"
+                ),
+            "contactor_close_requested":
+                payload.get(
+                    "contactor_close_requested"
+                ),
+            "actuator_power_enable_requested":
+                payload.get(
+                    "actuator_power_enable_requested"
+                ),
+            "automatic_rearm_requested":
+                payload.get(
+                    "automatic_rearm_requested"
+                ),
+            "controller_activation_requested":
+                payload.get(
+                    "controller_activation_requested"
+                ),
+            "command_output_created":
+                payload.get(
+                    "command_output_created"
                 ),
         }
 
@@ -2280,6 +2812,14 @@ class CommandSafetyGateNode(Node):
             )
         )
 
+        state_results[
+            "estop_status"
+        ] = (
+            self._evaluate_estop_status(
+                now_sec
+            )
+        )
+
         state_preconditions_met = all(
             result.passed
             for result
@@ -2557,7 +3097,7 @@ class CommandSafetyGateNode(Node):
         )
 
         payload = {
-            "schema_version": 7,
+            "schema_version": 8,
 
             "node":
                 self.get_fully_qualified_name(),
@@ -2637,6 +3177,14 @@ class CommandSafetyGateNode(Node):
 
             "thermal_status":
                 self._thermal_status_summary(
+                    now_sec
+                ),
+
+            "estop_policy":
+                "ONLY_ESTOP_CLEAR_PASSES",
+
+            "estop_status":
+                self._estop_status_summary(
                     now_sec
                 ),
 
@@ -2828,6 +3376,29 @@ class CommandSafetyGateNode(Node):
                 value=",".join(
                     snapshot.state_results[
                         "thermal_status"
+                    ].reasons
+                ),
+            ),
+
+            KeyValue(
+                key="estop_policy",
+                value="ONLY_ESTOP_CLEAR_PASSES",
+            ),
+
+            KeyValue(
+                key="estop_gate_passed",
+                value=str(
+                    snapshot.state_results[
+                        "estop_status"
+                    ].passed
+                ).lower(),
+            ),
+
+            KeyValue(
+                key="estop_gate_reasons",
+                value=",".join(
+                    snapshot.state_results[
+                        "estop_status"
                     ].reasons
                 ),
             ),
