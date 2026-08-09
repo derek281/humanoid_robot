@@ -1,0 +1,93 @@
+
+============================================================================
+LAYER 04-02.06 — PASSIVE JOINT-SETTLING AUDIT
+============================================================================
+Model: /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml
+timestep: 0.002000000 s
+duration: 10.000 s
+nq: 34
+nv: 33
+nu: 23
+warning_margin_rad: 0.050000
+observation_tolerance_rad: 0.005000
+Control input: all zeros
+
+t= 0.000 s  warnings= 6  violations= 0
+  WARNING   left_knee_joint: q=0.000000000, range=[0.000000000, 1.500000000], nearest_margin=0.000000000
+  WARNING   left_toe_joint: q=0.000000000, range=[-1.047000000, 0.000000000], nearest_margin=0.000000000
+  WARNING   right_knee_joint: q=0.000000000, range=[-1.500000000, 0.000000000], nearest_margin=0.000000000
+  WARNING   right_toe_joint: q=0.000000000, range=[0.000000000, 1.047000000], nearest_margin=0.000000000
+  WARNING   right_shoulder_roll_joint: q=0.000000000, range=[0.000000000, 1.570796000], nearest_margin=0.000000000
+  WARNING   left_shoulder_roll_joint: q=0.000000000, range=[-1.570796000, 0.000000000], nearest_margin=0.000000000
+
+t= 0.500 s  warnings= 6  violations= 2
+  VIOLATION left_ankle_pitch_joint: q=-0.370965943, range=[-0.350000000, 0.350000000], nearest_margin=-0.020965943
+  VIOLATION right_ankle_pitch_joint: q=0.369697198, range=[-0.350000000, 0.350000000], nearest_margin=-0.019697198
+  WARNING   right_shoulder_roll_joint: q=0.000141470, range=[0.000000000, 1.570796000], nearest_margin=0.000141470
+  WARNING   left_shoulder_roll_joint: q=-0.000247287, range=[-1.570796000, 0.000000000], nearest_margin=0.000247287
+  WARNING   left_elbow_joint: q=0.004434692, range=[0.000000000, 2.443461000], nearest_margin=0.004434692
+  WARNING   right_elbow_joint: q=-0.004508829, range=[-2.443461000, 0.000000000], nearest_margin=0.004508829
+  WARNING   left_toe_joint: q=-0.016087183, range=[-1.047000000, 0.000000000], nearest_margin=0.016087183
+  WARNING   right_toe_joint: q=0.016444794, range=[0.000000000, 1.047000000], nearest_margin=0.016444794
+
+t= 1.000 s  warnings=12  violations= 0
+  WARNING   left_knee_joint: q=1.503132836, range=[0.000000000, 1.500000000], nearest_margin=-0.003132836
+  WARNING   right_knee_joint: q=-1.502769608, range=[-1.500000000, 0.000000000], nearest_margin=-0.002769608
+  WARNING   left_ankle_pitch_joint: q=-0.351812373, range=[-0.350000000, 0.350000000], nearest_margin=-0.001812373
+  WARNING   right_ankle_pitch_joint: q=0.351685934, range=[-0.350000000, 0.350000000], nearest_margin=-0.001685934
+  WARNING   left_shoulder_pitch_joint: q=0.873110623, range=[-3.141593000, 0.872665000], nearest_margin=-0.000445623
+  WARNING   right_shoulder_pitch_joint: q=-0.873095078, range=[-0.872665000, 3.141593000], nearest_margin=-0.000430078
+  WARNING   left_elbow_joint: q=-0.000390309, range=[0.000000000, 2.443461000], nearest_margin=-0.000390309
+  WARNING   right_elbow_joint: q=0.000378991, range=[-2.443461000, 0.000000000], nearest_margin=-0.000378991
+  WARNING   right_hip_pitch_joint: q=-1.000320630, range=[-1.000000000, 2.094395000], nearest_margin=-0.000320630
+  WARNING   left_hip_pitch_joint: q=1.000156748, range=[-2.094395000, 1.000000000], nearest_margin=-0.000156748
+  WARNING   left_shoulder_roll_joint: q=-0.001681000, range=[-1.570796000, 0.000000000], nearest_margin=0.001681000
+  WARNING   right_shoulder_roll_joint: q=0.003821234, range=[0.000000000, 1.570796000], nearest_margin=0.003821234
+
+t= 2.000 s  warnings=12  violations= 0
+  WARNING   left_ankle_pitch_joint: q=-0.353811337, range=[-0.350000000, 0.350000000], nearest_margin=-0.003811337
+  WARNING   right_knee_joint: q=-1.503137883, range=[-1.500000000, 0.000000000], nearest_margin=-0.003137883
+  WARNING   left_knee_joint: q=1.502942474, range=[0.000000000, 1.500000000], nearest_margin=-0.002942474
+  WARNING   right_shoulder_roll_joint: q=-0.001935388, range=[0.000000000, 1.570796000], nearest_margin=-0.001935388
+  WARNING   right_ankle_roll_joint: q=0.101018467, range=[-0.100000000, 0.100000000], nearest_margin=-0.001018467
+  WARNING   left_ankle_roll_joint: q=0.100730198, range=[-0.100000000, 0.100000000], nearest_margin=-0.000730198
+  WARNING   left_shoulder_pitch_joint: q=0.873328025, range=[-3.141593000, 0.872665000], nearest_margin=-0.000663025
+  WARNING   left_elbow_joint: q=-0.000550911, range=[0.000000000, 2.443461000], nearest_margin=-0.000550911
+  WARNING   left_hip_pitch_joint: q=0.999966943, range=[-2.094395000, 1.000000000], nearest_margin=0.000033057
+  WARNING   right_toe_joint: q=0.009984930, range=[0.000000000, 1.047000000], nearest_margin=0.009984930
+  WARNING   left_toe_joint: q=-0.009985740, range=[-1.047000000, 0.000000000], nearest_margin=0.009985740
+  WARNING   right_shoulder_pitch_joint: q=-0.846680374, range=[-0.872665000, 3.141593000], nearest_margin=0.025984626
+
+t= 5.000 s  warnings=11  violations= 0
+  WARNING   right_hip_yaw_joint: q=0.786579042, range=[-0.785398000, 0.785398000], nearest_margin=-0.001181042
+  WARNING   left_hip_yaw_joint: q=0.786082581, range=[-0.785398000, 0.785398000], nearest_margin=-0.000684581
+  WARNING   right_ankle_pitch_joint: q=0.350527445, range=[-0.350000000, 0.350000000], nearest_margin=-0.000527445
+  WARNING   right_ankle_roll_joint: q=-0.100332063, range=[-0.100000000, 0.100000000], nearest_margin=-0.000332063
+  WARNING   left_elbow_joint: q=-0.000284402, range=[0.000000000, 2.443461000], nearest_margin=-0.000284402
+  WARNING   left_ankle_roll_joint: q=0.100057394, range=[-0.100000000, 0.100000000], nearest_margin=-0.000057394
+  WARNING   left_ankle_pitch_joint: q=-0.350036576, range=[-0.350000000, 0.350000000], nearest_margin=-0.000036576
+  WARNING   right_hip_roll_joint: q=0.784633391, range=[-0.785398000, 0.785398000], nearest_margin=0.000764609
+  WARNING   left_shoulder_roll_joint: q=-1.563549006, range=[-1.570796000, 0.000000000], nearest_margin=0.007246994
+  WARNING   left_toe_joint: q=-0.009992770, range=[-1.047000000, 0.000000000], nearest_margin=0.009992770
+  WARNING   right_toe_joint: q=0.024119356, range=[0.000000000, 1.047000000], nearest_margin=0.024119356
+
+t=10.000 s  warnings=11  violations= 0
+  WARNING   right_hip_yaw_joint: q=0.786829276, range=[-0.785398000, 0.785398000], nearest_margin=-0.001431276
+  WARNING   left_hip_yaw_joint: q=0.786139441, range=[-0.785398000, 0.785398000], nearest_margin=-0.000741441
+  WARNING   right_ankle_roll_joint: q=-0.100511910, range=[-0.100000000, 0.100000000], nearest_margin=-0.000511910
+  WARNING   right_hip_roll_joint: q=0.785791279, range=[-0.785398000, 0.785398000], nearest_margin=-0.000393279
+  WARNING   right_shoulder_pitch_joint: q=3.141676294, range=[-0.872665000, 3.141593000], nearest_margin=-0.000083294
+  WARNING   left_ankle_roll_joint: q=0.100057199, range=[-0.100000000, 0.100000000], nearest_margin=-0.000057199
+  WARNING   left_ankle_pitch_joint: q=-0.350039517, range=[-0.350000000, 0.350000000], nearest_margin=-0.000039517
+  WARNING   left_elbow_joint: q=0.000241835, range=[0.000000000, 2.443461000], nearest_margin=0.000241835
+  WARNING   right_toe_joint: q=0.009982439, range=[0.000000000, 1.047000000], nearest_margin=0.009982439
+  WARNING   left_toe_joint: q=-0.009992893, range=[-1.047000000, 0.000000000], nearest_margin=0.009992893
+  WARNING   left_hip_pitch_joint: q=0.963189640, range=[-2.094395000, 1.000000000], nearest_margin=0.036810360
+
+============================================================================
+AUDIT SUMMARY
+============================================================================
+initial_warning_count: 6
+final_warning_count:   11
+final_violation_count: 0
+RESULT: PASS — passive zero-control dynamics increase joint-limit warnings.

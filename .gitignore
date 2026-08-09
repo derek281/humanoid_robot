@@ -34,3 +34,35 @@ venvs/
 .venv_mujoco/
 *.pyc
 *.pyo
+
+# ROS 2 / colcon outputs
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+
+# Python virtual environments
+.venv/
+.venv_*/
+venv/
+env/
+
+# Python generated files
+__pycache__/
+*.py[cod]
+
+# C/C++ generated files
+*.o
+*.so
+
+# Temporary files
+*.tmp
+*.temp
+*~
+*.swp
+
+# IDE
+.idea/
+
+# OS metadata
+.DS_Store
+Thumbs.db

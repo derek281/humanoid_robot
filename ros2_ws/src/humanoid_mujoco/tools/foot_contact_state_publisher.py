@@ -19,8 +19,10 @@ Normal-force output
 /left_foot/normal_force
 /right_foot/normal_force
 
-The ASIMOV foot-site audit identifies local Y as the provisional foot-normal
-axis. The signed local-Y component is published as normal_force.
+Runtime standing-versus-unloaded validation identifies local Z as the
+provisional foot-normal axis for the active left_foot_ft_frame and
+right_foot_ft_frame conventions. The signed local-Z component is published
+as normal_force.
 
 Contact output
 --------------
@@ -79,12 +81,12 @@ class FootContactStatePublisher(Node):
 
         self.declare_parameter(
             "left_normal_axis",
-            "y",
+            "z",
         )
 
         self.declare_parameter(
             "right_normal_axis",
-            "y",
+            "z",
         )
 
         self.declare_parameter(
