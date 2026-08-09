@@ -47,6 +47,7 @@ setup(
                 'effort_limit_checker_node = humanoid_safety.effort_limit_checker_node:main',
                 'fake_thermal_sensor_node = humanoid_safety.fake_thermal_sensor_node:main',
                 "thermal_safety_node = humanoid_safety.thermal_safety_node:main",
+                "estop_supervisor_node = humanoid_safety.estop_supervisor_node:main",
             ),
         ],
     },
