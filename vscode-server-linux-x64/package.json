@@ -1,0 +1,29 @@
+{
+  "name": "Code",
+  "version": "1.132.0",
+  "private": true,
+  "overrides": {
+    "node-gyp-build": "4.8.1",
+    "kerberos@2.1.1": {
+      "node-addon-api": "7.1.0"
+    },
+    "yauzl": "^3.3.1"
+  },
+  "allowScripts": {
+    "kerberos@2.1.1": true,
+    "koffi@3.1.2": false,
+    "node-pty@1.2.0-beta.13": true,
+    "@parcel/watcher@2.5.6": true,
+    "@vscode/deviceid@0.1.5": true,
+    "@vscode/fs-copyfile@2.0.0": true,
+    "@vscode/native-watchdog@1.4.6": true,
+    "@vscode/spdlog@0.15.8": true,
+    "@vscode/windows-registry@1.2.0": true,
+    "ssh2": false,
+    "@vscode/sqlite3@5.1.12-vscode": true,
+    "cpu-features": false,
+    "@vscode/windows-ca-certs@0.3.4": true,
+    "@vscode/windows-process-tree@0.8.0": true
+  },
+  "type": "module"
+}
