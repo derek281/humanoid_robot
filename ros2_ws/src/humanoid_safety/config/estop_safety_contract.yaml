@@ -1,0 +1,70 @@
+estop_safety_contract:
+  schema_version: 1
+
+  architecture:
+    hardware_estop_independent_of_ros: true
+    ros_is_supervisory_only: true
+    ros_may_reset_physical_estop: false
+    ros_may_close_main_contactor: false
+    ros_may_enable_actuator_power: false
+    automatic_rearm_allowed: false
+
+  interfaces:
+    hardware_state_topic: "/humanoid/hardware/estop_state"
+    safety_status_topic: "/humanoid/safety/estop_status"
+    supervisor_node: "/estop_supervisor_node"
+    diagnostics_topic: "/diagnostics"
+
+  status:
+    unknown: 0
+    clear: 1
+    active: 2
+    reset_required: 3
+    hardware_fault: 4
+    invalid: 5
+
+  policy:
+    name: "ONLY_ESTOP_CLEAR_PASSES"
+    passing_status: 1
+    startup_status: 0
+    fail_closed: true
+
+  normalized_source_fields:
+    source_valid: true
+    communication_ok: true
+    hardware_estop_active: true
+    hardware_reset_required: true
+    hardware_latched: true
+    channel_a_healthy: false
+    channel_b_healthy: false
+    safety_controller_healthy: false
+    actuator_power_permitted: false
+    contactor_feedback_closed: false
+
+  production_qualification:
+    physical_estop_hardware_selected: false
+    safety_relay_selected: false
+    main_contactor_selected: false
+    dual_channel_architecture_validated: false
+    electrical_polarity_validated: false
+    reset_semantics_validated: false
+    contactor_feedback_validated: false
+    telemetry_semantics_validated: false
+    telemetry_rate_validated: false
+    telemetry_timeout_validated: false
+    production_enforcement_enabled: false
+
+  production_limits:
+    telemetry_timeout_sec: null
+
+  safety_rules:
+    missing_input_inhibits: true
+    stale_input_inhibits: true
+    malformed_input_inhibits: true
+    source_invalid_inhibits: true
+    communication_fault_inhibits: true
+    channel_disagreement_inhibits: true
+    hardware_fault_inhibits: true
+    estop_active_inhibits: true
+    reset_required_inhibits: true
+    only_clear_passes: true
