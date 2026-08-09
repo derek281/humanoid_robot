@@ -42,6 +42,12 @@ EFFORT_LIMIT_STATUS_WARNING = 2
 EFFORT_LIMIT_STATUS_VIOLATION = 3
 EFFORT_LIMIT_STATUS_INVALID = 4
 
+THERMAL_STATUS_UNKNOWN = 0
+THERMAL_STATUS_OK = 1
+THERMAL_STATUS_WARNING = 2
+THERMAL_STATUS_CRITICAL = 3
+THERMAL_STATUS_INVALID = 4
+
 
 @dataclass
 class InputSlot:
@@ -112,6 +118,11 @@ class CommandSafetyGateNode(Node):
         )
         self._effort_limit_status_parse_error = ""
 
+        self._thermal_status = InputSlot(
+            self._thermal_status_timeout_sec
+        )
+        self._thermal_status_parse_error = ""
+
         self._candidate_command = InputSlot(
             self._candidate_command_timeout_sec
         )
@@ -131,7 +142,7 @@ class CommandSafetyGateNode(Node):
 
         self.get_logger().warning(
             "Command safety gate started DISARMED. "
-            "Joint-limit and effort-limit policies are "
+            "Joint-limit, effort-limit, and thermal policies are "
             "ONLY_OK_PASSES. "
             "Final output is zero-only. "
             "Controller activation is never requested automatically."
@@ -226,6 +237,14 @@ class CommandSafetyGateNode(Node):
             23,
         )
         self.declare_parameter(
+            "thermal_status_topic",
+            "/humanoid/safety/thermal_status"
+        )
+        self.declare_parameter(
+            "thermal_status_timeout_sec",
+            0.50
+        )
+        self.declare_parameter(
             "candidate_effort_abs_limits_nm",
             [0.0] * 23,
         )
@@ -264,6 +283,12 @@ class CommandSafetyGateNode(Node):
         self._effort_limit_status_topic = str(
             self.get_parameter(
                 "effort_limit_status_topic"
+            ).value
+        )
+
+        self._thermal_status_topic = str(
+            self.get_parameter(
+                "thermal_status_topic"
             ).value
         )
 
@@ -345,6 +370,12 @@ class CommandSafetyGateNode(Node):
             ).value
         )
 
+        self._thermal_status_timeout_sec = float(
+            self.get_parameter(
+                "thermal_status_timeout_sec"
+            ).value
+        )
+
         self._candidate_command_timeout_sec = float(
             self.get_parameter(
                 "candidate_command_timeout_sec"
@@ -380,6 +411,8 @@ class CommandSafetyGateNode(Node):
                 self._joint_limit_status_timeout_sec,
             "effort_limit_status_timeout_sec":
                 self._effort_limit_status_timeout_sec,
+            "thermal_status_timeout_sec":
+                self._thermal_status_timeout_sec,
             "candidate_command_timeout_sec":
                 self._candidate_command_timeout_sec,
         }
@@ -517,6 +550,15 @@ class CommandSafetyGateNode(Node):
                 String,
                 self._effort_limit_status_topic,
                 self._on_effort_limit_status,
+                input_qos,
+            )
+        )
+
+        self._thermal_status_subscription = (
+            self.create_subscription(
+                String,
+                self._thermal_status_topic,
+                self._on_thermal_status,
                 input_qos,
             )
         )
@@ -698,6 +740,50 @@ class CommandSafetyGateNode(Node):
         self._effort_limit_status.message = (
             payload
         )
+
+    def _on_thermal_status(
+        self,
+        message: String,
+    ) -> None:
+        self._thermal_status.message_count += 1
+
+        self._thermal_status.receive_time_sec = (
+            self._steady_now_sec()
+        )
+
+        self._thermal_status_parse_error = ""
+
+        try:
+            payload = json.loads(
+                message.data
+            )
+
+        except (
+            json.JSONDecodeError,
+            TypeError,
+        ) as error:
+            self._thermal_status.message = None
+
+            self._thermal_status_parse_error = (
+                "JSON_DECODE_ERROR"
+                f"({type(error).__name__})"
+            )
+
+            return
+
+        if not isinstance(
+            payload,
+            dict,
+        ):
+            self._thermal_status.message = None
+
+            self._thermal_status_parse_error = (
+                "STATUS_PAYLOAD_NOT_OBJECT"
+            )
+
+            return
+
+        self._thermal_status.message = payload
 
     def _evaluate_joint_limit_status(
         self,
@@ -1227,6 +1313,299 @@ class CommandSafetyGateNode(Node):
             reasons,
         )
 
+
+    def _evaluate_thermal_status(
+        self,
+        now_sec: float,
+    ) -> GateResult:
+        slot = self._thermal_status
+
+        reasons: list[str] = []
+
+        age_sec = self._slot_age(
+            slot,
+            now_sec,
+        )
+
+        if slot.receive_time_sec is None:
+            return GateResult(
+                False,
+                ["NO_MESSAGE"],
+            )
+
+        if age_sec is None:
+            return GateResult(
+                False,
+                ["NO_RECEIVE_TIME"],
+            )
+
+        if age_sec > slot.timeout_sec:
+            return GateResult(
+                False,
+                [
+                    (
+                        "RECEIVE_TIMEOUT"
+                        f"({age_sec:.3f}>"
+                        f"{slot.timeout_sec:.3f})"
+                    )
+                ],
+            )
+
+        if self._thermal_status_parse_error:
+            return GateResult(
+                False,
+                [
+                    self._thermal_status_parse_error
+                ],
+            )
+
+        payload = slot.message
+
+        if not isinstance(
+            payload,
+            dict,
+        ):
+            return GateResult(
+                False,
+                ["NO_VALID_PAYLOAD"],
+            )
+
+        schema_version = payload.get(
+            "schema_version"
+        )
+
+        if schema_version != 1:
+            reasons.append(
+                "SCHEMA_VERSION_INVALID"
+                f"({schema_version!r})"
+            )
+
+        thermal_status = payload.get(
+            "thermal_status"
+        )
+
+        if (
+            isinstance(thermal_status, bool)
+            or not isinstance(
+                thermal_status,
+                int,
+            )
+        ):
+            reasons.append(
+                "THERMAL_STATUS_NOT_INTEGER"
+            )
+
+        if (
+            payload.get(
+                "contract_valid"
+            )
+            is not True
+        ):
+            reasons.append(
+                "CONTRACT_INVALID"
+            )
+
+        warning_source_count = payload.get(
+            "warning_source_count",
+            0,
+        )
+
+        critical_source_count = payload.get(
+            "critical_source_count",
+            0,
+        )
+
+        invalid_source_count = payload.get(
+            "invalid_source_count",
+            0,
+        )
+
+        warning_count_valid = (
+            not isinstance(
+                warning_source_count,
+                bool,
+            )
+            and isinstance(
+                warning_source_count,
+                int,
+            )
+            and warning_source_count >= 0
+        )
+
+        critical_count_valid = (
+            not isinstance(
+                critical_source_count,
+                bool,
+            )
+            and isinstance(
+                critical_source_count,
+                int,
+            )
+            and critical_source_count >= 0
+        )
+
+        invalid_count_valid = (
+            not isinstance(
+                invalid_source_count,
+                bool,
+            )
+            and isinstance(
+                invalid_source_count,
+                int,
+            )
+            and invalid_source_count >= 0
+        )
+
+        if not warning_count_valid:
+            reasons.append(
+                "WARNING_SOURCE_COUNT_INVALID"
+            )
+
+        if not critical_count_valid:
+            reasons.append(
+                "CRITICAL_SOURCE_COUNT_INVALID"
+            )
+
+        if not invalid_count_valid:
+            reasons.append(
+                "INVALID_SOURCE_COUNT_INVALID"
+            )
+
+        if reasons:
+            return GateResult(
+                False,
+                reasons,
+            )
+
+        if (
+            thermal_status
+            == THERMAL_STATUS_OK
+        ):
+            if (
+                payload.get(
+                    "input_received"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "THERMAL_INPUT_NOT_RECEIVED"
+                )
+
+            if (
+                payload.get(
+                    "actuator_temperature_semantics_approved"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "ACTUATOR_TEMPERATURE_SEMANTICS_UNAPPROVED"
+                )
+
+            if (
+                payload.get(
+                    "actuator_limits_validated"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "ACTUATOR_LIMITS_UNVALIDATED"
+                )
+
+            if (
+                payload.get(
+                    "compute_temperature_semantics_approved"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "COMPUTE_TEMPERATURE_SEMANTICS_UNAPPROVED"
+                )
+
+            if (
+                payload.get(
+                    "compute_limits_validated"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "COMPUTE_LIMITS_UNVALIDATED"
+                )
+
+            if (
+                payload.get(
+                    "production_enforcement_enabled"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "PRODUCTION_ENFORCEMENT_DISABLED"
+                )
+
+            if warning_source_count != 0:
+                reasons.append(
+                    "OK_WITH_WARNING_SOURCES"
+                )
+
+            if critical_source_count != 0:
+                reasons.append(
+                    "OK_WITH_CRITICAL_SOURCES"
+                )
+
+            if invalid_source_count != 0:
+                reasons.append(
+                    "OK_WITH_INVALID_SOURCES"
+                )
+
+            return GateResult(
+                len(reasons) == 0,
+                reasons,
+            )
+
+        if (
+            thermal_status
+            == THERMAL_STATUS_UNKNOWN
+        ):
+            reasons.append(
+                "THERMAL_STATUS_UNKNOWN"
+            )
+
+        elif (
+            thermal_status
+            == THERMAL_STATUS_WARNING
+        ):
+            reasons.append(
+                "THERMAL_STATUS_WARNING"
+                f"({warning_source_count})"
+            )
+
+        elif (
+            thermal_status
+            == THERMAL_STATUS_CRITICAL
+        ):
+            reasons.append(
+                "THERMAL_STATUS_CRITICAL"
+                f"({critical_source_count})"
+            )
+
+        elif (
+            thermal_status
+            == THERMAL_STATUS_INVALID
+        ):
+            reasons.append(
+                "THERMAL_STATUS_INVALID"
+            )
+
+        else:
+            reasons.append(
+                "THERMAL_STATUS_UNSUPPORTED"
+                f"({thermal_status})"
+            )
+
+        return GateResult(
+            False,
+            reasons,
+        )
+
     def _joint_limit_status_summary(
         self,
         now_sec: float,
@@ -1390,6 +1769,116 @@ class CommandSafetyGateNode(Node):
             "peak_duration_validated":
                 payload.get(
                     "peak_duration_validated"
+                ),
+            "production_enforcement_enabled":
+                payload.get(
+                    "production_enforcement_enabled"
+                ),
+            "qualification_reasons":
+                payload.get(
+                    "qualification_reasons"
+                ),
+        }
+
+
+    def _thermal_status_summary(
+        self,
+        now_sec: float,
+    ) -> dict[str, Any]:
+        slot = self._thermal_status
+
+        payload = (
+            slot.message
+            if isinstance(
+                slot.message,
+                dict,
+            )
+            else {}
+        )
+
+        return {
+            "topic":
+                self._thermal_status_topic,
+            "policy":
+                "ONLY_OK_PASSES",
+            "timeout_sec":
+                slot.timeout_sec,
+            "message_count":
+                slot.message_count,
+            "receive_age_sec":
+                self._slot_age(
+                    slot,
+                    now_sec,
+                ),
+            "parse_error":
+                self._thermal_status_parse_error,
+            "schema_version":
+                payload.get(
+                    "schema_version"
+                ),
+            "thermal_status":
+                payload.get(
+                    "thermal_status"
+                ),
+            "thermal_status_name":
+                payload.get(
+                    "thermal_status_name"
+                ),
+            "observed_thermal_status":
+                payload.get(
+                    "observed_thermal_status"
+                ),
+            "observed_thermal_status_name":
+                payload.get(
+                    "observed_thermal_status_name"
+                ),
+            "contract_valid":
+                payload.get(
+                    "contract_valid"
+                ),
+            "input_received":
+                payload.get(
+                    "input_received"
+                ),
+            "warning_source_count":
+                payload.get(
+                    "warning_source_count"
+                ),
+            "critical_source_count":
+                payload.get(
+                    "critical_source_count"
+                ),
+            "invalid_source_count":
+                payload.get(
+                    "invalid_source_count"
+                ),
+            "warning_sources":
+                payload.get(
+                    "warning_sources"
+                ),
+            "critical_sources":
+                payload.get(
+                    "critical_sources"
+                ),
+            "invalid_sources":
+                payload.get(
+                    "invalid_sources"
+                ),
+            "actuator_temperature_semantics_approved":
+                payload.get(
+                    "actuator_temperature_semantics_approved"
+                ),
+            "actuator_limits_validated":
+                payload.get(
+                    "actuator_limits_validated"
+                ),
+            "compute_temperature_semantics_approved":
+                payload.get(
+                    "compute_temperature_semantics_approved"
+                ),
+            "compute_limits_validated":
+                payload.get(
+                    "compute_limits_validated"
                 ),
             "production_enforcement_enabled":
                 payload.get(
@@ -1783,6 +2272,14 @@ class CommandSafetyGateNode(Node):
             )
         )
 
+        state_results[
+            "thermal_status"
+        ] = (
+            self._evaluate_thermal_status(
+                now_sec
+            )
+        )
+
         state_preconditions_met = all(
             result.passed
             for result
@@ -2060,7 +2557,7 @@ class CommandSafetyGateNode(Node):
         )
 
         payload = {
-            "schema_version": 6,
+            "schema_version": 7,
 
             "node":
                 self.get_fully_qualified_name(),
@@ -2132,6 +2629,14 @@ class CommandSafetyGateNode(Node):
 
             "effort_limit_status":
                 self._effort_limit_status_summary(
+                    now_sec
+                ),
+
+            "thermal_policy":
+                "ONLY_OK_PASSES",
+
+            "thermal_status":
+                self._thermal_status_summary(
                     now_sec
                 ),
 
@@ -2300,6 +2805,29 @@ class CommandSafetyGateNode(Node):
                 value=",".join(
                     snapshot.state_results[
                         "effort_limit_status"
+                    ].reasons
+                ),
+            ),
+
+            KeyValue(
+                key="thermal_policy",
+                value="ONLY_OK_PASSES",
+            ),
+
+            KeyValue(
+                key="thermal_gate_passed",
+                value=str(
+                    snapshot.state_results[
+                        "thermal_status"
+                    ].passed
+                ).lower(),
+            ),
+
+            KeyValue(
+                key="thermal_gate_reasons",
+                value=",".join(
+                    snapshot.state_results[
+                        "thermal_status"
                     ].reasons
                 ),
             ),

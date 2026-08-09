@@ -29,6 +29,9 @@ command_safety_gate_node:
     joint_limit_status_timeout_sec: 0.25
     effort_limit_status_timeout_sec: 0.25
 
+    thermal_status_topic: "/humanoid/safety/thermal_status"
+    thermal_status_timeout_sec: 0.50
+
     expected_candidate_size: 23
 
     # Layer 04-01 baseline remains zero-effort-only.
