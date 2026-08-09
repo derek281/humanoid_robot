@@ -15,7 +15,6 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 def generate_launch_description() -> LaunchDescription:
     """Create the compact profiled state pipeline."""
-
     package_share = Path(
         get_package_share_directory(
             "humanoid_state_estimation"

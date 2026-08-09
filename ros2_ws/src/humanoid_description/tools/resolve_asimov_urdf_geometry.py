@@ -1,5 +1,19 @@
 #!/usr/bin/env python3
 
+# Copyright 2026 Robot Development Team
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """Resolve every ASIMOV MuJoCo geometry into a URDF representation.
 
 URDF-native box, sphere, and cylinder geometries remain primitives.
@@ -752,17 +766,17 @@ def main() -> None:
 
                 filename = (
                     f"generated_capsule_{key_hash}.obj"
-                )
+                    )
                 generated_path = (
                     generated_mesh_directory / filename
-                )
+                    )
 
                 write_obj(
                     generated_path,
                     f"capsule_{key_hash}",
                     vertices,
                     faces,
-                )
+                    )
 
                 generated_assets[asset_key] = {
                     "geometry_type": "capsule",
@@ -775,12 +789,12 @@ def main() -> None:
                     "vertex_count": len(vertices),
                     "triangle_face_count": len(faces),
                     "generation": {
-                        "radial_segments":
-                            RADIAL_SEGMENTS,
-                        "hemisphere_segments":
-                            CAPSULE_HEMISPHERE_SEGMENTS,
+                        "radial_segments": RADIAL_SEGMENTS,
+                        "hemisphere_segments": (
+                            CAPSULE_HEMISPHERE_SEGMENTS
+                        ),
                         "axis": "z",
-                    },
+                        },
                 }
 
             asset = generated_assets[asset_key]
@@ -848,11 +862,11 @@ def main() -> None:
                     "vertex_count": len(vertices),
                     "triangle_face_count": len(faces),
                     "generation": {
-                        "radial_segments":
-                            RADIAL_SEGMENTS,
-                        "latitude_segments":
-                            ELLIPSOID_LATITUDE_SEGMENTS,
-                    },
+                        "radial_segments": RADIAL_SEGMENTS,
+                        "latitude_segments": (
+                            ELLIPSOID_LATITUDE_SEGMENTS
+                        ),
+                        },
                 }
 
             asset = generated_assets[asset_key]
@@ -892,26 +906,25 @@ def main() -> None:
                         "merged_from_collapsed_body"
                     ],
                 "origin": {
-                    "xyz_m":
-                        vector(geometry["origin"]["xyz_m"]),
+                    "xyz_m": vector(
+                        geometry["origin"]["xyz_m"]
+                    ),
                     "rpy_rad": origin_rpy,
-                    "source_quaternion_wxyz":
-                        origin_quaternion,
-                },
+                    "source_quaternion_wxyz": origin_quaternion,
+                    },
                 "roles": {
                     "emit_visual": emit_visual,
                     "emit_collision": emit_collision,
-                    "excluded_no_urdf_role":
-                        not emit_visual
-                        and not emit_collision,
-                },
+                    "excluded_no_urdf_role": (
+                        not emit_visual and not emit_collision
+                    ),
+                    },
                 "material": {
                     "rgba": vector(geometry["rgba"]),
-                    "source_material_asset_name":
-                        geometry[
-                            "material_asset_name"
-                        ],
-                },
+                    "source_material_asset_name": geometry[
+                        "material_asset_name"
+                    ],
+                    },
                 "collision_filter_traceability":
                     geometry["collision_filter"],
                 "resolution_source":
@@ -969,41 +982,32 @@ def main() -> None:
             "source_quaternion_order": "wxyz",
             "urdf_origin_rotation": "rpy",
             "generated_mesh_axis": "z_when_applicable",
-        },
+            },
         "summary": {
-            "source_geometry_instance_count":
-                source_geometry_count,
-            "resolved_geometry_instance_count":
-                resolved_geometry_count,
-            "direct_primitive_instance_count":
-                direct_primitive_instance_count,
-            "compiled_mesh_instance_count":
-                compiled_mesh_instance_count,
-            "generated_mesh_instance_count":
-                generated_mesh_instance_count,
-            "unique_generated_mesh_asset_count":
-                len(generated_asset_records),
-            "visual_geometry_instance_count":
-                visual_instance_count,
-            "collision_geometry_instance_count":
-                collision_instance_count,
-            "excluded_no_role_instance_count":
-                excluded_no_role_count,
-            "unresolved_geometry_count":
-                unresolved_geometry_count,
-        },
+            "source_geometry_instance_count": source_geometry_count,
+            "resolved_geometry_instance_count": resolved_geometry_count,
+            "direct_primitive_instance_count": (
+                direct_primitive_instance_count
+            ),
+            "compiled_mesh_instance_count": compiled_mesh_instance_count,
+            "generated_mesh_instance_count": generated_mesh_instance_count,
+            "unique_generated_mesh_asset_count": len(
+                generated_asset_records
+            ),
+            "visual_geometry_instance_count": visual_instance_count,
+            "collision_geometry_instance_count": (
+                collision_instance_count
+            ),
+            "excluded_no_role_instance_count": excluded_no_role_count,
+            "unresolved_geometry_count": unresolved_geometry_count,
+            },
         "generation_policy": {
-            "capsule_conversion":
-                "deterministic_triangle_mesh",
-            "ellipsoid_conversion":
-                "deterministic_triangle_mesh",
-            "compiled_mesh_scale_xyz":
-                [1.0, 1.0, 1.0],
-            "generated_mesh_scale_xyz":
-                [1.0, 1.0, 1.0],
-            "portable_package_name":
-                PACKAGE_NAME,
-        },
+            "capsule_conversion": "deterministic_triangle_mesh",
+            "ellipsoid_conversion": "deterministic_triangle_mesh",
+            "compiled_mesh_scale_xyz": [1.0, 1.0, 1.0],
+            "generated_mesh_scale_xyz": [1.0, 1.0, 1.0],
+            "portable_package_name": PACKAGE_NAME,
+            },
         "generated_mesh_assets":
             generated_asset_records,
         "geometries": geometry_records,
@@ -1032,7 +1036,7 @@ def main() -> None:
                 "Do not generate the final URDF while any geometry "
                 "remains unresolved."
             ),
-        ],
+            ],
         "errors": errors,
         "valid": not errors,
     }

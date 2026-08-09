@@ -1,0 +1,271 @@
+estop_safety_contract:
+  schema_version: 1
+
+  architecture:
+    hardware_estop_independent_of_ros: true
+    ros_is_supervisory_only: true
+    ros_may_reset_physical_estop: false
+    ros_may_close_main_contactor: false
+    ros_may_enable_actuator_power: false
+    automatic_rearm_allowed: false
+
+  interfaces:
+    hardware_state_topic: "/humanoid/hardware/estop_state"
+    hardware_state_type: "std_msgs/msg/String"
+    hardware_state_encoding: "JSON"
+
+    safety_status_topic: "/humanoid/safety/estop_status"
+    safety_status_type: "std_msgs/msg/String"
+    safety_status_encoding: "JSON"
+
+    supervisor_node: "/estop_supervisor_node"
+    diagnostics_topic: "/diagnostics"
+
+  status:
+    unknown: 0
+    clear: 1
+    active: 2
+    reset_required: 3
+    hardware_fault: 4
+    invalid: 5
+
+  policy:
+    name: "ONLY_ESTOP_CLEAR_PASSES"
+    passing_status: 1
+    startup_status: 0
+    fail_closed: true
+    production_clear_requires_full_qualification: true
+    non_clear_statuses_never_promoted_to_clear: true
+
+  normalized_source_fields:
+    source_valid: true
+    communication_ok: true
+    hardware_estop_active: true
+    hardware_reset_required: true
+    hardware_latched: true
+
+    channel_a_healthy: false
+    channel_b_healthy: false
+    safety_controller_healthy: false
+    actuator_power_permitted: false
+    contactor_feedback_closed: false
+
+  source_message_contract:
+    required_fields:
+
+      schema_version:
+        type: "integer"
+        required_value: 1
+
+      sequence:
+        type: "integer"
+        minimum: 0
+
+      source:
+        type: "string"
+        nonempty: true
+
+      source_class:
+        type: "string"
+        allowed_values:
+          - "TEST"
+          - "PRODUCTION"
+
+      source_valid:
+        type: "boolean"
+
+      communication_ok:
+        type: "boolean"
+
+      hardware_estop_active:
+        type: "boolean"
+
+      hardware_reset_required:
+        type: "boolean"
+
+      hardware_latched:
+        type: "boolean"
+
+    optional_fields:
+
+      source_timestamp_sec:
+        type: "number_or_null"
+
+      channel_a_healthy:
+        type: "boolean_or_null"
+
+      channel_b_healthy:
+        type: "boolean_or_null"
+
+      safety_controller_healthy:
+        type: "boolean_or_null"
+
+      actuator_power_permitted:
+        type: "boolean_or_null"
+
+      contactor_feedback_closed:
+        type: "boolean_or_null"
+
+    production_required_optional_fields:
+      - "channel_a_healthy"
+      - "channel_b_healthy"
+      - "safety_controller_healthy"
+      - "actuator_power_permitted"
+      - "contactor_feedback_closed"
+
+    unknown_fields_allowed: true
+
+  freshness:
+    startup_without_message_status: "UNKNOWN"
+    missing_after_startup_inhibits: true
+
+    receive_age_checked: true
+    source_timestamp_checked_when_present: true
+
+    production_timeout_sec: null
+    timeout_is_not_yet_production_qualified: true
+
+  decision_logic:
+
+    status_precedence:
+      - "INVALID"
+      - "HARDWARE_FAULT"
+      - "ACTIVE"
+      - "RESET_REQUIRED"
+      - "CLEAR"
+
+    invalid_conditions:
+      - "NO_INPUT_AFTER_STARTUP_POLICY"
+      - "STALE_INPUT"
+      - "MALFORMED_JSON"
+      - "ROOT_NOT_OBJECT"
+      - "MISSING_REQUIRED_FIELD"
+      - "INVALID_FIELD_TYPE"
+      - "UNSUPPORTED_SCHEMA_VERSION"
+      - "INVALID_SEQUENCE"
+      - "EMPTY_SOURCE"
+      - "UNKNOWN_SOURCE_CLASS"
+      - "SOURCE_VALID_FALSE"
+      - "COMMUNICATION_OK_FALSE"
+
+    hardware_fault_conditions:
+      - "SAFETY_CONTROLLER_UNHEALTHY"
+      - "CHANNEL_A_UNHEALTHY"
+      - "CHANNEL_B_UNHEALTHY"
+      - "CHANNEL_DISAGREEMENT"
+      - "CONTACTOR_CLOSED_WHILE_ESTOP_ACTIVE"
+      - "ACTUATOR_POWER_PERMITTED_WHILE_ESTOP_ACTIVE"
+      - "ACTUATOR_POWER_PERMITTED_WHILE_RESET_REQUIRED"
+      - "ACTUATOR_POWER_PERMITTED_WHILE_HARDWARE_LATCHED"
+
+    active_condition:
+      hardware_estop_active: true
+
+    reset_required_condition:
+      hardware_estop_active: false
+
+      any_true:
+        - "hardware_reset_required"
+        - "hardware_latched"
+
+    clear_condition:
+      hardware_estop_active: false
+      hardware_reset_required: false
+      hardware_latched: false
+      no_invalid_condition: true
+      no_hardware_fault_condition: true
+
+  effective_status_policy:
+
+    preserve_observed_fault_states: true
+
+    observed_unknown:
+      effective_status: "UNKNOWN"
+
+    observed_invalid:
+      effective_status: "INVALID"
+
+    observed_hardware_fault:
+      effective_status: "HARDWARE_FAULT"
+
+    observed_active:
+      effective_status: "ACTIVE"
+
+    observed_reset_required:
+      effective_status: "RESET_REQUIRED"
+
+    observed_clear:
+      effective_status_if_fully_production_qualified: "CLEAR"
+      effective_status_if_not_fully_production_qualified: "INVALID"
+
+    test_source:
+      may_produce_observed_clear: true
+      may_produce_effective_clear_on_production_topic: false
+      runtime_validation_requires_test_namespace_or_explicit_test_mode: true
+
+  production_qualification:
+
+    physical_estop_hardware_selected: false
+    safety_relay_selected: false
+    main_contactor_selected: false
+
+    hardwired_power_removal_validated: false
+
+    dual_channel_architecture_validated: false
+    electrical_polarity_validated: false
+
+    reset_semantics_validated: false
+    manual_reset_behavior_validated: false
+
+    contactor_feedback_validated: false
+    actuator_power_feedback_validated: false
+
+    telemetry_semantics_validated: false
+    production_source_identity_validated: false
+
+    telemetry_rate_validated: false
+    telemetry_timeout_validated: false
+
+    production_enforcement_enabled: false
+
+  production_clear_requirements:
+
+    source_class_must_equal: "PRODUCTION"
+
+    required_qualification_flags:
+      - "physical_estop_hardware_selected"
+      - "safety_relay_selected"
+      - "main_contactor_selected"
+      - "hardwired_power_removal_validated"
+      - "dual_channel_architecture_validated"
+      - "electrical_polarity_validated"
+      - "reset_semantics_validated"
+      - "manual_reset_behavior_validated"
+      - "contactor_feedback_validated"
+      - "actuator_power_feedback_validated"
+      - "telemetry_semantics_validated"
+      - "production_source_identity_validated"
+      - "telemetry_rate_validated"
+      - "telemetry_timeout_validated"
+      - "production_enforcement_enabled"
+
+  production_limits:
+    telemetry_timeout_sec: null
+
+  safety_rules:
+    missing_input_inhibits: true
+    stale_input_inhibits: true
+    malformed_input_inhibits: true
+    source_invalid_inhibits: true
+    communication_fault_inhibits: true
+
+    channel_disagreement_inhibits: true
+    hardware_fault_inhibits: true
+
+    estop_active_inhibits: true
+    reset_required_inhibits: true
+
+    only_clear_passes: true
+
+    test_source_cannot_clear_production_gate: true
+    unqualified_production_source_cannot_clear_gate: true

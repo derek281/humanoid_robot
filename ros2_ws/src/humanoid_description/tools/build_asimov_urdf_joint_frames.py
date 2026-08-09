@@ -1,5 +1,19 @@
 #!/usr/bin/env python3
 
+# Copyright 2026 Robot Development Team
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """Build the canonical ASIMOV URDF joint-frame contract."""
 
 from __future__ import annotations
@@ -193,27 +207,28 @@ def main() -> None:
                 "origin": {
                     "xyz_m": body_position,
                     "rpy_rad": [0.0, 0.0, 0.0],
-                },
+                    },
+
                 "axis_xyz": axis,
+
                 "position_limit": {
                     "limited": limited,
                     "lower_rad": lower,
                     "upper_rad": upper,
                     "source": "compiled_mjcf_joint_range",
-                },
+                    },
                 "velocity_limit": {
                     "value_rad_per_second": None,
                     "source": "pending_joint_safety_contract",
-                },
+                    },
                 "effort_limit": {
                     "value_newton_meter": None,
                     "source": "pending_encos_hardware_contract",
-                },
+                    },
                 "interface_class": interface_class,
                 "included_in_humanoid_state": True,
                 "included_in_tf_joint_state": True,
-                "included_in_current_command_vector":
-                    interface_class == "actuated",
+                "included_in_current_command_vector": interface_class == "actuated",
             }
         )
 

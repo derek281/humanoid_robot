@@ -114,6 +114,8 @@ class InitialStandingValidator(Node):
             reliability=ReliabilityPolicy.RELIABLE,
         )
 
+        # Cached state values for the validation pipeline.
+        # These are updated asynchronously by ROS2 subscriptions.
         self.latest_imu: Optional[Imu] = None
         self.latest_support: Optional[
             SupportPolygonState
@@ -125,6 +127,8 @@ class InitialStandingValidator(Node):
             GatedStandingBalanceCommand
         ] = None
 
+        # Subscribe to essential state topics only; this tool deliberately
+        # avoids creating any control publishers or sending commands.
         self.imu_subscription = self.create_subscription(
             Imu,
             '/pelvis_imu_broadcaster/imu',
@@ -153,6 +157,9 @@ class InitialStandingValidator(Node):
             qos,
         )
 
+        # Service clients for controlling simulation state and resetting
+        # the world. These are used only for read-only validation of the
+        # standing pose after a paused reset.
         self.pause_client = self.create_client(
             SetPause,
             '/mujoco_ros2_control_node/set_pause',
@@ -240,6 +247,8 @@ class InitialStandingValidator(Node):
             ):
                 return True
 
+        # If the service does not appear within the timeout window, report
+        # the unavailability and avoid hanging indefinitely.
         print(
             'STOP: Required service is unavailable: '
             f'{service_name}'
@@ -254,7 +263,11 @@ class InitialStandingValidator(Node):
         service_name: str,
         timeout_sec: float = 5.0,
     ):
-        """Call one service and return its response or None."""
+        """Synchronously call a ROS2 service and return the response.
+
+        The helper waits for the service to become available, invokes it,
+        and then spins until the future completes or the timeout is reached.
+        """
 
         if not self.wait_for_service(
             client,
@@ -409,6 +422,8 @@ class InitialStandingValidator(Node):
 
         # ----------------------------------------------------------
         # Explicitly disarm the high-level command gate.
+        # This ensures the standing controller cannot accidentally engage
+        # while we perform a paused reset and validation.
         # ----------------------------------------------------------
         disarm_request = SetBool.Request()
         disarm_request.data = False
@@ -436,6 +451,7 @@ class InitialStandingValidator(Node):
 
         # ----------------------------------------------------------
         # Pause MuJoCo before changing world state.
+        # The simulator is intentionally left paused for the entire audit.
         # ----------------------------------------------------------
         pause_request = SetPause.Request()
         pause_request.paused = True
@@ -503,6 +519,8 @@ class InitialStandingValidator(Node):
             0.50
         )
 
+        # Clear the cached observations to ensure subsequent state validity
+        # checks are based only on post-reset simulation steps.
         self.clear_observations()
 
         # ----------------------------------------------------------
@@ -518,6 +536,9 @@ class InitialStandingValidator(Node):
             step_request = StepSimulation.Request()
             step_request.steps = STEPS_PER_BATCH
 
+            # Advance the paused simulator in short deterministic batches.
+            # This is intended to refresh state estimators without allowing
+            # long uncontrolled dynamics to develop.
             step_response = self.call_service(
                 self.step_client,
                 step_request,
@@ -584,6 +605,7 @@ class InitialStandingValidator(Node):
 
         # ----------------------------------------------------------
         # Pelvis orientation.
+        # Verify that the IMU reports an upright pelvis after reset.
         # ----------------------------------------------------------
         orientation = self.latest_imu.orientation
 
@@ -659,6 +681,7 @@ class InitialStandingValidator(Node):
 
         # ----------------------------------------------------------
         # Support-polygon validity.
+        # Check for a valid double-support stance and a reliable support map.
         # ----------------------------------------------------------
         support = self.latest_support
 
@@ -698,6 +721,8 @@ class InitialStandingValidator(Node):
 
         # ----------------------------------------------------------
         # COM/support static-stability relationship.
+        # Validate that the center of mass projection is inside the support
+        # polygon with a positive static margin.
         # ----------------------------------------------------------
         stability = self.latest_stability
 
@@ -746,6 +771,7 @@ class InitialStandingValidator(Node):
 
         # ----------------------------------------------------------
         # Safety-gate state.
+        # Ensure the standing command gate remains disarmed and output is zero.
         # ----------------------------------------------------------
         gated = self.latest_gated
 
@@ -796,6 +822,7 @@ class InitialStandingValidator(Node):
 
         # ----------------------------------------------------------
         # Enforce the final paused state even if validation failed.
+        # The audit should leave the simulator paused under all outcomes.
         # ----------------------------------------------------------
         final_pause_request = SetPause.Request()
         final_pause_request.paused = True

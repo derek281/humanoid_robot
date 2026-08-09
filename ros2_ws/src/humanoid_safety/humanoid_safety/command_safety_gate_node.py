@@ -1,0 +1,3464 @@
+#!/usr/bin/env python3
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+import math
+from typing import Any
+from typing import Optional
+
+import rclpy
+from rclpy.executors import ExternalShutdownException
+from diagnostic_msgs.msg import DiagnosticArray
+from diagnostic_msgs.msg import DiagnosticStatus
+from diagnostic_msgs.msg import KeyValue
+from humanoid_control_msgs.msg import ContactState
+from humanoid_control_msgs.msg import FallState
+from humanoid_control_msgs.msg import HumanoidState
+from humanoid_control_msgs.msg import PowerState
+from rclpy.clock import Clock
+from rclpy.clock import ClockType
+from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy
+from rclpy.qos import HistoryPolicy
+from rclpy.qos import QoSProfile
+from rclpy.qos import ReliabilityPolicy
+from std_msgs.msg import Float64MultiArray
+from std_msgs.msg import String
+from std_srvs.srv import SetBool
+from std_srvs.srv import Trigger
+
+
+JOINT_LIMIT_STATUS_UNKNOWN = 0
+JOINT_LIMIT_STATUS_OK = 1
+JOINT_LIMIT_STATUS_WARNING = 2
+JOINT_LIMIT_STATUS_VIOLATION = 3
+JOINT_LIMIT_STATUS_INVALID = 4
+
+EFFORT_LIMIT_STATUS_UNKNOWN = 0
+EFFORT_LIMIT_STATUS_OK = 1
+EFFORT_LIMIT_STATUS_WARNING = 2
+EFFORT_LIMIT_STATUS_VIOLATION = 3
+EFFORT_LIMIT_STATUS_INVALID = 4
+
+THERMAL_STATUS_UNKNOWN = 0
+THERMAL_STATUS_OK = 1
+THERMAL_STATUS_WARNING = 2
+THERMAL_STATUS_CRITICAL = 3
+THERMAL_STATUS_INVALID = 4
+
+ESTOP_STATUS_UNKNOWN = 0
+ESTOP_STATUS_CLEAR = 1
+ESTOP_STATUS_ACTIVE = 2
+ESTOP_STATUS_RESET_REQUIRED = 3
+ESTOP_STATUS_HARDWARE_FAULT = 4
+ESTOP_STATUS_INVALID = 5
+
+
+@dataclass
+class InputSlot:
+    timeout_sec: float
+    message: Optional[Any] = None
+    message_count: int = 0
+    receive_time_sec: Optional[float] = None
+
+
+@dataclass(frozen=True)
+class GateResult:
+    passed: bool
+    reasons: list[str]
+
+
+@dataclass(frozen=True)
+class SafetySnapshot:
+    state_results: dict[str, GateResult]
+    candidate_result: GateResult
+    state_preconditions_met: bool
+    ready_for_authorization: bool
+    candidate_publisher_count: int
+    candidate_age_sec: Optional[float]
+
+
+class CommandSafetyGateNode(Node):
+    """Fail-closed Layer 04 command authorization gate.
+
+    Layer 04-05 schema 8 adds emergency-stop supervision to the existing
+    state, joint-limit, effort-limit, and thermal safety prerequisites.
+
+    The E-stop gate consumes only the authoritative supervisory status topic.
+    It never resets physical E-stop hardware, closes a contactor, enables
+    actuator power, or activates a controller.
+
+    The current MuJoCo final command vector remains 23 elements.
+    """
+
+    MODE_DISARMED_READY = "DISARMED_READY"
+    MODE_DISARMED_INHIBITED = "DISARMED_INHIBITED"
+    MODE_ARMED_ZERO_ONLY = "ARMED_ZERO_ONLY"
+    MODE_FAULT_LATCHED = "FAULT_LATCHED"
+
+    def __init__(self) -> None:
+        super().__init__("command_safety_gate_node")
+
+        self._declare_parameters()
+        self._load_parameters()
+        self._validate_parameters()
+
+        self._steady_clock = Clock(
+            clock_type=ClockType.STEADY_TIME
+        )
+        self._start_time_sec = self._steady_now_sec()
+
+        self._state_inputs = {
+            "synchronized_state": InputSlot(
+                self._synchronized_state_timeout_sec
+            ),
+            "contact_state": InputSlot(
+                self._contact_state_timeout_sec
+            ),
+            "power_state": InputSlot(
+                self._power_state_timeout_sec
+            ),
+            "fall_state": InputSlot(
+                self._fall_state_timeout_sec
+            ),
+        }
+
+        self._joint_limit_status = InputSlot(
+            self._joint_limit_status_timeout_sec
+        )
+        self._joint_limit_status_parse_error = ""
+
+        self._effort_limit_status = InputSlot(
+            self._effort_limit_status_timeout_sec
+        )
+        self._effort_limit_status_parse_error = ""
+
+        self._thermal_status = InputSlot(
+            self._thermal_status_timeout_sec
+        )
+        self._thermal_status_parse_error = ""
+
+        self._estop_status = InputSlot(
+            self._estop_status_timeout_sec
+        )
+        self._estop_status_parse_error = ""
+
+        self._candidate_command = InputSlot(
+            self._candidate_command_timeout_sec
+        )
+
+        self._command_authorized = False
+        self._fault_latched = False
+        self._fault_reasons: list[str] = []
+        self._authorization_sequence = 0
+        self._output_sequence = 0
+
+        self._zero_output = [
+            0.0
+            for _ in range(self._expected_candidate_size)
+        ]
+
+        self._create_interfaces()
+
+        self.get_logger().warning(
+            "Command safety gate started DISARMED. "
+            "Joint-limit, effort-limit, thermal, and E-stop "
+            "prerequisites are fail-closed. "
+            "E-stop policy is ONLY_ESTOP_CLEAR_PASSES. "
+            "Final output remains zero while inhibited. "
+            "Controller activation is never requested automatically."
+        )
+
+    def _declare_parameters(self) -> None:
+        self.declare_parameter(
+            "synchronized_state_topic",
+            "/humanoid/state/synchronized",
+        )
+        self.declare_parameter(
+            "contact_state_topic",
+            "/humanoid/state/contact",
+        )
+        self.declare_parameter(
+            "power_state_topic",
+            "/humanoid/state/power",
+        )
+        self.declare_parameter(
+            "fall_state_topic",
+            "/humanoid/state/fall",
+        )
+        self.declare_parameter(
+            "joint_limit_status_topic",
+            "/humanoid/safety/joint_limit_status",
+        )
+        self.declare_parameter(
+            "effort_limit_status_topic",
+            "/humanoid/safety/effort_limit_status",
+        )
+        self.declare_parameter(
+            "candidate_command_topic",
+            "/humanoid/control/effort_candidate",
+        )
+        self.declare_parameter(
+            "final_command_topic",
+            "/safe_effort_controller/commands",
+        )
+        self.declare_parameter(
+            "status_topic",
+            "/humanoid/safety/command_gate_status",
+        )
+        self.declare_parameter(
+            "diagnostics_topic",
+            "/diagnostics",
+        )
+        self.declare_parameter(
+            "authorization_service",
+            "/humanoid/safety/set_command_authorization",
+        )
+        self.declare_parameter(
+            "fault_reset_service",
+            "/humanoid/safety/reset_faults",
+        )
+
+        self.declare_parameter(
+            "publish_rate_hz",
+            20.0,
+        )
+
+        self.declare_parameter(
+            "synchronized_state_timeout_sec",
+            0.15,
+        )
+        self.declare_parameter(
+            "contact_state_timeout_sec",
+            0.15,
+        )
+        self.declare_parameter(
+            "power_state_timeout_sec",
+            1.0,
+        )
+        self.declare_parameter(
+            "fall_state_timeout_sec",
+            0.15,
+        )
+        self.declare_parameter(
+            "joint_limit_status_timeout_sec",
+            0.25,
+        )
+        self.declare_parameter(
+            "effort_limit_status_timeout_sec",
+            0.25,
+        )
+        self.declare_parameter(
+            "candidate_command_timeout_sec",
+            0.10,
+        )
+
+        self.declare_parameter(
+            "expected_candidate_size",
+            23,
+        )
+        self.declare_parameter(
+            "thermal_status_topic",
+            "/humanoid/safety/thermal_status"
+        )
+        self.declare_parameter(
+            "thermal_status_timeout_sec",
+            0.50
+        )
+        self.declare_parameter(
+            "estop_status_topic",
+            "/humanoid/safety/estop_status"
+        )
+        self.declare_parameter(
+            "estop_status_timeout_sec",
+            0.25
+        )
+        self.declare_parameter(
+            "candidate_effort_abs_limits_nm",
+            [0.0] * 23,
+        )
+
+    def _load_parameters(self) -> None:
+        self._synchronized_state_topic = str(
+            self.get_parameter(
+                "synchronized_state_topic"
+            ).value
+        )
+
+        self._contact_state_topic = str(
+            self.get_parameter(
+                "contact_state_topic"
+            ).value
+        )
+
+        self._power_state_topic = str(
+            self.get_parameter(
+                "power_state_topic"
+            ).value
+        )
+
+        self._fall_state_topic = str(
+            self.get_parameter(
+                "fall_state_topic"
+            ).value
+        )
+
+        self._joint_limit_status_topic = str(
+            self.get_parameter(
+                "joint_limit_status_topic"
+            ).value
+        )
+
+        self._effort_limit_status_topic = str(
+            self.get_parameter(
+                "effort_limit_status_topic"
+            ).value
+        )
+
+        self._thermal_status_topic = str(
+            self.get_parameter(
+                "thermal_status_topic"
+            ).value
+        )
+
+        self._estop_status_topic = str(
+            self.get_parameter(
+                "estop_status_topic"
+            ).value
+        )
+
+        self._candidate_command_topic = str(
+            self.get_parameter(
+                "candidate_command_topic"
+            ).value
+        )
+
+        self._final_command_topic = str(
+            self.get_parameter(
+                "final_command_topic"
+            ).value
+        )
+
+        self._status_topic = str(
+            self.get_parameter(
+                "status_topic"
+            ).value
+        )
+
+        self._diagnostics_topic = str(
+            self.get_parameter(
+                "diagnostics_topic"
+            ).value
+        )
+
+        self._authorization_service_name = str(
+            self.get_parameter(
+                "authorization_service"
+            ).value
+        )
+
+        self._fault_reset_service_name = str(
+            self.get_parameter(
+                "fault_reset_service"
+            ).value
+        )
+
+        self._publish_rate_hz = float(
+            self.get_parameter(
+                "publish_rate_hz"
+            ).value
+        )
+
+        self._synchronized_state_timeout_sec = float(
+            self.get_parameter(
+                "synchronized_state_timeout_sec"
+            ).value
+        )
+
+        self._contact_state_timeout_sec = float(
+            self.get_parameter(
+                "contact_state_timeout_sec"
+            ).value
+        )
+
+        self._power_state_timeout_sec = float(
+            self.get_parameter(
+                "power_state_timeout_sec"
+            ).value
+        )
+
+        self._fall_state_timeout_sec = float(
+            self.get_parameter(
+                "fall_state_timeout_sec"
+            ).value
+        )
+
+        self._joint_limit_status_timeout_sec = float(
+            self.get_parameter(
+                "joint_limit_status_timeout_sec"
+            ).value
+        )
+
+        self._effort_limit_status_timeout_sec = float(
+            self.get_parameter(
+                "effort_limit_status_timeout_sec"
+            ).value
+        )
+
+        self._thermal_status_timeout_sec = float(
+            self.get_parameter(
+                "thermal_status_timeout_sec"
+            ).value
+        )
+
+        self._estop_status_timeout_sec = float(
+            self.get_parameter(
+                "estop_status_timeout_sec"
+            ).value
+        )
+
+        self._candidate_command_timeout_sec = float(
+            self.get_parameter(
+                "candidate_command_timeout_sec"
+            ).value
+        )
+
+        self._expected_candidate_size = int(
+            self.get_parameter(
+                "expected_candidate_size"
+            ).value
+        )
+
+        self._candidate_effort_abs_limits_nm = [
+            float(value)
+            for value in self.get_parameter(
+                "candidate_effort_abs_limits_nm"
+            ).value
+        ]
+
+    def _validate_parameters(self) -> None:
+        positive_values = {
+            "publish_rate_hz":
+                self._publish_rate_hz,
+            "synchronized_state_timeout_sec":
+                self._synchronized_state_timeout_sec,
+            "contact_state_timeout_sec":
+                self._contact_state_timeout_sec,
+            "power_state_timeout_sec":
+                self._power_state_timeout_sec,
+            "fall_state_timeout_sec":
+                self._fall_state_timeout_sec,
+            "joint_limit_status_timeout_sec":
+                self._joint_limit_status_timeout_sec,
+            "effort_limit_status_timeout_sec":
+                self._effort_limit_status_timeout_sec,
+            "thermal_status_timeout_sec":
+                self._thermal_status_timeout_sec,
+            "estop_status_timeout_sec":
+                self._estop_status_timeout_sec,
+            "candidate_command_timeout_sec":
+                self._candidate_command_timeout_sec,
+        }
+
+        for name, value in positive_values.items():
+            if (
+                not math.isfinite(value)
+                or value <= 0.0
+            ):
+                raise ValueError(
+                    f"{name} must be finite and positive"
+                )
+
+        if self._expected_candidate_size <= 0:
+            raise ValueError(
+                "expected_candidate_size must be positive"
+            )
+
+        if (
+            len(
+                self._candidate_effort_abs_limits_nm
+            )
+            != self._expected_candidate_size
+        ):
+            raise ValueError(
+                "candidate_effort_abs_limits_nm must contain "
+                f"{self._expected_candidate_size} values"
+            )
+
+        for index, limit in enumerate(
+            self._candidate_effort_abs_limits_nm
+        ):
+            if (
+                not math.isfinite(limit)
+                or limit < 0.0
+            ):
+                raise ValueError(
+                    f"Invalid effort limit at index {index}"
+                )
+
+    @staticmethod
+    def _make_qos(
+        *,
+        depth: int,
+        transient_local: bool = False,
+    ) -> QoSProfile:
+        return QoSProfile(
+            history=HistoryPolicy.KEEP_LAST,
+            depth=depth,
+            reliability=ReliabilityPolicy.RELIABLE,
+            durability=(
+                DurabilityPolicy.TRANSIENT_LOCAL
+                if transient_local
+                else DurabilityPolicy.VOLATILE
+            ),
+        )
+
+    def _create_interfaces(self) -> None:
+        input_qos = self._make_qos(
+            depth=10
+        )
+
+        output_qos = self._make_qos(
+            depth=1
+        )
+
+        status_qos = self._make_qos(
+            depth=1,
+            transient_local=True,
+        )
+
+        self._synchronized_state_subscription = (
+            self.create_subscription(
+                HumanoidState,
+                self._synchronized_state_topic,
+                lambda message:
+                    self._record_state_input(
+                        "synchronized_state",
+                        message,
+                    ),
+                input_qos,
+            )
+        )
+
+        self._contact_state_subscription = (
+            self.create_subscription(
+                ContactState,
+                self._contact_state_topic,
+                lambda message:
+                    self._record_state_input(
+                        "contact_state",
+                        message,
+                    ),
+                input_qos,
+            )
+        )
+
+        self._power_state_subscription = (
+            self.create_subscription(
+                PowerState,
+                self._power_state_topic,
+                lambda message:
+                    self._record_state_input(
+                        "power_state",
+                        message,
+                    ),
+                input_qos,
+            )
+        )
+
+        self._fall_state_subscription = (
+            self.create_subscription(
+                FallState,
+                self._fall_state_topic,
+                lambda message:
+                    self._record_state_input(
+                        "fall_state",
+                        message,
+                    ),
+                input_qos,
+            )
+        )
+
+        self._joint_limit_status_subscription = (
+            self.create_subscription(
+                String,
+                self._joint_limit_status_topic,
+                self._on_joint_limit_status,
+                input_qos,
+            )
+        )
+
+        self._effort_limit_status_subscription = (
+            self.create_subscription(
+                String,
+                self._effort_limit_status_topic,
+                self._on_effort_limit_status,
+                input_qos,
+            )
+        )
+
+        self._thermal_status_subscription = (
+            self.create_subscription(
+                String,
+                self._thermal_status_topic,
+                self._on_thermal_status,
+                input_qos,
+            )
+        )
+
+        self._estop_status_subscription = (
+            self.create_subscription(
+                String,
+                self._estop_status_topic,
+                self._on_estop_status,
+                input_qos,
+            )
+        )
+
+        self._candidate_command_subscription = (
+            self.create_subscription(
+                Float64MultiArray,
+                self._candidate_command_topic,
+                self._on_candidate_command,
+                input_qos,
+            )
+        )
+
+        self._final_command_publisher = (
+            self.create_publisher(
+                Float64MultiArray,
+                self._final_command_topic,
+                output_qos,
+            )
+        )
+
+        self._status_publisher = (
+            self.create_publisher(
+                String,
+                self._status_topic,
+                status_qos,
+            )
+        )
+
+        self._diagnostics_publisher = (
+            self.create_publisher(
+                DiagnosticArray,
+                self._diagnostics_topic,
+                input_qos,
+            )
+        )
+
+        self._authorization_service = (
+            self.create_service(
+                SetBool,
+                self._authorization_service_name,
+                self._on_set_authorization,
+            )
+        )
+
+        self._fault_reset_service = (
+            self.create_service(
+                Trigger,
+                self._fault_reset_service_name,
+                self._on_reset_faults,
+            )
+        )
+
+        self._evaluation_timer = (
+            self.create_timer(
+                1.0 / self._publish_rate_hz,
+                self._evaluate_publish_and_output,
+                clock=self._steady_clock,
+            )
+        )
+
+    def _steady_now_sec(self) -> float:
+        return (
+            self._steady_clock.now().nanoseconds
+            * 1.0e-9
+        )
+
+    def _record_state_input(
+        self,
+        input_name: str,
+        message: Any,
+    ) -> None:
+        slot = self._state_inputs[
+            input_name
+        ]
+
+        slot.message = message
+        slot.message_count += 1
+        slot.receive_time_sec = (
+            self._steady_now_sec()
+        )
+
+    def _on_candidate_command(
+        self,
+        message: Float64MultiArray,
+    ) -> None:
+        self._candidate_command.message = (
+            message
+        )
+
+        self._candidate_command.message_count += 1
+
+        self._candidate_command.receive_time_sec = (
+            self._steady_now_sec()
+        )
+
+    def _on_joint_limit_status(
+        self,
+        message: String,
+    ) -> None:
+        self._joint_limit_status.message_count += 1
+
+        self._joint_limit_status.receive_time_sec = (
+            self._steady_now_sec()
+        )
+
+        self._joint_limit_status_parse_error = ""
+
+        try:
+            payload = json.loads(
+                message.data
+            )
+        except (
+            json.JSONDecodeError,
+            TypeError,
+        ) as error:
+            self._joint_limit_status.message = None
+
+            self._joint_limit_status_parse_error = (
+                "JSON_DECODE_ERROR"
+                f"({type(error).__name__})"
+            )
+            return
+
+        if not isinstance(
+            payload,
+            dict,
+        ):
+            self._joint_limit_status.message = None
+
+            self._joint_limit_status_parse_error = (
+                "STATUS_PAYLOAD_NOT_OBJECT"
+            )
+            return
+
+        self._joint_limit_status.message = (
+            payload
+        )
+
+    def _on_effort_limit_status(
+        self,
+        message: String,
+    ) -> None:
+        self._effort_limit_status.message_count += 1
+
+        self._effort_limit_status.receive_time_sec = (
+            self._steady_now_sec()
+        )
+
+        self._effort_limit_status_parse_error = ""
+
+        try:
+            payload = json.loads(
+                message.data
+            )
+        except (
+            json.JSONDecodeError,
+            TypeError,
+        ) as error:
+            self._effort_limit_status.message = None
+
+            self._effort_limit_status_parse_error = (
+                "JSON_DECODE_ERROR"
+                f"({type(error).__name__})"
+            )
+            return
+
+        if not isinstance(
+            payload,
+            dict,
+        ):
+            self._effort_limit_status.message = None
+
+            self._effort_limit_status_parse_error = (
+                "STATUS_PAYLOAD_NOT_OBJECT"
+            )
+            return
+
+        self._effort_limit_status.message = (
+            payload
+        )
+
+    def _on_thermal_status(
+        self,
+        message: String,
+    ) -> None:
+        self._thermal_status.message_count += 1
+
+        self._thermal_status.receive_time_sec = (
+            self._steady_now_sec()
+        )
+
+        self._thermal_status_parse_error = ""
+
+        try:
+            payload = json.loads(
+                message.data
+            )
+
+        except (
+            json.JSONDecodeError,
+            TypeError,
+        ) as error:
+            self._thermal_status.message = None
+
+            self._thermal_status_parse_error = (
+                "JSON_DECODE_ERROR"
+                f"({type(error).__name__})"
+            )
+
+            return
+
+        if not isinstance(
+            payload,
+            dict,
+        ):
+            self._thermal_status.message = None
+
+            self._thermal_status_parse_error = (
+                "STATUS_PAYLOAD_NOT_OBJECT"
+            )
+
+            return
+
+        self._thermal_status.message = payload
+
+    def _on_estop_status(
+        self,
+        message: String,
+    ) -> None:
+        self._estop_status.message_count += 1
+
+        self._estop_status.receive_time_sec = (
+            self._steady_now_sec()
+        )
+
+        self._estop_status_parse_error = ""
+
+        try:
+            payload = json.loads(
+                message.data
+            )
+
+        except (
+            json.JSONDecodeError,
+            TypeError,
+        ) as error:
+            self._estop_status.message = None
+
+            self._estop_status_parse_error = (
+                "JSON_DECODE_ERROR"
+                f"({type(error).__name__})"
+            )
+
+            return
+
+        if not isinstance(
+            payload,
+            dict,
+        ):
+            self._estop_status.message = None
+
+            self._estop_status_parse_error = (
+                "STATUS_PAYLOAD_NOT_OBJECT"
+            )
+
+            return
+
+        self._estop_status.message = payload
+
+    def _evaluate_joint_limit_status(
+        self,
+        now_sec: float,
+    ) -> GateResult:
+        slot = self._joint_limit_status
+
+        reasons: list[str] = []
+
+        age_sec = self._slot_age(
+            slot,
+            now_sec,
+        )
+
+        if slot.receive_time_sec is None:
+            return GateResult(
+                False,
+                ["NO_MESSAGE"],
+            )
+
+        if age_sec is None:
+            return GateResult(
+                False,
+                ["NO_RECEIVE_TIME"],
+            )
+
+        if age_sec > slot.timeout_sec:
+            return GateResult(
+                False,
+                [
+                    (
+                        "RECEIVE_TIMEOUT"
+                        f"({age_sec:.3f}>"
+                        f"{slot.timeout_sec:.3f})"
+                    )
+                ],
+            )
+
+        if self._joint_limit_status_parse_error:
+            return GateResult(
+                False,
+                [
+                    self._joint_limit_status_parse_error
+                ],
+            )
+
+        payload = slot.message
+
+        if not isinstance(
+            payload,
+            dict,
+        ):
+            return GateResult(
+                False,
+                ["NO_VALID_PAYLOAD"],
+            )
+
+        schema_version = payload.get(
+            "schema_version"
+        )
+
+        if schema_version != 1:
+            reasons.append(
+                "SCHEMA_VERSION_INVALID"
+                f"({schema_version!r})"
+            )
+
+        limit_status = payload.get(
+            "limit_status"
+        )
+
+        if (
+            isinstance(limit_status, bool)
+            or not isinstance(
+                limit_status,
+                int,
+            )
+        ):
+            reasons.append(
+                "LIMIT_STATUS_NOT_INTEGER"
+            )
+
+        contract_valid = (
+            payload.get(
+                "contract_valid"
+            )
+            is True
+        )
+
+        state_received = (
+            payload.get(
+                "state_received"
+            )
+            is True
+        )
+
+        joint_state_valid = (
+            payload.get(
+                "joint_state_valid"
+            )
+            is True
+        )
+
+        state_synchronized = (
+            payload.get(
+                "state_synchronized"
+            )
+            is True
+        )
+
+        if not contract_valid:
+            reasons.append(
+                "CONTRACT_INVALID"
+            )
+
+        if not state_received:
+            reasons.append(
+                "SOURCE_STATE_NOT_RECEIVED"
+            )
+
+        if not joint_state_valid:
+            reasons.append(
+                "SOURCE_JOINT_STATE_INVALID"
+            )
+
+        if not state_synchronized:
+            reasons.append(
+                "SOURCE_STATE_UNSYNCHRONIZED"
+            )
+
+        warning_joint_count = payload.get(
+            "warning_joint_count",
+            0,
+        )
+
+        violation_joint_count = payload.get(
+            "violation_joint_count",
+            0,
+        )
+
+        warning_count_valid = (
+            not isinstance(
+                warning_joint_count,
+                bool,
+            )
+            and isinstance(
+                warning_joint_count,
+                int,
+            )
+            and warning_joint_count >= 0
+        )
+
+        violation_count_valid = (
+            not isinstance(
+                violation_joint_count,
+                bool,
+            )
+            and isinstance(
+                violation_joint_count,
+                int,
+            )
+            and violation_joint_count >= 0
+        )
+
+        if not warning_count_valid:
+            reasons.append(
+                "WARNING_COUNT_INVALID"
+            )
+
+        if not violation_count_valid:
+            reasons.append(
+                "VIOLATION_COUNT_INVALID"
+            )
+
+        if reasons:
+            return GateResult(
+                False,
+                reasons,
+            )
+
+        if (
+            limit_status
+            == JOINT_LIMIT_STATUS_OK
+        ):
+            if warning_joint_count != 0:
+                reasons.append(
+                    "OK_WITH_NONZERO_WARNING_COUNT"
+                )
+
+            if violation_joint_count != 0:
+                reasons.append(
+                    "OK_WITH_NONZERO_VIOLATION_COUNT"
+                )
+
+            return GateResult(
+                len(reasons) == 0,
+                reasons,
+            )
+
+        if (
+            limit_status
+            == JOINT_LIMIT_STATUS_UNKNOWN
+        ):
+            reasons.append(
+                "LIMIT_STATUS_UNKNOWN"
+            )
+
+        elif (
+            limit_status
+            == JOINT_LIMIT_STATUS_WARNING
+        ):
+            reasons.append(
+                "LIMIT_STATUS_WARNING"
+                f"({warning_joint_count})"
+            )
+
+        elif (
+            limit_status
+            == JOINT_LIMIT_STATUS_VIOLATION
+        ):
+            reasons.append(
+                "LIMIT_STATUS_VIOLATION"
+                f"({violation_joint_count})"
+            )
+
+        elif (
+            limit_status
+            == JOINT_LIMIT_STATUS_INVALID
+        ):
+            reasons.append(
+                "LIMIT_STATUS_INVALID"
+            )
+
+        else:
+            reasons.append(
+                "LIMIT_STATUS_UNSUPPORTED"
+                f"({limit_status})"
+            )
+
+        return GateResult(
+            False,
+            reasons,
+        )
+
+    def _evaluate_effort_limit_status(
+        self,
+        now_sec: float,
+    ) -> GateResult:
+        slot = self._effort_limit_status
+
+        reasons: list[str] = []
+
+        age_sec = self._slot_age(
+            slot,
+            now_sec,
+        )
+
+        if slot.receive_time_sec is None:
+            return GateResult(
+                False,
+                ["NO_MESSAGE"],
+            )
+
+        if age_sec is None:
+            return GateResult(
+                False,
+                ["NO_RECEIVE_TIME"],
+            )
+
+        if age_sec > slot.timeout_sec:
+            return GateResult(
+                False,
+                [
+                    (
+                        "RECEIVE_TIMEOUT"
+                        f"({age_sec:.3f}>"
+                        f"{slot.timeout_sec:.3f})"
+                    )
+                ],
+            )
+
+        if self._effort_limit_status_parse_error:
+            return GateResult(
+                False,
+                [
+                    self._effort_limit_status_parse_error
+                ],
+            )
+
+        payload = slot.message
+
+        if not isinstance(
+            payload,
+            dict,
+        ):
+            return GateResult(
+                False,
+                ["NO_VALID_PAYLOAD"],
+            )
+
+        schema_version = payload.get(
+            "schema_version"
+        )
+
+        if schema_version != 1:
+            reasons.append(
+                "SCHEMA_VERSION_INVALID"
+                f"({schema_version!r})"
+            )
+
+        limit_status = payload.get(
+            "limit_status"
+        )
+
+        if (
+            isinstance(limit_status, bool)
+            or not isinstance(
+                limit_status,
+                int,
+            )
+        ):
+            reasons.append(
+                "LIMIT_STATUS_NOT_INTEGER"
+            )
+
+        if (
+            payload.get(
+                "contract_valid"
+            )
+            is not True
+        ):
+            reasons.append(
+                "CONTRACT_INVALID"
+            )
+
+        if (
+            payload.get(
+                "state_received"
+            )
+            is not True
+        ):
+            reasons.append(
+                "SOURCE_STATE_NOT_RECEIVED"
+            )
+
+        if (
+            payload.get(
+                "joint_state_valid"
+            )
+            is not True
+        ):
+            reasons.append(
+                "SOURCE_JOINT_STATE_INVALID"
+            )
+
+        if (
+            payload.get(
+                "effort_valid"
+            )
+            is not True
+        ):
+            reasons.append(
+                "SOURCE_EFFORT_INVALID"
+            )
+
+        if (
+            payload.get(
+                "state_synchronized"
+            )
+            is not True
+        ):
+            reasons.append(
+                "SOURCE_STATE_UNSYNCHRONIZED"
+            )
+
+        warning_joint_count = payload.get(
+            "warning_joint_count",
+            0,
+        )
+
+        violation_joint_count = payload.get(
+            "violation_joint_count",
+            0,
+        )
+
+        warning_count_valid = (
+            not isinstance(
+                warning_joint_count,
+                bool,
+            )
+            and isinstance(
+                warning_joint_count,
+                int,
+            )
+            and warning_joint_count >= 0
+        )
+
+        violation_count_valid = (
+            not isinstance(
+                violation_joint_count,
+                bool,
+            )
+            and isinstance(
+                violation_joint_count,
+                int,
+            )
+            and violation_joint_count >= 0
+        )
+
+        if not warning_count_valid:
+            reasons.append(
+                "WARNING_COUNT_INVALID"
+            )
+
+        if not violation_count_valid:
+            reasons.append(
+                "VIOLATION_COUNT_INVALID"
+            )
+
+        if reasons:
+            return GateResult(
+                False,
+                reasons,
+            )
+
+        if (
+            limit_status
+            == EFFORT_LIMIT_STATUS_OK
+        ):
+            if (
+                payload.get(
+                    "hardware_specification_complete"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "HARDWARE_SPECIFICATION_INCOMPLETE"
+                )
+
+            if (
+                payload.get(
+                    "hardware_torque_limits_validated"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "HARDWARE_TORQUE_LIMITS_UNVALIDATED"
+                )
+
+            if (
+                payload.get(
+                    "backend_semantics_approved"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "BACKEND_SEMANTICS_UNAPPROVED"
+                )
+
+            if (
+                payload.get(
+                    "production_enforcement_enabled"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "PRODUCTION_ENFORCEMENT_DISABLED"
+                )
+
+            if warning_joint_count != 0:
+                reasons.append(
+                    "OK_WITH_NONZERO_WARNING_COUNT"
+                )
+
+            if violation_joint_count != 0:
+                reasons.append(
+                    "OK_WITH_NONZERO_VIOLATION_COUNT"
+                )
+
+            return GateResult(
+                len(reasons) == 0,
+                reasons,
+            )
+
+        if (
+            limit_status
+            == EFFORT_LIMIT_STATUS_UNKNOWN
+        ):
+            reasons.append(
+                "LIMIT_STATUS_UNKNOWN"
+            )
+
+        elif (
+            limit_status
+            == EFFORT_LIMIT_STATUS_WARNING
+        ):
+            reasons.append(
+                "LIMIT_STATUS_WARNING"
+                f"({warning_joint_count})"
+            )
+
+        elif (
+            limit_status
+            == EFFORT_LIMIT_STATUS_VIOLATION
+        ):
+            reasons.append(
+                "LIMIT_STATUS_VIOLATION"
+                f"({violation_joint_count})"
+            )
+
+        elif (
+            limit_status
+            == EFFORT_LIMIT_STATUS_INVALID
+        ):
+            reasons.append(
+                "LIMIT_STATUS_INVALID"
+            )
+
+        else:
+            reasons.append(
+                "LIMIT_STATUS_UNSUPPORTED"
+                f"({limit_status})"
+            )
+
+        return GateResult(
+            False,
+            reasons,
+        )
+
+
+    def _evaluate_thermal_status(
+        self,
+        now_sec: float,
+    ) -> GateResult:
+        slot = self._thermal_status
+
+        reasons: list[str] = []
+
+        age_sec = self._slot_age(
+            slot,
+            now_sec,
+        )
+
+        if slot.receive_time_sec is None:
+            return GateResult(
+                False,
+                ["NO_MESSAGE"],
+            )
+
+        if age_sec is None:
+            return GateResult(
+                False,
+                ["NO_RECEIVE_TIME"],
+            )
+
+        if age_sec > slot.timeout_sec:
+            return GateResult(
+                False,
+                [
+                    (
+                        "RECEIVE_TIMEOUT"
+                        f"({age_sec:.3f}>"
+                        f"{slot.timeout_sec:.3f})"
+                    )
+                ],
+            )
+
+        if self._thermal_status_parse_error:
+            return GateResult(
+                False,
+                [
+                    self._thermal_status_parse_error
+                ],
+            )
+
+        payload = slot.message
+
+        if not isinstance(
+            payload,
+            dict,
+        ):
+            return GateResult(
+                False,
+                ["NO_VALID_PAYLOAD"],
+            )
+
+        schema_version = payload.get(
+            "schema_version"
+        )
+
+        if schema_version != 1:
+            reasons.append(
+                "SCHEMA_VERSION_INVALID"
+                f"({schema_version!r})"
+            )
+
+        thermal_status = payload.get(
+            "thermal_status"
+        )
+
+        if (
+            isinstance(thermal_status, bool)
+            or not isinstance(
+                thermal_status,
+                int,
+            )
+        ):
+            reasons.append(
+                "THERMAL_STATUS_NOT_INTEGER"
+            )
+
+        if (
+            payload.get(
+                "contract_valid"
+            )
+            is not True
+        ):
+            reasons.append(
+                "CONTRACT_INVALID"
+            )
+
+        warning_source_count = payload.get(
+            "warning_source_count",
+            0,
+        )
+
+        critical_source_count = payload.get(
+            "critical_source_count",
+            0,
+        )
+
+        invalid_source_count = payload.get(
+            "invalid_source_count",
+            0,
+        )
+
+        warning_count_valid = (
+            not isinstance(
+                warning_source_count,
+                bool,
+            )
+            and isinstance(
+                warning_source_count,
+                int,
+            )
+            and warning_source_count >= 0
+        )
+
+        critical_count_valid = (
+            not isinstance(
+                critical_source_count,
+                bool,
+            )
+            and isinstance(
+                critical_source_count,
+                int,
+            )
+            and critical_source_count >= 0
+        )
+
+        invalid_count_valid = (
+            not isinstance(
+                invalid_source_count,
+                bool,
+            )
+            and isinstance(
+                invalid_source_count,
+                int,
+            )
+            and invalid_source_count >= 0
+        )
+
+        if not warning_count_valid:
+            reasons.append(
+                "WARNING_SOURCE_COUNT_INVALID"
+            )
+
+        if not critical_count_valid:
+            reasons.append(
+                "CRITICAL_SOURCE_COUNT_INVALID"
+            )
+
+        if not invalid_count_valid:
+            reasons.append(
+                "INVALID_SOURCE_COUNT_INVALID"
+            )
+
+        if reasons:
+            return GateResult(
+                False,
+                reasons,
+            )
+
+        if (
+            thermal_status
+            == THERMAL_STATUS_OK
+        ):
+            if (
+                payload.get(
+                    "input_received"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "THERMAL_INPUT_NOT_RECEIVED"
+                )
+
+            if (
+                payload.get(
+                    "actuator_temperature_semantics_approved"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "ACTUATOR_TEMPERATURE_SEMANTICS_UNAPPROVED"
+                )
+
+            if (
+                payload.get(
+                    "actuator_limits_validated"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "ACTUATOR_LIMITS_UNVALIDATED"
+                )
+
+            if (
+                payload.get(
+                    "compute_temperature_semantics_approved"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "COMPUTE_TEMPERATURE_SEMANTICS_UNAPPROVED"
+                )
+
+            if (
+                payload.get(
+                    "compute_limits_validated"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "COMPUTE_LIMITS_UNVALIDATED"
+                )
+
+            if (
+                payload.get(
+                    "production_enforcement_enabled"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "PRODUCTION_ENFORCEMENT_DISABLED"
+                )
+
+            if warning_source_count != 0:
+                reasons.append(
+                    "OK_WITH_WARNING_SOURCES"
+                )
+
+            if critical_source_count != 0:
+                reasons.append(
+                    "OK_WITH_CRITICAL_SOURCES"
+                )
+
+            if invalid_source_count != 0:
+                reasons.append(
+                    "OK_WITH_INVALID_SOURCES"
+                )
+
+            return GateResult(
+                len(reasons) == 0,
+                reasons,
+            )
+
+        if (
+            thermal_status
+            == THERMAL_STATUS_UNKNOWN
+        ):
+            reasons.append(
+                "THERMAL_STATUS_UNKNOWN"
+            )
+
+        elif (
+            thermal_status
+            == THERMAL_STATUS_WARNING
+        ):
+            reasons.append(
+                "THERMAL_STATUS_WARNING"
+                f"({warning_source_count})"
+            )
+
+        elif (
+            thermal_status
+            == THERMAL_STATUS_CRITICAL
+        ):
+            reasons.append(
+                "THERMAL_STATUS_CRITICAL"
+                f"({critical_source_count})"
+            )
+
+        elif (
+            thermal_status
+            == THERMAL_STATUS_INVALID
+        ):
+            reasons.append(
+                "THERMAL_STATUS_INVALID"
+            )
+
+        else:
+            reasons.append(
+                "THERMAL_STATUS_UNSUPPORTED"
+                f"({thermal_status})"
+            )
+
+        return GateResult(
+            False,
+            reasons,
+        )
+
+    def _evaluate_estop_status(
+        self,
+        now_sec: float,
+    ) -> GateResult:
+        slot = self._estop_status
+
+        reasons: list[str] = []
+
+        age_sec = self._slot_age(
+            slot,
+            now_sec,
+        )
+
+        if slot.receive_time_sec is None:
+            return GateResult(
+                False,
+                ["NO_MESSAGE"],
+            )
+
+        if age_sec is None:
+            return GateResult(
+                False,
+                ["NO_RECEIVE_TIME"],
+            )
+
+        if age_sec > slot.timeout_sec:
+            return GateResult(
+                False,
+                [
+                    (
+                        "RECEIVE_TIMEOUT"
+                        f"({age_sec:.3f}>"
+                        f"{slot.timeout_sec:.3f})"
+                    )
+                ],
+            )
+
+        if self._estop_status_parse_error:
+            return GateResult(
+                False,
+                [
+                    self._estop_status_parse_error
+                ],
+            )
+
+        payload = slot.message
+
+        if not isinstance(
+            payload,
+            dict,
+        ):
+            return GateResult(
+                False,
+                ["NO_VALID_PAYLOAD"],
+            )
+
+        schema_version = payload.get(
+            "schema_version"
+        )
+
+        if schema_version != 1:
+            reasons.append(
+                "SCHEMA_VERSION_INVALID"
+                f"({schema_version!r})"
+            )
+
+        estop_status = payload.get(
+            "estop_status"
+        )
+
+        if (
+            isinstance(estop_status, bool)
+            or not isinstance(
+                estop_status,
+                int,
+            )
+        ):
+            reasons.append(
+                "ESTOP_STATUS_NOT_INTEGER"
+            )
+
+        if (
+            payload.get(
+                "contract_valid"
+            )
+            is not True
+        ):
+            reasons.append(
+                "CONTRACT_INVALID"
+            )
+
+        if (
+            payload.get(
+                "authorization_policy"
+            )
+            != "ONLY_ESTOP_CLEAR_PASSES"
+        ):
+            reasons.append(
+                "ESTOP_POLICY_INVALID"
+            )
+
+        if (
+            payload.get(
+                "passive_observer"
+            )
+            is not True
+        ):
+            reasons.append(
+                "ESTOP_SUPERVISOR_NOT_PASSIVE"
+            )
+
+        forbidden_authority_fields = (
+            "physical_estop_reset_requested",
+            "contactor_close_requested",
+            "actuator_power_enable_requested",
+            "automatic_rearm_requested",
+            "controller_activation_requested",
+            "command_output_created",
+        )
+
+        for field in forbidden_authority_fields:
+            if payload.get(field) is not False:
+                reasons.append(
+                    "FORBIDDEN_ESTOP_AUTHORITY:"
+                    f"{field}"
+                )
+
+        if reasons:
+            return GateResult(
+                False,
+                reasons,
+            )
+
+        # Effective CLEAR is the only passing E-stop state.
+        if estop_status == ESTOP_STATUS_CLEAR:
+            if (
+                payload.get(
+                    "input_received"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "ESTOP_INPUT_NOT_RECEIVED"
+                )
+
+            if (
+                payload.get(
+                    "observed_estop_status"
+                )
+                != ESTOP_STATUS_CLEAR
+            ):
+                reasons.append(
+                    "OBSERVED_ESTOP_NOT_CLEAR"
+                )
+
+            if (
+                payload.get(
+                    "source_class"
+                )
+                != "PRODUCTION"
+            ):
+                reasons.append(
+                    "ESTOP_SOURCE_NOT_PRODUCTION"
+                )
+
+            if (
+                payload.get(
+                    "production_qualification_complete"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "ESTOP_PRODUCTION_"
+                    "QUALIFICATION_INCOMPLETE"
+                )
+
+            if (
+                payload.get(
+                    "passes_estop_gate"
+                )
+                is not True
+            ):
+                reasons.append(
+                    "SUPERVISOR_ESTOP_GATE_NOT_PASSED"
+                )
+
+            invalid_reasons = payload.get(
+                "invalid_reasons"
+            )
+
+            if not isinstance(
+                invalid_reasons,
+                list,
+            ):
+                reasons.append(
+                    "INVALID_REASONS_NOT_LIST"
+                )
+            elif invalid_reasons:
+                reasons.append(
+                    "CLEAR_WITH_INVALID_REASONS"
+                )
+
+            hardware_fault_reasons = (
+                payload.get(
+                    "hardware_fault_reasons"
+                )
+            )
+
+            if not isinstance(
+                hardware_fault_reasons,
+                list,
+            ):
+                reasons.append(
+                    "HARDWARE_FAULT_REASONS_NOT_LIST"
+                )
+            elif hardware_fault_reasons:
+                reasons.append(
+                    "CLEAR_WITH_HARDWARE_FAULT_REASONS"
+                )
+
+            qualification_reasons = (
+                payload.get(
+                    "qualification_reasons"
+                )
+            )
+
+            if not isinstance(
+                qualification_reasons,
+                list,
+            ):
+                reasons.append(
+                    "QUALIFICATION_REASONS_NOT_LIST"
+                )
+            elif qualification_reasons:
+                reasons.append(
+                    "CLEAR_WITH_QUALIFICATION_REASONS"
+                )
+
+            return GateResult(
+                len(reasons) == 0,
+                reasons,
+            )
+
+        # A non-CLEAR state must never advertise a passing E-stop gate.
+        if (
+            payload.get(
+                "passes_estop_gate"
+            )
+            is True
+        ):
+            reasons.append(
+                "NONCLEAR_STATUS_WITH_PASS_TRUE"
+            )
+
+        if (
+            estop_status
+            == ESTOP_STATUS_UNKNOWN
+        ):
+            reasons.append(
+                "ESTOP_STATUS_UNKNOWN"
+            )
+
+        elif (
+            estop_status
+            == ESTOP_STATUS_ACTIVE
+        ):
+            reasons.append(
+                "ESTOP_STATUS_ACTIVE"
+            )
+
+        elif (
+            estop_status
+            == ESTOP_STATUS_RESET_REQUIRED
+        ):
+            reasons.append(
+                "ESTOP_STATUS_RESET_REQUIRED"
+            )
+
+        elif (
+            estop_status
+            == ESTOP_STATUS_HARDWARE_FAULT
+        ):
+            reasons.append(
+                "ESTOP_STATUS_HARDWARE_FAULT"
+            )
+
+        elif (
+            estop_status
+            == ESTOP_STATUS_INVALID
+        ):
+            reasons.append(
+                "ESTOP_STATUS_INVALID"
+            )
+
+        else:
+            reasons.append(
+                "ESTOP_STATUS_UNSUPPORTED"
+                f"({estop_status})"
+            )
+
+        return GateResult(
+            False,
+            reasons,
+        )
+
+    def _joint_limit_status_summary(
+        self,
+        now_sec: float,
+    ) -> dict[str, Any]:
+        slot = self._joint_limit_status
+
+        payload = (
+            slot.message
+            if isinstance(
+                slot.message,
+                dict,
+            )
+            else {}
+        )
+
+        return {
+            "topic":
+                self._joint_limit_status_topic,
+            "policy":
+                "ONLY_OK_PASSES",
+            "timeout_sec":
+                slot.timeout_sec,
+            "message_count":
+                slot.message_count,
+            "receive_age_sec":
+                self._slot_age(
+                    slot,
+                    now_sec,
+                ),
+            "parse_error":
+                self._joint_limit_status_parse_error,
+            "schema_version":
+                payload.get(
+                    "schema_version"
+                ),
+            "limit_status":
+                payload.get(
+                    "limit_status"
+                ),
+            "limit_status_name":
+                payload.get(
+                    "limit_status_name"
+                ),
+            "contract_valid":
+                payload.get(
+                    "contract_valid"
+                ),
+            "state_received":
+                payload.get(
+                    "state_received"
+                ),
+            "joint_state_valid":
+                payload.get(
+                    "joint_state_valid"
+                ),
+            "state_synchronized":
+                payload.get(
+                    "state_synchronized"
+                ),
+            "warning_joint_count":
+                payload.get(
+                    "warning_joint_count"
+                ),
+            "violation_joint_count":
+                payload.get(
+                    "violation_joint_count"
+                ),
+        }
+
+    def _effort_limit_status_summary(
+        self,
+        now_sec: float,
+    ) -> dict[str, Any]:
+        slot = self._effort_limit_status
+
+        payload = (
+            slot.message
+            if isinstance(
+                slot.message,
+                dict,
+            )
+            else {}
+        )
+
+        return {
+            "topic":
+                self._effort_limit_status_topic,
+            "policy":
+                "ONLY_OK_PASSES",
+            "timeout_sec":
+                slot.timeout_sec,
+            "message_count":
+                slot.message_count,
+            "receive_age_sec":
+                self._slot_age(
+                    slot,
+                    now_sec,
+                ),
+            "parse_error":
+                self._effort_limit_status_parse_error,
+            "schema_version":
+                payload.get(
+                    "schema_version"
+                ),
+            "limit_status":
+                payload.get(
+                    "limit_status"
+                ),
+            "limit_status_name":
+                payload.get(
+                    "limit_status_name"
+                ),
+            "observed_limit_status":
+                payload.get(
+                    "observed_limit_status"
+                ),
+            "observed_limit_status_name":
+                payload.get(
+                    "observed_limit_status_name"
+                ),
+            "contract_valid":
+                payload.get(
+                    "contract_valid"
+                ),
+            "state_received":
+                payload.get(
+                    "state_received"
+                ),
+            "joint_state_valid":
+                payload.get(
+                    "joint_state_valid"
+                ),
+            "effort_valid":
+                payload.get(
+                    "effort_valid"
+                ),
+            "state_synchronized":
+                payload.get(
+                    "state_synchronized"
+                ),
+            "warning_joint_count":
+                payload.get(
+                    "warning_joint_count"
+                ),
+            "violation_joint_count":
+                payload.get(
+                    "violation_joint_count"
+                ),
+            "hardware_specification_complete":
+                payload.get(
+                    "hardware_specification_complete"
+                ),
+            "hardware_torque_limits_validated":
+                payload.get(
+                    "hardware_torque_limits_validated"
+                ),
+            "backend_semantics_approved":
+                payload.get(
+                    "backend_semantics_approved"
+                ),
+            "peak_duration_validated":
+                payload.get(
+                    "peak_duration_validated"
+                ),
+            "production_enforcement_enabled":
+                payload.get(
+                    "production_enforcement_enabled"
+                ),
+            "qualification_reasons":
+                payload.get(
+                    "qualification_reasons"
+                ),
+        }
+
+
+    def _thermal_status_summary(
+        self,
+        now_sec: float,
+    ) -> dict[str, Any]:
+        slot = self._thermal_status
+
+        payload = (
+            slot.message
+            if isinstance(
+                slot.message,
+                dict,
+            )
+            else {}
+        )
+
+        return {
+            "topic":
+                self._thermal_status_topic,
+            "policy":
+                "ONLY_OK_PASSES",
+            "timeout_sec":
+                slot.timeout_sec,
+            "message_count":
+                slot.message_count,
+            "receive_age_sec":
+                self._slot_age(
+                    slot,
+                    now_sec,
+                ),
+            "parse_error":
+                self._thermal_status_parse_error,
+            "schema_version":
+                payload.get(
+                    "schema_version"
+                ),
+            "thermal_status":
+                payload.get(
+                    "thermal_status"
+                ),
+            "thermal_status_name":
+                payload.get(
+                    "thermal_status_name"
+                ),
+            "observed_thermal_status":
+                payload.get(
+                    "observed_thermal_status"
+                ),
+            "observed_thermal_status_name":
+                payload.get(
+                    "observed_thermal_status_name"
+                ),
+            "contract_valid":
+                payload.get(
+                    "contract_valid"
+                ),
+            "input_received":
+                payload.get(
+                    "input_received"
+                ),
+            "warning_source_count":
+                payload.get(
+                    "warning_source_count"
+                ),
+            "critical_source_count":
+                payload.get(
+                    "critical_source_count"
+                ),
+            "invalid_source_count":
+                payload.get(
+                    "invalid_source_count"
+                ),
+            "warning_sources":
+                payload.get(
+                    "warning_sources"
+                ),
+            "critical_sources":
+                payload.get(
+                    "critical_sources"
+                ),
+            "invalid_sources":
+                payload.get(
+                    "invalid_sources"
+                ),
+            "actuator_temperature_semantics_approved":
+                payload.get(
+                    "actuator_temperature_semantics_approved"
+                ),
+            "actuator_limits_validated":
+                payload.get(
+                    "actuator_limits_validated"
+                ),
+            "compute_temperature_semantics_approved":
+                payload.get(
+                    "compute_temperature_semantics_approved"
+                ),
+            "compute_limits_validated":
+                payload.get(
+                    "compute_limits_validated"
+                ),
+            "production_enforcement_enabled":
+                payload.get(
+                    "production_enforcement_enabled"
+                ),
+            "qualification_reasons":
+                payload.get(
+                    "qualification_reasons"
+                ),
+        }
+
+    def _estop_status_summary(
+        self,
+        now_sec: float,
+    ) -> dict[str, Any]:
+        slot = self._estop_status
+
+        payload = (
+            slot.message
+            if isinstance(
+                slot.message,
+                dict,
+            )
+            else {}
+        )
+
+        return {
+            "topic":
+                self._estop_status_topic,
+            "policy":
+                "ONLY_ESTOP_CLEAR_PASSES",
+            "timeout_sec":
+                slot.timeout_sec,
+            "message_count":
+                slot.message_count,
+            "receive_age_sec":
+                self._slot_age(
+                    slot,
+                    now_sec,
+                ),
+            "parse_error":
+                self._estop_status_parse_error,
+            "schema_version":
+                payload.get(
+                    "schema_version"
+                ),
+            "authorization_policy":
+                payload.get(
+                    "authorization_policy"
+                ),
+            "estop_status":
+                payload.get(
+                    "estop_status"
+                ),
+            "estop_status_name":
+                payload.get(
+                    "estop_status_name"
+                ),
+            "observed_estop_status":
+                payload.get(
+                    "observed_estop_status"
+                ),
+            "observed_estop_status_name":
+                payload.get(
+                    "observed_estop_status_name"
+                ),
+            "contract_valid":
+                payload.get(
+                    "contract_valid"
+                ),
+            "input_received":
+                payload.get(
+                    "input_received"
+                ),
+            "input_age_sec":
+                payload.get(
+                    "input_age_sec"
+                ),
+            "source":
+                payload.get(
+                    "source"
+                ),
+            "source_class":
+                payload.get(
+                    "source_class"
+                ),
+            "source_sequence":
+                payload.get(
+                    "source_sequence"
+                ),
+            "passes_estop_gate":
+                payload.get(
+                    "passes_estop_gate"
+                ),
+            "production_qualification_complete":
+                payload.get(
+                    "production_qualification_complete"
+                ),
+            "invalid_reasons":
+                payload.get(
+                    "invalid_reasons"
+                ),
+            "hardware_fault_reasons":
+                payload.get(
+                    "hardware_fault_reasons"
+                ),
+            "qualification_reasons":
+                payload.get(
+                    "qualification_reasons"
+                ),
+            "passive_observer":
+                payload.get(
+                    "passive_observer"
+                ),
+            "physical_estop_reset_requested":
+                payload.get(
+                    "physical_estop_reset_requested"
+                ),
+            "contactor_close_requested":
+                payload.get(
+                    "contactor_close_requested"
+                ),
+            "actuator_power_enable_requested":
+                payload.get(
+                    "actuator_power_enable_requested"
+                ),
+            "automatic_rearm_requested":
+                payload.get(
+                    "automatic_rearm_requested"
+                ),
+            "controller_activation_requested":
+                payload.get(
+                    "controller_activation_requested"
+                ),
+            "command_output_created":
+                payload.get(
+                    "command_output_created"
+                ),
+        }
+
+    @staticmethod
+    def _slot_age(
+        slot: InputSlot,
+        now_sec: float,
+    ) -> Optional[float]:
+        if slot.receive_time_sec is None:
+            return None
+
+        return max(
+            0.0,
+            now_sec - slot.receive_time_sec,
+        )
+
+    def _evaluate_watchdog(
+        self,
+        slot: InputSlot,
+        now_sec: float,
+    ) -> GateResult:
+        if slot.message is None:
+            return GateResult(
+                False,
+                ["NO_MESSAGE"],
+            )
+
+        age_sec = self._slot_age(
+            slot,
+            now_sec,
+        )
+
+        if age_sec is None:
+            return GateResult(
+                False,
+                ["NO_RECEIVE_TIME"],
+            )
+
+        if age_sec > slot.timeout_sec:
+            return GateResult(
+                False,
+                [
+                    (
+                        "RECEIVE_TIMEOUT"
+                        f"({age_sec:.3f}>"
+                        f"{slot.timeout_sec:.3f})"
+                    )
+                ],
+            )
+
+        return GateResult(
+            True,
+            [],
+        )
+
+    def _evaluate_synchronized_state(
+        self,
+    ) -> GateResult:
+        message = self._state_inputs[
+            "synchronized_state"
+        ].message
+
+        reasons: list[str] = []
+
+        if not message.joint_state_valid:
+            reasons.append(
+                "JOINT_STATE_INVALID"
+            )
+
+        if not message.imu_valid:
+            reasons.append(
+                "IMU_INVALID"
+            )
+
+        if not message.synchronized:
+            reasons.append(
+                "STATE_INPUTS_NOT_SYNCHRONIZED"
+            )
+
+        if len(message.joint_names) != 25:
+            reasons.append(
+                "JOINT_COUNT_INVALID"
+            )
+
+        return GateResult(
+            len(reasons) == 0,
+            reasons,
+        )
+
+    def _evaluate_contact_state(
+        self,
+    ) -> GateResult:
+        message = self._state_inputs[
+            "contact_state"
+        ].message
+
+        reasons: list[str] = []
+
+        if not message.estimate_valid:
+            reasons.append(
+                "CONTACT_ESTIMATE_INVALID"
+            )
+
+        if not message.synchronized_inputs:
+            reasons.append(
+                "CONTACT_INPUTS_NOT_SYNCHRONIZED"
+            )
+
+        expected_contacts = {
+            ContactState.SUPPORT_LEFT:
+                (True, False),
+            ContactState.SUPPORT_RIGHT:
+                (False, True),
+            ContactState.SUPPORT_DOUBLE:
+                (True, True),
+            ContactState.SUPPORT_FLIGHT:
+                (False, False),
+        }
+
+        expected = expected_contacts.get(
+            message.support_mode
+        )
+
+        if expected is None:
+            reasons.append(
+                "SUPPORT_MODE_UNKNOWN"
+            )
+
+        elif (
+            message.left_contact,
+            message.right_contact,
+        ) != expected:
+            reasons.append(
+                "SUPPORT_CONTACT_FLAGS_INCONSISTENT"
+            )
+
+        return GateResult(
+            len(reasons) == 0,
+            reasons,
+        )
+
+    def _evaluate_power_state(
+        self,
+    ) -> GateResult:
+        message = self._state_inputs[
+            "power_state"
+        ].message
+
+        reasons: list[str] = []
+
+        if not message.input_fresh:
+            reasons.append(
+                "POWER_INPUT_STALE"
+            )
+
+        if not message.state_valid:
+            reasons.append(
+                "POWER_STATE_INVALID"
+            )
+
+        if (
+            message.health_state
+            != PowerState.HEALTH_NORMAL
+        ):
+            reasons.append(
+                "POWER_HEALTH_NOT_NORMAL"
+                f"({message.health_state})"
+            )
+
+        return GateResult(
+            len(reasons) == 0,
+            reasons,
+        )
+
+    def _evaluate_fall_state(
+        self,
+    ) -> GateResult:
+        message = self._state_inputs[
+            "fall_state"
+        ].message
+
+        reasons: list[str] = []
+
+        if not message.floating_base_fresh:
+            reasons.append(
+                "FLOATING_BASE_STATE_STALE"
+            )
+
+        if not message.contact_fresh:
+            reasons.append(
+                "FALL_CONTACT_STATE_STALE"
+            )
+
+        if not message.inputs_synchronized:
+            reasons.append(
+                "FALL_INPUTS_NOT_SYNCHRONIZED"
+            )
+
+        if not message.floating_base_valid:
+            reasons.append(
+                "FLOATING_BASE_STATE_INVALID"
+            )
+
+        if not message.contact_valid:
+            reasons.append(
+                "FALL_CONTACT_STATE_INVALID"
+            )
+
+        if not message.estimate_valid:
+            reasons.append(
+                "FALL_ESTIMATE_INVALID"
+            )
+
+        if (
+            message.state
+            != FallState.STATE_UPRIGHT
+        ):
+            reasons.append(
+                "FALL_STATE_NOT_UPRIGHT"
+                f"({message.state})"
+            )
+
+        return GateResult(
+            len(reasons) == 0,
+            reasons,
+        )
+
+    def _evaluate_state_gate(
+        self,
+        input_name: str,
+        now_sec: float,
+    ) -> GateResult:
+        slot = self._state_inputs[
+            input_name
+        ]
+
+        watchdog = self._evaluate_watchdog(
+            slot,
+            now_sec,
+        )
+
+        if not watchdog.passed:
+            return watchdog
+
+        evaluators = {
+            "synchronized_state":
+                self._evaluate_synchronized_state,
+            "contact_state":
+                self._evaluate_contact_state,
+            "power_state":
+                self._evaluate_power_state,
+            "fall_state":
+                self._evaluate_fall_state,
+        }
+
+        return evaluators[
+            input_name
+        ]()
+
+    def _evaluate_candidate_command(
+        self,
+        now_sec: float,
+    ) -> tuple[
+        GateResult,
+        int,
+        Optional[float],
+    ]:
+        slot = self._candidate_command
+
+        reasons: list[str] = []
+
+        publisher_count = self.count_publishers(
+            self._candidate_command_topic
+        )
+
+        if publisher_count != 1:
+            reasons.append(
+                "PUBLISHER_COUNT_NOT_ONE"
+                f"({publisher_count})"
+            )
+
+        watchdog = self._evaluate_watchdog(
+            slot,
+            now_sec,
+        )
+
+        reasons.extend(
+            watchdog.reasons
+        )
+
+        if slot.message is not None:
+            values = [
+                float(value)
+                for value
+                in slot.message.data
+            ]
+
+            if (
+                len(values)
+                != self._expected_candidate_size
+            ):
+                reasons.append(
+                    "COMMAND_LENGTH_INVALID"
+                    f"({len(values)}!="
+                    f"{self._expected_candidate_size})"
+                )
+
+            else:
+                for index, value in enumerate(
+                    values
+                ):
+                    if not math.isfinite(
+                        value
+                    ):
+                        reasons.append(
+                            "COMMAND_NONFINITE"
+                            f"({index})"
+                        )
+                        continue
+
+                    limit = (
+                        self
+                        ._candidate_effort_abs_limits_nm[
+                            index
+                        ]
+                    )
+
+                    if (
+                        abs(value)
+                        > limit + 1.0e-12
+                    ):
+                        reasons.append(
+                            "EFFORT_LIMIT_EXCEEDED"
+                            f"({index},"
+                            f"{value:.6f},"
+                            f"{limit:.6f})"
+                        )
+
+        return (
+            GateResult(
+                len(reasons) == 0,
+                reasons,
+            ),
+            publisher_count,
+            self._slot_age(
+                slot,
+                now_sec,
+            ),
+        )
+
+    def _evaluate_snapshot(
+        self,
+        now_sec: Optional[float] = None,
+    ) -> SafetySnapshot:
+        if now_sec is None:
+            now_sec = (
+                self._steady_now_sec()
+            )
+
+        state_results = {
+            name:
+                self._evaluate_state_gate(
+                    name,
+                    now_sec,
+                )
+            for name
+            in self._state_inputs
+        }
+
+        state_results[
+            "joint_limit_status"
+        ] = (
+            self._evaluate_joint_limit_status(
+                now_sec
+            )
+        )
+
+        state_results[
+            "effort_limit_status"
+        ] = (
+            self._evaluate_effort_limit_status(
+                now_sec
+            )
+        )
+
+        state_results[
+            "thermal_status"
+        ] = (
+            self._evaluate_thermal_status(
+                now_sec
+            )
+        )
+
+        state_results[
+            "estop_status"
+        ] = (
+            self._evaluate_estop_status(
+                now_sec
+            )
+        )
+
+        state_preconditions_met = all(
+            result.passed
+            for result
+            in state_results.values()
+        )
+
+        (
+            candidate_result,
+            candidate_publisher_count,
+            candidate_age_sec,
+        ) = self._evaluate_candidate_command(
+            now_sec
+        )
+
+        ready_for_authorization = (
+            state_preconditions_met
+            and candidate_result.passed
+        )
+
+        return SafetySnapshot(
+            state_results=
+                state_results,
+            candidate_result=
+                candidate_result,
+            state_preconditions_met=
+                state_preconditions_met,
+            ready_for_authorization=
+                ready_for_authorization,
+            candidate_publisher_count=
+                candidate_publisher_count,
+            candidate_age_sec=
+                candidate_age_sec,
+        )
+
+    def _snapshot_reasons(
+        self,
+        snapshot: SafetySnapshot,
+    ) -> list[str]:
+        reasons = [
+            f"{name}:{reason}"
+            for name, result
+            in snapshot.state_results.items()
+            for reason
+            in result.reasons
+        ]
+
+        reasons.extend(
+            f"candidate:{reason}"
+            for reason
+            in snapshot.candidate_result.reasons
+        )
+
+        return reasons
+
+    def _on_set_authorization(
+        self,
+        request: SetBool.Request,
+        response: SetBool.Response,
+    ) -> SetBool.Response:
+        if not request.data:
+            self._command_authorized = False
+            self._authorization_sequence += 1
+
+            self._publish_zero_output()
+
+            response.success = True
+
+            response.message = (
+                "Command authorization disabled. "
+                "Zero output is active."
+            )
+
+            return response
+
+        if self._fault_latched:
+            response.success = False
+
+            response.message = (
+                "Arm request rejected: "
+                "fault is latched. "
+                "Reset faults first."
+            )
+
+            return response
+
+        snapshot = (
+            self._evaluate_snapshot()
+        )
+
+        if not snapshot.ready_for_authorization:
+            reasons = (
+                self._snapshot_reasons(
+                    snapshot
+                )
+            )
+
+            response.success = False
+
+            response.message = (
+                "Arm request rejected: "
+                + ",".join(reasons)
+            )
+
+            return response
+
+        self._command_authorized = True
+        self._authorization_sequence += 1
+
+        response.success = True
+
+        response.message = (
+            "Command authorization enabled in "
+            "ZERO_EFFORT_ONLY mode."
+        )
+
+        return response
+
+    def _on_reset_faults(
+        self,
+        request: Trigger.Request,
+        response: Trigger.Response,
+    ) -> Trigger.Response:
+        del request
+
+        if self._command_authorized:
+            response.success = False
+
+            response.message = (
+                "Fault reset rejected while armed. "
+                "Disarm first."
+            )
+
+            return response
+
+        snapshot = (
+            self._evaluate_snapshot()
+        )
+
+        if not snapshot.ready_for_authorization:
+            response.success = False
+
+            response.message = (
+                "Fault reset rejected: safety "
+                "preconditions are not healthy."
+            )
+
+            return response
+
+        self._fault_latched = False
+        self._fault_reasons = []
+
+        response.success = True
+        response.message = (
+            "Safety fault latch cleared."
+        )
+
+        return response
+
+    def _publish_zero_output(
+        self,
+    ) -> None:
+        message = Float64MultiArray()
+
+        message.data = list(
+            self._zero_output
+        )
+
+        self._final_command_publisher.publish(
+            message
+        )
+
+        self._output_sequence += 1
+
+    def _publish_authorized_output(
+        self,
+        snapshot: SafetySnapshot,
+    ) -> None:
+        if not snapshot.ready_for_authorization:
+            self._publish_zero_output()
+            return
+
+        message = Float64MultiArray()
+
+        message.data = [
+            float(value)
+            for value
+            in self._candidate_command.message.data
+        ]
+
+        self._final_command_publisher.publish(
+            message
+        )
+
+        self._output_sequence += 1
+
+    def _update_state_machine(
+        self,
+        snapshot: SafetySnapshot,
+    ) -> None:
+        if (
+            self._command_authorized
+            and not snapshot.ready_for_authorization
+        ):
+            self._command_authorized = False
+            self._fault_latched = True
+
+            self._fault_reasons = (
+                self._snapshot_reasons(
+                    snapshot
+                )
+            )
+
+            self._authorization_sequence += 1
+
+            self.get_logger().error(
+                "Safety fault latched while armed: "
+                + ",".join(
+                    self._fault_reasons
+                )
+            )
+
+    def _current_mode(
+        self,
+        snapshot: SafetySnapshot,
+    ) -> str:
+        if self._fault_latched:
+            return (
+                self.MODE_FAULT_LATCHED
+            )
+
+        if self._command_authorized:
+            return (
+                self.MODE_ARMED_ZERO_ONLY
+            )
+
+        if snapshot.ready_for_authorization:
+            return (
+                self.MODE_DISARMED_READY
+            )
+
+        return (
+            self.MODE_DISARMED_INHIBITED
+        )
+
+    def _evaluate_publish_and_output(
+        self,
+    ) -> None:
+        now_sec = self._steady_now_sec()
+
+        snapshot = (
+            self._evaluate_snapshot(
+                now_sec
+            )
+        )
+
+        self._update_state_machine(
+            snapshot
+        )
+
+        if self._command_authorized:
+            self._publish_authorized_output(
+                snapshot
+            )
+        else:
+            self._publish_zero_output()
+
+        mode = self._current_mode(
+            snapshot
+        )
+
+        inhibit_reasons = (
+            self._snapshot_reasons(
+                snapshot
+            )
+        )
+
+        payload = {
+            "schema_version": 8,
+
+            "node":
+                self.get_fully_qualified_name(),
+
+            "mode":
+                mode,
+
+            "command_authorized":
+                self._command_authorized,
+
+            "fault_latched":
+                self._fault_latched,
+
+            "fault_reasons":
+                self._fault_reasons,
+
+            "authorization_sequence":
+                self._authorization_sequence,
+
+            "output_sequence":
+                self._output_sequence,
+
+            "authorization_preconditions_met":
+                snapshot.state_preconditions_met,
+
+            "candidate_ready_for_authorization":
+                snapshot.ready_for_authorization,
+
+            "candidate_command_valid":
+                snapshot.candidate_result.passed,
+
+            "candidate_command_reasons":
+                snapshot.candidate_result.reasons,
+
+            "candidate_publisher_count":
+                snapshot.candidate_publisher_count,
+
+            "candidate_command_age_sec":
+                snapshot.candidate_age_sec,
+
+            "candidate_command_subscription_created":
+                True,
+
+            "final_command_publisher_created":
+                True,
+
+            "final_command_topic":
+                self._final_command_topic,
+
+            "final_output_profile":
+                "ZERO_EFFORT_ONLY",
+
+            "expected_candidate_size":
+                self._expected_candidate_size,
+
+            "controller_activation_requested":
+                False,
+
+            "joint_limit_policy":
+                "ONLY_OK_PASSES",
+
+            "joint_limit_status":
+                self._joint_limit_status_summary(
+                    now_sec
+                ),
+
+            "effort_limit_policy":
+                "ONLY_OK_PASSES",
+
+            "effort_limit_status":
+                self._effort_limit_status_summary(
+                    now_sec
+                ),
+
+            "thermal_policy":
+                "ONLY_OK_PASSES",
+
+            "thermal_status":
+                self._thermal_status_summary(
+                    now_sec
+                ),
+
+            "estop_policy":
+                "ONLY_ESTOP_CLEAR_PASSES",
+
+            "estop_status":
+                self._estop_status_summary(
+                    now_sec
+                ),
+
+            "state_gate_results": {
+                name: {
+                    "passed":
+                        result.passed,
+                    "reasons":
+                        result.reasons,
+                }
+                for name, result
+                in snapshot.state_results.items()
+            },
+
+            "inhibit_reasons":
+                inhibit_reasons,
+
+            "uptime_sec":
+                max(
+                    0.0,
+                    (
+                        now_sec
+                        - self._start_time_sec
+                    ),
+                ),
+
+            "status_message":
+                (
+                    "Authorized zero-only output active."
+                    if self._command_authorized
+                    else
+                    "Disarmed or inhibited; "
+                    "zero output active."
+                ),
+        }
+
+        status_message = String()
+
+        status_message.data = json.dumps(
+            payload,
+            separators=(",", ":"),
+            sort_keys=True,
+        )
+
+        self._status_publisher.publish(
+            status_message
+        )
+
+        self._publish_diagnostics(
+            mode=mode,
+            snapshot=snapshot,
+            inhibit_reasons=
+                inhibit_reasons,
+        )
+
+    def _publish_diagnostics(
+        self,
+        *,
+        mode: str,
+        snapshot: SafetySnapshot,
+        inhibit_reasons: list[str],
+    ) -> None:
+        status = DiagnosticStatus()
+
+        if self._fault_latched:
+            status.level = (
+                DiagnosticStatus.ERROR
+            )
+
+        elif snapshot.ready_for_authorization:
+            status.level = (
+                DiagnosticStatus.OK
+            )
+
+        else:
+            status.level = (
+                DiagnosticStatus.WARN
+            )
+
+        status.name = (
+            "humanoid/command_safety_gate"
+        )
+
+        status.hardware_id = (
+            "humanoid_command_path"
+        )
+
+        status.message = mode
+
+        status.values = [
+            KeyValue(
+                key="mode",
+                value=mode,
+            ),
+
+            KeyValue(
+                key="command_authorized",
+                value=str(
+                    self._command_authorized
+                ).lower(),
+            ),
+
+            KeyValue(
+                key="fault_latched",
+                value=str(
+                    self._fault_latched
+                ).lower(),
+            ),
+
+            KeyValue(
+                key="ready_for_authorization",
+                value=str(
+                    snapshot.ready_for_authorization
+                ).lower(),
+            ),
+
+            KeyValue(
+                key="final_output_profile",
+                value="ZERO_EFFORT_ONLY",
+            ),
+
+            KeyValue(
+                key="controller_activation_requested",
+                value="false",
+            ),
+
+            KeyValue(
+                key="joint_limit_policy",
+                value="ONLY_OK_PASSES",
+            ),
+
+            KeyValue(
+                key="joint_limit_gate_passed",
+                value=str(
+                    snapshot.state_results[
+                        "joint_limit_status"
+                    ].passed
+                ).lower(),
+            ),
+
+            KeyValue(
+                key="joint_limit_gate_reasons",
+                value=",".join(
+                    snapshot.state_results[
+                        "joint_limit_status"
+                    ].reasons
+                ),
+            ),
+
+            KeyValue(
+                key="effort_limit_policy",
+                value="ONLY_OK_PASSES",
+            ),
+
+            KeyValue(
+                key="effort_limit_gate_passed",
+                value=str(
+                    snapshot.state_results[
+                        "effort_limit_status"
+                    ].passed
+                ).lower(),
+            ),
+
+            KeyValue(
+                key="effort_limit_gate_reasons",
+                value=",".join(
+                    snapshot.state_results[
+                        "effort_limit_status"
+                    ].reasons
+                ),
+            ),
+
+            KeyValue(
+                key="thermal_policy",
+                value="ONLY_OK_PASSES",
+            ),
+
+            KeyValue(
+                key="thermal_gate_passed",
+                value=str(
+                    snapshot.state_results[
+                        "thermal_status"
+                    ].passed
+                ).lower(),
+            ),
+
+            KeyValue(
+                key="thermal_gate_reasons",
+                value=",".join(
+                    snapshot.state_results[
+                        "thermal_status"
+                    ].reasons
+                ),
+            ),
+
+            KeyValue(
+                key="estop_policy",
+                value="ONLY_ESTOP_CLEAR_PASSES",
+            ),
+
+            KeyValue(
+                key="estop_gate_passed",
+                value=str(
+                    snapshot.state_results[
+                        "estop_status"
+                    ].passed
+                ).lower(),
+            ),
+
+            KeyValue(
+                key="estop_gate_reasons",
+                value=",".join(
+                    snapshot.state_results[
+                        "estop_status"
+                    ].reasons
+                ),
+            ),
+
+            KeyValue(
+                key="inhibit_reasons",
+                value=",".join(
+                    inhibit_reasons
+                ),
+            ),
+        ]
+
+        message = DiagnosticArray()
+
+        message.header.stamp = (
+            self.get_clock().now().to_msg()
+        )
+
+        message.status = [
+            status
+        ]
+
+        self._diagnostics_publisher.publish(
+            message
+        )
+
+
+def main(
+    args: Optional[list[str]] = None,
+) -> None:
+    rclpy.init(
+        args=args
+    )
+
+    node: Optional[
+        CommandSafetyGateNode
+    ] = None
+
+    try:
+        node = (
+            CommandSafetyGateNode()
+        )
+
+        rclpy.spin(
+            node
+        )
+
+    except (
+        KeyboardInterrupt,
+        ExternalShutdownException,
+    ):
+        pass
+
+    finally:
+        if node is not None:
+            node.destroy_node()
+
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+if __name__ == "__main__":
+    main()
