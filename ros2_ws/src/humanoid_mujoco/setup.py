@@ -123,6 +123,8 @@ setup(
     license="Apache-2.0",
     tests_require=["pytest"],
     entry_points={
-        "console_scripts": [],
+        "console_scripts": [
+            "mujoco_joint_impedance_servo_node = humanoid_mujoco.mujoco_joint_impedance_servo_node:main",
+        ],
     },
 )

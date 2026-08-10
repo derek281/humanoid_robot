@@ -15,6 +15,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/FallState.msg"
   "msg/PowerState.msg"
   "msg/HumanoidState.msg"
+  "msg/JointImpedanceCommand.msg"
   "msg/PelvisImuState.msg"
   "msg/ContactState.msg"
   "msg/ComState.msg"
