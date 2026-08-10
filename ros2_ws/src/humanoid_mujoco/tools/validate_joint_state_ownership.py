@@ -1,9 +1,18 @@
 #!/usr/bin/env python3
 
+"""Validate ROS 2 joint state ownership for the Asimov Mujoco stack.
+
+This script checks that exactly one controller manager, one joint state
+broadcaster, and one MuJoCo ros2_control node exist. It also validates
+that the `/joint_states` and `/dynamic_joint_states` topics each have a
+single publisher and that the publisher is `joint_state_broadcaster`.
+"""
+
 import subprocess
 import sys
 
 
+# Expected counts for critical ROS 2 nodes involved in joint state ownership
 REQUIRED_NODE_COUNTS = {
     "/controller_manager": 1,
     "/joint_state_broadcaster": 1,
@@ -12,6 +21,7 @@ REQUIRED_NODE_COUNTS = {
 
 
 def run_command(command):
+    """Run a command and return stdout, raising on nonzero exit status."""
     result = subprocess.run(
         command,
         stdout=subprocess.PIPE,
@@ -31,6 +41,7 @@ def run_command(command):
 
 
 def get_node_list():
+    """Return a list of active ROS 2 node names."""
     output = run_command(
         [
             "ros2",
@@ -47,6 +58,7 @@ def get_node_list():
 
 
 def get_topic_info(topic):
+    """Return verbose topic information for the given ROS 2 topic."""
     return run_command(
         [
             "ros2",
@@ -59,6 +71,7 @@ def get_topic_info(topic):
 
 
 def extract_publisher_count(text):
+    """Parse the publisher count from `ros2 topic info --verbose` output."""
     for line in text.splitlines():
         line = line.strip()
 
@@ -71,6 +84,7 @@ def extract_publisher_count(text):
 
 
 def extract_publisher_nodes(text):
+    """Collect publisher node names from the verbose topic info output."""
     nodes = []
 
     in_publisher = False
@@ -78,6 +92,7 @@ def extract_publisher_nodes(text):
     for raw_line in text.splitlines():
         line = raw_line.strip()
 
+        # Track the section between publisher and subscription entries.
         if line.startswith("Publisher count:"):
             in_publisher = True
             continue
@@ -86,10 +101,7 @@ def extract_publisher_nodes(text):
             in_publisher = False
             continue
 
-        if (
-            in_publisher
-            and line.startswith("Node name:")
-        ):
+        if in_publisher and line.startswith("Node name:"):
             nodes.append(
                 line.split(":", 1)[1].strip()
             )
@@ -98,6 +110,7 @@ def extract_publisher_nodes(text):
 
 
 def main():
+    """Run the joint state ownership validation and print a summary."""
     print("=" * 68)
     print(
         "LAYER 05-02.05 — JOINT STATE OWNERSHIP VALIDATION"

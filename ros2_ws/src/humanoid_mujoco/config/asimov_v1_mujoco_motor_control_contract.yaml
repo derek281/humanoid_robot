@@ -1,0 +1,170 @@
+# Asimov v1 Mujoco Motor Control Contract
+#
+# Purpose: Defines the simulated motor-control "contract" used by
+# the Mujoco backend and the rest of the stack. This file documents
+# the expected command fields, control semantics, timing assumptions,
+# and mappings to future real-hardware adapters.
+#
+# Notes:
+# - Keep `schema_version` updated when changing the contract format.
+# - Fields marked with `status:` indicate work-items or audits still pending.
+# - Timing fields in `simulation_timing` are simulation-side assumptions
+#   and should not be blindly copied to the physical CAN bus.
+
+schema_version: 1
+
+# Robot identity and joint counts used for validation and tooling
+robot:
+  name: asimov_v1
+  logical_joint_count: 25
+  actuated_joint_count: 23
+  state_only_joint_count: 2
+
+# Scope: describes where this contract applies and its intended purpose
+scope:
+  backend: mujoco
+  package_owner: humanoid_mujoco
+  purpose: encos_equivalent_simulated_motor_control
+
+# Architecture: owners and high-level command semantics
+architecture:
+  high_level_controller_owner: humanoid_control
+  simulation_motor_controller_owner: humanoid_mujoco
+  real_motor_controller_owner: encos_embedded_driver
+
+  # `command_semantics` describes the interpretation of the command fields
+  # (here: a hybrid joint-impedance controller combining position and torque)
+  command_semantics: hybrid_joint_impedance
+
+  # `command_fields` lists the fields expected in a joint command message
+  # - `desired_position_rad`: target joint angle (radians)
+  # - `desired_velocity_rad_s`: target joint velocity (rad/s)
+  # - `stiffness_nm_per_rad`: position stiffness (Nm/rad)
+  # - `damping_nm_s_per_rad`: damping (Nm*s/rad)
+  # - `feedforward_torque_nm`: optional torque feedforward (Nm)
+  command_fields:
+    - desired_position_rad
+    - desired_velocity_rad_s
+    - stiffness_nm_per_rad
+    - damping_nm_s_per_rad
+    - feedforward_torque_nm
+
+  # Control law used in simulation: clarify how command fields map to torque
+  control_law:
+    expression: "tau_cmd = kp*(q_des - q) + kd*(dq_des - dq) + tau_ff"
+
+  # Flags indicating whether trajectory generation and motor control are
+  # implemented as separate responsibilities.
+  trajectory_generation_is_motor_control: false
+  motor_control_is_trajectory_generation: false
+
+# Simulation timing assumptions: frequencies used by the simulation
+simulation_timing:
+  mujoco_physics_hz: 500   # MuJoCo internal physics update rate
+  ros2_control_hz: 250     # Controller update rate for ros2_control
+
+  # Execution rate metadata for motor servo; currently pending a decision
+  motor_servo_execution_rate:
+    status: pending
+    decision_layer: "05-03.03"
+
+  # High-level controller update rate (documentation/status)
+  high_level_control_rate:
+    status: pending
+
+  # Note: real hardware CAN rates are not defined by the simulation
+  real_encos_can_rate:
+    status: not_defined_by_simulation
+
+# Simulation backend specifics and actuator modeling choices
+simulation_backend:
+  # Current ros2_control command interface used in simulation (effort/position/velocity)
+  current_ros2_control_command_interface: effort
+
+  # Actuator type audit status (decides final MuJoCo actuator selection)
+  final_mujoco_actuator_type:
+    status: pending_actuator_audit
+
+  # Prefer built-in MuJoCo actuator dynamics where appropriate
+  use_builtin_mujoco_actuator_dynamics_where_practical: true
+
+  # Emulation and electrical modeling statuses
+  custom_motor_firmware_emulation_required:
+    status: not_yet_demonstrated
+
+  electrical_current_loop_model_required:
+    status: not_yet_demonstrated
+
+# Safety-related flags affecting permitted motion and controller activation
+safety:
+  # These flags indicate whether motion or controller activation is allowed
+  nonzero_motion_allowed_in_05_03_01: false
+  controller_activation_allowed_in_05_03_01: false
+
+  # Preserve safety controllers and higher-layer safety contracts by default
+  preserve_safe_effort_controller_inactive: true
+  preserve_layer04_safety_contract: true
+
+  # Validation flags (tests/audits should flip these to true when complete)
+  gains_validated: false
+  actuator_dynamics_validated: false
+  impedance_control_validated: false
+
+# Joints that are state-only (no direct actuation in this contract)
+state_only_joints:
+  - left_wrist_yaw_joint
+  - right_wrist_yaw_joint
+
+# List of actuated joints controlled by the motor controller
+# Grouping follows left/right and functional areas for readability
+actuated_joints:
+  - left_hip_pitch_joint
+  - left_hip_roll_joint
+  - left_hip_yaw_joint
+  - left_knee_joint
+  - left_ankle_pitch_joint
+  - left_ankle_roll_joint
+
+  - right_hip_pitch_joint
+  - right_hip_roll_joint
+  - right_hip_yaw_joint
+  - right_knee_joint
+  - right_ankle_pitch_joint
+  - right_ankle_roll_joint
+
+  - waist_yaw_joint
+
+  - neck_yaw_joint
+  - neck_pitch_joint
+
+  - right_shoulder_pitch_joint
+  - right_shoulder_roll_joint
+  - right_shoulder_yaw_joint
+  - right_elbow_joint
+
+  - left_shoulder_pitch_joint
+  - left_shoulder_roll_joint
+  - left_shoulder_yaw_joint
+  - left_elbow_joint
+
+# Mapping and notes for future real-hardware integration
+future_real_hardware_mapping:
+  backend: encos
+  physical_compute: nanopc_t6
+
+  hardware_command_translation:
+    status: pending_encos_protocol_validation
+
+  # The abstract command contract documents the hardware-independent fields
+  abstract_command_contract:
+    - desired_position_rad
+    - desired_velocity_rad_s
+    - stiffness_nm_per_rad
+    - damping_nm_s_per_rad
+    - feedforward_torque_nm
+
+  # Rule: guidance for how adapters should translate simulation commands
+  rule: >
+    The real hardware adapter shall translate the hardware-independent
+    joint command into ENCOS-supported control modes. Simulation timing
+    shall not be copied automatically to the physical CAN bus.

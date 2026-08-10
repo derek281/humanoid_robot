@@ -378,28 +378,37 @@
     <global azimuth="-140" elevation="-20"/>
   </visual>
 
-  <!-- BEGIN GENERATED ACTUATORS: COMPONENT 00-06.11 -->
   <!--
-    Native torque motors for the current 23-DOF baseline.
+  ASIMOV v1 ankle actuator model
 
-    IMPORTANT:
-    The +/-1 N*m ranges are provisional validation limits.
-    Replace them with verified actuator and reducer limits
-    before standing, balancing, or walking experiments.
-  -->
+  The physical ankle uses two EC-A4310-P2-36 actuator modules
+  coupled through a parallel RSU transmission.
+
+  The MuJoCo ankle_pitch_joint and ankle_roll_joint motors below
+  are reduced-order JOINT-SPACE EQUIVALENT actuators.
+
+  Therefore their ctrlrange/forcerange values represent the
+  ASIMOV joint-side pitch/roll torque envelopes, not the intrinsic
+  12 Nm rated / 36 Nm peak torque rating of an individual EC-A4310
+  actuator module.
+
+  Full motor-A/motor-B RSU linkage geometry and Jacobian mapping
+  are intentionally deferred until verified mechanical CAD data
+  are available.
+-->
   <actuator>
     <motor name="motor_left_hip_pitch_joint" joint="left_hip_pitch_joint" gear="1" ctrllimited="true" ctrlrange="-40 40" forcelimited="true" forcerange="-120 120" />
     <motor name="motor_left_hip_roll_joint" joint="left_hip_roll_joint" gear="1" ctrllimited="true" ctrlrange="-30 30" forcelimited="true" forcerange="-90 90" />
     <motor name="motor_left_hip_yaw_joint" joint="left_hip_yaw_joint" gear="1" ctrllimited="true" ctrlrange="-20 20" forcelimited="true" forcerange="-60 60" />
     <motor name="motor_left_knee_joint" joint="left_knee_joint" gear="1" ctrllimited="true" ctrlrange="-25 25" forcelimited="true" forcerange="-75 75" />
-    <motor name="motor_left_ankle_pitch_joint" joint="left_ankle_pitch_joint" gear="1" ctrllimited="true" ctrlrange="-12 12" forcelimited="true" forcerange="-36 36" />
-    <motor name="motor_left_ankle_roll_joint" joint="left_ankle_roll_joint" gear="1" ctrllimited="true" ctrlrange="-12 12" forcelimited="true" forcerange="-36 36" />
+    <motor name="motor_left_ankle_pitch_joint" joint="left_ankle_pitch_joint" gear="1" ctrllimited="true" ctrlrange="-40 40" forcelimited="true" forcerange="-145.4 145.4" />
+    <motor name="motor_left_ankle_roll_joint" joint="left_ankle_roll_joint" gear="1" ctrllimited="true" ctrlrange="-17 17" forcelimited="true" forcerange="-57.6 57.6" />
     <motor name="motor_right_hip_pitch_joint" joint="right_hip_pitch_joint" gear="1" ctrllimited="true" ctrlrange="-40 40" forcelimited="true" forcerange="-120 120" />
     <motor name="motor_right_hip_roll_joint" joint="right_hip_roll_joint" gear="1" ctrllimited="true" ctrlrange="-30 30" forcelimited="true" forcerange="-90 90" />
     <motor name="motor_right_hip_yaw_joint" joint="right_hip_yaw_joint" gear="1" ctrllimited="true" ctrlrange="-20 20" forcelimited="true" forcerange="-60 60" />
     <motor name="motor_right_knee_joint" joint="right_knee_joint" gear="1" ctrllimited="true" ctrlrange="-25 25" forcelimited="true" forcerange="-75 75" />
-    <motor name="motor_right_ankle_pitch_joint" joint="right_ankle_pitch_joint" gear="1" ctrllimited="true" ctrlrange="-12 12" forcelimited="true" forcerange="-36 36" />
-    <motor name="motor_right_ankle_roll_joint" joint="right_ankle_roll_joint" gear="1" ctrllimited="true" ctrlrange="-12 12" forcelimited="true" forcerange="-36 36" />
+    <motor name="motor_right_ankle_roll_joint" joint="right_ankle_roll_joint" gear="1" ctrllimited="true" ctrlrange="-17 17" forcelimited="true" forcerange="-57.6 57.6" />
+    <motor name="motor_right_ankle_pitch_joint" joint="right_ankle_pitch_joint" gear="1" ctrllimited="true" ctrlrange="-40 40" forcelimited="true" forcerange="-145.4 145.4" />
     <motor name="motor_waist_yaw_joint" joint="waist_yaw_joint" gear="1" ctrllimited="true" ctrlrange="-40 40" forcelimited="true" forcerange="-120 120" />
     <motor name="motor_neck_yaw_joint" joint="neck_yaw_joint" gear="1" ctrllimited="true" ctrlrange="-12 12" forcelimited="true" forcerange="-36 36" />
     <motor name="motor_neck_pitch_joint" joint="neck_pitch_joint" gear="1" ctrllimited="true" ctrlrange="-12 12" forcelimited="true" forcerange="-36 36" />
