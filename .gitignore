@@ -40,9 +40,9 @@ ros2_ws/install/
 ros2_ws/log/
 
 # Python virtual environments
-#.venv/
-#.venv_*/
-#venv/
+.venv/
+.venv_*/
+venv/
 env/
 
 # Python generated files
