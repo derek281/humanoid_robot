@@ -306,17 +306,31 @@ def generate_launch_description() -> LaunchDescription:
     # ----------------------------------------------------------------
 
     robot_description_publisher = Node(
-        package="robot_state_publisher",
-        executable="robot_state_publisher",
-        name="mujoco_control_description_publisher",
-        output="screen",
-        parameters=[
-            {
-                "robot_description": robot_description,
-                "use_sim_time": True,
-            }
-        ],
-    )
+    package="robot_state_publisher",
+    executable="robot_state_publisher",
+    name="mujoco_control_description_publisher",
+    output="screen",
+    parameters=[
+        {
+            "robot_description": robot_description,
+            "use_sim_time": True,
+        }
+    ],
+    remappings=[
+        (
+            "/joint_states",
+            "/mujoco_control_description/joint_states_unused",
+        ),
+        (
+            "/tf",
+            "/mujoco_control_description/tf",
+        ),
+        (
+            "/tf_static",
+            "/mujoco_control_description/tf_static",
+        ),
+    ],
+)
 
     # ----------------------------------------------------------------
     # Start the MuJoCo-specific ros2_control node.
