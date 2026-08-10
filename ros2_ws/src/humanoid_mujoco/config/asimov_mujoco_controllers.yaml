@@ -20,16 +20,23 @@
 
 controller_manager:
   ros__parameters:
-    # MuJoCo timestep:
+    # ASIMOV v1 practical low-level control rate.
     #
-    #   timestep = 0.002 seconds
-    #   update rate = 1 / 0.002 = 500 Hz
+    # MuJoCo physics remains at:
     #
-    # Matching these nominal rates avoids deliberately skipping or
-    # duplicating control updates during the first integration test.
-    update_rate: 500
+    #   timestep = 0.002 s
+    #   physics  = 500 Hz
+    #
+    # ros2_control intentionally operates slower:
+    #
+    #   control period = 0.005 s
+    #   control rate   = 200 Hz
+    #
+    # This provides adequate control bandwidth while leaving
+    # CPU margin for state estimation, balance, walking,
+    # safety, and other ROS 2 processing.
+    update_rate: 200
 
-    # The MuJoCo system publishes /clock.
     use_sim_time: true
 
     # Publishes position, velocity, and effort state interfaces.
