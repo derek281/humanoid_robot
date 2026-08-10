@@ -142,6 +142,26 @@ ros2 launch \
   asimov_mujoco_state_sensors.launch.py
 ```
 
+```bash
+cd ~/robot_project/humanoid_robot/ros2_ws
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+
+# Find executable
+ros2 pkg executables humanoid_state_processing
+
+# Check whether already running
+ros2 node list | grep -i aggregator
+
+# Run
+ros2 run humanoid_state_processing \
+  humanoid_state_aggregator \
+  --ros-args \
+  --params-file "$(ros2 pkg prefix humanoid_state_processing)/share/humanoid_state_processing/config/state_aggregator.yaml" \
+  -p use_sim_time:=true
+```
+
+
 ### Terminal 3 — Start the complete Layer 03 pipeline
 
 ``` bash
