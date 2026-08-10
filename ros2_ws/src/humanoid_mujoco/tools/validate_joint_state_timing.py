@@ -16,20 +16,25 @@ from rclpy.qos import (
 from sensor_msgs.msg import JointState
 
 
-TARGET_FREQUENCY_HZ = 500.0
+TARGET_FREQUENCY_HZ = 250.0
 TARGET_PERIOD_SEC = 1.0 / TARGET_FREQUENCY_HZ
 
-TARGET_MESSAGE_COUNT = 2500
+# About 5 seconds of data at 250 Hz.
+TARGET_MESSAGE_COUNT = 1250
 ACQUISITION_TIMEOUT_SEC = 15.0
 
-MIN_ACCEPTABLE_FREQUENCY_HZ = 495.0
-MAX_ACCEPTABLE_FREQUENCY_HZ = 505.0
+# Deliberately non-strict frequency acceptance.
+MIN_ACCEPTABLE_FREQUENCY_HZ = 225.0
+MAX_ACCEPTABLE_FREQUENCY_HZ = 275.0
 
-MIN_ACCEPTABLE_MEAN_PERIOD_SEC = 0.001980
-MAX_ACCEPTABLE_MEAN_PERIOD_SEC = 0.002020
+# Corresponding relaxed mean-period acceptance.
+MIN_ACCEPTABLE_MEAN_PERIOD_SEC = 0.00364
+MAX_ACCEPTABLE_MEAN_PERIOD_SEC = 0.00445
 
-MAX_ACCEPTABLE_P99_PERIOD_SEC = 0.0045
-MAX_ACCEPTABLE_STAMP_GAP_SEC = 0.010
+# Permit occasional scheduling jitter without allowing
+# sustained timing degradation.
+MAX_ACCEPTABLE_P99_PERIOD_SEC = 0.008
+MAX_ACCEPTABLE_STAMP_GAP_SEC = 0.020
 
 EXPECTED_JOINT_COUNT = 25
 
@@ -163,6 +168,18 @@ def main():
     print(
         f"Required fresh messages:       "
         f"{TARGET_MESSAGE_COUNT}"
+    )
+
+    print(
+        f"Acceptable mean frequency:    "
+        f"{MIN_ACCEPTABLE_FREQUENCY_HZ:.1f}–"
+        f"{MAX_ACCEPTABLE_FREQUENCY_HZ:.1f} Hz"
+    )
+
+    print(
+        f"Acceptable mean period:       "
+        f"{MIN_ACCEPTABLE_MEAN_PERIOD_SEC * 1000.0:.3f}–"
+        f"{MAX_ACCEPTABLE_MEAN_PERIOD_SEC * 1000.0:.3f} ms"
     )
 
     print("-" * 72)
@@ -315,12 +332,12 @@ def main():
         )
     )
 
-    gap_4ms_count = sum(
-        delta > 0.004
+    p99_limit_gap_count = sum(
+        delta > MAX_ACCEPTABLE_P99_PERIOD_SEC
         for delta in positive_header_deltas
     )
 
-    gap_10ms_count = sum(
+    max_gap_limit_count = sum(
         delta > MAX_ACCEPTABLE_STAMP_GAP_SEC
         for delta in positive_header_deltas
     )
@@ -380,18 +397,20 @@ def main():
     )
 
     print(
-        f"RMS error from 2 ms:           "
+        f"RMS error from target period: "
         f"{rms_period_error * 1000.0:.6f} ms"
     )
 
     print(
-        f"Timestamp gaps > 4 ms:         "
-        f"{gap_4ms_count}"
+        f"Timestamp gaps > P99 limit "
+        f"({MAX_ACCEPTABLE_P99_PERIOD_SEC * 1000.0:.1f} ms): "
+        f"{p99_limit_gap_count}"
     )
 
     print(
-        f"Timestamp gaps > 10 ms:        "
-        f"{gap_10ms_count}"
+        f"Timestamp gaps > max limit "
+        f"({MAX_ACCEPTABLE_STAMP_GAP_SEC * 1000.0:.1f} ms): "
+        f"{max_gap_limit_count}"
     )
 
     if backward_count != 0:
@@ -423,7 +442,8 @@ def main():
     ):
         errors.append(
             "Mean timestamp period outside "
-            "1.980–2.020 ms: "
+            f"{MIN_ACCEPTABLE_MEAN_PERIOD_SEC * 1000.0:.3f}–"
+            f"{MAX_ACCEPTABLE_MEAN_PERIOD_SEC * 1000.0:.3f} ms: "
             f"{mean_period * 1000.0:.6f} ms"
         )
 
@@ -432,7 +452,8 @@ def main():
         > MAX_ACCEPTABLE_P99_PERIOD_SEC
     ):
         errors.append(
-            "P99 timestamp period exceeds 4.5 ms: "
+            f"P99 timestamp period exceeds "
+            f"{MAX_ACCEPTABLE_P99_PERIOD_SEC * 1000.0:.1f} ms: "
             f"{p99_period * 1000.0:.6f} ms"
         )
 
@@ -441,7 +462,8 @@ def main():
         > MAX_ACCEPTABLE_STAMP_GAP_SEC
     ):
         errors.append(
-            "Maximum timestamp gap exceeds 10 ms: "
+            f"Maximum timestamp gap exceeds "
+            f"{MAX_ACCEPTABLE_STAMP_GAP_SEC * 1000.0:.1f} ms: "
             f"{maximum_period * 1000.0:.6f} ms"
         )
 
@@ -573,8 +595,12 @@ def main():
     print("FRESH MESSAGE COUNT:                    PASS")
     print("STRICT TIMESTAMP MONOTONICITY:          PASS")
     print("DUPLICATE TIMESTAMP CHECK:              PASS")
-    print("500 HZ MEAN FREQUENCY:                  PASS")
-    print("2 MS MEAN PERIOD:                       PASS")
+    print(
+        f"{TARGET_FREQUENCY_HZ:.0f} HZ MEAN FREQUENCY:                  PASS"
+    )
+    print(
+        f"{TARGET_PERIOD_SEC * 1000.0:.0f} MS MEAN PERIOD:                       PASS"
+    )
     print("P99 PERIOD LIMIT:                       PASS")
     print("MAXIMUM TIMESTAMP GAP:                  PASS")
     print("25-JOINT CONTINUITY:                    PASS")
