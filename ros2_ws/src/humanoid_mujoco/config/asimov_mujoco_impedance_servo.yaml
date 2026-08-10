@@ -1,0 +1,68 @@
+mujoco_joint_impedance_servo_node:
+  ros__parameters:
+
+    use_sim_time: true
+
+    # Simulation-side servo execution target.
+    #
+    # This is NOT the future NanoPC-T6 -> ENCOS CAN command rate.
+    control_rate_hz: 250.0
+
+    joint_state_topic: "/joint_states"
+
+    command_topic:
+      "/humanoid/mujoco/joint_impedance_command"
+
+    # Layer 05-03.03 intentionally publishes only here.
+    #
+    # This topic has no ros2_control actuator consumer.
+    dry_run_effort_topic:
+      "/humanoid/mujoco/impedance_effort_dry_run"
+
+    status_topic:
+      "/humanoid/mujoco/impedance_servo_status"
+
+    # Development watchdog values.
+    # These are software-test parameters, not ENCOS production limits.
+    joint_state_timeout_sec: 0.10
+    command_timeout_sec: 0.10
+
+    expected_joint_count: 23
+
+    # Temporary development output clamp.
+    #
+    # This is deliberately NOT an actuator rating.
+    # Layer 05-03.04 will implement the real per-joint rated/peak
+    # saturation contract.
+    development_effort_limit_nm: 1.0
+
+    # Exact safe_effort_controller command-vector order.
+    joint_names:
+
+      - left_hip_pitch_joint
+      - left_hip_roll_joint
+      - left_hip_yaw_joint
+      - left_knee_joint
+      - left_ankle_pitch_joint
+      - left_ankle_roll_joint
+
+      - right_hip_pitch_joint
+      - right_hip_roll_joint
+      - right_hip_yaw_joint
+      - right_knee_joint
+      - right_ankle_pitch_joint
+      - right_ankle_roll_joint
+
+      - waist_yaw_joint
+      - neck_yaw_joint
+      - neck_pitch_joint
+
+      - right_shoulder_pitch_joint
+      - right_shoulder_roll_joint
+      - right_shoulder_yaw_joint
+      - right_elbow_joint
+
+      - left_shoulder_pitch_joint
+      - left_shoulder_roll_joint
+      - left_shoulder_yaw_joint
+      - left_elbow_joint
