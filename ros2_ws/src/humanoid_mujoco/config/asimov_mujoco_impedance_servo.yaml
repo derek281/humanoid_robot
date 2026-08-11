@@ -34,7 +34,11 @@ mujoco_joint_impedance_servo_node:
     # This is deliberately NOT an actuator rating.
     # Layer 05-03.04 will implement the real per-joint rated/peak
     # saturation contract.
-    development_effort_limit_nm: 1.0
+    actuator_contract_file:
+      "asimov_v1_actuator_dynamics_contract.yaml"
+
+    torque_limit_policy:
+      "rated_only"
 
     # Exact safe_effort_controller command-vector order.
     joint_names:
