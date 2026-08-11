@@ -1,0 +1,217 @@
+schema_version: 1
+
+whole_body_control:
+  robot: asimov_v1
+
+  layer:
+    chapter: "05-05"
+    section: "05-05.01"
+
+  purpose:
+    dynamically_consistent_body_control: true
+    behavior_planning_owned_here: false
+    final_safety_authority_owned_here: false
+
+  canonical_body_contract:
+    logical_body_joint_count: 25
+
+    commandable_body_effort_count: 23
+
+    state_only_joints:
+      - left_wrist_yaw_joint
+      - right_wrist_yaw_joint
+
+    preserve_existing_body_contract: true
+
+    command_order_policy:
+      duplicate_actuator_order_definition: false
+      use_authoritative_existing_effort_controller_order: true
+      validate_order_before_runtime: true
+
+  hypothetical_hand_contract:
+    hand_subsystem_present_in_design: true
+    logical_hand_dof: 12
+
+    included_in_current_body_dynamic_model: false
+
+    hand_dynamic_parameters_qualified: false
+
+    coordination_policy:
+      wbc_controls_arm_and_wrist_pose: true
+      layer_05_04_controls_finger_grasp: true
+
+  generalized_state:
+    floating_base_velocity_dof: 6
+
+    body_joint_dof: 25
+
+    generalized_velocity_dof: 31
+
+    commandable_effort_dof: 23
+
+    configuration_representation:
+      base_translation_components: 3
+      base_orientation_representation: quaternion
+      base_orientation_components: 4
+      joint_position_components: 25
+      total_configuration_storage_components: 32
+
+  required_inputs:
+    synchronized_state_topic:
+      name: /humanoid/state/synchronized
+      required: true
+
+    floating_base_state_topic:
+      name: /humanoid/state/floating_base
+      required: true
+
+    contact_state_topic:
+      name: /humanoid/state/contact
+      required: true
+
+    fall_state_topic:
+      name: /humanoid/state/fall
+      required_for_precondition_monitoring: true
+
+    power_state_topic:
+      name: /humanoid/state/power
+      required_for_precondition_monitoring: true
+
+    simulator_ground_truth:
+      required: false
+      permitted_as_production_input: false
+
+    mandatory_foot_ft:
+      required: false
+
+    mandatory_wrench:
+      required: false
+
+    mandatory_force_z:
+      required: false
+
+    mandatory_measured_cop:
+      required: false
+
+  dynamic_model:
+    floating_base: true
+
+    equation:
+      form: "M(q)*vdot + h(q,v) = S^T*tau + Jc^T*lambda"
+
+    generalized_acceleration_dimension: 31
+
+    command_effort_dimension: 23
+
+    contact_variable_dimension:
+      frozen: false
+      reason: "contact parameterization is defined in a later section"
+
+    model_backend:
+      selected: false
+      simulator_runtime_dependency_allowed: false
+
+  optimization:
+    planned_variables:
+      generalized_acceleration: true
+      commandable_joint_effort: true
+      contact_force_or_wrench: true
+
+    hard_constraints:
+      rigid_body_dynamics: true
+      active_contact_consistency: true
+      position_feasibility: true
+      velocity_feasibility: true
+      effort_feasibility: true
+      finite_solution_required: true
+      solver_feasibility_required: true
+
+    priorities:
+      level_0:
+        name: hard_feasibility
+
+      level_1:
+        name: balance_critical
+        tasks:
+          - floating_base_orientation
+          - pelvis_stabilization
+          - center_of_mass_tracking
+          - support_contact_preservation
+
+      level_2:
+        name: body_and_locomotion
+        tasks:
+          - pelvis_height
+          - torso_orientation
+          - posture_tracking
+          - swing_foot_tracking
+
+      level_3:
+        name: manipulation
+        tasks:
+          - left_end_effector
+          - right_end_effector
+
+      level_4:
+        name: regularization
+        tasks:
+          - effort_minimization
+          - acceleration_regularization
+          - contact_force_smoothing
+
+    numeric_task_weights_qualified: false
+
+  reference_ownership:
+    whole_body_execution:
+      owner: layer_05_05
+
+    standing_reference:
+      owner: layer_05_06
+
+    walking_reference:
+      owner: layer_05_07
+
+    finger_grasp:
+      owner: layer_05_04
+
+    manipulation_intent:
+      owner: higher_level_manipulation
+
+  output_contract:
+    candidate_topic:
+      name: /humanoid/control/effort_candidate
+      element_count: 23
+
+    direct_safe_effort_output:
+      permitted: false
+
+    direct_ros2_control_claim:
+      permitted: false
+
+    direct_hand_hardware_output:
+      permitted: false
+
+  safety_ownership:
+    layer_04_retains_final_command_authority: true
+
+    wbc_may_authorize_command_gate: false
+    wbc_may_reset_safety_faults: false
+    wbc_may_clear_estop: false
+    wbc_may_activate_effort_controller: false
+
+    solver_failure_may_reuse_stale_nonzero_command: false
+
+  controller_ownership:
+    simultaneous_conflicting_interface_claims_permitted: false
+
+    trajectory_mode:
+      layer_05_03_controller_may_own_qualified_interfaces: true
+
+    whole_body_mode:
+      candidate_flows_through_layer_04: true
+
+  runtime:
+    wbc_node_created: false
+    solver_selected: false
+    rigid_body_backend_selected: false
+    nonzero_runtime_effort_enabled: false
