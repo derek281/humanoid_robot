@@ -5,8 +5,9 @@ from __future__ import annotations
 """Dry-run MuJoCo joint impedance servo node for Asimov v1.
 
 This node subscribes to `/joint_states` and a `JointImpedanceCommand`,
-computes hybrid impedance effort in dry-run mode, and publishes the
-limited effort and status summary. The node is intentionally isolated
+computes hybrid impedance effort in dry-run mode, applies the ASIMOV v1
+per-joint rated torque envelope, and publishes the limited effort and
+status summary. The node is intentionally isolated
 from the actuator command path and is not allowed to publish layer-04
 candidate or safe-effort-controller commands.
 """
@@ -14,10 +15,13 @@ candidate or safe-effort-controller commands.
 import json
 import math
 import time
+from pathlib import Path
 from typing import Sequence
 
 import rclpy
+from ament_index_python.packages import get_package_share_directory
 from humanoid_control_msgs.msg import JointImpedanceCommand
+from humanoid_mujoco.asimov_v1_actuator_envelope import load_actuator_contract
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.parameter import Parameter
@@ -53,6 +57,43 @@ def _clamp(
         min(limit, value),
     )
 
+def _normalize_effort_limits(
+    effort_limit_nm: float | Sequence[float],
+    count: int,
+) -> list[float]:
+
+    if isinstance(
+        effort_limit_nm,
+        (int, float),
+    ):
+        limits = [
+            float(effort_limit_nm)
+            for _ in range(count)
+        ]
+
+    else:
+        limits = [
+            float(value)
+            for value in effort_limit_nm
+        ]
+
+    if len(limits) != count:
+        raise ValueError(
+            "Effort-limit vector length does not "
+            "match impedance vector length."
+        )
+
+    for value in limits:
+        if (
+            not math.isfinite(value)
+            or value <= 0.0
+        ):
+            raise ValueError(
+                "Every effort limit must be "
+                "finite and positive."
+            )
+
+    return limits
 
 def compute_joint_impedance_effort(
     measured_position: Sequence[float],
@@ -63,10 +104,10 @@ def compute_joint_impedance_effort(
     kd: Sequence[float],
     feedforward_torque: Sequence[float],
     enabled: Sequence[bool],
-    effort_limit_nm: float,
+    effort_limit_nm: float | Sequence[float],
 ) -> tuple[list[float], list[float], int]:
     """
-    Calculate raw and development-limited joint impedance effort.
+    Calculate raw and per-joint-limited joint impedance effort.
 
     This pure function has no ROS or MuJoCo side effects.
 
@@ -98,14 +139,10 @@ def compute_joint_impedance_effort(
             "All impedance vectors must have equal length."
         )
 
-    # Simple sanity check for the development limit.
-    if (
-        not math.isfinite(float(effort_limit_nm))
-        or effort_limit_nm <= 0.0
-    ):
-        raise ValueError(
-            "effort_limit_nm must be finite and positive."
-        )
+    effort_limits = _normalize_effort_limits(
+        effort_limit_nm,
+        len(measured_position),
+    )
 
     numeric_vectors = (
         measured_position,
@@ -159,10 +196,10 @@ def compute_joint_impedance_effort(
                 + float(feedforward_torque[index])
             )
 
-        # Apply a development-only effort clamp to keep outputs bounded.
+        # Apply the configured per-joint normal-operation torque limit.
         limited = _clamp(
             raw,
-            float(effort_limit_nm),
+            effort_limits[index],
         )
 
         if not math.isclose(
@@ -187,13 +224,14 @@ class MujocoJointImpedanceServoNode(Node):
     """
     Dry-run ASIMOV v1 MuJoCo joint-impedance servo.
 
-    Layer 05-03.03 intentionally has NO actuator-output publisher.
+    Layer 05-03.04 intentionally has NO actuator-output publisher.
 
     It:
       - consumes /joint_states;
       - consumes JointImpedanceCommand;
       - computes hybrid impedance effort;
-      - applies a small development-only effort clamp;
+      - applies the ASIMOV v1 per-joint rated torque envelope;
+      - keeps peak operation disabled;
       - publishes the result to a dry-run topic.
 
     It does NOT publish:
@@ -211,6 +249,7 @@ class MujocoJointImpedanceServoNode(Node):
         self._declare_parameters()
         self._load_parameters()
         self._validate_parameters()
+        self._load_actuator_contract()
 
         self._joint_state_message: JointState | None = None
         self._joint_state_receive_sec: float | None = None
@@ -279,12 +318,15 @@ class MujocoJointImpedanceServoNode(Node):
             "DRY-RUN mode: "
             f"rate={self._control_rate_hz:.1f} Hz, "
             f"joints={len(self._joint_names)}, "
-            f"development_limit="
-            f"{self._development_effort_limit_nm:.3f} Nm."
+            f"torque_policy={self._torque_limit_policy.upper()}, "
+            f"rated_limit_range="
+            f"[{min(self._rated_effort_limits_nm):.3f}, "
+            f"{max(self._rated_effort_limits_nm):.3f}] Nm, "
+            "peak_operation=DISABLED."
         )
 
         self.get_logger().warning(
-            "Layer 05-03.03 has NO actuator command path. "
+            "Layer 05-03.04 has NO actuator command path. "
             "The node does not publish effort_candidate or "
             "safe_effort_controller commands."
         )
@@ -340,8 +382,13 @@ class MujocoJointImpedanceServoNode(Node):
         )
 
         self.declare_parameter(
-            "development_effort_limit_nm",
-            1.0,
+            "actuator_contract_file",
+            "asimov_v1_actuator_dynamics_contract.yaml",
+        )
+
+        self.declare_parameter(
+            "torque_limit_policy",
+            "rated_only",
         )
 
         self.declare_parameter(
@@ -398,9 +445,15 @@ class MujocoJointImpedanceServoNode(Node):
             ).value
         )
 
-        self._development_effort_limit_nm = float(
+        self._actuator_contract_file = str(
             self.get_parameter(
-                "development_effort_limit_nm"
+                "actuator_contract_file"
+            ).value
+        )
+
+        self._torque_limit_policy = str(
+            self.get_parameter(
+                "torque_limit_policy"
             ).value
         )
 
@@ -420,8 +473,6 @@ class MujocoJointImpedanceServoNode(Node):
                 self._joint_state_timeout_sec,
             "command_timeout_sec":
                 self._command_timeout_sec,
-            "development_effort_limit_nm":
-                self._development_effort_limit_nm,
         }
 
         for name, value in positive_values.items():
@@ -436,8 +487,19 @@ class MujocoJointImpedanceServoNode(Node):
         # Ensure the node is configured for the exact expected joint count.
         if self._expected_joint_count != 23:
             raise ValueError(
-                "Layer 05-03.03 requires exactly "
+                "Layer 05-03.04 requires exactly "
                 "23 commanded MuJoCo joints."
+            )
+
+        if self._torque_limit_policy != "rated_only":
+            raise ValueError(
+                "Layer 05-03.04 permits only "
+                "torque_limit_policy='rated_only'."
+            )
+
+        if not self._actuator_contract_file.strip():
+            raise ValueError(
+                "actuator_contract_file must not be empty."
             )
 
         if (
@@ -479,7 +541,7 @@ class MujocoJointImpedanceServoNode(Node):
             == "/humanoid/control/effort_candidate"
         ):
             raise ValueError(
-                "05-03.03 dry-run output must not use "
+                "05-03.04 dry-run output must not use "
                 "the Layer 04 candidate topic."
             )
 
@@ -488,9 +550,118 @@ class MujocoJointImpedanceServoNode(Node):
             == "/safe_effort_controller/commands"
         ):
             raise ValueError(
-                "05-03.03 dry-run output must not use "
+                "05-03.04 dry-run output must not use "
                 "the actuator-controller command topic."
             )
+
+    def _load_actuator_contract(self) -> None:
+        """Load and validate the ASIMOV v1 per-joint actuator envelope."""
+
+        contract_path = Path(
+            self._actuator_contract_file
+        ).expanduser()
+
+        if not contract_path.is_absolute():
+            package_share = Path(
+                get_package_share_directory(
+                    "humanoid_mujoco"
+                )
+            )
+
+            contract_path = (
+                package_share
+                / "config"
+                / contract_path
+            )
+
+        (
+            self._actuator_specs,
+            self._actuator_policy,
+        ) = load_actuator_contract(
+            contract_path,
+            self._joint_names,
+        )
+
+        if len(self._actuator_specs) != self._expected_joint_count:
+            raise ValueError(
+                "Actuator contract returned an unexpected "
+                "number of command-joint specifications."
+            )
+
+        contract_runtime_policy = str(
+            self._actuator_policy.get(
+                "runtime_torque_limit",
+                "",
+            )
+        )
+
+        if contract_runtime_policy != self._torque_limit_policy:
+            raise ValueError(
+                "Configured torque_limit_policy does not match "
+                "the actuator contract runtime_torque_limit."
+            )
+
+        peak_policy = self._actuator_policy.get(
+            "peak_operation",
+            {},
+        )
+
+        self._peak_operation_allowed = bool(
+            peak_policy.get(
+                "allowed",
+                False,
+            )
+        )
+
+        if self._peak_operation_allowed:
+            raise ValueError(
+                "Peak operation must remain disabled "
+                "in Layer 05-03.04."
+            )
+
+        self._rated_effort_limits_nm = [
+            float(spec.rated_torque_nm)
+            for spec in self._actuator_specs
+        ]
+
+        self._peak_effort_limits_nm = [
+            float(spec.peak_torque_nm)
+            for spec in self._actuator_specs
+        ]
+
+        for index, (
+            rated,
+            peak,
+        ) in enumerate(
+            zip(
+                self._rated_effort_limits_nm,
+                self._peak_effort_limits_nm,
+            )
+        ):
+            if (
+                not math.isfinite(rated)
+                or rated <= 0.0
+            ):
+                raise ValueError(
+                    f"{self._joint_names[index]} has an invalid "
+                    "rated torque limit."
+                )
+
+            if (
+                not math.isfinite(peak)
+                or peak < rated
+            ):
+                raise ValueError(
+                    f"{self._joint_names[index]} has an invalid "
+                    "peak torque limit."
+                )
+
+        self.get_logger().info(
+            "Loaded ASIMOV actuator contract: "
+            f"{len(self._actuator_specs)} command joints, "
+            "runtime_policy=RATED_ONLY, "
+            "peak_operation=DISABLED."
+        )
 
     def _on_joint_state(
         self,
@@ -847,7 +1018,7 @@ class MujocoJointImpedanceServoNode(Node):
                 command["kd"],
                 command["feedforward_torque"],
                 command["enabled"],
-                self._development_effort_limit_nm,
+                self._rated_effort_limits_nm,
             )
 
             mode = "DRY_RUN_VALID"
@@ -905,7 +1076,7 @@ class MujocoJointImpedanceServoNode(Node):
             "command_valid":
                 command_valid,
             "command_reason":
-                   effective_command_reason,
+                effective_command_reason,
             "command_age_sec":
                 command_age,
 
@@ -914,8 +1085,23 @@ class MujocoJointImpedanceServoNode(Node):
             "enabled_joint_count":
                 enabled_count,
 
-            "development_effort_limit_nm":
-                self._development_effort_limit_nm,
+            "actuator_contract_file":
+                self._actuator_contract_file,
+
+            "torque_limit_policy":
+                self._torque_limit_policy,
+
+            "peak_operation_allowed":
+                self._peak_operation_allowed,
+
+            "rated_limit_min_nm":
+                min(self._rated_effort_limits_nm),
+
+            "rated_limit_max_nm":
+                max(self._rated_effort_limits_nm),
+
+            "peak_limit_max_nm":
+                max(self._peak_effort_limits_nm),
 
             "max_abs_raw_effort_nm":
                 max_abs_raw,

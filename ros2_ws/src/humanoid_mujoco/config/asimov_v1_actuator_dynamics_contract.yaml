@@ -1,0 +1,264 @@
+schema_version: 1
+
+robot: asimov_v1
+
+logical_joint_count: 25
+command_joint_count: 23
+
+policy:
+
+  runtime_torque_limit: rated_only
+
+  peak_operation:
+    allowed: false
+    state: prohibited_until_qualified
+
+    reason:
+      "Peak torque duration, cooldown, thermal, and duty-cycle limits
+      have not yet been qualified for ASIMOV v1."
+
+  mujoco_motor_hard_limit:
+    source: peak_torque_nm
+
+  velocity_torque_derating:
+    enabled: false
+
+    reason:
+      "No verified ENCOS torque-speed curve has yet been incorporated."
+
+  actuator_lag:
+    enabled: false
+
+    reason:
+      "No measured ENCOS closed-loop actuator time constant has yet
+      been identified. Identification belongs to Layer 05-03.05."
+
+  friction_mapping:
+
+    # ASIMOV project reduced-order modeling convention.
+    #
+    # These mappings are NOT claimed to be vendor-defined semantics.
+
+    static_friction_to_mujoco_frictionloss: true
+    dynamic_friction_to_mujoco_damping: true
+
+  ankle_model:
+
+    mechanism: parallel_rsu
+    model_fidelity: reduced_order_joint_space_equivalent
+
+    physical_motor_model: EC-A4310-P2-36
+
+    physical_motor_rated_torque_nm: 12.0
+    physical_motor_peak_torque_nm: 36.0
+
+    geometry_verified: false
+    jacobian_verified: false
+
+    motor_a_is_pitch_motor: false
+    motor_b_is_roll_motor: false
+
+    note:
+      "Pitch and roll torque envelopes below are logical joint-side
+      equivalents for the reduced-order MuJoCo model. They are not
+      intrinsic torque ratings of an individual EC-A4310 actuator."
+
+
+command_joint_order:
+
+  - left_hip_pitch_joint
+  - left_hip_roll_joint
+  - left_hip_yaw_joint
+  - left_knee_joint
+  - left_ankle_pitch_joint
+  - left_ankle_roll_joint
+
+  - right_hip_pitch_joint
+  - right_hip_roll_joint
+  - right_hip_yaw_joint
+  - right_knee_joint
+  - right_ankle_pitch_joint
+  - right_ankle_roll_joint
+
+  - waist_yaw_joint
+
+  - neck_yaw_joint
+  - neck_pitch_joint
+
+  - right_shoulder_pitch_joint
+  - right_shoulder_roll_joint
+  - right_shoulder_yaw_joint
+  - right_elbow_joint
+
+  - left_shoulder_pitch_joint
+  - left_shoulder_roll_joint
+  - left_shoulder_yaw_joint
+  - left_elbow_joint
+
+
+state_only_joints:
+
+  - left_wrist_yaw_joint
+  - right_wrist_yaw_joint
+
+
+families:
+
+  ec_a6416:
+
+    actuator_model: EC-A6416-P2-25
+
+    torque_domain: joint_side
+
+    rated_torque_nm: 40.0
+    peak_torque_nm: 120.0
+
+    velocity_limit_rad_s: 12.57
+
+    armature: 0.095625
+    static_friction: 0.70
+    dynamic_friction: 0.050
+
+
+  ec_a5013:
+
+    actuator_model: EC-A5013-H17-100
+
+    torque_domain: joint_side
+
+    rated_torque_nm: 30.0
+    peak_torque_nm: 90.0
+
+    velocity_limit_rad_s: 3.98
+
+    armature: 0.11
+    static_friction: 0.20
+    dynamic_friction: 0.020
+
+
+  ec_a3814:
+
+    actuator_model: EC-A3814-H14-107
+
+    torque_domain: joint_side
+
+    rated_torque_nm: 20.0
+    peak_torque_nm: 60.0
+
+    velocity_limit_rad_s: 5.45
+
+    armature: 0.038
+    static_friction: 0.70
+    dynamic_friction: 0.050
+
+
+  ec_a4315:
+
+    actuator_model: EC-A4315-P2-36
+
+    torque_domain: joint_side
+
+    rated_torque_nm: 25.0
+    peak_torque_nm: 75.0
+
+    velocity_limit_rad_s: 12.25
+
+    armature: 0.0339552
+    static_friction: 0.70
+    dynamic_friction: 0.020
+
+
+  ec_a4310:
+
+    actuator_model: EC-A4310-P2-36
+
+    torque_domain: joint_side
+
+    rated_torque_nm: 12.0
+    peak_torque_nm: 36.0
+
+    velocity_limit_rad_s: 9.32
+
+    armature: 0.0282528
+    static_friction: 0.40
+    dynamic_friction: 0.015
+
+
+  ankle_pitch_equivalent:
+
+    actuator_model: EC-A4310-P2-36
+
+    transmission: parallel_rsu_reduced_order
+
+    torque_domain: logical_joint_side_equivalent
+
+    physical_motor_rated_torque_nm: 12.0
+    physical_motor_peak_torque_nm: 36.0
+
+    rated_torque_nm: 40.0
+    peak_torque_nm: 145.4
+
+    velocity_limit_rad_s: 9.32
+
+    armature: 0.0565056
+    static_friction: 0.40
+    dynamic_friction: 0.015
+
+
+  ankle_roll_equivalent:
+
+    actuator_model: EC-A4310-P2-36
+
+    transmission: parallel_rsu_reduced_order
+
+    torque_domain: logical_joint_side_equivalent
+
+    physical_motor_rated_torque_nm: 12.0
+    physical_motor_peak_torque_nm: 36.0
+
+    rated_torque_nm: 17.0
+    peak_torque_nm: 57.6
+
+    velocity_limit_rad_s: 9.32
+
+    armature: 0.0565056
+    static_friction: 0.40
+    dynamic_friction: 0.015
+
+
+joints:
+
+  left_hip_pitch_joint: ec_a6416
+  left_hip_roll_joint: ec_a5013
+  left_hip_yaw_joint: ec_a3814
+  left_knee_joint: ec_a4315
+
+  left_ankle_pitch_joint: ankle_pitch_equivalent
+  left_ankle_roll_joint: ankle_roll_equivalent
+
+  right_hip_pitch_joint: ec_a6416
+  right_hip_roll_joint: ec_a5013
+  right_hip_yaw_joint: ec_a3814
+  right_knee_joint: ec_a4315
+
+  right_ankle_pitch_joint: ankle_pitch_equivalent
+  right_ankle_roll_joint: ankle_roll_equivalent
+
+  waist_yaw_joint: ec_a6416
+
+  neck_yaw_joint: ec_a4310
+  neck_pitch_joint: ec_a4310
+
+  right_shoulder_pitch_joint: ec_a5013
+  right_shoulder_roll_joint: ec_a4315
+  right_shoulder_yaw_joint: ec_a3814
+  right_elbow_joint: ec_a4310
+
+  right_wrist_yaw_joint: ec_a4310
+
+  left_shoulder_pitch_joint: ec_a5013
+  left_shoulder_roll_joint: ec_a4315
+  left_shoulder_yaw_joint: ec_a3814
+  left_elbow_joint: ec_a4310
+
+  left_wrist_yaw_joint: ec_a4310
