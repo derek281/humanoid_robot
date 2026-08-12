@@ -1,0 +1,93 @@
+from glob import glob
+import os
+
+from setuptools import find_packages
+from setuptools import setup
+
+
+package_name = "humanoid_control"
+
+
+setup(
+    name=package_name,
+
+    version="0.1.0",
+
+    packages=find_packages(
+        exclude=[
+            "test",
+        ]
+    ),
+
+    data_files=[
+        (
+            "share/ament_index/resource_index/packages",
+            [
+                "resource/" + package_name,
+            ],
+        ),
+
+        (
+            os.path.join(
+                "share",
+                package_name,
+            ),
+            [
+                "package.xml",
+            ],
+        ),
+
+        (
+            os.path.join(
+                "share",
+                package_name,
+                "config",
+            ),
+            glob(
+                "config/asimov_v1_wbc_*.yaml"
+            ),
+        ),
+
+        (
+            os.path.join(
+                "share",
+                package_name,
+                "launch",
+            ),
+            glob(
+                "launch/asimov_wbc_*.launch.py"
+            ),
+        ),
+    ],
+
+    install_requires=[
+        "setuptools",
+    ],
+
+    zip_safe=True,
+
+    maintainer="member1",
+
+    maintainer_email="member1@example.com",
+
+    description=(
+        "ASIMOV v1 whole-body control "
+        "and rigid-body model infrastructure."
+    ),
+
+    license="Apache-2.0",
+
+    tests_require=[
+        "pytest",
+    ],
+
+    entry_points={
+        "console_scripts": [
+            (
+                "wbc_runtime_state_adapter_node = "
+                "humanoid_control."
+                "wbc_runtime_state_adapter_node:main"
+            ),
+        ],
+    },
+)
