@@ -1,0 +1,79 @@
+schema_version: 1
+
+hand_control:
+  robot: asimov_v1
+
+  layer:
+    chapter: "05-04"
+    section: "05-04.01"
+
+  design_assumption:
+    left_hand_present: true
+    right_hand_present: true
+    physical_hardware_confirmed: false
+    simulation_design_assumption: true
+
+  body_contract:
+    canonical_body_joint_count: 25
+    preserve_existing_body_contract: true
+
+    wrist_joints:
+      - left_wrist_yaw_joint
+      - right_wrist_yaw_joint
+
+    wrist_owned_by_hand_controller: false
+
+  subsystem:
+    left:
+      namespace: /humanoid/hand/left
+      actuator_topology_qualified: false
+      tactile_feedback_supported: true
+
+    right:
+      namespace: /humanoid/hand/right
+      actuator_topology_qualified: false
+      tactile_feedback_supported: true
+
+  command_architecture:
+    high_level_grasp_command: true
+    finger_level_command: true
+    actuator_level_command: true
+
+    direct_high_level_to_hardware: false
+
+    candidate_command_required: true
+    safety_validation_required: true
+
+  grasp_modes:
+    planned:
+      - open
+      - close
+      - hold
+      - release
+      - pinch
+      - power_grasp
+
+  safety:
+    fail_closed: true
+
+    inhibit_on:
+      estop: true
+      stale_command: true
+      invalid_state: true
+      actuator_fault: true
+      over_temperature: true
+      over_current: true
+
+    qualified_position_limits_required: true
+    qualified_velocity_limits_required: true
+    qualified_effort_or_current_limits_required: true
+
+  tactile:
+    supported: true
+    direct_actuator_command_authority: false
+
+  implementation:
+    command_node_created: false
+    hardware_adapter_created: false
+    controller_active: false
+    real_motor_commands_enabled: false

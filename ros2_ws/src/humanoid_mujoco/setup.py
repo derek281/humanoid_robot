@@ -112,7 +112,7 @@ setup(
         ),
         (
             os.path.join("share", package_name, "config"),
-            glob("config/*.yaml") + glob("config/*.yml"),
+            glob("config/*.yaml") + glob("config/*.yml") + glob("config/*.json"),
         ),
     ],
     install_requires=["setuptools"],
