@@ -20,6 +20,7 @@
   <exec_depend>rclpy</exec_depend>
 
   <exec_depend>humanoid_control_msgs</exec_depend>
+  <depend>std_srvs</depend>
 
   <exec_depend>diagnostic_msgs</exec_depend>
 

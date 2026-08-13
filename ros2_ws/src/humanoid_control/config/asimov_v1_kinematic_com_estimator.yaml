@@ -1,0 +1,13 @@
+kinematic_com_estimator:
+  ros__parameters:
+    use_sim_time: true
+
+    state_topic: "/humanoid/state/synchronized"
+    output_topic: "/humanoid/state/com"
+
+    model_file: "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml"
+
+    publish_rate_hz: 100.0
+
+    level_frame_id: "pelvis_level"
+  
