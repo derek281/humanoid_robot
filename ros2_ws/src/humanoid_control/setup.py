@@ -83,11 +83,8 @@ setup(
 
     entry_points={
         "console_scripts": [
-            (
-                "wbc_runtime_state_adapter_node = "
-                "humanoid_control."
-                "wbc_runtime_state_adapter_node:main"
-            ),
+            "wbc_runtime_state_adapter_node = humanoid_control.wbc_runtime_state_adapter_node:main",
+            "wbc_candidate_output_node = humanoid_control.wbc_candidate_output_node:main",
         ],
     },
 )
