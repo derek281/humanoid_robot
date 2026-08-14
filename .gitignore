@@ -12,9 +12,12 @@ __pycache__/
 .vscode/
 .idea/
 
+
 # OS
 .DS_Store
 Thumbs.db
+.private/
+PY310/
 
 # MuJoCo / training outputs
 checkpoints/
