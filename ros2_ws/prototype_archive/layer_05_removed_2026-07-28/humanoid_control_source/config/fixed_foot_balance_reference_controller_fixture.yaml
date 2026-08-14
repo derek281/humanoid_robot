@@ -1,7 +1,0 @@
-# Section 05-06.19 diagnostic-only override.
-#
-# This file must never be used by production or final floating-base
-# acceptance launches.
-fixed_foot_balance_reference_controller:
-  ros__parameters:
-    allow_diagnostic_fixture: true
