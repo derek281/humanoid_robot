@@ -90,6 +90,10 @@ def generate_launch_description() -> LaunchDescription:
         ],
         remappings=[
             ("joint_states", validated_topic),
+            (
+                "robot_description",
+                "/humanoid/description/articulated",
+            ),
         ],
     )
 
