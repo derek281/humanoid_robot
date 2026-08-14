@@ -24,8 +24,13 @@ The node has no actuator authority.
 from __future__ import annotations
 
 import math
+
+import numpy as np
+import pinocchio as pin
+from pathlib import Path
 from typing import Optional, Sequence, Tuple
 
+from ament_index_python.packages import get_package_share_directory
 import rclpy
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from humanoid_control_msgs.msg import ContactState, FloatingBaseState, HumanoidState
@@ -39,6 +44,34 @@ from rclpy.qos import (
 )
 
 QuaternionTuple = Tuple[float, float, float, float]
+
+CANONICAL_JOINTS = (
+    "left_hip_pitch_joint",
+    "left_hip_roll_joint",
+    "left_hip_yaw_joint",
+    "left_knee_joint",
+    "left_ankle_pitch_joint",
+    "left_ankle_roll_joint",
+    "right_hip_pitch_joint",
+    "right_hip_roll_joint",
+    "right_hip_yaw_joint",
+    "right_knee_joint",
+    "right_ankle_pitch_joint",
+    "right_ankle_roll_joint",
+    "left_shoulder_pitch_joint",
+    "left_shoulder_roll_joint",
+    "left_shoulder_yaw_joint",
+    "left_elbow_joint",
+    "left_wrist_yaw_joint",
+    "right_shoulder_pitch_joint",
+    "right_shoulder_roll_joint",
+    "right_shoulder_yaw_joint",
+    "right_elbow_joint",
+    "right_wrist_yaw_joint",
+    "waist_yaw_joint",
+    "neck_yaw_joint",
+    "neck_pitch_joint",
+)
 
 
 def _reliable_qos(depth: int = 10) -> QoSProfile:
@@ -207,6 +240,11 @@ class HumanoidFloatingBaseEstimator(Node):
         )
         self.declare_parameter("pelvis_frame_id", "pelvis_link")
 
+        # Optional explicit model override.
+        # An empty value resolves the canonical MJCF from the installed
+        # humanoid_mujoco package share directory.
+        self.declare_parameter("model_file", "")
+
         self.declare_parameter("expected_joint_count", 25)
 
         # Retained for compatibility/diagnostics only. It is not declared valid
@@ -244,6 +282,31 @@ class HumanoidFloatingBaseEstimator(Node):
             self.get_parameter("pelvis_frame_id").value
         )
 
+        requested_model_file = str(
+            self.get_parameter("model_file").value
+        ).strip()
+
+        if requested_model_file:
+            model_path = Path(
+                requested_model_file
+            ).expanduser()
+        else:
+            model_path = (
+                Path(
+                    get_package_share_directory(
+                        "humanoid_mujoco"
+                    )
+                )
+                / "models"
+                / "asimo"
+                / "xmls"
+                / "asimov_integration.xml"
+            )
+
+        self.model_file = str(
+            model_path.resolve()
+        )
+
         self.expected_joint_count = int(
             self.get_parameter("expected_joint_count").value
         )
@@ -269,7 +332,16 @@ class HumanoidFloatingBaseEstimator(Node):
             self.get_parameter("enable_contact_aiding").value
         )
 
+        
+
         self._validate_configuration()
+
+        self.model = pin.buildModelFromMJCF(
+            self.model_file
+        )
+        self.data = self.model.createData()
+
+        self._validate_kinematic_model()
 
         self._sequence = 0
         self._epoch = 0
@@ -315,13 +387,144 @@ class HumanoidFloatingBaseEstimator(Node):
         self.create_timer(1.0, self._publish_diagnostics)
 
         self.get_logger().info(
-            "HUMANOID_FLOATING_BASE_ESTIMATOR STARTED: "
+             "HUMANOID_FLOATING_BASE_ESTIMATOR STARTED: "
             f"state_input={self.synchronized_state_topic}; "
             f"contact_input={self.contact_state_topic}; "
             f"output={self.floating_base_state_topic}; "
+            f"model_file={self.model_file}; "
+            f"pinocchio_nq={self.model.nq}; "
+            f"pinocchio_nv={self.model.nv}; "
             "mode=contact_aware_orientation_degraded; "
             "translation_output=INVALID"
         )
+
+    def _validate_kinematic_model(self) -> None:
+        if self.model.nq != 34:
+            raise ValueError(
+                f"unexpected Pinocchio nq: {self.model.nq}"
+            )
+
+        if self.model.nv != 33:
+            raise ValueError(
+                f"unexpected Pinocchio nv: {self.model.nv}"
+            )
+
+        if self.model.njoints != 29:
+            raise ValueError(
+                "unexpected Pinocchio joint count: "
+                f"{self.model.njoints}"
+            )
+
+        root_joint = self.model.joints[1]
+
+        if (
+            root_joint.nq != 7
+            or root_joint.nv != 6
+            or str(self.model.names[1]) != "floating_base"
+        ):
+            raise ValueError(
+                "canonical floating-base root contract is invalid"
+            )
+
+        joint_kinematic_map: dict[str, Tuple[int, int]] = {}
+
+        for joint_name in CANONICAL_JOINTS:
+            joint_id = self.model.getJointId(
+                joint_name
+            )
+
+            if joint_id == 0:
+                raise ValueError(
+                    "canonical joint missing from Pinocchio model: "
+                    f"{joint_name}"
+                )
+
+            joint = self.model.joints[joint_id]
+
+            if joint.nq != 1 or joint.nv != 1:
+                raise ValueError(
+                    "canonical joint has unexpected dimension: "
+                    f"{joint_name} "
+                    f"nq={joint.nq} nv={joint.nv}"
+                )
+
+            joint_kinematic_map[joint_name] = (
+                int(joint.idx_q),
+                int(joint.idx_v),
+            )
+
+        self._joint_kinematic_map = joint_kinematic_map
+
+        for frame_name in (
+            self.pelvis_frame_id,
+            "left_foot",
+            "right_foot",
+        ):
+            if not self.model.existFrame(frame_name):
+                raise ValueError(
+                    "required Pinocchio frame missing: "
+                    f"{frame_name}"
+                )
+            
+    def _build_pinocchio_state(
+        self,
+        message: HumanoidState,
+    ):
+        """Build pelvis-relative Pinocchio q/v from canonical HumanoidState."""
+
+        # Keep the Pinocchio free-flyer at its neutral identity pose.
+        #
+        # left_toe_joint and right_toe_joint also remain neutral because
+        # they are not members of the canonical 25-joint HumanoidState
+        # contract.
+        q = pin.neutral(self.model)
+
+        v = np.zeros(
+            self.model.nv,
+            dtype=float,
+        )
+
+        name_to_source_index = {
+            str(name): index
+            for index, name in enumerate(
+                message.joint_names
+            )
+        }
+
+        for joint_name in CANONICAL_JOINTS:
+            if joint_name not in name_to_source_index:
+                raise ValueError(
+                    "canonical joint missing while building "
+                    f"Pinocchio state: {joint_name}"
+                )
+
+            source_index = name_to_source_index[
+                joint_name
+            ]
+
+            idx_q, idx_v = self._joint_kinematic_map[
+                joint_name
+            ]
+
+            q[idx_q] = float(
+                message.position[source_index]
+            )
+
+            v[idx_v] = float(
+                message.velocity[source_index]
+            )
+
+        if not np.all(np.isfinite(q)):
+            raise ValueError(
+                "constructed Pinocchio q contains non-finite values"
+            )
+
+        if not np.all(np.isfinite(v)):
+            raise ValueError(
+                "constructed Pinocchio v contains non-finite values"
+            )
+
+        return q, v
 
     def _validate_configuration(self) -> None:
         for parameter_name, value in (
@@ -332,12 +535,32 @@ class HumanoidFloatingBaseEstimator(Node):
             ("odom_frame_id", self.odom_frame_id),
             ("base_footprint_frame_id", self.base_footprint_frame_id),
             ("pelvis_frame_id", self.pelvis_frame_id),
+            ("model_file", self.model_file),
         ):
             if not value.strip():
                 raise ValueError(f"{parameter_name} must not be empty")
 
         if self.expected_joint_count <= 0:
-            raise ValueError("expected_joint_count must be positive")
+            raise ValueError(
+                "expected_joint_count must be positive"
+            )
+
+        model_path = Path(
+            self.model_file
+        )
+
+        if not model_path.is_file():
+            raise ValueError(
+                "model_file does not exist or is not a file: "
+                f"{self.model_file}"
+            )
+
+        if self.expected_joint_count != len(CANONICAL_JOINTS):
+            raise ValueError(
+                "expected_joint_count must match the canonical "
+                f"ASIMOV joint count ({len(CANONICAL_JOINTS)})"
+            )
+            
 
         for parameter_name, value in (
             ("nominal_pelvis_height_m", self.nominal_pelvis_height_m),
@@ -421,6 +644,47 @@ class HumanoidFloatingBaseEstimator(Node):
             raise ValueError(
                 f"joint count {len(message.joint_names)} does not equal "
                 f"{self.expected_joint_count}"
+            )
+        
+        joint_names = [
+            str(name)
+            for name in message.joint_names
+        ]
+
+        if any(
+            not name
+            or name != name.strip()
+            for name in joint_names
+        ):
+            raise ValueError(
+                "joint_names contains an empty or whitespace-padded name"
+            )
+
+        if len(set(joint_names)) != self.expected_joint_count:
+            raise ValueError(
+                "joint_names contains duplicate entries"
+            )
+
+        received_joint_set = set(joint_names)
+        canonical_joint_set = set(CANONICAL_JOINTS)
+
+        missing_joints = [
+            name
+            for name in CANONICAL_JOINTS
+            if name not in received_joint_set
+        ]
+
+        unexpected_joints = [
+            name
+            for name in joint_names
+            if name not in canonical_joint_set
+        ]
+
+        if missing_joints or unexpected_joints:
+            raise ValueError(
+                "joint_names does not match canonical ASIMOV contract: "
+                f"missing={missing_joints}; "
+                f"unexpected={unexpected_joints}"
             )
 
         if len(message.position) != self.expected_joint_count:
@@ -559,6 +823,12 @@ class HumanoidFloatingBaseEstimator(Node):
 
         try:
             stamp_ns = self._validate_state(message)
+
+            kinematic_q, kinematic_v = (
+                self._build_pinocchio_state(
+                    message
+                )
+            )
 
             pelvis_q_sensor = _normalize_quaternion(
                 _quaternion_from_message(message.pelvis_orientation)

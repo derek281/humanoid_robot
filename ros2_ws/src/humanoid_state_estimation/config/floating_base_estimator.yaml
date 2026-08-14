@@ -10,6 +10,10 @@
     odom_frame_id: odom
     base_footprint_frame_id: base_footprint
     pelvis_frame_id: pelvis_link
+    # Optional explicit model override.
+    # Empty means resolve the canonical MJCF from the installed
+    # humanoid_mujoco package share directory.
+    model_file: ""
 
     expected_joint_count: 25
 
