@@ -2,14 +2,24 @@
 
 from __future__ import annotations
 
-"""Dry-run MuJoCo joint impedance servo node for Asimov v1.
+"""MuJoCo joint impedance servo node for ASIMOV v1.
 
-This node subscribes to `/joint_states` and a `JointImpedanceCommand`,
-computes hybrid impedance effort in dry-run mode, applies the ASIMOV v1
-per-joint rated torque envelope, and publishes the limited effort and
-status summary. The node is intentionally isolated
-from the actuator command path and is not allowed to publish layer-04
-candidate or safe-effort-controller commands.
+This node emulates the local joint-impedance behavior expected from an
+ENCOS-style actuator interface.
+
+The node:
+
+- consumes safety-approved JointImpedanceCommand references;
+- emulates the ENCOS local impedance servo for MuJoCo;
+- publishes rated-limited effort to /safe_effort_controller/commands
+  only when actuation_path_enabled is true.
+
+The Layer-04 command safety gate remains the sole authority allowed to
+forward an effort candidate to the safe effort controller.
+
+The live candidate path is fail-safe by default:
+
+    actuation_path_enabled = False
 """
 
 import json
@@ -21,7 +31,9 @@ from typing import Sequence
 import rclpy
 from ament_index_python.packages import get_package_share_directory
 from humanoid_control_msgs.msg import JointImpedanceCommand
-from humanoid_mujoco.asimov_v1_actuator_envelope import load_actuator_contract
+from humanoid_mujoco.asimov_v1_actuator_envelope import (
+    load_actuator_contract,
+)
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.parameter import Parameter
@@ -37,7 +49,9 @@ from std_msgs.msg import Float64MultiArray
 from std_msgs.msg import String
 
 
-def _all_finite(values: Sequence[float]) -> bool:
+def _all_finite(
+    values: Sequence[float],
+) -> bool:
     """Return True only when every value is finite."""
 
     return all(
@@ -57,10 +71,12 @@ def _clamp(
         min(limit, value),
     )
 
+
 def _normalize_effort_limits(
     effort_limit_nm: float | Sequence[float],
     count: int,
 ) -> list[float]:
+    """Normalize scalar/vector effort limits to one limit per joint."""
 
     if isinstance(
         effort_limit_nm,
@@ -95,6 +111,7 @@ def _normalize_effort_limits(
 
     return limits
 
+
 def compute_joint_impedance_effort(
     measured_position: Sequence[float],
     measured_velocity: Sequence[float],
@@ -107,9 +124,16 @@ def compute_joint_impedance_effort(
     effort_limit_nm: float | Sequence[float],
 ) -> tuple[list[float], list[float], int]:
     """
-    Calculate raw and per-joint-limited joint impedance effort.
+    Calculate raw and rated-limited joint impedance effort.
 
-    This pure function has no ROS or MuJoCo side effects.
+    The implemented control law is:
+
+        tau =
+            Kp * (q_des - q)
+            + Kd * (qdot_des - qdot)
+            + tau_ff
+
+    Disabled joints generate zero effort.
 
     Returns:
         raw_effort
@@ -128,7 +152,6 @@ def compute_joint_impedance_effort(
         enabled,
     )
 
-    # Ensure every command vector is the same length.
     lengths = {
         len(vector)
         for vector in vectors
@@ -160,12 +183,18 @@ def compute_joint_impedance_effort(
                 "Impedance vectors must contain finite values."
             )
 
-    if any(float(value) < 0.0 for value in kp):
+    if any(
+        float(value) < 0.0
+        for value in kp
+    ):
         raise ValueError(
             "All kp values must be non-negative."
         )
 
-    if any(float(value) < 0.0 for value in kd):
+    if any(
+        float(value) < 0.0
+        for value in kd
+    ):
         raise ValueError(
             "All kd values must be non-negative."
         )
@@ -175,10 +204,12 @@ def compute_joint_impedance_effort(
 
     saturation_count = 0
 
-    for index in range(len(measured_position)):
+    for index in range(
+        len(measured_position)
+    ):
         if not bool(enabled[index]):
-            # Disabled joints produce zero effort regardless of command.
             raw = 0.0
+
         else:
             position_error = (
                 float(desired_position[index])
@@ -191,12 +222,13 @@ def compute_joint_impedance_effort(
             )
 
             raw = (
-                float(kp[index]) * position_error
-                + float(kd[index]) * velocity_error
+                float(kp[index])
+                * position_error
+                + float(kd[index])
+                * velocity_error
                 + float(feedforward_torque[index])
             )
 
-        # Apply the configured per-joint normal-operation torque limit.
         limited = _clamp(
             raw,
             effort_limits[index],
@@ -210,8 +242,13 @@ def compute_joint_impedance_effort(
         ):
             saturation_count += 1
 
-        raw_effort.append(raw)
-        limited_effort.append(limited)
+        raw_effort.append(
+            raw
+        )
+
+        limited_effort.append(
+            limited
+        )
 
     return (
         raw_effort,
@@ -222,26 +259,25 @@ def compute_joint_impedance_effort(
 
 class MujocoJointImpedanceServoNode(Node):
     """
-    Dry-run ASIMOV v1 MuJoCo joint-impedance servo.
+    ASIMOV v1 MuJoCo joint-impedance servo.
 
-    Layer 05-03.04 intentionally has NO actuator-output publisher.
+    Always publishes:
 
-    It:
-      - consumes /joint_states;
-      - consumes JointImpedanceCommand;
-      - computes hybrid impedance effort;
-      - applies the ASIMOV v1 per-joint rated torque envelope;
-      - keeps peak operation disabled;
-      - publishes the result to a dry-run topic.
+        /humanoid/mujoco/impedance_effort_dry_run
 
-    It does NOT publish:
-      /humanoid/control/effort_candidate
+    When actuation_path_enabled=True, additionally publishes:
 
-    It does NOT publish:
-      /safe_effort_controller/commands
+        /safe_effort_controller/commands
+
+    The input impedance reference is already safety-approved by the
+    NanoPC-side command_safety_gate_node before reaching this node.
+
+    This node emulates the ENCOS local impedance servo for MuJoCo.
     """
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+    ) -> None:
         super().__init__(
             "mujoco_joint_impedance_servo_node"
         )
@@ -251,14 +287,25 @@ class MujocoJointImpedanceServoNode(Node):
         self._validate_parameters()
         self._load_actuator_contract()
 
-        self._joint_state_message: JointState | None = None
-        self._joint_state_receive_sec: float | None = None
+        self._joint_state_message: (
+            JointState | None
+        ) = None
+
+        self._joint_state_receive_sec: (
+            float | None
+        ) = None
 
         self._command_message: (
             JointImpedanceCommand | None
         ) = None
-        self._command_receive_sec: float | None = None
 
+        self._command_receive_sec: (
+            float | None
+        ) = None
+
+        #
+        # State input
+        #
         self._joint_state_subscription = (
             self.create_subscription(
                 JointState,
@@ -268,6 +315,9 @@ class MujocoJointImpedanceServoNode(Node):
             )
         )
 
+        #
+        # Impedance-reference input
+        #
         command_qos = QoSProfile(
             history=HistoryPolicy.KEEP_LAST,
             depth=10,
@@ -284,6 +334,9 @@ class MujocoJointImpedanceServoNode(Node):
             )
         )
 
+        #
+        # Effort/status output QoS
+        #
         output_qos = QoSProfile(
             history=HistoryPolicy.KEEP_LAST,
             depth=10,
@@ -291,6 +344,9 @@ class MujocoJointImpedanceServoNode(Node):
             durability=DurabilityPolicy.VOLATILE,
         )
 
+        #
+        # Dry-run output always exists.
+        #
         self._dry_run_publisher = (
             self.create_publisher(
                 Float64MultiArray,
@@ -299,6 +355,24 @@ class MujocoJointImpedanceServoNode(Node):
             )
         )
 
+        #
+        # Final MuJoCo actuator-effort publisher is intentionally absent
+        # unless actuation_path_enabled=True at node startup.
+        #
+        self._actuator_effort_publisher = None
+
+        if self._actuation_path_enabled:
+            self._actuator_effort_publisher = (
+                self.create_publisher(
+                    Float64MultiArray,
+                    self._actuator_effort_topic,
+                    output_qos,
+                )
+            )
+
+        #
+        # Diagnostic/status output.
+        #
         self._status_publisher = (
             self.create_publisher(
                 String,
@@ -307,31 +381,44 @@ class MujocoJointImpedanceServoNode(Node):
             )
         )
 
+        #
+        # ENCOS-equivalent local impedance loop.
+        #
         self._timer = self.create_timer(
             1.0 / self._control_rate_hz,
             self._control_tick,
         )
 
-        # Log startup details and warn that the node remains in dry-run mode.
         self.get_logger().info(
-            "MuJoCo joint impedance servo started in "
-            "DRY-RUN mode: "
+            "MuJoCo joint impedance servo started: "
             f"rate={self._control_rate_hz:.1f} Hz, "
             f"joints={len(self._joint_names)}, "
-            f"torque_policy={self._torque_limit_policy.upper()}, "
-            f"rated_limit_range="
+            "torque_policy="
+            f"{self._torque_limit_policy.upper()}, "
+            "rated_limit_range="
             f"[{min(self._rated_effort_limits_nm):.3f}, "
             f"{max(self._rated_effort_limits_nm):.3f}] Nm, "
-            "peak_operation=DISABLED."
+            "peak_operation=DISABLED, "
+            "actuation_path_enabled="
+            f"{self._actuation_path_enabled}."
         )
 
-        self.get_logger().warning(
-            "Layer 05-03.04 has NO actuator command path. "
-            "The node does not publish effort_candidate or "
-            "safe_effort_controller commands."
-        )
+        if self._actuation_path_enabled:
+            self.get_logger().warning(
+                "MuJoCo actuator output is ENABLED. "
+                "Rated-limited impedance effort will be published to "
+                f"{self._actuator_effort_topic}."
+            )
 
-    def _declare_parameters(self) -> None:
+        else:
+            self.get_logger().warning(
+                "MuJoCo actuator output is DISABLED. "
+                "The node remains dry-run only."
+            )
+
+    def _declare_parameters(
+        self,
+    ) -> None:
         self.declare_parameter(
             "control_rate_hz",
             250.0,
@@ -348,6 +435,16 @@ class MujocoJointImpedanceServoNode(Node):
                 "/humanoid/mujoco/"
                 "joint_impedance_command"
             ),
+        )
+
+        self.declare_parameter(
+            "actuator_effort_topic",
+            "/safe_effort_controller/commands",
+        )
+
+        self.declare_parameter(
+            "actuation_path_enabled",
+            False,
         )
 
         self.declare_parameter(
@@ -383,7 +480,10 @@ class MujocoJointImpedanceServoNode(Node):
 
         self.declare_parameter(
             "actuator_contract_file",
-            "asimov_v1_actuator_dynamics_contract.yaml",
+            (
+                "asimov_v1_"
+                "actuator_dynamics_contract.yaml"
+            ),
         )
 
         self.declare_parameter(
@@ -396,7 +496,9 @@ class MujocoJointImpedanceServoNode(Node):
             Parameter.Type.STRING_ARRAY,
         )
 
-    def _load_parameters(self) -> None:
+    def _load_parameters(
+        self,
+    ) -> None:
         self._control_rate_hz = float(
             self.get_parameter(
                 "control_rate_hz"
@@ -412,6 +514,18 @@ class MujocoJointImpedanceServoNode(Node):
         self._command_topic = str(
             self.get_parameter(
                 "command_topic"
+            ).value
+        )
+
+        self._actuator_effort_topic = str(
+            self.get_parameter(
+                "actuator_effort_topic"
+            ).value
+        )
+
+        self._actuation_path_enabled = bool(
+            self.get_parameter(
+                "actuation_path_enabled"
             ).value
         )
 
@@ -464,18 +578,24 @@ class MujocoJointImpedanceServoNode(Node):
             ).value
         ]
 
-    def _validate_parameters(self) -> None:
-        # Validate positive scalar parameters first.
+    def _validate_parameters(
+        self,
+    ) -> None:
         positive_values = {
             "control_rate_hz":
                 self._control_rate_hz,
+
             "joint_state_timeout_sec":
                 self._joint_state_timeout_sec,
+
             "command_timeout_sec":
                 self._command_timeout_sec,
         }
 
-        for name, value in positive_values.items():
+        for (
+            name,
+            value,
+        ) in positive_values.items():
             if (
                 not math.isfinite(value)
                 or value <= 0.0
@@ -484,22 +604,38 @@ class MujocoJointImpedanceServoNode(Node):
                     f"{name} must be finite and positive."
                 )
 
-        # Ensure the node is configured for the exact expected joint count.
         if self._expected_joint_count != 23:
             raise ValueError(
-                "Layer 05-03.04 requires exactly "
-                "23 commanded MuJoCo joints."
+                "The ASIMOV MuJoCo impedance servo "
+                "requires exactly 23 commanded joints."
             )
 
-        if self._torque_limit_policy != "rated_only":
+        #
+        # The MuJoCo ENCOS-emulation backend may publish actuator effort
+        # only to the configured ros2_control effort controller.
+        #
+        if (
+            self._actuator_effort_topic
+            != "/safe_effort_controller/commands"
+        ):
             raise ValueError(
-                "Layer 05-03.04 permits only "
+                "actuator_effort_topic must be "
+                "/safe_effort_controller/commands."
+            )
+
+        if (
+            self._torque_limit_policy
+            != "rated_only"
+        ):
+            raise ValueError(
+                "The MuJoCo impedance servo permits only "
                 "torque_limit_policy='rated_only'."
             )
 
         if not self._actuator_contract_file.strip():
             raise ValueError(
-                "actuator_contract_file must not be empty."
+                "actuator_contract_file "
+                "must not be empty."
             )
 
         if (
@@ -519,7 +655,10 @@ class MujocoJointImpedanceServoNode(Node):
                 "joint_names contains duplicates."
             )
 
-        # Prevent state-only joints from being commanded.
+        #
+        # These remain logical/state-only joints in the present
+        # 23-actuator MuJoCo model.
+        #
         forbidden = {
             "left_wrist_yaw_joint",
             "right_wrist_yaw_joint",
@@ -531,18 +670,21 @@ class MujocoJointImpedanceServoNode(Node):
 
         if overlap:
             raise ValueError(
-                "State-only MuJoCo wrist joints were "
-                f"incorrectly commanded: {sorted(overlap)}"
+                "State-only MuJoCo wrist joints "
+                "were incorrectly commanded: "
+                f"{sorted(overlap)}"
             )
 
-        # Enforce dry-run isolation from layer-04 actuator command topics.
+        #
+        # Dry-run output must remain isolated.
+        #
         if (
             self._dry_run_effort_topic
-            == "/humanoid/control/effort_candidate"
+            == self._actuator_effort_topic
         ):
             raise ValueError(
-                "05-03.04 dry-run output must not use "
-                "the Layer 04 candidate topic."
+                "Dry-run output must not use "
+                "the actuator-controller command topic."
             )
 
         if (
@@ -550,12 +692,14 @@ class MujocoJointImpedanceServoNode(Node):
             == "/safe_effort_controller/commands"
         ):
             raise ValueError(
-                "05-03.04 dry-run output must not use "
+                "Dry-run output must not use "
                 "the actuator-controller command topic."
             )
 
-    def _load_actuator_contract(self) -> None:
-        """Load and validate the ASIMOV v1 per-joint actuator envelope."""
+    def _load_actuator_contract(
+        self,
+    ) -> None:
+        """Load the ASIMOV v1 rated/peak actuator envelope."""
 
         contract_path = Path(
             self._actuator_contract_file
@@ -582,10 +726,14 @@ class MujocoJointImpedanceServoNode(Node):
             self._joint_names,
         )
 
-        if len(self._actuator_specs) != self._expected_joint_count:
+        if (
+            len(self._actuator_specs)
+            != self._expected_joint_count
+        ):
             raise ValueError(
-                "Actuator contract returned an unexpected "
-                "number of command-joint specifications."
+                "Actuator contract returned an "
+                "unexpected number of command-joint "
+                "specifications."
             )
 
         contract_runtime_policy = str(
@@ -595,15 +743,21 @@ class MujocoJointImpedanceServoNode(Node):
             )
         )
 
-        if contract_runtime_policy != self._torque_limit_policy:
+        if (
+            contract_runtime_policy
+            != self._torque_limit_policy
+        ):
             raise ValueError(
-                "Configured torque_limit_policy does not match "
-                "the actuator contract runtime_torque_limit."
+                "Configured torque_limit_policy "
+                "does not match the actuator contract "
+                "runtime_torque_limit."
             )
 
-        peak_policy = self._actuator_policy.get(
-            "peak_operation",
-            {},
+        peak_policy = (
+            self._actuator_policy.get(
+                "peak_operation",
+                {},
+            )
         )
 
         self._peak_operation_allowed = bool(
@@ -615,8 +769,7 @@ class MujocoJointImpedanceServoNode(Node):
 
         if self._peak_operation_allowed:
             raise ValueError(
-                "Peak operation must remain disabled "
-                "in Layer 05-03.04."
+                "Peak operation must remain disabled."
             )
 
         self._rated_effort_limits_nm = [
@@ -643,8 +796,8 @@ class MujocoJointImpedanceServoNode(Node):
                 or rated <= 0.0
             ):
                 raise ValueError(
-                    f"{self._joint_names[index]} has an invalid "
-                    "rated torque limit."
+                    f"{self._joint_names[index]} "
+                    "has an invalid rated torque limit."
                 )
 
             if (
@@ -652,13 +805,14 @@ class MujocoJointImpedanceServoNode(Node):
                 or peak < rated
             ):
                 raise ValueError(
-                    f"{self._joint_names[index]} has an invalid "
-                    "peak torque limit."
+                    f"{self._joint_names[index]} "
+                    "has an invalid peak torque limit."
                 )
 
         self.get_logger().info(
             "Loaded ASIMOV actuator contract: "
-            f"{len(self._actuator_specs)} command joints, "
+            f"{len(self._actuator_specs)} "
+            "command joints, "
             "runtime_policy=RATED_ONLY, "
             "peak_operation=DISABLED."
         )
@@ -667,8 +821,8 @@ class MujocoJointImpedanceServoNode(Node):
         self,
         message: JointState,
     ) -> None:
-        # Capture the latest JointState and the timestamp when it arrived.
         self._joint_state_message = message
+
         self._joint_state_receive_sec = (
             time.monotonic()
         )
@@ -677,8 +831,8 @@ class MujocoJointImpedanceServoNode(Node):
         self,
         message: JointImpedanceCommand,
     ) -> None:
-        # Capture the latest JointImpedanceCommand and the arrival time.
         self._command_message = message
+
         self._command_receive_sec = (
             time.monotonic()
         )
@@ -704,8 +858,11 @@ class MujocoJointImpedanceServoNode(Node):
         list[float],
         list[float],
     ]:
-        # Validate and re-order the latest joint state message into the
-        # configured joint name order.
+        """
+        Validate and reorder the latest JointState into the configured
+        23-joint command order.
+        """
+
         message = self._joint_state_message
 
         if message is None:
@@ -716,9 +873,14 @@ class MujocoJointImpedanceServoNode(Node):
                 [],
             )
 
-        names = list(message.name)
+        names = list(
+            message.name
+        )
 
-        if len(names) != len(set(names)):
+        if (
+            len(names)
+            != len(set(names))
+        ):
             return (
                 False,
                 "JOINT_STATE_DUPLICATE_NAMES",
@@ -726,7 +888,10 @@ class MujocoJointImpedanceServoNode(Node):
                 [],
             )
 
-        if len(message.position) != len(names):
+        if (
+            len(message.position)
+            != len(names)
+        ):
             return (
                 False,
                 "JOINT_STATE_POSITION_LENGTH_INVALID",
@@ -734,7 +899,10 @@ class MujocoJointImpedanceServoNode(Node):
                 [],
             )
 
-        if len(message.velocity) != len(names):
+        if (
+            len(message.velocity)
+            != len(names)
+        ):
             return (
                 False,
                 "JOINT_STATE_VELOCITY_LENGTH_INVALID",
@@ -807,8 +975,11 @@ class MujocoJointImpedanceServoNode(Node):
         str,
         dict[str, list],
     ]:
-        # Validate and reorder the latest impedance command to the
-        # configured joint order.
+        """
+        Validate and reorder the latest JointImpedanceCommand into the
+        configured 23-joint order.
+        """
+
         message = self._command_message
 
         if message is None:
@@ -818,23 +989,33 @@ class MujocoJointImpedanceServoNode(Node):
                 {},
             )
 
-        names = list(message.joint_names)
+        names = list(
+            message.joint_names
+        )
 
-        if len(names) != self._expected_joint_count:
+        if (
+            len(names)
+            != self._expected_joint_count
+        ):
             return (
                 False,
                 "COMMAND_JOINT_COUNT_INVALID",
                 {},
             )
 
-        if len(names) != len(set(names)):
+        if (
+            len(names)
+            != len(set(names))
+        ):
             return (
                 False,
                 "COMMAND_DUPLICATE_JOINT_NAMES",
                 {},
             )
 
-        expected_set = set(self._joint_names)
+        expected_set = set(
+            self._joint_names
+        )
 
         if set(names) != expected_set:
             return (
@@ -846,23 +1027,38 @@ class MujocoJointImpedanceServoNode(Node):
         fields = {
             "desired_position":
                 list(message.desired_position),
+
             "desired_velocity":
                 list(message.desired_velocity),
+
             "feedforward_torque":
                 list(message.feedforward_torque),
+
             "kp":
                 list(message.kp),
+
             "kd":
                 list(message.kd),
+
             "enabled":
                 list(message.enabled),
         }
 
-        for name, values in fields.items():
-            if len(values) != self._expected_joint_count:
+        for (
+            field_name,
+            values,
+        ) in fields.items():
+            if (
+                len(values)
+                != self._expected_joint_count
+            ):
                 return (
                     False,
-                    f"COMMAND_{name.upper()}_LENGTH_INVALID",
+                    (
+                        "COMMAND_"
+                        f"{field_name.upper()}"
+                        "_LENGTH_INVALID"
+                    ),
                     {},
                 )
 
@@ -882,7 +1078,8 @@ class MujocoJointImpedanceServoNode(Node):
                     False,
                     (
                         "COMMAND_"
-                        f"{field_name.upper()}_NONFINITE"
+                        f"{field_name.upper()}"
+                        "_NONFINITE"
                     ),
                     {},
                 )
@@ -914,11 +1111,16 @@ class MujocoJointImpedanceServoNode(Node):
 
         reordered: dict[str, list] = {}
 
-        # Reorder fields so they match the configured joint order.
-        for field_name, values in fields.items():
+        for (
+            field_name,
+            values,
+        ) in fields.items():
             reordered[field_name] = [
-                values[source_index[joint_name]]
-                for joint_name in self._joint_names
+                values[
+                    source_index[joint_name]
+                ]
+                for joint_name
+                in self._joint_names
             ]
 
         return (
@@ -927,7 +1129,9 @@ class MujocoJointImpedanceServoNode(Node):
             reordered,
         )
 
-    def _control_tick(self) -> None:
+    def _control_tick(
+        self,
+    ) -> None:
         now_sec = time.monotonic()
 
         state_age = self._age(
@@ -940,7 +1144,7 @@ class MujocoJointImpedanceServoNode(Node):
             now_sec,
         )
 
-        state_valid = (
+        state_fresh = (
             state_age is not None
             and state_age
             <= self._joint_state_timeout_sec
@@ -966,7 +1170,7 @@ class MujocoJointImpedanceServoNode(Node):
         ) = self._extract_command()
 
         state_valid = (
-            state_valid
+            state_fresh
             and state_content_valid
         )
 
@@ -975,21 +1179,48 @@ class MujocoJointImpedanceServoNode(Node):
             and command_content_valid
         )
 
+        #
+        # Produce explicit reason strings for freshness failures.
+        #
         if state_age is None:
-            effective_state_reason = "NO_JOINT_STATE"
-        elif state_age > self._joint_state_timeout_sec:
-            effective_state_reason = "JOINT_STATE_TIMEOUT"
-        else:
-            effective_state_reason = state_reason
+            effective_state_reason = (
+                "NO_JOINT_STATE"
+            )
 
+        elif (
+            state_age
+            > self._joint_state_timeout_sec
+        ):
+            effective_state_reason = (
+                "JOINT_STATE_TIMEOUT"
+            )
+
+        else:
+            effective_state_reason = (
+                state_reason
+            )
 
         if command_age is None:
-            effective_command_reason = "NO_IMPEDANCE_COMMAND"
-        elif command_age > self._command_timeout_sec:
-            effective_command_reason = "COMMAND_TIMEOUT"
-        else:
-            effective_command_reason = command_reason
+            effective_command_reason = (
+                "NO_IMPEDANCE_COMMAND"
+            )
 
+        elif (
+            command_age
+            > self._command_timeout_sec
+        ):
+            effective_command_reason = (
+                "COMMAND_TIMEOUT"
+            )
+
+        else:
+            effective_command_reason = (
+                command_reason
+            )
+
+        #
+        # Safe zero baseline.
+        #
         raw_effort = [
             0.0
             for _ in self._joint_names
@@ -1002,9 +1233,13 @@ class MujocoJointImpedanceServoNode(Node):
 
         saturation_count = 0
 
-        if state_valid and command_valid:
-            # Compute the impedance effort only when both the latest joint
-            # state and command are fresh and valid.
+        #
+        # Calculate torque only with fresh, valid state and command.
+        #
+        if (
+            state_valid
+            and command_valid
+        ):
             (
                 raw_effort,
                 limited_effort,
@@ -1012,32 +1247,100 @@ class MujocoJointImpedanceServoNode(Node):
             ) = compute_joint_impedance_effort(
                 measured_position,
                 measured_velocity,
-                command["desired_position"],
-                command["desired_velocity"],
-                command["kp"],
-                command["kd"],
-                command["feedforward_torque"],
-                command["enabled"],
+                command[
+                    "desired_position"
+                ],
+                command[
+                    "desired_velocity"
+                ],
+                command[
+                    "kp"
+                ],
+                command[
+                    "kd"
+                ],
+                command[
+                    "feedforward_torque"
+                ],
+                command[
+                    "enabled"
+                ],
                 self._rated_effort_limits_nm,
             )
 
+            #
+            # Preserve the existing status-mode name so current
+            # validation tools remain compatible.
+            #
             mode = "DRY_RUN_VALID"
 
         elif not state_valid:
-            mode = "WAITING_FOR_VALID_STATE"
+            mode = (
+                "WAITING_FOR_VALID_STATE"
+            )
 
         else:
-            mode = "WAITING_FOR_VALID_COMMAND"
+            mode = (
+                "WAITING_FOR_VALID_COMMAND"
+            )
 
-        output = Float64MultiArray()
-        output.data = limited_effort
-
-        self._dry_run_publisher.publish(
-            output
+        #
+        # Always publish the calculated/zero result to the dry-run topic.
+        #
+        dry_run_output = (
+            Float64MultiArray()
         )
 
+        dry_run_output.data = list(
+            limited_effort
+        )
+
+        self._dry_run_publisher.publish(
+            dry_run_output
+        )
+
+        #
+        # Optional final MuJoCo actuator output.
+        #
+        # Valid state + valid safe impedance command:
+        #     rated-limited impedance torque.
+        #
+        # Invalid/stale state or command:
+        #     explicit 23-element zero vector.
+        #
+        if (
+            self._actuation_path_enabled
+            and self._actuator_effort_publisher
+            is not None
+        ):
+            actuator_output = Float64MultiArray()
+
+            if (
+                state_valid
+                and command_valid
+            ):
+                actuator_output.data = list(
+                    limited_effort
+                )
+
+            else:
+                actuator_output.data = [
+                    0.0
+                    for _ in self._joint_names
+                ]
+
+            self._actuator_effort_publisher.publish(
+                actuator_output
+            )
+
+        #
+        # Diagnostics.
+        #
         max_abs_raw = (
-            max(abs(value) for value in raw_effort)
+            max(
+                abs(value)
+                for value in raw_effort
+            )
             if raw_effort
             else 0.0
         )
@@ -1056,17 +1359,23 @@ class MujocoJointImpedanceServoNode(Node):
         if command_valid:
             enabled_count = sum(
                 bool(value)
-                for value in command["enabled"]
+                for value
+                in command["enabled"]
             )
 
         payload = {
-            "schema_version": 1,
+            "schema_version":
+                3,
+
             "node":
                 self.get_fully_qualified_name(),
-            "mode": mode,
+
+            "mode":
+                mode,
 
             "state_valid":
                 state_valid,
+
             "state_reason":
                 effective_state_reason,
 
@@ -1075,13 +1384,16 @@ class MujocoJointImpedanceServoNode(Node):
 
             "command_valid":
                 command_valid,
+
             "command_reason":
                 effective_command_reason,
+
             "command_age_sec":
                 command_age,
 
             "expected_joint_count":
                 self._expected_joint_count,
+
             "enabled_joint_count":
                 enabled_count,
 
@@ -1095,35 +1407,48 @@ class MujocoJointImpedanceServoNode(Node):
                 self._peak_operation_allowed,
 
             "rated_limit_min_nm":
-                min(self._rated_effort_limits_nm),
+                min(
+                    self._rated_effort_limits_nm
+                ),
 
             "rated_limit_max_nm":
-                max(self._rated_effort_limits_nm),
+                max(
+                    self._rated_effort_limits_nm
+                ),
 
             "peak_limit_max_nm":
-                max(self._peak_effort_limits_nm),
+                max(
+                    self._peak_effort_limits_nm
+                ),
 
             "max_abs_raw_effort_nm":
                 max_abs_raw,
+
             "max_abs_limited_effort_nm":
                 max_abs_limited,
+
             "saturation_count":
                 saturation_count,
 
             "actuation_path_enabled":
-                False,
-
-            "publishes_layer04_candidate":
-                False,
+                self._actuation_path_enabled,
 
             "publishes_safe_effort_controller_commands":
-                False,
+                (
+                    self._actuation_path_enabled
+                    and self._actuator_effort_publisher
+                    is not None
+                ),
+
+            "actuator_effort_topic":
+                self._actuator_effort_topic,
 
             "dry_run_effort_topic":
                 self._dry_run_effort_topic,
         }
 
         status = String()
+
         status.data = json.dumps(
             payload,
             separators=(",", ":"),
@@ -1135,14 +1460,26 @@ class MujocoJointImpedanceServoNode(Node):
         )
 
 
-def main(args=None) -> None:
-    rclpy.init(args=args)
+def main(
+    args=None,
+) -> None:
+    rclpy.init(
+        args=args
+    )
 
-    node: MujocoJointImpedanceServoNode | None = None
+    node: (
+        MujocoJointImpedanceServoNode
+        | None
+    ) = None
 
     try:
-        node = MujocoJointImpedanceServoNode()
-        rclpy.spin(node)
+        node = (
+            MujocoJointImpedanceServoNode()
+        )
+
+        rclpy.spin(
+            node
+        )
 
     except (
         KeyboardInterrupt,

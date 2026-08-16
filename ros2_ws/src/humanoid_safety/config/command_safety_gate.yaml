@@ -7,8 +7,8 @@ command_safety_gate_node:
     power_state_topic: "/humanoid/state/power"
     fall_state_topic: "/humanoid/state/fall"
 
-    candidate_command_topic: "/humanoid/control/effort_candidate"
-    final_command_topic: "/safe_effort_controller/commands"
+    candidate_command_topic: "/humanoid/control/joint_impedance_candidate"
+    final_command_topic: "/humanoid/control/joint_impedance_safe"
 
     status_topic: "/humanoid/safety/command_gate_status"
     diagnostics_topic: "/diagnostics"
@@ -17,6 +17,8 @@ command_safety_gate_node:
     fault_reset_service: "/humanoid/safety/reset_faults"
 
     publish_rate_hz: 20.0
+
+    impedance_reference_output_enabled: false
 
     synchronized_state_timeout_sec: 0.15
     contact_state_timeout_sec: 0.15
@@ -46,26 +48,31 @@ command_safety_gate_node:
 
     # Layer 04-01 baseline remains zero-effort-only.
     candidate_effort_abs_limits_nm:
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
-      - 0.0
+    - 40.0
+    - 30.0
+    - 20.0
+    - 25.0
+    - 40.0
+    - 17.0
+
+    - 40.0
+    - 30.0
+    - 20.0
+    - 25.0
+    - 40.0
+    - 17.0
+
+    - 40.0
+
+    - 12.0
+    - 12.0
+
+    - 30.0
+    - 25.0
+    - 20.0
+    - 12.0
+
+    - 30.0
+    - 25.0
+    - 20.0
+    - 12.0
