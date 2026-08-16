@@ -6,7 +6,7 @@ mujoco_joint_impedance_servo_node:
     # Simulation-side servo execution target.
     #
     # This is NOT the future NanoPC-T6 -> ENCOS CAN command rate.
-    control_rate_hz: 250.0
+    control_rate_hz: 100.0
 
     joint_state_topic: "/joint_states"
 

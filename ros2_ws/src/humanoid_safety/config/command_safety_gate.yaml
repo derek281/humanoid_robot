@@ -43,6 +43,7 @@ command_safety_gate_node:
     estop_status_timeout_sec: 0.25
 
     candidate_command_timeout_sec: 0.10
+    safety_profile: production
 
     expected_candidate_size: 23
 

@@ -230,6 +230,10 @@ class CommandSafetyGateNode(Node):
             "/humanoid/safety/command_gate_status",
         )
         self.declare_parameter(
+            "safety_profile",
+            "production",
+        )
+        self.declare_parameter(
             "diagnostics_topic",
             "/diagnostics",
         )
@@ -330,6 +334,21 @@ class CommandSafetyGateNode(Node):
                 "power_state_topic"
             ).value
         )
+
+        self._safety_profile = str(
+            self.get_parameter(
+                "safety_profile"
+            ).value
+        ).strip().lower()
+
+        if self._safety_profile not in {
+            "production",
+            "simulation",
+        }:
+            raise ValueError(
+                "safety_profile must be "
+                "'production' or 'simulation'."
+            )
 
         self._fall_state_topic = str(
             self.get_parameter(
@@ -1359,25 +1378,81 @@ class CommandSafetyGateNode(Node):
                     "HARDWARE_TORQUE_LIMITS_UNVALIDATED"
                 )
 
-            if (
-                payload.get(
-                    "backend_semantics_approved"
-                )
-                is not True
-            ):
-                reasons.append(
-                    "BACKEND_SEMANTICS_UNAPPROVED"
-                )
+            if self._safety_profile == "simulation":
+                if (
+                    payload.get(
+                        "safety_profile"
+                    )
+                    != "simulation"
+                ):
+                    reasons.append(
+                        "EFFORT_PROFILE_NOT_SIMULATION"
+                    )
 
-            if (
-                payload.get(
-                    "production_enforcement_enabled"
-                )
-                is not True
-            ):
-                reasons.append(
-                    "PRODUCTION_ENFORCEMENT_DISABLED"
-                )
+                if (
+                    payload.get(
+                        "simulation_backend_semantics_approved"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "EFFORT_SIMULATION_BACKEND_"
+                        "SEMANTICS_UNAPPROVED"
+                    )
+
+                if (
+                    payload.get(
+                        "simulation_enforcement_enabled"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "EFFORT_SIMULATION_"
+                        "ENFORCEMENT_DISABLED"
+                    )
+
+                if (
+                    payload.get(
+                        "simulation_qualification_complete"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "EFFORT_SIMULATION_"
+                        "QUALIFICATION_INCOMPLETE"
+                    )
+
+                if (
+                    payload.get(
+                        "production_enforcement_enabled"
+                    )
+                    is not False
+                ):
+                    reasons.append(
+                        "EFFORT_SIMULATION_FALSELY_"
+                        "PRODUCTION_QUALIFIED"
+                    )
+
+            else:
+                if (
+                    payload.get(
+                        "backend_semantics_approved"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "BACKEND_SEMANTICS_UNAPPROVED"
+                    )
+
+                if (
+                    payload.get(
+                        "production_enforcement_enabled"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "PRODUCTION_ENFORCEMENT_DISABLED"
+                    )
 
             if warning_joint_count != 0:
                 reasons.append(
@@ -1657,15 +1732,48 @@ class CommandSafetyGateNode(Node):
                     "COMPUTE_LIMITS_UNVALIDATED"
                 )
 
-            if (
-                payload.get(
-                    "production_enforcement_enabled"
-                )
-                is not True
-            ):
-                reasons.append(
-                    "PRODUCTION_ENFORCEMENT_DISABLED"
-                )
+            if self._safety_profile == "simulation":
+                if (
+                    payload.get(
+                        "safety_profile"
+                    )
+                    != "simulation"
+                ):
+                    reasons.append(
+                        "THERMAL_PROFILE_NOT_SIMULATION"
+                    )
+
+                if (
+                    payload.get(
+                        "simulation_enforcement_enabled"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "SIMULATION_ENFORCEMENT_DISABLED"
+                    )
+
+                if (
+                    payload.get(
+                        "simulation_qualification_complete"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "THERMAL_SIMULATION_"
+                        "QUALIFICATION_INCOMPLETE"
+                    )
+
+            else:
+                if (
+                    payload.get(
+                        "production_enforcement_enabled"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "PRODUCTION_ENFORCEMENT_DISABLED"
+                    )
 
             if warning_source_count != 0:
                 reasons.append(
@@ -1887,26 +1995,70 @@ class CommandSafetyGateNode(Node):
                     "OBSERVED_ESTOP_NOT_CLEAR"
                 )
 
-            if (
-                payload.get(
-                    "source_class"
-                )
-                != "PRODUCTION"
-            ):
-                reasons.append(
-                    "ESTOP_SOURCE_NOT_PRODUCTION"
-                )
+            if self._safety_profile == "simulation":
+                if (
+                    payload.get(
+                        "safety_profile"
+                    )
+                    != "simulation"
+                ):
+                    reasons.append(
+                        "ESTOP_PROFILE_NOT_SIMULATION"
+                    )
 
-            if (
-                payload.get(
-                    "production_qualification_complete"
-                )
-                is not True
-            ):
-                reasons.append(
-                    "ESTOP_PRODUCTION_"
-                    "QUALIFICATION_INCOMPLETE"
-                )
+                if (
+                    payload.get(
+                        "source_class"
+                    )
+                    != "TEST"
+                ):
+                    reasons.append(
+                        "ESTOP_SIMULATION_SOURCE_NOT_TEST"
+                    )
+
+                if (
+                    payload.get(
+                        "simulation_qualification_complete"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "ESTOP_SIMULATION_"
+                        "QUALIFICATION_INCOMPLETE"
+                    )
+
+                if (
+                    payload.get(
+                        "production_qualification_complete"
+                    )
+                    is not False
+                ):
+                    reasons.append(
+                        "ESTOP_SIMULATION_FALSELY_"
+                        "PRODUCTION_QUALIFIED"
+                    )
+
+            else:
+                if (
+                    payload.get(
+                        "source_class"
+                    )
+                    != "PRODUCTION"
+                ):
+                    reasons.append(
+                        "ESTOP_SOURCE_NOT_PRODUCTION"
+                    )
+
+                if (
+                    payload.get(
+                        "production_qualification_complete"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "ESTOP_PRODUCTION_"
+                        "QUALIFICATION_INCOMPLETE"
+                    )
 
             if (
                 payload.get(
@@ -2209,6 +2361,25 @@ class CommandSafetyGateNode(Node):
                 payload.get(
                     "qualification_reasons"
                 ),
+            "safety_profile":
+                payload.get(
+                    "safety_profile"
+                ),
+
+            "simulation_backend_semantics_approved":
+                payload.get(
+                    "simulation_backend_semantics_approved"
+                ),
+
+            "simulation_enforcement_enabled":
+                payload.get(
+                    "simulation_enforcement_enabled"
+                ),
+
+            "simulation_qualification_complete":
+                payload.get(
+                    "simulation_qualification_complete"
+                ),
         }
 
 
@@ -2232,6 +2403,10 @@ class CommandSafetyGateNode(Node):
                 self._thermal_status_topic,
             "policy":
                 "ONLY_OK_PASSES",
+            "safety_profile":
+                payload.get(
+                    "safety_profile"
+                ),
             "timeout_sec":
                 slot.timeout_sec,
             "message_count":
@@ -2315,6 +2490,14 @@ class CommandSafetyGateNode(Node):
                 payload.get(
                     "production_enforcement_enabled"
                 ),
+            "simulation_enforcement_enabled":
+                payload.get(
+                    "simulation_enforcement_enabled"
+                ),
+            "simulation_qualification_complete":
+                payload.get(
+                    "simulation_qualification_complete"
+                ),
             "qualification_reasons":
                 payload.get(
                     "qualification_reasons"
@@ -2341,6 +2524,10 @@ class CommandSafetyGateNode(Node):
                 self._estop_status_topic,
             "policy":
                 "ONLY_ESTOP_CLEAR_PASSES",
+            "safety_profile":
+                payload.get(
+                    "safety_profile"
+                ),
             "timeout_sec":
                 slot.timeout_sec,
             "message_count":
@@ -2407,6 +2594,10 @@ class CommandSafetyGateNode(Node):
             "production_qualification_complete":
                 payload.get(
                     "production_qualification_complete"
+                ),
+            "simulation_qualification_complete":
+                payload.get(
+                    "simulation_qualification_complete"
                 ),
             "invalid_reasons":
                 payload.get(
@@ -3317,6 +3508,9 @@ class CommandSafetyGateNode(Node):
             "node":
                 self.get_fully_qualified_name(),
 
+            "safety_profile":
+                self._safety_profile,
+
             "mode":
                 mode,
 
@@ -3496,6 +3690,11 @@ class CommandSafetyGateNode(Node):
             KeyValue(
                 key="mode",
                 value=mode,
+            ),
+
+            KeyValue(
+                key="safety_profile",
+                value=self._safety_profile,
             ),
 
             KeyValue(
