@@ -60,7 +60,7 @@ def test_installed_configuration_passes():
         "right_wrist_yaw_joint",
     )
 
-    assert configuration.parameters["publish_rate_hz"] == 100.0
+    assert configuration.parameters["publish_rate_hz"] == 20.0
     assert configuration.parameters["max_joint_age_sec"] == 0.25
     assert configuration.parameters["max_imu_age_sec"] == 0.25
     assert configuration.parameters["max_source_skew_sec"] == 0.05

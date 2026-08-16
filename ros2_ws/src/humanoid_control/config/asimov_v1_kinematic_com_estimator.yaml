@@ -7,7 +7,6 @@ kinematic_com_estimator:
 
     model_file: "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml"
 
-    publish_rate_hz: 100.0
+    publish_rate_hz: 20.0
 
     level_frame_id: "pelvis_level"
-  

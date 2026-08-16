@@ -89,6 +89,7 @@ class KinematicComEstimatorNode(Node):
 
         self.latest_state: Optional[HumanoidState] = None
         self.sequence = 0
+        self.last_source_stamp_ns = None
 
         self.model_valid = False
         self.model = None
@@ -303,11 +304,11 @@ class KinematicComEstimatorNode(Node):
         pitch: float,
     ) -> np.ndarray:
 
-        cr = math.cos(-roll)
-        sr = math.sin(-roll)
+        cr = math.cos(roll)
+        sr = math.sin(roll)
 
-        cp = math.cos(-pitch)
-        sp = math.sin(-pitch)
+        cp = math.cos(pitch)
+        sp = math.sin(pitch)
 
         rx = np.array(
             [
@@ -502,7 +503,21 @@ class KinematicComEstimatorNode(Node):
                 * 1.0e-9,
             )
 
+            if (
+                self.last_source_stamp_ns is None
+                or source_ns <= self.last_source_stamp_ns
+            ):
+                dt_sec = 0.0
+            else:
+                dt_sec = (
+                    source_ns
+                    - self.last_source_stamp_ns
+                ) * 1.0e-9
+
+            self.last_source_stamp_ns = source_ns
+
             output.source_age_sec = age_sec
+            output.dt_sec = float(dt_sec)
 
             output.position_pelvis.x = float(
                 com_position[0]

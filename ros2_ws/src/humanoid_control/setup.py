@@ -10,7 +10,6 @@ package_name = "humanoid_control"
 
 setup(
     name=package_name,
-
     version="0.1.0",
 
     packages=find_packages(
@@ -43,9 +42,7 @@ setup(
                 package_name,
                 "config",
             ),
-            glob(
-                "config/asimov_v1_wbc_*.yaml"
-            ),
+            glob("config/*.yaml"),
         ),
 
         (
@@ -54,9 +51,7 @@ setup(
                 package_name,
                 "launch",
             ),
-            glob(
-                "launch/asimov_wbc_*.launch.py"
-            ),
+            glob("launch/*.launch.py"),
         ),
     ],
 
@@ -67,11 +62,10 @@ setup(
     zip_safe=True,
 
     maintainer="member1",
-
     maintainer_email="member1@example.com",
 
     description=(
-        "ASIMOV v1 whole-body control "
+        "ASIMOV v1 whole-body control, balance-state estimation, "
         "and rigid-body model infrastructure."
     ),
 
@@ -86,6 +80,8 @@ setup(
             "wbc_runtime_state_adapter_node = humanoid_control.wbc_runtime_state_adapter_node:main",
             "wbc_candidate_output_node = humanoid_control.wbc_candidate_output_node:main",
             "kinematic_com_estimator_node = humanoid_control.kinematic_com_estimator_node:main",
+            "odom_com_fusion_node = humanoid_control.odom_com_fusion_node:main",
+            "support_polygon_estimator = humanoid_control.support_polygon_estimator:main",
         ],
     },
 )
