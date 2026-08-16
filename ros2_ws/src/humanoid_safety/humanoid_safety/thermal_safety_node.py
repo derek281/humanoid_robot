@@ -45,6 +45,7 @@ class ThermalSafetyNode(Node):
         )
         self.declare_parameter("diagnostics_topic", "/diagnostics")
         self.declare_parameter("contract_path", "")
+        self.declare_parameter("safety_profile", "production")
         self.declare_parameter("state_timeout_sec", 1.0)
         self.declare_parameter("publish_period_sec", 0.10)
 
@@ -75,18 +76,54 @@ class ThermalSafetyNode(Node):
             or self._publish_period_sec <= 0.0
         ):
             raise ValueError("publish_period_sec must be finite and > 0")
+        
+        self._safety_profile = str(
+            self.get_parameter(
+                "safety_profile"
+            ).value
+        ).strip().lower()
+
+        if self._safety_profile not in {
+            "production",
+            "simulation",
+        }:
+            raise ValueError(
+                "safety_profile must be "
+                "'production' or 'simulation'."
+            )
 
         requested_contract = str(
             self.get_parameter("contract_path").value
         ).strip()
 
         if requested_contract:
-            self._contract_path = Path(requested_contract)
+            self._contract_path = Path(
+                requested_contract
+            )
+
         else:
+            if (
+                self._safety_profile
+                == "simulation"
+            ):
+                contract_filename = (
+                    "asimov_v1_thermal_limit_"
+                    "contract_simulation.yaml"
+                )
+            else:
+                contract_filename = (
+                    "asimov_v1_thermal_limit_"
+                    "contract.yaml"
+                )
+
             self._contract_path = (
-                Path(get_package_share_directory("humanoid_safety"))
+                Path(
+                    get_package_share_directory(
+                        "humanoid_safety"
+                    )
+                )
                 / "config"
-                / "asimov_v1_thermal_limit_contract.yaml"
+                / contract_filename
             )
 
         self._steady_clock = Clock(clock_type=ClockType.STEADY_TIME)
@@ -102,6 +139,7 @@ class ThermalSafetyNode(Node):
         self._compute_temperature_semantics_approved = False
         self._compute_limits_validated = False
         self._production_enforcement_enabled = False
+        self._simulation_enforcement_enabled = False
 
         self._latest_payload: dict[str, Any] | None = None
         self._latest_receive_steady_ns: int | None = None
@@ -203,8 +241,11 @@ class ThermalSafetyNode(Node):
         self._compute_limits_validated = bool(
             qualification.get("compute_limits_validated", False)
         )
-        self._production_enforcement_enabled = bool(
-            qualification.get("production_enforcement_enabled", False)
+        self._simulation_enforcement_enabled = bool(
+            qualification.get(
+                "simulation_enforcement_enabled",
+                False,
+            )
         )
 
         source_contracts: dict[str, dict[str, Any]] = {}
@@ -516,19 +557,56 @@ class ThermalSafetyNode(Node):
             "source_results": source_results,
         }
 
-    def _qualification_reasons(self) -> list[str]:
+    def _qualification_reasons(
+        self,
+    ) -> list[str]:
         reasons: list[str] = []
 
-        if not self._actuator_temperature_semantics_approved:
-            reasons.append("ACTUATOR_TEMPERATURE_SEMANTICS_UNAPPROVED")
+        if (
+            not self.
+            _actuator_temperature_semantics_approved
+        ):
+            reasons.append(
+                "ACTUATOR_TEMPERATURE_"
+                "SEMANTICS_UNAPPROVED"
+            )
+
         if not self._actuator_limits_validated:
-            reasons.append("ACTUATOR_LIMITS_UNVALIDATED")
-        if not self._compute_temperature_semantics_approved:
-            reasons.append("COMPUTE_TEMPERATURE_SEMANTICS_UNAPPROVED")
+            reasons.append(
+                "ACTUATOR_LIMITS_UNVALIDATED"
+            )
+
+        if (
+            not self.
+            _compute_temperature_semantics_approved
+        ):
+            reasons.append(
+                "COMPUTE_TEMPERATURE_"
+                "SEMANTICS_UNAPPROVED"
+            )
+
         if not self._compute_limits_validated:
-            reasons.append("COMPUTE_LIMITS_UNVALIDATED")
-        if not self._production_enforcement_enabled:
-            reasons.append("PRODUCTION_ENFORCEMENT_DISABLED")
+            reasons.append(
+                "COMPUTE_LIMITS_UNVALIDATED"
+            )
+
+        if self._safety_profile == "simulation":
+            if (
+                not self.
+                _simulation_enforcement_enabled
+            ):
+                reasons.append(
+                    "SIMULATION_ENFORCEMENT_DISABLED"
+                )
+
+        else:
+            if (
+                not self.
+                _production_enforcement_enabled
+            ):
+                reasons.append(
+                    "PRODUCTION_ENFORCEMENT_DISABLED"
+                )
 
         return reasons
 
@@ -570,6 +648,14 @@ class ThermalSafetyNode(Node):
             "critical_sources": [],
             "invalid_sources": [],
             "source_results": {},
+            "safety_profile": self._safety_profile,
+            "simulation_enforcement_enabled": self._simulation_enforcement_enabled,
+            "simulation_qualification_complete":
+                (
+                    self._safety_profile
+                    == "simulation"
+                    and not self._qualification_reasons()
+                ),
         }
 
         if not self._contract_valid:

@@ -98,6 +98,10 @@ class EstopSupervisorNode(Node):
             "/diagnostics",
         )
         self.declare_parameter("contract_path", "")
+        self.declare_parameter(
+            "safety_profile",
+            "production",
+        )
 
         # Software-development watchdog only.
         #
@@ -117,6 +121,21 @@ class EstopSupervisorNode(Node):
         self._diagnostics_topic = str(
             self.get_parameter("diagnostics_topic").value
         )
+
+        self._safety_profile = str(
+            self.get_parameter(
+                "safety_profile"
+            ).value
+        ).strip().lower()
+
+        if self._safety_profile not in {
+            "production",
+            "simulation",
+        }:
+            raise ValueError(
+                "safety_profile must be "
+                "'production' or 'simulation'."
+            )
 
         self._state_timeout_sec = float(
             self.get_parameter("state_timeout_sec").value
@@ -861,6 +880,50 @@ class EstopSupervisorNode(Node):
         self,
         payload: dict[str, Any],
     ) -> list[str]:
+
+        if self._safety_profile == "simulation":
+            reasons: list[str] = []
+
+            use_sim_time = bool(
+                self.get_parameter(
+                    "use_sim_time"
+                ).value
+            )
+
+            if not use_sim_time:
+                reasons.append(
+                    "SIMULATION_REQUIRES_"
+                    "USE_SIM_TIME"
+                )
+
+            if (
+                self._estop_state_topic
+                != "/test/estop/state"
+            ):
+                reasons.append(
+                    "SIMULATION_ESTOP_TOPIC_INVALID"
+                )
+
+            if (
+                payload.get("source_class")
+                != "TEST"
+            ):
+                reasons.append(
+                    "SIMULATION_SOURCE_NOT_TEST"
+                )
+
+            if (
+                payload.get("source")
+                != "fake_estop_hardware_node"
+            ):
+                reasons.append(
+                    "SIMULATION_SOURCE_IDENTITY_INVALID"
+                )
+
+            return sorted(
+                set(reasons)
+            )
+
         reasons = (
             self._global_qualification_reasons()
         )
@@ -885,8 +948,10 @@ class EstopSupervisorNode(Node):
                     f"{field}"
                 )
 
-        return sorted(set(reasons))
-
+        return sorted(
+            set(reasons)
+        )
+    
     # ------------------------------------------------------------------
     # Status construction
     # ------------------------------------------------------------------
@@ -976,8 +1041,8 @@ class EstopSupervisorNode(Node):
             "qualification_reasons":
                 self._global_qualification_reasons(),
 
-            "production_qualification_complete":
-                False,
+            "production_qualification_complete": False,
+            "simulation_qualification_complete": False,
         }
 
         # Invalid contract means fail closed and the supervisor should report INVALID.
@@ -1128,13 +1193,21 @@ class EstopSupervisorNode(Node):
                 )
             )
 
-            production_qualification_complete = (
+            qualification_complete = (
                 len(qualification_reasons) == 0
             )
 
-            if (
-                production_qualification_complete
-            ):
+            if self._safety_profile == "simulation":
+                simulation_qualification_complete = (
+                    qualification_complete
+                )
+
+            else:
+                production_qualification_complete = (
+                    qualification_complete
+                )
+
+            if qualification_complete:
                 effective_status = (
                     STATUS_CLEAR
                 )
@@ -1178,6 +1251,12 @@ class EstopSupervisorNode(Node):
 
                 "production_qualification_complete":
                     production_qualification_complete,
+
+                "simulation_qualification_complete":
+                    simulation_qualification_complete,
+
+                "safety_profile":
+                    self._safety_profile,
             }
         )
 
