@@ -82,6 +82,7 @@ setup(
             "kinematic_com_estimator_node = humanoid_control.kinematic_com_estimator_node:main",
             "odom_com_fusion_node = humanoid_control.odom_com_fusion_node:main",
             "support_polygon_estimator = humanoid_control.support_polygon_estimator:main",
+            'stand_pose_node = humanoid_control.stand_pose_node:main',
         ],
     },
 )

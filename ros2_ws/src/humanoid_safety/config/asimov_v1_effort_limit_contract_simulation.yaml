@@ -1,0 +1,241 @@
+# ASIMOV v1 Layer 04-03 joint-effort safety contract.
+#
+# Authoritative actuator ratings:
+#   Real ASIMOV v1 joint hardware specification.
+#
+# IMPORTANT:
+# - All 25 canonical joints are actuated on the real ASIMOV robot.
+# - Current MuJoCo exposes effort-command interfaces for only 23 joints.
+# - Rated torque and peak torque are NOT interchangeable.
+# - Peak torque duration is not yet defined; therefore unrestricted
+#   peak-torque operation is NOT authorized.
+# - Production enforcement remains disabled until effort feedback
+#   semantics are validated for the active backend.
+
+schema_version: 2
+
+robot_id: asimov_v1
+contract_name: asimov_v1_joint_effort_limits
+
+units: N*m
+
+source:
+  topic: /humanoid/state/synchronized
+  message_type: humanoid_control_msgs/msg/HumanoidState
+  canonical_joint_count: 25
+
+policy:
+  state_timeout_sec: 0.15
+  authorization_policy: ONLY_OK_PASSES
+
+  require_effort_valid: true
+  require_joint_state_valid: true
+  require_synchronized: true
+  require_finite_effort: true
+
+  # Classification:
+  #
+  # |tau| < rated torque
+  #       -> OK
+  #
+  # rated torque <= |tau| <= peak torque
+  #       -> WARNING
+  #
+  # |tau| > peak torque
+  #       -> VIOLATION
+  #
+  # WARNING is fail-closed under ONLY_OK_PASSES.
+
+qualification:
+  hardware_specification_complete: true
+  hardware_torque_limits_validated: true
+
+  simulation_backend_semantics_approved: true
+  simulation_enforcement_enabled: true
+
+  # Exact semantics of the current MuJoCo effort state have not
+  # yet been approved for torque-safety enforcement.
+  backend_semantics_approved: false
+
+  # Allowable peak-torque duration is not yet defined.
+  peak_duration_validated: false
+
+  # Must remain false until all required safety qualifications pass.
+  production_enforcement_enabled: false
+
+joints:
+
+  - name: left_hip_pitch_joint
+    actuator_id: EC-A6416-P2-25
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 40.0
+    peak_torque_nm: 120.0
+
+  - name: left_hip_roll_joint
+    actuator_id: EC-A5013-H17-100
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 30.0
+    peak_torque_nm: 90.0
+
+  - name: left_hip_yaw_joint
+    actuator_id: EC-A3814-H14-107
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 20.0
+    peak_torque_nm: 60.0
+
+  - name: left_knee_joint
+    actuator_id: EC-A4315-P2-36
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 25.0
+    peak_torque_nm: 75.0
+
+  - name: left_ankle_pitch_joint
+    actuator_id: EC-A4310-P2-36
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 40.0
+    peak_torque_nm: 145.4
+
+  - name: left_ankle_roll_joint
+    actuator_id: EC-A4310-P2-36
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 17.0
+    peak_torque_nm: 57.6
+
+  - name: right_hip_pitch_joint
+    actuator_id: EC-A6416-P2-25
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 40.0
+    peak_torque_nm: 120.0
+
+  - name: right_hip_roll_joint
+    actuator_id: EC-A5013-H17-100
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 30.0
+    peak_torque_nm: 90.0
+
+  - name: right_hip_yaw_joint
+    actuator_id: EC-A3814-H14-107
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 20.0
+    peak_torque_nm: 60.0
+
+  - name: right_knee_joint
+    actuator_id: EC-A4315-P2-36
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 25.0
+    peak_torque_nm: 75.0
+
+  - name: right_ankle_pitch_joint
+    actuator_id: EC-A4310-P2-36
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 40.0
+    peak_torque_nm: 145.4
+
+  - name: right_ankle_roll_joint
+    actuator_id: EC-A4310-P2-36
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 17.0
+    peak_torque_nm: 57.6
+
+  - name: left_shoulder_pitch_joint
+    actuator_id: EC-A5013-H17-100
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 30.0
+    peak_torque_nm: 90.0
+
+  - name: left_shoulder_roll_joint
+    actuator_id: EC-A4315-P2-36
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 25.0
+    peak_torque_nm: 75.0
+
+  - name: left_shoulder_yaw_joint
+    actuator_id: EC-A3814-H14-107
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 20.0
+    peak_torque_nm: 60.0
+
+  - name: left_elbow_joint
+    actuator_id: EC-A4310-P2-36
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 12.0
+    peak_torque_nm: 36.0
+
+  - name: left_wrist_yaw_joint
+    actuator_id: EC-A4310-P2-36
+    real_hardware_actuated: true
+    current_mujoco_effort_command: false
+    rated_torque_nm: 12.0
+    peak_torque_nm: 36.0
+
+  - name: right_shoulder_pitch_joint
+    actuator_id: EC-A5013-H17-100
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 30.0
+    peak_torque_nm: 90.0
+
+  - name: right_shoulder_roll_joint
+    actuator_id: EC-A4315-P2-36
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 25.0
+    peak_torque_nm: 75.0
+
+  - name: right_shoulder_yaw_joint
+    actuator_id: EC-A3814-H14-107
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 20.0
+    peak_torque_nm: 60.0
+
+  - name: right_elbow_joint
+    actuator_id: EC-A4310-P2-36
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 12.0
+    peak_torque_nm: 36.0
+
+  - name: right_wrist_yaw_joint
+    actuator_id: EC-A4310-P2-36
+    real_hardware_actuated: true
+    current_mujoco_effort_command: false
+    rated_torque_nm: 12.0
+    peak_torque_nm: 36.0
+
+  - name: waist_yaw_joint
+    actuator_id: EC-A6416-P2-25
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 40.0
+    peak_torque_nm: 120.0
+
+  - name: neck_yaw_joint
+    actuator_id: EC-A4310-P2-36
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 12.0
+    peak_torque_nm: 36.0
+
+  - name: neck_pitch_joint
+    actuator_id: EC-A4310-P2-36
+    real_hardware_actuated: true
+    current_mujoco_effort_command: true
+    rated_torque_nm: 12.0
+    peak_torque_nm: 36.0
