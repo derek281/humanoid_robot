@@ -16,6 +16,7 @@ from diagnostic_msgs.msg import KeyValue
 from humanoid_control_msgs.msg import ContactState
 from humanoid_control_msgs.msg import FallState
 from humanoid_control_msgs.msg import HumanoidState
+from humanoid_control_msgs.msg import JointImpedanceCommand
 from humanoid_control_msgs.msg import PowerState
 from rclpy.clock import Clock
 from rclpy.clock import ClockType
@@ -24,7 +25,6 @@ from rclpy.qos import DurabilityPolicy
 from rclpy.qos import HistoryPolicy
 from rclpy.qos import QoSProfile
 from rclpy.qos import ReliabilityPolicy
-from std_msgs.msg import Float64MultiArray
 from std_msgs.msg import String
 from std_srvs.srv import SetBool
 from std_srvs.srv import Trigger
@@ -54,6 +54,32 @@ ESTOP_STATUS_ACTIVE = 2
 ESTOP_STATUS_RESET_REQUIRED = 3
 ESTOP_STATUS_HARDWARE_FAULT = 4
 ESTOP_STATUS_INVALID = 5
+
+EXPECTED_ACTUATED_JOINTS = (
+    "left_hip_pitch_joint",
+    "left_hip_roll_joint",
+    "left_hip_yaw_joint",
+    "left_knee_joint",
+    "left_ankle_pitch_joint",
+    "left_ankle_roll_joint",
+    "right_hip_pitch_joint",
+    "right_hip_roll_joint",
+    "right_hip_yaw_joint",
+    "right_knee_joint",
+    "right_ankle_pitch_joint",
+    "right_ankle_roll_joint",
+    "waist_yaw_joint",
+    "neck_yaw_joint",
+    "neck_pitch_joint",
+    "right_shoulder_pitch_joint",
+    "right_shoulder_roll_joint",
+    "right_shoulder_yaw_joint",
+    "right_elbow_joint",
+    "left_shoulder_pitch_joint",
+    "left_shoulder_roll_joint",
+    "left_shoulder_yaw_joint",
+    "left_elbow_joint",
+)
 
 
 @dataclass
@@ -95,7 +121,7 @@ class CommandSafetyGateNode(Node):
 
     MODE_DISARMED_READY = "DISARMED_READY"
     MODE_DISARMED_INHIBITED = "DISARMED_INHIBITED"
-    MODE_ARMED_ZERO_ONLY = "ARMED_ZERO_ONLY"
+    MODE_ARMED_SAFE_REFERENCE = "ARMED_SAFE_REFERENCE"
     MODE_FAULT_LATCHED = "FAULT_LATCHED"
 
     def __init__(self) -> None:
@@ -155,11 +181,6 @@ class CommandSafetyGateNode(Node):
         self._authorization_sequence = 0
         self._output_sequence = 0
 
-        self._zero_output = [
-            0.0
-            for _ in range(self._expected_candidate_size)
-        ]
-
         self._create_interfaces()
 
         self.get_logger().warning(
@@ -198,11 +219,11 @@ class CommandSafetyGateNode(Node):
         )
         self.declare_parameter(
             "candidate_command_topic",
-            "/humanoid/control/effort_candidate",
+            "/humanoid/control/joint_impedance_candidate",
         )
         self.declare_parameter(
             "final_command_topic",
-            "/safe_effort_controller/commands",
+            "/humanoid/control/joint_impedance_safe",
         )
         self.declare_parameter(
             "status_topic",
@@ -224,6 +245,11 @@ class CommandSafetyGateNode(Node):
         self.declare_parameter(
             "publish_rate_hz",
             20.0,
+        )
+
+        self.declare_parameter(
+            "impedance_reference_output_enabled",
+            False,
         )
 
         self.declare_parameter(
@@ -290,6 +316,12 @@ class CommandSafetyGateNode(Node):
         self._contact_state_topic = str(
             self.get_parameter(
                 "contact_state_topic"
+            ).value
+        )
+
+        self._impedance_reference_output_enabled = bool(
+            self.get_parameter(
+                "impedance_reference_output_enabled"
             ).value
         )
 
@@ -619,7 +651,7 @@ class CommandSafetyGateNode(Node):
 
         self._candidate_command_subscription = (
             self.create_subscription(
-                Float64MultiArray,
+                JointImpedanceCommand,
                 self._candidate_command_topic,
                 self._on_candidate_command,
                 input_qos,
@@ -628,7 +660,7 @@ class CommandSafetyGateNode(Node):
 
         self._final_command_publisher = (
             self.create_publisher(
-                Float64MultiArray,
+                JointImpedanceCommand,
                 self._final_command_topic,
                 output_qos,
             )
@@ -697,14 +729,10 @@ class CommandSafetyGateNode(Node):
 
     def _on_candidate_command(
         self,
-        message: Float64MultiArray,
+        message: JointImpedanceCommand,
     ) -> None:
-        self._candidate_command.message = (
-            message
-        )
-
+        self._candidate_command.message = message
         self._candidate_command.message_count += 1
-
         self._candidate_command.receive_time_sec = (
             self._steady_now_sec()
         )
@@ -2709,40 +2737,144 @@ class CommandSafetyGateNode(Node):
             watchdog.reasons
         )
 
-        if slot.message is not None:
-            values = [
-                float(value)
-                for value
-                in slot.message.data
-            ]
+        message = slot.message
+
+        if message is not None:
+            joint_names = list(
+                message.joint_names
+            )
 
             if (
-                len(values)
+                len(joint_names)
                 != self._expected_candidate_size
             ):
                 reasons.append(
-                    "COMMAND_LENGTH_INVALID"
-                    f"({len(values)}!="
+                    "JOINT_NAME_LENGTH_INVALID"
+                    f"({len(joint_names)}!="
                     f"{self._expected_candidate_size})"
                 )
 
-            else:
+            if len(set(joint_names)) != len(joint_names):
+                reasons.append(
+                    "DUPLICATE_JOINT_NAME"
+                )
+
+            if set(joint_names) != set(
+                EXPECTED_ACTUATED_JOINTS
+            ):
+                reasons.append(
+                    "JOINT_SET_INVALID"
+                )
+
+            float_arrays = {
+                "desired_position":
+                    list(message.desired_position),
+                "desired_velocity":
+                    list(message.desired_velocity),
+                "feedforward_torque":
+                    list(message.feedforward_torque),
+                "kp":
+                    list(message.kp),
+                "kd":
+                    list(message.kd),
+            }
+
+            for field_name, values in (
+                float_arrays.items()
+            ):
+                if (
+                    len(values)
+                    != self._expected_candidate_size
+                ):
+                    reasons.append(
+                        f"{field_name.upper()}_LENGTH_INVALID"
+                        f"({len(values)}!="
+                        f"{self._expected_candidate_size})"
+                    )
+                    continue
+
                 for index, value in enumerate(
                     values
                 ):
                     if not math.isfinite(
-                        value
+                        float(value)
                     ):
                         reasons.append(
-                            "COMMAND_NONFINITE"
+                            f"{field_name.upper()}_NONFINITE"
                             f"({index})"
                         )
+
+            if (
+                len(message.enabled)
+                != self._expected_candidate_size
+            ):
+                reasons.append(
+                    "ENABLED_LENGTH_INVALID"
+                    f"({len(message.enabled)}!="
+                    f"{self._expected_candidate_size})"
+                )
+
+            if (
+                len(message.kp)
+                == self._expected_candidate_size
+            ):
+                for index, value in enumerate(
+                    message.kp
+                ):
+                    if (
+                        math.isfinite(float(value))
+                        and float(value) < 0.0
+                    ):
+                        reasons.append(
+                            f"KP_NEGATIVE({index})"
+                        )
+
+            if (
+                len(message.kd)
+                == self._expected_candidate_size
+            ):
+                for index, value in enumerate(
+                    message.kd
+                ):
+                    if (
+                        math.isfinite(float(value))
+                        and float(value) < 0.0
+                    ):
+                        reasons.append(
+                            f"KD_NEGATIVE({index})"
+                        )
+
+            if (
+                len(message.feedforward_torque)
+                == self._expected_candidate_size
+                and len(joint_names)
+                == self._expected_candidate_size
+                and len(set(joint_names))
+                == self._expected_candidate_size
+                and set(joint_names)
+                == set(EXPECTED_ACTUATED_JOINTS)
+            ):
+                message_index = {
+                    joint_name: index
+                    for index, joint_name
+                    in enumerate(joint_names)
+                }
+
+                for expected_index, joint_name in enumerate(
+                    EXPECTED_ACTUATED_JOINTS
+                ):
+                    value = float(
+                        message.feedforward_torque[
+                            message_index[joint_name]
+                        ]
+                    )
+
+                    if not math.isfinite(value):
                         continue
 
                     limit = (
-                        self
-                        ._candidate_effort_abs_limits_nm[
-                            index
+                        self._candidate_effort_abs_limits_nm[
+                            expected_index
                         ]
                     )
 
@@ -2751,8 +2883,8 @@ class CommandSafetyGateNode(Node):
                         > limit + 1.0e-12
                     ):
                         reasons.append(
-                            "EFFORT_LIMIT_EXCEEDED"
-                            f"({index},"
+                            "FEEDFORWARD_TORQUE_LIMIT_EXCEEDED"
+                            f"({joint_name},"
                             f"{value:.6f},"
                             f"{limit:.6f})"
                         )
@@ -2879,11 +3011,22 @@ class CommandSafetyGateNode(Node):
         request: SetBool.Request,
         response: SetBool.Response,
     ) -> SetBool.Response:
+        if not self._impedance_reference_output_enabled:
+            response.success = False
+
+            response.message = (
+                "Arm request rejected: "
+                "impedance reference output is disabled "
+                "during command-path migration."
+            )
+
+            return response
+        
         if not request.data:
             self._command_authorized = False
             self._authorization_sequence += 1
 
-            self._publish_zero_output()
+            self._publish_disabled_output()
 
             response.success = True
 
@@ -2931,8 +3074,8 @@ class CommandSafetyGateNode(Node):
         response.success = True
 
         response.message = (
-            "Command authorization enabled in "
-            "ZERO_EFFORT_ONLY mode."
+            "Command authorization enabled for "
+            "safe joint impedance references."
         )
 
         return response
@@ -2978,35 +3121,51 @@ class CommandSafetyGateNode(Node):
 
         return response
 
-    def _publish_zero_output(
+    def _publish_disabled_output(
         self,
     ) -> None:
-        message = Float64MultiArray()
+        message = JointImpedanceCommand()
 
-        message.data = list(
-            self._zero_output
+        message.header.stamp = (
+            self.get_clock().now().to_msg()
         )
 
-        self._final_command_publisher.publish(
-            message
+        message.sequence = (
+            self._output_sequence
         )
 
-        self._output_sequence += 1
+        message.joint_names = list(
+            EXPECTED_ACTUATED_JOINTS
+        )
 
-    def _publish_authorized_output(
-        self,
-        snapshot: SafetySnapshot,
-    ) -> None:
-        if not snapshot.ready_for_authorization:
-            self._publish_zero_output()
-            return
+        message.desired_position = [
+            0.0
+            for _ in EXPECTED_ACTUATED_JOINTS
+        ]
 
-        message = Float64MultiArray()
+        message.desired_velocity = [
+            0.0
+            for _ in EXPECTED_ACTUATED_JOINTS
+        ]
 
-        message.data = [
-            float(value)
-            for value
-            in self._candidate_command.message.data
+        message.feedforward_torque = [
+            0.0
+            for _ in EXPECTED_ACTUATED_JOINTS
+        ]
+
+        message.kp = [
+            0.0
+            for _ in EXPECTED_ACTUATED_JOINTS
+        ]
+
+        message.kd = [
+            0.0
+            for _ in EXPECTED_ACTUATED_JOINTS
+        ]
+
+        message.enabled = [
+            False
+            for _ in EXPECTED_ACTUATED_JOINTS
         ]
 
         self._final_command_publisher.publish(
@@ -3015,6 +3174,62 @@ class CommandSafetyGateNode(Node):
 
         self._output_sequence += 1
 
+
+    def _publish_authorized_output(
+        self,
+        snapshot: SafetySnapshot,
+    ) -> None:
+        if (
+            not self._impedance_reference_output_enabled
+            or not snapshot.ready_for_authorization
+            or self._candidate_command.message is None
+        ):
+            self._publish_disabled_output()
+            return
+
+        source = self._candidate_command.message
+
+        message = JointImpedanceCommand()
+
+        message.header.stamp = source.header.stamp
+        message.header.frame_id = source.header.frame_id
+
+        message.sequence = source.sequence
+
+        message.joint_names = list(
+            source.joint_names
+        )
+
+        message.desired_position = list(
+            source.desired_position
+        )
+
+        message.desired_velocity = list(
+            source.desired_velocity
+        )
+
+        message.feedforward_torque = list(
+            source.feedforward_torque
+        )
+
+        message.kp = list(
+            source.kp
+        )
+
+        message.kd = list(
+            source.kd
+        )
+
+        message.enabled = list(
+            source.enabled
+        )
+
+        self._final_command_publisher.publish(
+            message
+        )
+
+        self._output_sequence += 1
+        
     def _update_state_machine(
         self,
         snapshot: SafetySnapshot,
@@ -3052,7 +3267,7 @@ class CommandSafetyGateNode(Node):
 
         if self._command_authorized:
             return (
-                self.MODE_ARMED_ZERO_ONLY
+                self.MODE_ARMED_SAFE_REFERENCE
             )
 
         if snapshot.ready_for_authorization:
@@ -3084,7 +3299,7 @@ class CommandSafetyGateNode(Node):
                 snapshot
             )
         else:
-            self._publish_zero_output()
+            self._publish_disabled_output()
 
         mode = self._current_mode(
             snapshot
@@ -3148,7 +3363,10 @@ class CommandSafetyGateNode(Node):
                 self._final_command_topic,
 
             "final_output_profile":
-                "ZERO_EFFORT_ONLY",
+                "IMPEDANCE_REFERENCE_GATED",
+
+            "impedance_reference_output_enabled":
+                self._impedance_reference_output_enabled,
 
             "expected_candidate_size":
                 self._expected_candidate_size,
@@ -3213,11 +3431,11 @@ class CommandSafetyGateNode(Node):
 
             "status_message":
                 (
-                    "Authorized zero-only output active."
+                    "Authorized safe impedance reference active."
                     if self._command_authorized
                     else
                     "Disarmed or inhibited; "
-                    "zero output active."
+                    "disabled impedance reference active."
                 ),
         }
 
@@ -3303,7 +3521,7 @@ class CommandSafetyGateNode(Node):
 
             KeyValue(
                 key="final_output_profile",
-                value="ZERO_EFFORT_ONLY",
+                value="IMPEDANCE_REFERENCE_GATED",
             ),
 
             KeyValue(

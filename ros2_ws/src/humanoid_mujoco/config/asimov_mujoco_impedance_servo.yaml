@@ -11,8 +11,7 @@ mujoco_joint_impedance_servo_node:
     joint_state_topic: "/joint_states"
 
     command_topic:
-      "/humanoid/mujoco/joint_impedance_command"
-
+      "/humanoid/control/joint_impedance_safe"
     # Layer 05-03.03 intentionally publishes only here.
     #
     # This topic has no ros2_control actuator consumer.
@@ -70,3 +69,7 @@ mujoco_joint_impedance_servo_node:
       - left_shoulder_roll_joint
       - left_shoulder_yaw_joint
       - left_elbow_joint
+
+    actuator_effort_topic: /safe_effort_controller/commands
+
+    actuation_path_enabled: true
