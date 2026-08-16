@@ -61,8 +61,8 @@ joint_contract:
 publication:
   use_sim_time_default: true
   trigger_policy: fixed_rate_timer
-  publish_rate_hz: 100.0
-  publish_period_sec: 0.01
+  publish_rate_hz: 20.0
+  publish_period_sec: 0.05
   startup_grace_period_sec: 2.0
   publish_during_startup: true
   publish_invalid_snapshots: true

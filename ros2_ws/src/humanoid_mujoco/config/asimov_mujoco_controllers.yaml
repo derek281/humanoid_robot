@@ -30,12 +30,12 @@ controller_manager:
     # ros2_control intentionally operates slower:
     #
     #   control period = 0.004 s
-    #   control rate   = 250 Hz
+    #   control rate   = 100 Hz
     #
     # This provides adequate control bandwidth while leaving
     # CPU margin for state estimation, balance, walking,
     # safety, and other ROS 2 processing.
-    update_rate: 250
+    update_rate: 100
 
     use_sim_time: true
 

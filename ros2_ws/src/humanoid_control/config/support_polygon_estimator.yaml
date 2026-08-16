@@ -1,0 +1,32 @@
+support_polygon_estimator:
+  ros__parameters:
+    use_sim_time: true
+
+    humanoid_state_topic: /humanoid/state/synchronized
+    contact_state_topic: /humanoid/state/contact
+
+    output_topic: /humanoid/state/support_polygon
+    output_frame_id: pelvis_level
+
+    model_path: /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml
+
+    pelvis_body_name: pelvis_link
+    left_ankle_joint_name: left_ankle_roll_joint
+    right_ankle_joint_name: right_ankle_roll_joint
+
+    zero_assumed_joints:
+      - left_toe_joint
+      - right_toe_joint
+
+    max_input_skew_sec: 0.020
+    max_source_age_sec: 0.150
+    future_tolerance_sec: 0.010
+
+    sole_height_tolerance_m: 0.040
+
+    minimum_foot_polygon_area_m2: 0.0005
+    minimum_support_polygon_area_m2: 0.0010
+
+    diagnostic_rate_hz: 1.0
+
+    estimation_rate_hz: 10.0

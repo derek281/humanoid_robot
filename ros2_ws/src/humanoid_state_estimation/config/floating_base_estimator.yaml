@@ -28,4 +28,13 @@
 
     max_contact_state_age_sec: 0.150
     minimum_support_confidence: 0.50
+    maximum_double_support_position_disagreement_m: 0.010
+    maximum_double_support_velocity_disagreement_mps: 0.050
+    # Layer 05-06 initial-standing support uncertainty contract.
+    #
+    # These are conservative engineering covariance budgets for the qualified
+    # DOUBLE-support kinematic solution. They are not experimentally calibrated
+    # real-hardware sensor-noise estimates.
+    qualified_support_position_variance_m2: 1.0e-4
+    qualified_support_linear_velocity_variance_m2ps2: 2.5e-3
     enable_contact_aiding: true

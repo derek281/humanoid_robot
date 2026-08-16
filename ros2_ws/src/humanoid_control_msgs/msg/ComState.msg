@@ -1,15 +1,15 @@
 # Kinematic whole-body center-of-mass state for ASIMOV v1.
 #
 # The estimate is calculated from:
-# - the current URDF robot model;
-# - validated synchronized joint positions;
-# - link masses and inertial origins;
-# - the calibrated pelvis roll and pitch.
+# - the configured Pinocchio robot model loaded from the canonical MJCF;
+# - validated synchronized joint positions and velocities;
+# - link masses and inertial properties;
+# - the validated pelvis orientation for gravity leveling.
 #
 # The primary output frame is pelvis_link.
 #
 # Foot force/torque, force-z, center-of-pressure, and simulator floating-base
-# data are intentionally excluded from the mandatory interface.
+# truth are intentionally excluded from the mandatory interface.
 
 std_msgs/Header header
 
@@ -28,14 +28,16 @@ float64 dt_sec
 # Whole-body center of mass relative to pelvis_link.
 geometry_msgs/Point position_pelvis
 
-# Filtered derivative of position_pelvis.
+# Kinematic whole-body CoM velocity relative to pelvis_link, calculated by
+# Pinocchio from the current articulated joint positions and velocities.
 geometry_msgs/Vector3 velocity_pelvis
 
 # Center of mass in a gravity-leveled frame with the same origin and heading
 # as pelvis_link.
 geometry_msgs/Point position_level
 
-# Filtered derivative of position_level.
+# Kinematic whole-body CoM velocity expressed in the conceptual gravity-leveled
+# pelvis frame using the instantaneous pelvis roll/pitch leveling rotation.
 geometry_msgs/Vector3 velocity_level
 
 # Name of the conceptual leveled frame.
@@ -50,19 +52,23 @@ uint32 inertial_link_count
 uint32 resolved_joint_count
 uint32 zero_assumed_joint_count
 
-# True when the URDF was parsed and contains pelvis_link and valid mass data.
+# True when the configured Pinocchio model was loaded successfully, contains
+# pelvis_link, resolves the required robot joints, and has valid inertial mass.
 bool robot_model_valid
 
-# True when HumanoidState and PelvisImuState passed timestamp synchronization.
+# True when the input HumanoidState reports synchronized valid joint and IMU
+# state and passes the estimator input checks.
 bool synchronized_inputs
 
-# True when the pelvis attitude estimate is calibrated and valid.
+# True when the pelvis orientation is available, finite, normalized, and valid.
 bool pelvis_attitude_valid
 
-# True after a valid finite-difference COM velocity has been calculated.
+# True when finite kinematic CoM velocity has been calculated from the
+# validated articulated joint velocities.
 bool velocity_valid
 
-# True only when the complete current COM state is suitable for downstream use.
+# True when the complete local kinematic CoM state is valid.
+# This does not imply that global odom-frame CoM or DCM is available.
 bool estimate_valid
 
 # Human-readable state or failure description.

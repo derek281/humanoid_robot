@@ -51,7 +51,7 @@ import rclpy
 from rclpy.node import Node
 from rcl_interfaces.srv import GetParameters
 from rclpy.qos import QoSProfile, ReliabilityPolicy
-from sensor_msgs.msg import JointState
+from sensor_msgs.msg import Imu, JointState
 from std_msgs.msg import Float64MultiArray
 from std_srvs.srv import Trigger
 
@@ -63,12 +63,95 @@ MJCF_MODEL_PATH = Path(
 
 COMMAND_TOPIC = "/safe_effort_controller/commands"
 JOINT_STATE_TOPIC = "/joint_states"
+IMU_TOPIC = "/pelvis_imu_broadcaster/imu"
+
+
+# Simulation-only startup attitude stabilization.
+#
+# These gains intentionally start conservatively. They supplement the
+# existing joint-space PD; they do not replace it.
+ATTITUDE_PITCH_KP = 20.0
+ATTITUDE_PITCH_KD = 4.0
+
+ATTITUDE_ROLL_KP = 20.0
+ATTITUDE_ROLL_KD = 4.0
+
+# Hip contribution is deliberately smaller than ankle contribution.
+HIP_ATTITUDE_SHARE = 0.25
+
+# Additional correction limits, before the existing actuator clamp.
+MAX_ANKLE_PITCH_CORRECTION_NM = 10.0
+MAX_ANKLE_ROLL_CORRECTION_NM = 8.0
+MAX_HIP_PITCH_CORRECTION_NM = 6.0
+MAX_HIP_ROLL_CORRECTION_NM = 5.0
+
+# Do not attempt aggressive recovery after the robot is already fallen.
+MAX_ATTITUDE_CONTROL_ERROR_RAD = 0.40
 
 
 def finite(value: float) -> bool:
     """Return True only for a finite numeric value."""
 
     return math.isfinite(float(value))
+
+def quaternion_to_roll_pitch(
+    x: float,
+    y: float,
+    z: float,
+    w: float,
+) -> Tuple[float, float]:
+    """Convert a normalized quaternion to roll and pitch."""
+
+    norm = math.sqrt(
+        x * x
+        + y * y
+        + z * z
+        + w * w
+    )
+
+    if (
+        not finite(norm)
+        or norm <= 1.0e-12
+    ):
+        raise ValueError(
+            "invalid pelvis IMU quaternion"
+        )
+
+    x /= norm
+    y /= norm
+    z /= norm
+    w /= norm
+
+    sin_roll_cos_pitch = 2.0 * (
+        w * x + y * z
+    )
+
+    cos_roll_cos_pitch = 1.0 - 2.0 * (
+        x * x + y * y
+    )
+
+    roll = math.atan2(
+        sin_roll_cos_pitch,
+        cos_roll_cos_pitch,
+    )
+
+    sin_pitch = 2.0 * (
+        w * y - z * x
+    )
+
+    sin_pitch = max(
+        -1.0,
+        min(
+            1.0,
+            sin_pitch,
+        ),
+    )
+
+    pitch = math.asin(
+        sin_pitch
+    )
+
+    return roll, pitch
 
 
 def load_controller_joints_from_runtime(
@@ -378,6 +461,15 @@ class SimulationStartupPostureHold(Node):
             )
         )
 
+        self.imu_subscription = (
+            self.create_subscription(
+                Imu,
+                IMU_TOPIC,
+                self.imu_callback,
+                10,
+            )
+        )
+
         self.command_publisher = (
             self.create_publisher(
                 Float64MultiArray,
@@ -401,15 +493,28 @@ class SimulationStartupPostureHold(Node):
         # Use a wall-time node. It must continue refreshing the last
         # command while MuJoCo simulation time is paused.
         self.command_timer = self.create_timer(
-            0.002,
+            0.010,
             self.publish_command,
         )
 
         self.latest_position: Dict[str, float] = {}
         self.latest_velocity: Dict[str, float] = {}
 
+        self.latest_pelvis_roll: Optional[float] = None
+        self.latest_pelvis_pitch: Optional[float] = None
+        self.latest_pelvis_roll_rate: float = 0.0
+        self.latest_pelvis_pitch_rate: float = 0.0
+
         self.reference_position: Optional[
             Dict[str, float]
+        ] = None
+
+        self.reference_pelvis_roll: Optional[
+            float
+        ] = None
+
+        self.reference_pelvis_pitch: Optional[
+            float
         ] = None
 
         self.enabled = False
@@ -461,6 +566,52 @@ class SimulationStartupPostureHold(Node):
                 )
             )
 
+        def imu_callback(
+            self,
+            message: Imu,
+        ) -> None:
+            """Store pelvis roll, pitch, and body angular velocity."""
+
+            orientation = message.orientation
+
+            values = (
+                float(orientation.x),
+                float(orientation.y),
+                float(orientation.z),
+                float(orientation.w),
+                float(message.angular_velocity.x),
+                float(message.angular_velocity.y),
+            )
+
+            if not all(
+                finite(value)
+                for value in values
+            ):
+                return
+
+            try:
+                roll, pitch = quaternion_to_roll_pitch(
+                    float(orientation.x),
+                    float(orientation.y),
+                    float(orientation.z),
+                    float(orientation.w),
+                )
+            except ValueError:
+                return
+
+            self.latest_pelvis_roll = roll
+            self.latest_pelvis_pitch = pitch
+
+            # Near the captured upright posture, pelvis-frame X/Y gyro
+            # components provide roll-rate/pitch-rate feedback.
+            self.latest_pelvis_roll_rate = float(
+                message.angular_velocity.x
+            )
+
+            self.latest_pelvis_pitch_rate = float(
+                message.angular_velocity.y
+            )
+
     def capture_and_enable_callback(
         self,
         request: Trigger.Request,
@@ -469,6 +620,17 @@ class SimulationStartupPostureHold(Node):
         """Capture the current complete actuator posture."""
 
         del request
+
+        if (
+            self.latest_pelvis_roll is None
+            or self.latest_pelvis_pitch is None
+        ):
+            response.success = False
+            response.message = (
+                "Cannot capture startup posture; "
+                "pelvis IMU attitude is unavailable"
+            )
+            return response
 
         missing_joints = [
             joint_name
@@ -491,6 +653,14 @@ class SimulationStartupPostureHold(Node):
             )
             for joint_name in self.controller_joints
         }
+
+        self.reference_pelvis_roll = float(
+            self.latest_pelvis_roll
+        )
+
+        self.reference_pelvis_pitch = float(
+            self.latest_pelvis_pitch
+        )
 
         self.enabled = True
         self.saturation_count = 0
@@ -516,6 +686,8 @@ class SimulationStartupPostureHold(Node):
 
         self.enabled = False
         self.reference_position = None
+        self.reference_pelvis_roll = None
+        self.reference_pelvis_pitch = None
 
         self.publish_zero_command()
 
@@ -539,6 +711,146 @@ class SimulationStartupPostureHold(Node):
         self.command_publisher.publish(
             message
         )
+
+        def attitude_effort_correction(
+            self,
+            joint_name: str,
+        ) -> float:
+            """Return bounded pelvis-attitude correction for one joint."""
+
+            if (
+                self.reference_pelvis_roll is None
+                or self.reference_pelvis_pitch is None
+                or self.latest_pelvis_roll is None
+                or self.latest_pelvis_pitch is None
+            ):
+                return 0.0
+
+            roll_error = (
+                self.latest_pelvis_roll
+                - self.reference_pelvis_roll
+            )
+
+            pitch_error = (
+                self.latest_pelvis_pitch
+                - self.reference_pelvis_pitch
+            )
+
+            if (
+                abs(roll_error)
+                > MAX_ATTITUDE_CONTROL_ERROR_RAD
+                or abs(pitch_error)
+                > MAX_ATTITUDE_CONTROL_ERROR_RAD
+            ):
+                return 0.0
+
+            physical_pitch_correction = (
+                ATTITUDE_PITCH_KP
+                * pitch_error
+                + ATTITUDE_PITCH_KD
+                * self.latest_pelvis_pitch_rate
+            )
+
+            physical_roll_correction = (
+                ATTITUDE_ROLL_KP
+                * roll_error
+                + ATTITUDE_ROLL_KD
+                * self.latest_pelvis_roll_rate
+            )
+
+            if joint_name == "left_ankle_pitch_joint":
+                return max(
+                    -MAX_ANKLE_PITCH_CORRECTION_NM,
+                    min(
+                        MAX_ANKLE_PITCH_CORRECTION_NM,
+                        physical_pitch_correction,
+                    ),
+                )
+
+            if joint_name == "right_ankle_pitch_joint":
+                return max(
+                    -MAX_ANKLE_PITCH_CORRECTION_NM,
+                    min(
+                        MAX_ANKLE_PITCH_CORRECTION_NM,
+                        -physical_pitch_correction,
+                    ),
+                )
+
+            if joint_name == "left_ankle_roll_joint":
+                return max(
+                    -MAX_ANKLE_ROLL_CORRECTION_NM,
+                    min(
+                        MAX_ANKLE_ROLL_CORRECTION_NM,
+                        -physical_roll_correction,
+                    ),
+                )
+
+            if joint_name == "right_ankle_roll_joint":
+                return max(
+                    -MAX_ANKLE_ROLL_CORRECTION_NM,
+                    min(
+                        MAX_ANKLE_ROLL_CORRECTION_NM,
+                        -physical_roll_correction,
+                    ),
+                )
+
+            if joint_name == "left_hip_pitch_joint":
+                correction = (
+                    HIP_ATTITUDE_SHARE
+                    * physical_pitch_correction
+                )
+
+                return max(
+                    -MAX_HIP_PITCH_CORRECTION_NM,
+                    min(
+                        MAX_HIP_PITCH_CORRECTION_NM,
+                        correction,
+                    ),
+                )
+
+            if joint_name == "right_hip_pitch_joint":
+                correction = (
+                    -HIP_ATTITUDE_SHARE
+                    * physical_pitch_correction
+                )
+
+                return max(
+                    -MAX_HIP_PITCH_CORRECTION_NM,
+                    min(
+                        MAX_HIP_PITCH_CORRECTION_NM,
+                        correction,
+                    ),
+                )
+
+            if joint_name == "left_hip_roll_joint":
+                correction = (
+                    HIP_ATTITUDE_SHARE
+                    * physical_roll_correction
+                )
+
+                return max(
+                    -MAX_HIP_ROLL_CORRECTION_NM,
+                    min(
+                        MAX_HIP_ROLL_CORRECTION_NM,
+                        correction,
+                    ),
+                )
+
+            if joint_name == "right_hip_roll_joint":
+                correction = (
+                    HIP_ATTITUDE_SHARE
+                    * physical_roll_correction
+                )
+
+                return max(
+                    -MAX_HIP_ROLL_CORRECTION_NM,
+                    min(
+                        MAX_HIP_ROLL_CORRECTION_NM,
+                        correction,
+                    ),
+                )
+
+            return 0.0
 
     def publish_command(self) -> None:
         """Publish one bounded controller-order effort vector."""
@@ -586,9 +898,20 @@ class SimulationStartupPostureHold(Node):
                 joint_gains(joint_name)
             )
 
-            requested_effort = (
+            joint_pd_effort = (
                 proportional_gain * position_error
                 - derivative_gain * measured_velocity
+            )
+
+            attitude_correction = (
+                self.attitude_effort_correction(
+                    joint_name
+                )
+            )
+
+            requested_effort = (
+                joint_pd_effort
+                + attitude_correction
             )
 
             command_limit = self.command_limits[

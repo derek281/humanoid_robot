@@ -8,15 +8,15 @@ The current contact estimator is driven from HumanoidState, not from
 FloatingBaseState, so consuming ContactState here does not create the historical
 floating-base -> contact -> floating-base circular dependency.
 
-This implementation is intentionally conservative:
+This implementation is intentionally conservative but support-aware:
 - validates the canonical 25-joint synchronized state;
 - validates pelvis orientation and angular velocity;
-- publishes the orientation component of FloatingBaseState;
-- accepts and propagates fresh, valid contact metadata;
-- does NOT fabricate support-foot anchoring, pelvis translation, pelvis linear
-  velocity, or support-constrained height;
-- therefore remains MODE_DEGRADED and complete_state_valid=False until the
-  translational/contact-kinematics stage is implemented.
+- evaluates left/right support-foot kinematics with the canonical Pinocchio model;
+- maintains continuity-safe stationary support anchors in odom;
+- reconstructs pelvis translation and support-constrained linear velocity;
+- qualifies initial standing authority only for mutually consistent DOUBLE support;
+- publishes support-derived translation/velocity with explicit uncertainty when
+  qualified, and otherwise fails closed in MODE_DEGRADED without fabricating state.
 
 The node has no actuator authority.
 """
@@ -183,6 +183,43 @@ def _quaternion_to_rpy(
 
     return roll, pitch, yaw
 
+def _quaternion_rotation_matrix(
+    quaternion: QuaternionTuple,
+) -> np.ndarray:
+    """Return the 3x3 rotation matrix for an x,y,z,w quaternion."""
+
+    x, y, z, w = _normalize_quaternion(
+        quaternion
+    )
+
+    matrix = np.array(
+        [
+            [
+                1.0 - 2.0 * (y * y + z * z),
+                2.0 * (x * y - z * w),
+                2.0 * (x * z + y * w),
+            ],
+            [
+                2.0 * (x * y + z * w),
+                1.0 - 2.0 * (x * x + z * z),
+                2.0 * (y * z - x * w),
+            ],
+            [
+                2.0 * (x * z - y * w),
+                2.0 * (y * z + x * w),
+                1.0 - 2.0 * (x * x + y * y),
+            ],
+        ],
+        dtype=float,
+    )
+
+    if not np.all(np.isfinite(matrix)):
+        raise ValueError(
+            "quaternion rotation matrix contains non-finite values"
+        )
+
+    return matrix
+
 
 def _yaw_quaternion(yaw: float) -> QuaternionTuple:
     half = 0.5 * float(yaw)
@@ -257,6 +294,10 @@ class HumanoidFloatingBaseEstimator(Node):
         self.declare_parameter("max_contact_state_age_sec", 0.150)
 
         self.declare_parameter("minimum_support_confidence", 0.50)
+        self.declare_parameter("maximum_double_support_position_disagreement_m", 0.010)
+        self.declare_parameter("maximum_double_support_velocity_disagreement_mps", 0.050)
+        self.declare_parameter("qualified_support_position_variance_m2", 1.0e-4)
+        self.declare_parameter("qualified_support_linear_velocity_variance_m2ps2", 2.5e-3)
         self.declare_parameter("enable_contact_aiding", True)
 
         self.synchronized_state_topic = str(
@@ -328,11 +369,30 @@ class HumanoidFloatingBaseEstimator(Node):
         self.minimum_support_confidence = float(
             self.get_parameter("minimum_support_confidence").value
         )
+        self.maximum_double_support_position_disagreement_m = float(
+            self.get_parameter(
+                "maximum_double_support_position_disagreement_m"
+            ).value
+        )
+
+        self.maximum_double_support_velocity_disagreement_mps = float(
+            self.get_parameter(
+                "maximum_double_support_velocity_disagreement_mps"
+            ).value
+        )
+        self.qualified_support_position_variance_m2 = float(
+            self.get_parameter(
+                "qualified_support_position_variance_m2"
+            ).value
+        )
+        self.qualified_support_linear_velocity_variance_m2ps2 = float(
+            self.get_parameter(
+                "qualified_support_linear_velocity_variance_m2ps2"
+            ).value
+        )
         self.enable_contact_aiding = bool(
             self.get_parameter("enable_contact_aiding").value
         )
-
-        
 
         self._validate_configuration()
 
@@ -350,6 +410,22 @@ class HumanoidFloatingBaseEstimator(Node):
 
         self._latest_contact_state: Optional[ContactState] = None
         self._latest_contact_stamp_ns: Optional[int] = None
+
+        self._active_support_anchor = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_NONE",
+            0,
+        )
+
+        self._left_anchor_odom: Optional[np.ndarray] = None
+        self._right_anchor_odom: Optional[np.ndarray] = None
+
+        # Timestamp of the most recent accepted support-based translational
+        # correction.  This is source-time based so paused deterministic MuJoCo
+        # validation does not acquire wall-clock age.
+        self._last_translation_correction_stamp_ns: Optional[int] = None
+        self._support_translation_active = False
+        self._last_support_solution_reason = "SUPPORT_SOLUTION_UNAVAILABLE"
 
         self._published = 0
         self._rejected = 0
@@ -394,8 +470,8 @@ class HumanoidFloatingBaseEstimator(Node):
             f"model_file={self.model_file}; "
             f"pinocchio_nq={self.model.nq}; "
             f"pinocchio_nv={self.model.nv}; "
-            "mode=contact_aware_orientation_degraded; "
-            "translation_output=INVALID"
+            "mode=contact_aware_support_qualified; "
+            "translation_output=QUALIFIED_DOUBLE_SUPPORT_ONLY"
         )
 
     def _validate_kinematic_model(self) -> None:
@@ -465,20 +541,57 @@ class HumanoidFloatingBaseEstimator(Node):
                     "required Pinocchio frame missing: "
                     f"{frame_name}"
                 )
-            
+
+        self._left_foot_frame_id = int(
+            self.model.getFrameId(
+                "left_foot"
+            )
+        )
+
+        self._right_foot_frame_id = int(
+            self.model.getFrameId(
+                "right_foot"
+            )
+        )
+
+        left_parent_joint = int(
+            self.model.frames[
+                self._left_foot_frame_id
+            ].parentJoint
+        )
+
+        right_parent_joint = int(
+            self.model.frames[
+                self._right_foot_frame_id
+            ].parentJoint
+        )
+
+        if str(
+            self.model.names[left_parent_joint]
+        ) != "left_ankle_roll_joint":
+            raise ValueError(
+                "left_foot support frame is not attached "
+                "to left_ankle_roll_joint"
+            )
+
+        if str(
+            self.model.names[right_parent_joint]
+        ) != "right_ankle_roll_joint":
+            raise ValueError(
+                "right_foot support frame is not attached "
+                "to right_ankle_roll_joint"
+            )
+
     def _build_pinocchio_state(
         self,
         message: HumanoidState,
     ):
         """Build pelvis-relative Pinocchio q/v from canonical HumanoidState."""
 
-        # Keep the Pinocchio free-flyer at its neutral identity pose.
-        #
-        # left_toe_joint and right_toe_joint also remain neutral because
-        # they are not members of the canonical 25-joint HumanoidState
-        # contract.
+        # Keep the floating root at its neutral identity pose.
+        # The two toe joints remain neutral because they are outside the
+        # canonical 25-joint HumanoidState contract.
         q = pin.neutral(self.model)
-
         v = np.zeros(
             self.model.nv,
             dtype=float,
@@ -525,6 +638,93 @@ class HumanoidFloatingBaseEstimator(Node):
             )
 
         return q, v
+
+    def _compute_support_foot_kinematics(
+        self,
+        q,
+        v,
+    ):
+        """Compute pelvis-relative support-frame position and velocity."""
+
+        pin.forwardKinematics(
+            self.model,
+            self.data,
+            q,
+            v,
+        )
+
+        pin.updateFramePlacements(
+            self.model,
+            self.data,
+        )
+
+        left_position = np.array(
+            self.data.oMf[
+                self._left_foot_frame_id
+            ].translation,
+            dtype=float,
+        ).copy()
+
+        right_position = np.array(
+            self.data.oMf[
+                self._right_foot_frame_id
+            ].translation,
+            dtype=float,
+        ).copy()
+
+        left_motion = pin.getFrameVelocity(
+            self.model,
+            self.data,
+            self._left_foot_frame_id,
+            pin.ReferenceFrame.LOCAL_WORLD_ALIGNED,
+        )
+
+        right_motion = pin.getFrameVelocity(
+            self.model,
+            self.data,
+            self._right_foot_frame_id,
+            pin.ReferenceFrame.LOCAL_WORLD_ALIGNED,
+        )
+
+        left_linear_velocity = np.array(
+            left_motion.linear,
+            dtype=float,
+        ).copy()
+
+        right_linear_velocity = np.array(
+            right_motion.linear,
+            dtype=float,
+        ).copy()
+
+        for name, vector in (
+            ("left_foot_position", left_position),
+            ("right_foot_position", right_position),
+            (
+                "left_foot_linear_velocity",
+                left_linear_velocity,
+            ),
+            (
+                "right_foot_linear_velocity",
+                right_linear_velocity,
+            ),
+        ):
+            if vector.shape != (3,):
+                raise ValueError(
+                    f"{name} has unexpected shape "
+                    f"{vector.shape}"
+                )
+
+            if not np.all(np.isfinite(vector)):
+                raise ValueError(
+                    f"{name} contains non-finite values"
+                )
+
+        return (
+            left_position,
+            right_position,
+            left_linear_velocity,
+            right_linear_velocity,
+        )
 
     def _validate_configuration(self) -> None:
         for parameter_name, value in (
@@ -585,6 +785,49 @@ class HumanoidFloatingBaseEstimator(Node):
             raise ValueError(
                 "minimum_support_confidence must be within [0.0, 1.0]"
             )
+        if (
+            not math.isfinite(
+                self.maximum_double_support_position_disagreement_m
+            )
+            or self.maximum_double_support_position_disagreement_m <= 0.0
+        ):
+            raise ValueError(
+                "maximum_double_support_position_disagreement_m "
+                "must be finite and > 0.0"
+            )
+
+        if (
+            not math.isfinite(
+                self.maximum_double_support_velocity_disagreement_mps
+            )
+            or self.maximum_double_support_velocity_disagreement_mps <= 0.0
+        ):
+            raise ValueError(
+                "maximum_double_support_velocity_disagreement_mps "
+                "must be finite and > 0.0"
+            )
+
+        if (
+            not math.isfinite(
+                self.qualified_support_position_variance_m2
+            )
+            or self.qualified_support_position_variance_m2 <= 0.0
+        ):
+            raise ValueError(
+                "qualified_support_position_variance_m2 "
+                "must be finite and > 0.0"
+            )
+
+        if (
+            not math.isfinite(
+                self.qualified_support_linear_velocity_variance_m2ps2
+            )
+            or self.qualified_support_linear_velocity_variance_m2ps2 <= 0.0
+        ):
+            raise ValueError(
+                "qualified_support_linear_velocity_variance_m2ps2 "
+                "must be finite and > 0.0"
+            )
 
     def _reset_epoch(self) -> None:
         self._epoch = (self._epoch + 1) & 0xFFFFFFFF
@@ -593,6 +836,17 @@ class HumanoidFloatingBaseEstimator(Node):
         self._latest_contact_state = None
         self._latest_contact_stamp_ns = None
         self._last_contact_reason = "CLEARED_ON_TIME_RESET"
+        self._active_support_anchor = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_NONE",
+            0,
+        )
+        
+        self._left_anchor_odom = None
+        self._right_anchor_odom = None
+        self._last_translation_correction_stamp_ns = None
+        self._support_translation_active = False
+        self._last_support_solution_reason = "CLEARED_ON_TIME_RESET"
 
     def _on_contact(self, message: ContactState) -> None:
         """Accept the newest control-qualified contact observation."""
@@ -631,6 +885,11 @@ class HumanoidFloatingBaseEstimator(Node):
             self._last_contact_reason = f"CONTACT_REJECTED: {error}"
 
     def _validate_state(self, message: HumanoidState) -> int:
+        """Reject any invalid or stale synchronized-state sample early."""
+
+        # This estimator only accepts a fully synchronized, canonical joint+IMU
+        # sample. Rejecting invalid packets here keeps the downstream kinematic
+        # and support-constraint logic deterministic.
         if not bool(message.synchronized):
             raise ValueError("synchronized is false")
 
@@ -754,6 +1013,9 @@ class HumanoidFloatingBaseEstimator(Node):
     ) -> Tuple[Optional[ContactState], float]:
         """Return the latest contact state only when fresh for this state."""
 
+        # Contact aiding is optional and intentionally conservative: we only use
+        # contact when it is newer than the state being built and still within the
+        # configured freshness window.
         if not self.enable_contact_aiding:
             return None, 0.0
 
@@ -817,6 +1079,984 @@ class HumanoidFloatingBaseEstimator(Node):
             "SUPPORT_UNKNOWN",
             0,
         )
+    
+    def _select_support_anchor(
+        self,
+        contact: Optional[ContactState],
+    ) -> int:
+        """Select a support anchor from semantic contact state."""
+
+        # A support anchor is the active world-frame contact hypothesis used to
+        # reconstruct odom translation. Only a semantically qualified contact
+        # sample is allowed to switch the anchor.
+        anchor_none = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_NONE",
+            0,
+        )
+
+        anchor_left = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_LEFT",
+            1,
+        )
+
+        anchor_right = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_RIGHT",
+            2,
+        )
+
+        anchor_both = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_BOTH",
+            3,
+        )
+
+        if contact is None:
+            return anchor_none
+
+        left_confidence = float(
+            contact.left_contact_confidence
+        )
+
+        right_confidence = float(
+            contact.right_contact_confidence
+        )
+
+        support_mode = int(
+            contact.support_mode
+        )
+
+        left_qualified = (
+            left_confidence
+            >= self.minimum_support_confidence
+        )
+
+        right_qualified = (
+            right_confidence
+            >= self.minimum_support_confidence
+        )
+
+        if (
+            support_mode
+            == int(ContactState.SUPPORT_DOUBLE)
+            and left_qualified
+            and right_qualified
+        ):
+            return anchor_both
+
+        if (
+            support_mode
+            == int(ContactState.SUPPORT_LEFT)
+            and left_qualified
+        ):
+            return anchor_left
+
+        if (
+            support_mode
+            == int(ContactState.SUPPORT_RIGHT)
+            and right_qualified
+        ):
+            return anchor_right
+
+        return anchor_none
+
+    def _update_support_anchor_state(
+        self,
+        selected_anchor: int,
+        pelvis_q: QuaternionTuple,
+        left_foot_position_pelvis: np.ndarray,
+        right_foot_position_pelvis: np.ndarray,
+    ) -> None:
+        """Initialize or transition stationary support anchors in odom."""
+
+        # Keep the support anchors stable across transitions so the odom gauge is
+        # not reset when the robot remains on the same foot or simply changes the
+        # active support mode.
+        anchor_none = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_NONE",
+            0,
+        )
+
+        anchor_left = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_LEFT",
+            1,
+        )
+
+        anchor_right = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_RIGHT",
+            2,
+        )
+
+        anchor_both = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_BOTH",
+            3,
+        )
+
+        valid_anchors = (
+            anchor_none,
+            anchor_left,
+            anchor_right,
+            anchor_both,
+        )
+
+        if int(selected_anchor) not in valid_anchors:
+            raise ValueError(
+                "selected support anchor is invalid: "
+                f"{selected_anchor}"
+            )
+
+        if int(selected_anchor) == anchor_none:
+            self._active_support_anchor = anchor_none
+            self._left_anchor_odom = None
+            self._right_anchor_odom = None
+            return
+
+        rotation_odom_from_pelvis = (
+            _quaternion_rotation_matrix(
+                pelvis_q
+            )
+        )
+
+        left_offset_odom = (
+            rotation_odom_from_pelvis
+            @ left_foot_position_pelvis
+        )
+
+        right_offset_odom = (
+            rotation_odom_from_pelvis
+            @ right_foot_position_pelvis
+        )
+
+        for name, vector in (
+            ("left_offset_odom", left_offset_odom),
+            ("right_offset_odom", right_offset_odom),
+        ):
+            if vector.shape != (3,):
+                raise ValueError(
+                    f"{name} has unexpected shape "
+                    f"{vector.shape}"
+                )
+
+            if not np.all(np.isfinite(vector)):
+                raise ValueError(
+                    f"{name} contains non-finite values"
+                )
+
+        previous_anchor = int(
+            self._active_support_anchor
+        )
+
+        left_was_active = (
+            previous_anchor == anchor_left
+            or previous_anchor == anchor_both
+        )
+
+        right_was_active = (
+            previous_anchor == anchor_right
+            or previous_anchor == anchor_both
+        )
+
+        pelvis_position_odom = None
+
+        # Prefer an already-active support foot so a support transition does
+        # not reset the odom translation gauge.
+        if (
+            left_was_active
+            and self._left_anchor_odom is not None
+        ):
+            pelvis_position_odom = (
+                self._left_anchor_odom
+                - left_offset_odom
+            )
+
+        elif (
+            right_was_active
+            and self._right_anchor_odom is not None
+        ):
+            pelvis_position_odom = (
+                self._right_anchor_odom
+                - right_offset_odom
+            )
+
+        if pelvis_position_odom is None:
+            # No previous geometric anchor exists. Establish the odom gauge
+            # with pelvis x=y=0. For single support, place that support frame
+            # at z=0. For double support, center the two support-frame heights
+            # around z=0 while preserving one common pelvis translation.
+            if int(selected_anchor) == anchor_left:
+                pelvis_z = -float(
+                    left_offset_odom[2]
+                )
+
+            elif int(selected_anchor) == anchor_right:
+                pelvis_z = -float(
+                    right_offset_odom[2]
+                )
+
+            else:
+                pelvis_z = -0.5 * (
+                    float(left_offset_odom[2])
+                    + float(right_offset_odom[2])
+                )
+
+            pelvis_position_odom = np.array(
+                [
+                    0.0,
+                    0.0,
+                    pelvis_z,
+                ],
+                dtype=float,
+            )
+
+        if not np.all(
+            np.isfinite(
+                pelvis_position_odom
+            )
+        ):
+            raise ValueError(
+                "support-anchor bootstrap pelvis position "
+                "contains non-finite values"
+            )
+
+        if int(selected_anchor) == anchor_left:
+            if (
+                not left_was_active
+                or self._left_anchor_odom is None
+            ):
+                self._left_anchor_odom = (
+                    pelvis_position_odom
+                    + left_offset_odom
+                )
+
+            self._right_anchor_odom = None
+
+        elif int(selected_anchor) == anchor_right:
+            if (
+                not right_was_active
+                or self._right_anchor_odom is None
+            ):
+                self._right_anchor_odom = (
+                    pelvis_position_odom
+                    + right_offset_odom
+                )
+
+            self._left_anchor_odom = None
+
+        else:
+            if (
+                not left_was_active
+                or self._left_anchor_odom is None
+            ):
+                self._left_anchor_odom = (
+                    pelvis_position_odom
+                    + left_offset_odom
+                )
+
+            if (
+                not right_was_active
+                or self._right_anchor_odom is None
+            ):
+                self._right_anchor_odom = (
+                    pelvis_position_odom
+                    + right_offset_odom
+                )
+
+        for name, anchor in (
+            (
+                "left_anchor_odom",
+                self._left_anchor_odom,
+            ),
+            (
+                "right_anchor_odom",
+                self._right_anchor_odom,
+            ),
+        ):
+            if anchor is not None:
+                if anchor.shape != (3,):
+                    raise ValueError(
+                        f"{name} has unexpected shape "
+                        f"{anchor.shape}"
+                    )
+
+                if not np.all(
+                    np.isfinite(anchor)
+                ):
+                    raise ValueError(
+                        f"{name} contains non-finite values"
+                    )
+
+        self._active_support_anchor = int(
+            selected_anchor
+        )
+
+    def _compute_pelvis_position_from_support(
+        self,
+        pelvis_q: QuaternionTuple,
+        left_foot_position_pelvis: np.ndarray,
+        right_foot_position_pelvis: np.ndarray,
+    ) -> Tuple[Optional[np.ndarray], float]:
+        """Recover pelvis position in odom from the active stationary anchor."""
+
+        # With a fixed support foot, the pelvis position is simply the support
+        # anchor position minus the foot-to-pelvis offset expressed in the current
+        # pelvis orientation. In double support we average both possible anchor
+        # reconstructions and keep the position disagreement as a quality metric.
+        anchor_none = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_NONE",
+            0,
+        )
+
+        anchor_left = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_LEFT",
+            1,
+        )
+
+        anchor_right = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_RIGHT",
+            2,
+        )
+
+        anchor_both = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_BOTH",
+            3,
+        )
+
+        active_anchor = int(
+            self._active_support_anchor
+        )
+
+        if active_anchor == anchor_none:
+            return None, 0.0
+
+        rotation_odom_from_pelvis = (
+            _quaternion_rotation_matrix(
+                pelvis_q
+            )
+        )
+
+        left_offset_odom = (
+            rotation_odom_from_pelvis
+            @ left_foot_position_pelvis
+        )
+
+        right_offset_odom = (
+            rotation_odom_from_pelvis
+            @ right_foot_position_pelvis
+        )
+
+        left_candidate = None
+        right_candidate = None
+
+        if active_anchor in (
+            anchor_left,
+            anchor_both,
+        ):
+            if self._left_anchor_odom is None:
+                raise ValueError(
+                    "left support is active but left odom anchor is missing"
+                )
+
+            left_candidate = (
+                self._left_anchor_odom
+                - left_offset_odom
+            )
+
+        if active_anchor in (
+            anchor_right,
+            anchor_both,
+        ):
+            if self._right_anchor_odom is None:
+                raise ValueError(
+                    "right support is active but right odom anchor is missing"
+                )
+
+            right_candidate = (
+                self._right_anchor_odom
+                - right_offset_odom
+            )
+
+        if active_anchor == anchor_left:
+            pelvis_position_odom = left_candidate
+            double_support_disagreement_m = 0.0
+
+        elif active_anchor == anchor_right:
+            pelvis_position_odom = right_candidate
+            double_support_disagreement_m = 0.0
+
+        elif active_anchor == anchor_both:
+            if (
+                left_candidate is None
+                or right_candidate is None
+            ):
+                raise ValueError(
+                    "double support requires both pelvis-position candidates"
+                )
+
+            double_support_disagreement_m = float(
+                np.linalg.norm(
+                    left_candidate
+                    - right_candidate
+                )
+            )
+
+            pelvis_position_odom = 0.5 * (
+                left_candidate
+                + right_candidate
+            )
+
+        else:
+            raise ValueError(
+                "unsupported active support anchor: "
+                f"{active_anchor}"
+            )
+
+        if pelvis_position_odom is None:
+            raise ValueError(
+                "pelvis support position was not constructed"
+            )
+
+        pelvis_position_odom = np.array(
+            pelvis_position_odom,
+            dtype=float,
+        ).copy()
+
+        if pelvis_position_odom.shape != (3,):
+            raise ValueError(
+                "pelvis support position has unexpected shape "
+                f"{pelvis_position_odom.shape}"
+            )
+
+        if not np.all(
+            np.isfinite(
+                pelvis_position_odom
+            )
+        ):
+            raise ValueError(
+                "pelvis support position contains non-finite values"
+            )
+
+        if not math.isfinite(
+            double_support_disagreement_m
+        ):
+            raise ValueError(
+                "double-support disagreement is non-finite"
+            )
+
+        return (
+            pelvis_position_odom,
+            double_support_disagreement_m,
+        )
+    
+    def _compute_pelvis_linear_velocity_from_support(
+        self,
+        pelvis_q: QuaternionTuple,
+        pelvis_angular_velocity_pelvis: Sequence[float],
+        left_foot_position_pelvis: np.ndarray,
+        right_foot_position_pelvis: np.ndarray,
+        left_foot_velocity_pelvis: np.ndarray,
+        right_foot_velocity_pelvis: np.ndarray,
+    ) -> Tuple[Optional[np.ndarray], float]:
+        """Recover pelvis linear velocity from a stationary support constraint."""
+
+        # For a fixed support foot, pelvis linear motion is the rigid-body
+        # velocity induced by the foot being stationary in odom. This makes the
+        # support-state solution consistent with the measured pelvis angular rate.
+        anchor_none = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_NONE",
+            0,
+        )
+
+        anchor_left = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_LEFT",
+            1,
+        )
+
+        anchor_right = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_RIGHT",
+            2,
+        )
+
+        anchor_both = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_BOTH",
+            3,
+        )
+
+        active_anchor = int(
+            self._active_support_anchor
+        )
+
+        if active_anchor == anchor_none:
+            return None, 0.0
+
+        omega_pelvis = np.array(
+            pelvis_angular_velocity_pelvis,
+            dtype=float,
+        ).copy()
+
+        if omega_pelvis.shape != (3,):
+            raise ValueError(
+                "pelvis angular velocity has unexpected shape "
+                f"{omega_pelvis.shape}"
+            )
+
+        if not np.all(
+            np.isfinite(
+                omega_pelvis
+            )
+        ):
+            raise ValueError(
+                "pelvis angular velocity contains non-finite values"
+            )
+
+        rotation_odom_from_pelvis = (
+            _quaternion_rotation_matrix(
+                pelvis_q
+            )
+        )
+
+        left_candidate = None
+        right_candidate = None
+
+        if active_anchor in (
+            anchor_left,
+            anchor_both,
+        ):
+            if self._left_anchor_odom is None:
+                raise ValueError(
+                    "left support is active but left odom anchor is missing"
+                )
+
+            left_velocity_pelvis = -(
+                np.cross(
+                    omega_pelvis,
+                    left_foot_position_pelvis,
+                )
+                + left_foot_velocity_pelvis
+            )
+
+            left_candidate = (
+                rotation_odom_from_pelvis
+                @ left_velocity_pelvis
+            )
+
+        if active_anchor in (
+            anchor_right,
+            anchor_both,
+        ):
+            if self._right_anchor_odom is None:
+                raise ValueError(
+                    "right support is active but right odom anchor is missing"
+                )
+
+            right_velocity_pelvis = -(
+                np.cross(
+                    omega_pelvis,
+                    right_foot_position_pelvis,
+                )
+                + right_foot_velocity_pelvis
+            )
+
+            right_candidate = (
+                rotation_odom_from_pelvis
+                @ right_velocity_pelvis
+            )
+
+        if active_anchor == anchor_left:
+            pelvis_velocity_odom = left_candidate
+            double_support_velocity_disagreement_mps = 0.0
+
+        elif active_anchor == anchor_right:
+            pelvis_velocity_odom = right_candidate
+            double_support_velocity_disagreement_mps = 0.0
+
+        elif active_anchor == anchor_both:
+            if (
+                left_candidate is None
+                or right_candidate is None
+            ):
+                raise ValueError(
+                    "double support requires both "
+                    "pelvis-velocity candidates"
+                )
+
+            double_support_velocity_disagreement_mps = float(
+                np.linalg.norm(
+                    left_candidate
+                    - right_candidate
+                )
+            )
+
+            pelvis_velocity_odom = 0.5 * (
+                left_candidate
+                + right_candidate
+            )
+
+        else:
+            raise ValueError(
+                "unsupported active support anchor: "
+                f"{active_anchor}"
+            )
+
+        if pelvis_velocity_odom is None:
+            raise ValueError(
+                "pelvis support velocity was not constructed"
+            )
+
+        pelvis_velocity_odom = np.array(
+            pelvis_velocity_odom,
+            dtype=float,
+        ).copy()
+
+        if pelvis_velocity_odom.shape != (3,):
+            raise ValueError(
+                "pelvis support velocity has unexpected shape "
+                f"{pelvis_velocity_odom.shape}"
+            )
+
+        if not np.all(
+            np.isfinite(
+                pelvis_velocity_odom
+            )
+        ):
+            raise ValueError(
+                "pelvis support velocity contains non-finite values"
+            )
+
+        if not math.isfinite(
+            double_support_velocity_disagreement_mps
+        ):
+            raise ValueError(
+                "double-support velocity disagreement "
+                "is non-finite"
+            )
+
+        return (
+            pelvis_velocity_odom,
+            double_support_velocity_disagreement_mps,
+        )
+    
+    def _qualify_support_solution(
+        self,
+        pelvis_position_odom: Optional[np.ndarray],
+        pelvis_linear_velocity_odom: Optional[np.ndarray],
+        double_support_position_disagreement_m: float,
+        double_support_velocity_disagreement_mps: float,
+    ) -> Tuple[bool, bool, str]:
+        """Qualify the support solution for initial DOUBLE-support standing."""
+
+        # A double-support estimate is only accepted when both feet agree on the
+        # same pelvis translation and velocity within the configured thresholds.
+        anchor_both = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_BOTH",
+            3,
+        )
+
+        if int(self._active_support_anchor) != anchor_both:
+            return (
+                False,
+                False,
+                "DOUBLE_SUPPORT_REQUIRED",
+            )
+
+        if (
+            pelvis_position_odom is None
+            or pelvis_linear_velocity_odom is None
+        ):
+            return (
+                False,
+                False,
+                "SUPPORT_SOLUTION_UNAVAILABLE",
+            )
+
+        pelvis_position_odom = np.asarray(
+            pelvis_position_odom,
+            dtype=float,
+        )
+
+        pelvis_linear_velocity_odom = np.asarray(
+            pelvis_linear_velocity_odom,
+            dtype=float,
+        )
+
+        if (
+            pelvis_position_odom.shape != (3,)
+            or pelvis_linear_velocity_odom.shape != (3,)
+        ):
+            return (
+                False,
+                False,
+                "SUPPORT_SOLUTION_SHAPE_INVALID",
+            )
+
+        if (
+            not np.all(
+                np.isfinite(
+                    pelvis_position_odom
+                )
+            )
+            or not np.all(
+                np.isfinite(
+                    pelvis_linear_velocity_odom
+                )
+            )
+        ):
+            return (
+                False,
+                False,
+                "SUPPORT_SOLUTION_NONFINITE",
+            )
+
+        if (
+            not math.isfinite(
+                double_support_position_disagreement_m
+            )
+            or not math.isfinite(
+                double_support_velocity_disagreement_mps
+            )
+        ):
+            return (
+                False,
+                True,
+                "DOUBLE_SUPPORT_RESIDUAL_NONFINITE",
+            )
+
+        position_consistent = (
+            double_support_position_disagreement_m
+            <= self.maximum_double_support_position_disagreement_m
+        )
+
+        velocity_consistent = (
+            double_support_velocity_disagreement_mps
+            <= self.maximum_double_support_velocity_disagreement_mps
+        )
+
+        if not position_consistent:
+            return (
+                False,
+                True,
+                "DOUBLE_SUPPORT_POSITION_INCONSISTENT",
+            )
+
+        if not velocity_consistent:
+            return (
+                False,
+                True,
+                "DOUBLE_SUPPORT_VELOCITY_INCONSISTENT",
+            )
+
+        return (
+            True,
+            False,
+            "DOUBLE_SUPPORT_SOLUTION_QUALIFIED",
+        )
+    
+    def _decompose_qualified_support_state(
+        self,
+        pelvis_position_odom: np.ndarray,
+        pelvis_linear_velocity_odom: np.ndarray,
+        pelvis_q: QuaternionTuple,
+        base_q: QuaternionTuple,
+    ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Convert qualified DOUBLE-support state to message frame semantics."""
+
+        # Once double support is qualified, split the solution into the base
+        # footprint pose and the pelvis-local offset/velocity used by the output
+        # message. This keeps the message payload consistent with the nominal
+        # frame semantics used downstream.
+        anchor_both = _safe_constant(
+            FloatingBaseState,
+            "ANCHOR_BOTH",
+            3,
+        )
+
+        if int(self._active_support_anchor) != anchor_both:
+            raise ValueError(
+                "qualified support decomposition requires "
+                "ANCHOR_BOTH"
+            )
+
+        if (
+            self._left_anchor_odom is None
+            or self._right_anchor_odom is None
+        ):
+            raise ValueError(
+                "qualified double support requires both odom anchors"
+            )
+
+        pelvis_position_odom = np.asarray(
+            pelvis_position_odom,
+            dtype=float,
+        ).copy()
+
+        pelvis_linear_velocity_odom = np.asarray(
+            pelvis_linear_velocity_odom,
+            dtype=float,
+        ).copy()
+
+        left_anchor_odom = np.asarray(
+            self._left_anchor_odom,
+            dtype=float,
+        )
+
+        right_anchor_odom = np.asarray(
+            self._right_anchor_odom,
+            dtype=float,
+        )
+
+        for name, vector in (
+            (
+                "pelvis_position_odom",
+                pelvis_position_odom,
+            ),
+            (
+                "pelvis_linear_velocity_odom",
+                pelvis_linear_velocity_odom,
+            ),
+            (
+                "left_anchor_odom",
+                left_anchor_odom,
+            ),
+            (
+                "right_anchor_odom",
+                right_anchor_odom,
+            ),
+        ):
+            if vector.shape != (3,):
+                raise ValueError(
+                    f"{name} has unexpected shape "
+                    f"{vector.shape}"
+                )
+
+            if not np.all(
+                np.isfinite(
+                    vector
+                )
+            ):
+                raise ValueError(
+                    f"{name} contains non-finite values"
+                )
+
+        rotation_odom_from_pelvis = (
+            _quaternion_rotation_matrix(
+                pelvis_q
+            )
+        )
+
+        rotation_odom_from_base = (
+            _quaternion_rotation_matrix(
+                base_q
+            )
+        )
+
+        support_plane_height_odom = 0.5 * (
+            float(left_anchor_odom[2])
+            + float(right_anchor_odom[2])
+        )
+
+        if not math.isfinite(
+            support_plane_height_odom
+        ):
+            raise ValueError(
+                "support-plane height is non-finite"
+            )
+
+        base_position_odom = np.array(
+            [
+                float(pelvis_position_odom[0]),
+                float(pelvis_position_odom[1]),
+                support_plane_height_odom,
+            ],
+            dtype=float,
+        )
+
+        pelvis_position_base = (
+            rotation_odom_from_base.T
+            @ (
+                pelvis_position_odom
+                - base_position_odom
+            )
+        )
+
+        pelvis_linear_velocity_pelvis = (
+            rotation_odom_from_pelvis.T
+            @ pelvis_linear_velocity_odom
+        )
+
+        for name, vector in (
+            (
+                "base_position_odom",
+                base_position_odom,
+            ),
+            (
+                "pelvis_position_base",
+                pelvis_position_base,
+            ),
+            (
+                "pelvis_linear_velocity_pelvis",
+                pelvis_linear_velocity_pelvis,
+            ),
+        ):
+            if vector.shape != (3,):
+                raise ValueError(
+                    f"{name} has unexpected shape "
+                    f"{vector.shape}"
+                )
+
+            if not np.all(
+                np.isfinite(
+                    vector
+                )
+            ):
+                raise ValueError(
+                    f"{name} contains non-finite values"
+                )
+
+        # Verify that the decomposition exactly reconstructs the
+        # original pelvis translation.
+        reconstructed_pelvis_position_odom = (
+            base_position_odom
+            + rotation_odom_from_base
+            @ pelvis_position_base
+        )
+
+        reconstruction_error_m = float(
+            np.linalg.norm(
+                reconstructed_pelvis_position_odom
+                - pelvis_position_odom
+            )
+        )
+
+        if (
+            not math.isfinite(
+                reconstruction_error_m
+            )
+            or reconstruction_error_m > 1.0e-9
+        ):
+            raise ValueError(
+                "support-state root translation decomposition "
+                "failed reconstruction"
+            )
+
+        return (
+            base_position_odom,
+            pelvis_position_base,
+            pelvis_linear_velocity_pelvis,
+        )
 
     def _on_state(self, message: HumanoidState) -> None:
         """Build one conservative root estimate."""
@@ -828,6 +2068,16 @@ class HumanoidFloatingBaseEstimator(Node):
                 self._build_pinocchio_state(
                     message
                 )
+            )
+
+            (
+                left_foot_position_pelvis,
+                right_foot_position_pelvis,
+                left_foot_velocity_pelvis,
+                right_foot_velocity_pelvis,
+            ) = self._compute_support_foot_kinematics(
+                kinematic_q,
+                kinematic_v,
             )
 
             pelvis_q_sensor = _normalize_quaternion(
@@ -872,6 +2122,66 @@ class HumanoidFloatingBaseEstimator(Node):
 
             contact, contact_age_sec = self._fresh_contact(stamp_ns)
 
+            selected_support_anchor = (
+                self._select_support_anchor(
+                    contact
+                )
+            )
+
+            self._update_support_anchor_state(
+                selected_support_anchor,
+                pelvis_q,
+                left_foot_position_pelvis,
+                right_foot_position_pelvis,
+            )
+            (
+                pelvis_position_from_support_odom,
+                double_support_disagreement_m,
+            ) = self._compute_pelvis_position_from_support(
+                pelvis_q,
+                left_foot_position_pelvis,
+                right_foot_position_pelvis,
+            )
+            (
+                pelvis_linear_velocity_from_support_odom,
+                double_support_velocity_disagreement_mps,
+            ) = self._compute_pelvis_linear_velocity_from_support(
+                pelvis_q,
+                angular_values,
+                left_foot_position_pelvis,
+                right_foot_position_pelvis,
+                left_foot_velocity_pelvis,
+                right_foot_velocity_pelvis,
+            )
+            (
+                support_solution_qualified,
+                support_slip_suspected,
+                support_solution_reason,
+            ) = self._qualify_support_solution(
+                pelvis_position_from_support_odom,
+                pelvis_linear_velocity_from_support_odom,
+                double_support_disagreement_m,
+                double_support_velocity_disagreement_mps,
+            )
+            self._last_support_solution_reason = str(
+                support_solution_reason
+            )
+            base_position_from_support_odom = None
+            pelvis_position_from_support_base = None
+            pelvis_linear_velocity_from_support_pelvis = None
+
+            if support_solution_qualified:
+                (
+                    base_position_from_support_odom,
+                    pelvis_position_from_support_base,
+                    pelvis_linear_velocity_from_support_pelvis,
+                ) = self._decompose_qualified_support_state(
+                    pelvis_position_from_support_odom,
+                    pelvis_linear_velocity_from_support_odom,
+                    pelvis_q,
+                    base_q,
+                )
+
             output = FloatingBaseState()
             _copy_time(output.header.stamp, message.header.stamp)
             output.header.frame_id = self.odom_frame_id
@@ -879,57 +2189,151 @@ class HumanoidFloatingBaseEstimator(Node):
             _safe_set(output, "epoch", int(self._epoch))
 
             base_pose = output.base_footprint_pose_in_odom
-            base_pose.pose.position.x = 0.0
-            base_pose.pose.position.y = 0.0
-            base_pose.pose.position.z = 0.0
-            _copy_quaternion(base_pose.pose.orientation, base_q)
-            base_pose.covariance = _diagonal_covariance(
-                (
-                    1.0e6,
-                    1.0e6,
-                    1.0e6,
-                    1.0e6,
-                    1.0e6,
-                    1.0e6,
+            if support_solution_qualified:
+                if base_position_from_support_odom is None:
+                    raise ValueError(
+                        "qualified support solution is missing "
+                        "base-footprint position"
+                    )
+
+                base_pose.pose.position.x = float(
+                    base_position_from_support_odom[0]
                 )
-            )
+                base_pose.pose.position.y = float(
+                    base_position_from_support_odom[1]
+                )
+                base_pose.pose.position.z = float(
+                    base_position_from_support_odom[2]
+                )
+            else:
+                base_pose.pose.position.x = 0.0
+                base_pose.pose.position.y = 0.0
+                base_pose.pose.position.z = 0.0
+
+            _copy_quaternion(base_pose.pose.orientation, base_q)
+
+            if support_solution_qualified:
+                base_pose.covariance = _diagonal_covariance(
+                    (
+                        self.qualified_support_position_variance_m2,
+                        self.qualified_support_position_variance_m2,
+                        self.qualified_support_position_variance_m2,
+                        1.0e6,
+                        1.0e6,
+                        1.0e6,
+                    )
+                )
+            else:
+                base_pose.covariance = _diagonal_covariance(
+                    (
+                        1.0e6,
+                        1.0e6,
+                        1.0e6,
+                        1.0e6,
+                        1.0e6,
+                        1.0e6,
+                    )
+                )
 
             pelvis_pose = output.pelvis_pose_in_base_footprint
-            pelvis_pose.pose.position.x = 0.0
-            pelvis_pose.pose.position.y = 0.0
-            pelvis_pose.pose.position.z = self.nominal_pelvis_height_m
+
+            if support_solution_qualified:
+                if pelvis_position_from_support_base is None:
+                    raise ValueError(
+                        "qualified support solution is missing "
+                        "pelvis-relative position"
+                    )
+
+                pelvis_pose.pose.position.x = float(
+                    pelvis_position_from_support_base[0]
+                )
+                pelvis_pose.pose.position.y = float(
+                    pelvis_position_from_support_base[1]
+                )
+                pelvis_pose.pose.position.z = float(
+                    pelvis_position_from_support_base[2]
+                )
+            else:
+                pelvis_pose.pose.position.x = 0.0
+                pelvis_pose.pose.position.y = 0.0
+                pelvis_pose.pose.position.z = (
+                    self.nominal_pelvis_height_m
+                )
             _copy_quaternion(
                 pelvis_pose.pose.orientation,
                 pelvis_relative_q,
             )
-            pelvis_pose.covariance = _diagonal_covariance(
-                (
-                    1.0e6,
-                    1.0e6,
-                    1.0e6,
-                    0.02,
-                    0.02,
-                    1.0e6,
+            if support_solution_qualified:
+                pelvis_pose.covariance = _diagonal_covariance(
+                    (
+                        self.qualified_support_position_variance_m2,
+                        self.qualified_support_position_variance_m2,
+                        self.qualified_support_position_variance_m2,
+                        0.02,
+                        0.02,
+                        1.0e6,
+                    )
                 )
-            )
+            else:
+                pelvis_pose.covariance = _diagonal_covariance(
+                    (
+                        1.0e6,
+                        1.0e6,
+                        1.0e6,
+                        0.02,
+                        0.02,
+                        1.0e6,
+                    )
+                )
 
             twist = output.pelvis_twist_in_pelvis
-            twist.twist.linear.x = 0.0
-            twist.twist.linear.y = 0.0
-            twist.twist.linear.z = 0.0
+
+            if support_solution_qualified:
+                if pelvis_linear_velocity_from_support_pelvis is None:
+                    raise ValueError(
+                        "qualified support solution is missing "
+                        "pelvis-frame linear velocity"
+                    )
+
+                twist.twist.linear.x = float(
+                    pelvis_linear_velocity_from_support_pelvis[0]
+                )
+                twist.twist.linear.y = float(
+                    pelvis_linear_velocity_from_support_pelvis[1]
+                )
+                twist.twist.linear.z = float(
+                    pelvis_linear_velocity_from_support_pelvis[2]
+                )
+            else:
+                twist.twist.linear.x = 0.0
+                twist.twist.linear.y = 0.0
+                twist.twist.linear.z = 0.0
+
             twist.twist.angular.x = angular_values[0]
             twist.twist.angular.y = angular_values[1]
             twist.twist.angular.z = angular_values[2]
-            twist.covariance = _diagonal_covariance(
-                (
-                    1.0e6,
-                    1.0e6,
-                    1.0e6,
-                    0.02,
-                    0.02,
-                    0.02,
+            if support_solution_qualified:
+                twist.covariance = _diagonal_covariance(
+                    (
+                        self.qualified_support_linear_velocity_variance_m2ps2,
+                        self.qualified_support_linear_velocity_variance_m2ps2,
+                        self.qualified_support_linear_velocity_variance_m2ps2,
+                        0.02,
+                        0.02,
+                        0.02,
+                    )
                 )
-            )
+            else:
+                twist.covariance = _diagonal_covariance(
+                    (
+                        1.0e6,
+                        1.0e6,
+                        1.0e6,
+                        0.02,
+                        0.02,
+                        0.02,
+                    )
+                )
 
             _copy_time(
                 output.joint_state_stamp,
@@ -958,7 +2362,31 @@ class HumanoidFloatingBaseEstimator(Node):
             )
             _safe_set(output, "external_odom_age_sec", 0.0)
             _safe_set(output, "propagation_age_sec", 0.0)
-            _safe_set(output, "translation_correction_age_sec", 0.0)
+
+            if support_solution_qualified:
+                self._last_translation_correction_stamp_ns = stamp_ns
+                self._support_translation_active = True
+                translation_correction_age_sec = 0.0
+            else:
+                self._support_translation_active = False
+                if self._last_translation_correction_stamp_ns is None:
+                    # No accepted correction has occurred in this epoch. Keep
+                    # the field finite; validity/status remain fail-closed.
+                    translation_correction_age_sec = 0.0
+                else:
+                    translation_correction_age_sec = max(
+                        0.0,
+                        (
+                            stamp_ns
+                            - self._last_translation_correction_stamp_ns
+                        ) / 1.0e9,
+                    )
+
+            _safe_set(
+                output,
+                "translation_correction_age_sec",
+                float(translation_correction_age_sec),
+            )
 
             if contact is not None:
                 _safe_set(output, "contact_state_present", True)
@@ -1001,19 +2429,54 @@ class HumanoidFloatingBaseEstimator(Node):
                 _safe_set(output, "left_contact_confidence", 0.0)
                 _safe_set(output, "right_contact_confidence", 0.0)
 
-            # Contact metadata is now represented, but no contact observation
-            # is yet converted into a stationary world-frame foot anchor.
+            # The support authority fields describe only accepted estimator
+            # constraints. Raw contact metadata above is intentionally separate.
+            anchor_none = _safe_constant(
+                FloatingBaseState,
+                "ANCHOR_NONE",
+                0,
+            )
+
+            if support_solution_qualified:
+                output_support_mode = _safe_constant(
+                    FloatingBaseState,
+                    "SUPPORT_DOUBLE",
+                    4,
+                )
+                output_active_anchor = int(
+                    self._active_support_anchor
+                )
+            elif support_slip_suspected:
+                output_support_mode = _safe_constant(
+                    FloatingBaseState,
+                    "SUPPORT_INCONSISTENT",
+                    6,
+                )
+                output_active_anchor = anchor_none
+            else:
+                output_support_mode = _safe_constant(
+                    FloatingBaseState,
+                    "SUPPORT_NONE",
+                    1,
+                )
+                output_active_anchor = anchor_none
+
+            _safe_set(output, "support_mode", output_support_mode)
             _safe_set(
                 output,
                 "active_support_anchor",
-                _safe_constant(
-                    FloatingBaseState,
-                    "ANCHOR_NONE",
-                    0,
-                ),
+                output_active_anchor,
             )
-            _safe_set(output, "support_constraint_active", False)
-            _safe_set(output, "slip_suspected", False)
+            _safe_set(
+                output,
+                "support_constraint_active",
+                bool(support_solution_qualified),
+            )
+            _safe_set(
+                output,
+                "slip_suspected",
+                bool(support_slip_suspected),
+            )
             _safe_set(output, "external_aiding_active", False)
 
             _safe_set(output, "orientation_valid", True)
@@ -1023,52 +2486,82 @@ class HumanoidFloatingBaseEstimator(Node):
             _safe_set(output, "heading_valid", False)
 
             _safe_set(output, "angular_velocity_valid", True)
-
-            # Do not claim these components until support-foot kinematics or
-            # another approved translational observation is implemented.
-            _safe_set(output, "linear_velocity_valid", False)
-            _safe_set(output, "position_valid", False)
-            _safe_set(output, "height_valid", False)
-            _safe_set(output, "support_valid", False)
-            _safe_set(output, "timing_valid", True)
-            _safe_set(output, "complete_state_valid", False)
-
             _safe_set(
                 output,
-                "estimator_mode",
-                _safe_constant(
+                "linear_velocity_valid",
+                bool(support_solution_qualified),
+            )
+            _safe_set(
+                output,
+                "position_valid",
+                bool(support_solution_qualified),
+            )
+            _safe_set(
+                output,
+                "height_valid",
+                bool(support_solution_qualified),
+            )
+            _safe_set(
+                output,
+                "support_valid",
+                bool(support_solution_qualified),
+            )
+            _safe_set(output, "timing_valid", True)
+            _safe_set(
+                output,
+                "complete_state_valid",
+                bool(support_solution_qualified),
+            )
+
+            if support_solution_qualified:
+                estimator_mode = _safe_constant(
+                    FloatingBaseState,
+                    "MODE_READY",
+                    2,
+                )
+                status_code = _safe_constant(
+                    FloatingBaseState,
+                    "STATUS_OK",
+                    0,
+                )
+                status_reason = (
+                    "state ready; qualified double-support translation "
+                    "aiding active"
+                )
+            elif support_slip_suspected:
+                estimator_mode = _safe_constant(
                     FloatingBaseState,
                     "MODE_DEGRADED",
                     3,
-                ),
-            )
-            _safe_set(
-                output,
-                "status_code",
-                _safe_constant(
+                )
+                status_code = _safe_constant(
+                    FloatingBaseState,
+                    "STATUS_CONTACT_REJECTED",
+                    7,
+                )
+                status_reason = (
+                    "support constraint rejected: "
+                    f"{support_solution_reason}"
+                )
+            else:
+                estimator_mode = _safe_constant(
+                    FloatingBaseState,
+                    "MODE_DEGRADED",
+                    3,
+                )
+                status_code = _safe_constant(
                     FloatingBaseState,
                     "STATUS_NO_TRANSLATION_AIDING",
                     6,
-                ),
-            )
-
-            if contact is not None:
-                status_reason = (
-                    "orientation valid; fresh contact state represented; "
-                    "support-anchor translation and linear velocity not yet "
-                    "implemented"
                 )
-            else:
                 status_reason = (
-                    "orientation valid; waiting for fresh valid contact state "
-                    "and support-anchor translation implementation"
+                    "orientation valid; no accepted support translation "
+                    f"aiding: {support_solution_reason}"
                 )
 
-            _safe_set(
-                output,
-                "status_reason",
-                status_reason,
-            )
+            _safe_set(output, "estimator_mode", estimator_mode)
+            _safe_set(output, "status_code", status_code)
+            _safe_set(output, "status_reason", status_reason)
 
         except (ValueError, AttributeError) as error:
             self._rejected += 1
@@ -1081,19 +2574,23 @@ class HumanoidFloatingBaseEstimator(Node):
             self._sequence + 1
         ) & 0xFFFFFFFFFFFFFFFF
         self._last_stamp_ns = stamp_ns
-        self._last_reason = (
-            "DEGRADED_CONTACT_AWARE"
-            if contact is not None
-            else "DEGRADED_WAITING_FOR_CONTACT"
-        )
+        if support_solution_qualified:
+            self._last_reason = "READY_DOUBLE_SUPPORT"
+        elif support_slip_suspected:
+            self._last_reason = "DEGRADED_CONTACT_REJECTED"
+        else:
+            self._last_reason = "DEGRADED_NO_TRANSLATION_AIDING"
 
     def _publish_diagnostics(self) -> None:
-        level = (
-            DiagnosticStatus.WARN
-            if self._last_reason.startswith("DEGRADED")
+        if self._last_reason.startswith("READY"):
+            level = DiagnosticStatus.OK
+        elif (
+            self._last_reason.startswith("DEGRADED")
             or self._last_reason == "WAITING_FOR_INPUT"
-            else DiagnosticStatus.ERROR
-        )
+        ):
+            level = DiagnosticStatus.WARN
+        else:
+            level = DiagnosticStatus.ERROR
 
         contact_present = self._latest_contact_state is not None
 
@@ -1111,7 +2608,13 @@ class HumanoidFloatingBaseEstimator(Node):
                     "contact_rejected": self._contact_rejected,
                     "contact_cached": contact_present,
                     "contact_status": self._last_contact_reason,
-                    "translation_aiding": "not_implemented",
+                    "support_solution": self._last_support_solution_reason,
+                    "active_support_anchor": self._active_support_anchor,
+                    "translation_aiding": (
+                        "support_anchor"
+                        if self._support_translation_active
+                        else "inactive"
+                    ),
                     "command_authority": "none",
                 },
             )

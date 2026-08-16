@@ -19,6 +19,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/PelvisImuState.msg"
   "msg/ContactState.msg"
   "msg/ComState.msg"
+  "msg/OdomComState.msg"
   "msg/SupportPolygonState.msg"
   "msg/StabilityState.msg"
   "msg/StandingReferenceState.msg"
