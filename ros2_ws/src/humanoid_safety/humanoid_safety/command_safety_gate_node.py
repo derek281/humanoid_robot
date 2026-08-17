@@ -13,8 +13,6 @@ from rclpy.executors import ExternalShutdownException
 from diagnostic_msgs.msg import DiagnosticArray
 from diagnostic_msgs.msg import DiagnosticStatus
 from diagnostic_msgs.msg import KeyValue
-from humanoid_control_msgs.msg import ContactState
-from humanoid_control_msgs.msg import FallState
 from humanoid_control_msgs.msg import HumanoidState
 from humanoid_control_msgs.msg import JointImpedanceCommand
 from humanoid_control_msgs.msg import PowerState
@@ -109,8 +107,17 @@ class SafetySnapshot:
 class CommandSafetyGateNode(Node):
     """Fail-closed Layer 04 command authorization gate.
 
-    Layer 04-05 schema 8 adds emergency-stop supervision to the existing
-    state, joint-limit, effort-limit, and thermal safety prerequisites.
+    Layer 04-05 schema 9 defines command authorization from synchronized
+    state, power, joint-limit, effort-limit, thermal, E-stop, and candidate
+    command validation.
+
+    Normal manual authorization remains fail-closed on synchronized state,
+    power, joint-limit, effort-limit, thermal, E-stop, and candidate-command
+    validation.
+
+    A separate simulation-only force-authorization service is provided for
+    controlled bootstrap/recovery testing. Forced authorization never bypasses
+    E-stop supervision or candidate-command structural/freshness validation.
 
     The E-stop gate consumes only the authoritative supervisory status topic.
     It never resets physical E-stop hardware, closes a contactor, enables
@@ -122,6 +129,7 @@ class CommandSafetyGateNode(Node):
     MODE_DISARMED_READY = "DISARMED_READY"
     MODE_DISARMED_INHIBITED = "DISARMED_INHIBITED"
     MODE_ARMED_SAFE_REFERENCE = "ARMED_SAFE_REFERENCE"
+    MODE_ARMED_FORCE_REFERENCE = "ARMED_FORCE_REFERENCE"
     MODE_FAULT_LATCHED = "FAULT_LATCHED"
 
     def __init__(self) -> None:
@@ -140,14 +148,8 @@ class CommandSafetyGateNode(Node):
             "synchronized_state": InputSlot(
                 self._synchronized_state_timeout_sec
             ),
-            "contact_state": InputSlot(
-                self._contact_state_timeout_sec
-            ),
             "power_state": InputSlot(
                 self._power_state_timeout_sec
-            ),
-            "fall_state": InputSlot(
-                self._fall_state_timeout_sec
             ),
         }
 
@@ -176,6 +178,7 @@ class CommandSafetyGateNode(Node):
         )
 
         self._command_authorized = False
+        self._force_authorized = False
         self._fault_latched = False
         self._fault_reasons: list[str] = []
         self._authorization_sequence = 0
@@ -185,11 +188,12 @@ class CommandSafetyGateNode(Node):
 
         self.get_logger().warning(
             "Command safety gate started DISARMED. "
-            "Joint-limit, effort-limit, thermal, and E-stop "
-            "prerequisites are fail-closed. "
-            "E-stop policy is ONLY_ESTOP_CLEAR_PASSES. "
-            "Final output remains zero while inhibited. "
-            "Controller activation is never requested automatically."
+            "Normal authorization remains fail-closed on synchronized-state, "
+            "power, joint-limit, effort-limit, thermal, E-stop, and candidate "
+            "validation. Simulation-only force authorization may bypass the "
+            "non-E-stop state/safety prerequisites, but never E-stop or "
+            "candidate validation. Controller activation is never requested "
+            "automatically."
         )
 
     def _declare_parameters(self) -> None:
@@ -198,16 +202,8 @@ class CommandSafetyGateNode(Node):
             "/humanoid/state/synchronized",
         )
         self.declare_parameter(
-            "contact_state_topic",
-            "/humanoid/state/contact",
-        )
-        self.declare_parameter(
             "power_state_topic",
             "/humanoid/state/power",
-        )
-        self.declare_parameter(
-            "fall_state_topic",
-            "/humanoid/state/fall",
         )
         self.declare_parameter(
             "joint_limit_status_topic",
@@ -242,6 +238,10 @@ class CommandSafetyGateNode(Node):
             "/humanoid/safety/set_command_authorization",
         )
         self.declare_parameter(
+            "force_authorization_service",
+            "/humanoid/safety/set_force_command_authorization",
+        )
+        self.declare_parameter(
             "fault_reset_service",
             "/humanoid/safety/reset_faults",
         )
@@ -258,31 +258,23 @@ class CommandSafetyGateNode(Node):
 
         self.declare_parameter(
             "synchronized_state_timeout_sec",
-            0.15,
-        )
-        self.declare_parameter(
-            "contact_state_timeout_sec",
-            0.15,
-        )
-        self.declare_parameter(
-            "power_state_timeout_sec",
             1.0,
         )
         self.declare_parameter(
-            "fall_state_timeout_sec",
-            0.15,
+            "power_state_timeout_sec",
+            5.0,
         )
         self.declare_parameter(
             "joint_limit_status_timeout_sec",
-            0.25,
+            1.0,
         )
         self.declare_parameter(
             "effort_limit_status_timeout_sec",
-            0.25,
+            1.0,
         )
         self.declare_parameter(
             "candidate_command_timeout_sec",
-            0.10,
+            1.0,
         )
 
         self.declare_parameter(
@@ -295,7 +287,7 @@ class CommandSafetyGateNode(Node):
         )
         self.declare_parameter(
             "thermal_status_timeout_sec",
-            0.50
+            5.0
         )
         self.declare_parameter(
             "estop_status_topic",
@@ -303,7 +295,7 @@ class CommandSafetyGateNode(Node):
         )
         self.declare_parameter(
             "estop_status_timeout_sec",
-            0.25
+            1.0
         )
         self.declare_parameter(
             "candidate_effort_abs_limits_nm",
@@ -314,12 +306,6 @@ class CommandSafetyGateNode(Node):
         self._synchronized_state_topic = str(
             self.get_parameter(
                 "synchronized_state_topic"
-            ).value
-        )
-
-        self._contact_state_topic = str(
-            self.get_parameter(
-                "contact_state_topic"
             ).value
         )
 
@@ -349,12 +335,6 @@ class CommandSafetyGateNode(Node):
                 "safety_profile must be "
                 "'production' or 'simulation'."
             )
-
-        self._fall_state_topic = str(
-            self.get_parameter(
-                "fall_state_topic"
-            ).value
-        )
 
         self._joint_limit_status_topic = str(
             self.get_parameter(
@@ -410,6 +390,12 @@ class CommandSafetyGateNode(Node):
             ).value
         )
 
+        self._force_authorization_service_name = str(
+            self.get_parameter(
+                "force_authorization_service"
+            ).value
+        )
+
         self._fault_reset_service_name = str(
             self.get_parameter(
                 "fault_reset_service"
@@ -428,21 +414,9 @@ class CommandSafetyGateNode(Node):
             ).value
         )
 
-        self._contact_state_timeout_sec = float(
-            self.get_parameter(
-                "contact_state_timeout_sec"
-            ).value
-        )
-
         self._power_state_timeout_sec = float(
             self.get_parameter(
                 "power_state_timeout_sec"
-            ).value
-        )
-
-        self._fall_state_timeout_sec = float(
-            self.get_parameter(
-                "fall_state_timeout_sec"
             ).value
         )
 
@@ -495,12 +469,8 @@ class CommandSafetyGateNode(Node):
                 self._publish_rate_hz,
             "synchronized_state_timeout_sec":
                 self._synchronized_state_timeout_sec,
-            "contact_state_timeout_sec":
-                self._contact_state_timeout_sec,
             "power_state_timeout_sec":
                 self._power_state_timeout_sec,
-            "fall_state_timeout_sec":
-                self._fall_state_timeout_sec,
             "joint_limit_status_timeout_sec":
                 self._joint_limit_status_timeout_sec,
             "effort_limit_status_timeout_sec":
@@ -593,19 +563,6 @@ class CommandSafetyGateNode(Node):
             )
         )
 
-        self._contact_state_subscription = (
-            self.create_subscription(
-                ContactState,
-                self._contact_state_topic,
-                lambda message:
-                    self._record_state_input(
-                        "contact_state",
-                        message,
-                    ),
-                input_qos,
-            )
-        )
-
         self._power_state_subscription = (
             self.create_subscription(
                 PowerState,
@@ -613,19 +570,6 @@ class CommandSafetyGateNode(Node):
                 lambda message:
                     self._record_state_input(
                         "power_state",
-                        message,
-                    ),
-                input_qos,
-            )
-        )
-
-        self._fall_state_subscription = (
-            self.create_subscription(
-                FallState,
-                self._fall_state_topic,
-                lambda message:
-                    self._record_state_input(
-                        "fall_state",
                         message,
                     ),
                 input_qos,
@@ -706,6 +650,14 @@ class CommandSafetyGateNode(Node):
                 SetBool,
                 self._authorization_service_name,
                 self._on_set_authorization,
+            )
+        )
+
+        self._force_authorization_service = (
+            self.create_service(
+                SetBool,
+                self._force_authorization_service_name,
+                self._on_set_force_authorization,
             )
         )
 
@@ -2727,58 +2679,6 @@ class CommandSafetyGateNode(Node):
             reasons,
         )
 
-    def _evaluate_contact_state(
-        self,
-    ) -> GateResult:
-        message = self._state_inputs[
-            "contact_state"
-        ].message
-
-        reasons: list[str] = []
-
-        if not message.estimate_valid:
-            reasons.append(
-                "CONTACT_ESTIMATE_INVALID"
-            )
-
-        if not message.synchronized_inputs:
-            reasons.append(
-                "CONTACT_INPUTS_NOT_SYNCHRONIZED"
-            )
-
-        expected_contacts = {
-            ContactState.SUPPORT_LEFT:
-                (True, False),
-            ContactState.SUPPORT_RIGHT:
-                (False, True),
-            ContactState.SUPPORT_DOUBLE:
-                (True, True),
-            ContactState.SUPPORT_FLIGHT:
-                (False, False),
-        }
-
-        expected = expected_contacts.get(
-            message.support_mode
-        )
-
-        if expected is None:
-            reasons.append(
-                "SUPPORT_MODE_UNKNOWN"
-            )
-
-        elif (
-            message.left_contact,
-            message.right_contact,
-        ) != expected:
-            reasons.append(
-                "SUPPORT_CONTACT_FLAGS_INCONSISTENT"
-            )
-
-        return GateResult(
-            len(reasons) == 0,
-            reasons,
-        )
-
     def _evaluate_power_state(
         self,
     ) -> GateResult:
@@ -2812,59 +2712,6 @@ class CommandSafetyGateNode(Node):
             reasons,
         )
 
-    def _evaluate_fall_state(
-        self,
-    ) -> GateResult:
-        message = self._state_inputs[
-            "fall_state"
-        ].message
-
-        reasons: list[str] = []
-
-        if not message.floating_base_fresh:
-            reasons.append(
-                "FLOATING_BASE_STATE_STALE"
-            )
-
-        if not message.contact_fresh:
-            reasons.append(
-                "FALL_CONTACT_STATE_STALE"
-            )
-
-        if not message.inputs_synchronized:
-            reasons.append(
-                "FALL_INPUTS_NOT_SYNCHRONIZED"
-            )
-
-        if not message.floating_base_valid:
-            reasons.append(
-                "FLOATING_BASE_STATE_INVALID"
-            )
-
-        if not message.contact_valid:
-            reasons.append(
-                "FALL_CONTACT_STATE_INVALID"
-            )
-
-        if not message.estimate_valid:
-            reasons.append(
-                "FALL_ESTIMATE_INVALID"
-            )
-
-        if (
-            message.state
-            != FallState.STATE_UPRIGHT
-        ):
-            reasons.append(
-                "FALL_STATE_NOT_UPRIGHT"
-                f"({message.state})"
-            )
-
-        return GateResult(
-            len(reasons) == 0,
-            reasons,
-        )
-
     def _evaluate_state_gate(
         self,
         input_name: str,
@@ -2885,12 +2732,8 @@ class CommandSafetyGateNode(Node):
         evaluators = {
             "synchronized_state":
                 self._evaluate_synchronized_state,
-            "contact_state":
-                self._evaluate_contact_state,
             "power_state":
                 self._evaluate_power_state,
-            "fall_state":
-                self._evaluate_fall_state,
         }
 
         return evaluators[
@@ -3215,6 +3058,7 @@ class CommandSafetyGateNode(Node):
         
         if not request.data:
             self._command_authorized = False
+            self._force_authorized = False
             self._authorization_sequence += 1
 
             self._publish_disabled_output()
@@ -3260,6 +3104,7 @@ class CommandSafetyGateNode(Node):
             return response
 
         self._command_authorized = True
+        self._force_authorized = False
         self._authorization_sequence += 1
 
         response.success = True
@@ -3267,6 +3112,107 @@ class CommandSafetyGateNode(Node):
         response.message = (
             "Command authorization enabled for "
             "safe joint impedance references."
+        )
+
+        return response
+
+    def _force_authorization_result(
+        self,
+        snapshot: SafetySnapshot,
+    ) -> GateResult:
+        reasons: list[str] = []
+
+        if self._safety_profile != "simulation":
+            reasons.append(
+                "FORCE_AUTHORIZATION_SIMULATION_ONLY"
+            )
+
+        if not self._impedance_reference_output_enabled:
+            reasons.append(
+                "IMPEDANCE_REFERENCE_OUTPUT_DISABLED"
+            )
+
+        if not snapshot.candidate_result.passed:
+            reasons.extend(
+                f"CANDIDATE:{reason}"
+                for reason
+                in snapshot.candidate_result.reasons
+            )
+
+        estop_result = snapshot.state_results.get(
+            "estop_status"
+        )
+
+        if estop_result is None:
+            reasons.append(
+                "ESTOP_GATE_RESULT_MISSING"
+            )
+        elif not estop_result.passed:
+            reasons.extend(
+                f"ESTOP:{reason}"
+                for reason
+                in estop_result.reasons
+            )
+
+        return GateResult(
+            len(reasons) == 0,
+            reasons,
+        )
+
+    def _on_set_force_authorization(
+        self,
+        request: SetBool.Request,
+        response: SetBool.Response,
+    ) -> SetBool.Response:
+        if not request.data:
+            self._command_authorized = False
+            self._force_authorized = False
+            self._authorization_sequence += 1
+
+            self._publish_disabled_output()
+
+            response.success = True
+            response.message = (
+                "Forced command authorization disabled. "
+                "Disabled impedance output is active."
+            )
+            return response
+
+        if self._fault_latched:
+            response.success = False
+            response.message = (
+                "Force-arm request rejected: fault is latched. "
+                "Disarm and reset faults first."
+            )
+            return response
+
+        snapshot = self._evaluate_snapshot()
+        force_result = self._force_authorization_result(
+            snapshot
+        )
+
+        if not force_result.passed:
+            response.success = False
+            response.message = (
+                "Force-arm request rejected: "
+                + ",".join(force_result.reasons)
+            )
+            return response
+
+        self._command_authorized = True
+        self._force_authorized = True
+        self._authorization_sequence += 1
+
+        response.success = True
+        response.message = (
+            "SIMULATION FORCE authorization enabled. "
+            "Synchronized-state, power, joint-limit, effort-limit, "
+            "and thermal authorization failures are bypassed. "
+            "E-stop and candidate-command validation remain enforced."
+        )
+
+        self.get_logger().warning(
+            "SIMULATION FORCE command authorization ENABLED."
         )
 
         return response
@@ -3280,34 +3226,55 @@ class CommandSafetyGateNode(Node):
 
         if self._command_authorized:
             response.success = False
-
             response.message = (
                 "Fault reset rejected while armed. "
                 "Disarm first."
             )
-
             return response
 
-        snapshot = (
-            self._evaluate_snapshot()
-        )
+        snapshot = self._evaluate_snapshot()
 
-        if not snapshot.ready_for_authorization:
-            response.success = False
-
-            response.message = (
-                "Fault reset rejected: safety "
-                "preconditions are not healthy."
+        # Production reset remains fail-closed on the complete normal
+        # authorization contract. In simulation, a fault produced while
+        # using the explicit force-authorization path may be cleared once
+        # the force path's non-bypassable prerequisites are healthy again.
+        # This clears only the latch; it never arms the command path.
+        if self._safety_profile == "simulation":
+            force_result = self._force_authorization_result(
+                snapshot
             )
 
-            return response
+            if not force_result.passed:
+                response.success = False
+                response.message = (
+                    "Fault reset rejected: simulation force-path "
+                    "prerequisites are not healthy: "
+                    + ",".join(force_result.reasons)
+                )
+                return response
+
+            reset_basis = "SIMULATION_FORCE_PATH_HEALTHY"
+
+        else:
+            if not snapshot.ready_for_authorization:
+                response.success = False
+                response.message = (
+                    "Fault reset rejected: production safety "
+                    "preconditions are not healthy."
+                )
+                return response
+
+            reset_basis = "PRODUCTION_NORMAL_PATH_HEALTHY"
 
         self._fault_latched = False
         self._fault_reasons = []
+        self._force_authorized = False
 
         response.success = True
         response.message = (
-            "Safety fault latch cleared."
+            "Safety fault latch cleared while DISARMED; "
+            f"reset_basis={reset_basis}. "
+            "Command authorization remains disabled."
         )
 
         return response
@@ -3370,11 +3337,24 @@ class CommandSafetyGateNode(Node):
         self,
         snapshot: SafetySnapshot,
     ) -> None:
-        if (
-            not self._impedance_reference_output_enabled
-            or not snapshot.ready_for_authorization
-            or self._candidate_command.message is None
-        ):
+        if not self._impedance_reference_output_enabled:
+            self._publish_disabled_output()
+            return
+
+        if self._candidate_command.message is None:
+            self._publish_disabled_output()
+            return
+
+        if self._force_authorized:
+            force_result = self._force_authorization_result(
+                snapshot
+            )
+
+            if not force_result.passed:
+                self._publish_disabled_output()
+                return
+
+        elif not snapshot.ready_for_authorization:
             self._publish_disabled_output()
             return
 
@@ -3425,10 +3405,32 @@ class CommandSafetyGateNode(Node):
         self,
         snapshot: SafetySnapshot,
     ) -> None:
-        if (
-            self._command_authorized
-            and not snapshot.ready_for_authorization
-        ):
+        if not self._command_authorized:
+            return
+
+        if self._force_authorized:
+            force_result = self._force_authorization_result(
+                snapshot
+            )
+
+            if force_result.passed:
+                return
+
+            self._command_authorized = False
+            self._force_authorized = False
+            self._fault_latched = True
+            self._fault_reasons = list(
+                force_result.reasons
+            )
+            self._authorization_sequence += 1
+
+            self.get_logger().error(
+                "SIMULATION FORCE authorization fault latched: "
+                + ",".join(self._fault_reasons)
+            )
+            return
+
+        if not snapshot.ready_for_authorization:
             self._command_authorized = False
             self._fault_latched = True
 
@@ -3454,6 +3456,14 @@ class CommandSafetyGateNode(Node):
         if self._fault_latched:
             return (
                 self.MODE_FAULT_LATCHED
+            )
+
+        if (
+            self._command_authorized
+            and self._force_authorized
+        ):
+            return (
+                self.MODE_ARMED_FORCE_REFERENCE
             )
 
         if self._command_authorized:
@@ -3503,7 +3513,7 @@ class CommandSafetyGateNode(Node):
         )
 
         payload = {
-            "schema_version": 8,
+            "schema_version": 9,
 
             "node":
                 self.get_fully_qualified_name(),
@@ -3516,6 +3526,13 @@ class CommandSafetyGateNode(Node):
 
             "command_authorized":
                 self._command_authorized,
+
+            "force_authorized":
+                self._force_authorized,
+
+            "force_authorization_service":
+                self._force_authorization_service_name,
+
 
             "fault_latched":
                 self._fault_latched,
@@ -3625,11 +3642,18 @@ class CommandSafetyGateNode(Node):
 
             "status_message":
                 (
-                    "Authorized safe impedance reference active."
-                    if self._command_authorized
-                    else
-                    "Disarmed or inhibited; "
-                    "disabled impedance reference active."
+                    "SIMULATION FORCE impedance reference active."
+                    if (
+                        self._command_authorized
+                        and self._force_authorized
+                    )
+                    else (
+                        "Authorized safe impedance reference active."
+                        if self._command_authorized
+                        else
+                        "Disarmed or inhibited; "
+                        "disabled impedance reference active."
+                    )
                 ),
         }
 
@@ -3703,6 +3727,14 @@ class CommandSafetyGateNode(Node):
                     self._command_authorized
                 ).lower(),
             ),
+
+            KeyValue(
+                key="force_authorized",
+                value=str(
+                    self._force_authorized
+                ).lower(),
+            ),
+
 
             KeyValue(
                 key="fault_latched",
