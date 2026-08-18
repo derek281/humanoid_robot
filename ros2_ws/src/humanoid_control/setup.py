@@ -84,6 +84,7 @@ setup(
             "support_polygon_estimator = humanoid_control.support_polygon_estimator:main",
             'stand_pose_node = humanoid_control.stand_pose_node:main',
             "single_joint_impedance_test_node = humanoid_control.single_joint_impedance_test_node:main",
+            "dual_elbow_impedance_test_node = humanoid_control.dual_elbow_impedance_test_node:main",
         ],
     },
 )
