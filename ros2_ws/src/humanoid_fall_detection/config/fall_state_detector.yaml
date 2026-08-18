@@ -8,7 +8,7 @@ fall_state_detector_node:
     expected_odom_frame_id: odom
 
     # Execution rates
-    evaluation_rate_hz: 100.0
+    evaluation_rate_hz: 20.0
     diagnostic_rate_hz: 10.0
 
     # Input freshness and synchronization

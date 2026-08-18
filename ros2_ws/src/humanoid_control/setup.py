@@ -83,6 +83,7 @@ setup(
             "odom_com_fusion_node = humanoid_control.odom_com_fusion_node:main",
             "support_polygon_estimator = humanoid_control.support_polygon_estimator:main",
             'stand_pose_node = humanoid_control.stand_pose_node:main',
+            "single_joint_impedance_test_node = humanoid_control.single_joint_impedance_test_node:main",
         ],
     },
 )
