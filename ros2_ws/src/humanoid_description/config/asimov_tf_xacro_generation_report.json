@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "output_xacro": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_description/urdf/asimov/asimov.urdf.xacro",
-  "output_xacro_sha256": "d1273a21f2e79a1acdfa625a8b239e1cf6aa04ba8b92fce52bb948921a03e37e",
+  "output_xacro_sha256": "758497001c59db838ee4f84d52c43e86a84b98edf739878ecc8c69062997d333",
   "source_contracts": {
     "topology": {
       "path": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_description/config/asimov_urdf_topology_contract.json",
-      "sha256": "39d4ee0d375d66da308f79ea272d1d793ac3d92e6577a38b8162375a41906a38"
+      "sha256": "b17ba24d5c8f557d77d6d7a99497814c5d7a9cf00885dd14784ac5769b3d34dd"
     },
     "joint_frames": {
       "path": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_description/config/asimov_urdf_joint_frame_contract.json",
-      "sha256": "2c521b24ff9469f64eda4b95bdafffe1e5e757952308ab39ac03fd4cce495f71"
+      "sha256": "246af63a682781587beb551121c9b00bc54ef3c87a5e919815ac16790207b533"
     },
     "link_properties": {
       "path": "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_description/config/asimov_urdf_link_properties_contract.json",

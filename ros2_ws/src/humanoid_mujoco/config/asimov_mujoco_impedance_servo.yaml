@@ -6,7 +6,7 @@ mujoco_joint_impedance_servo_node:
     # Simulation-side servo execution target.
     #
     # This is NOT the future NanoPC-T6 -> ENCOS CAN command rate.
-    control_rate_hz: 100.0
+    control_rate_hz: 250.0
 
     joint_state_topic: "/joint_states"
 
@@ -69,6 +69,18 @@ mujoco_joint_impedance_servo_node:
       - left_shoulder_roll_joint
       - left_shoulder_yaw_joint
       - left_elbow_joint
+
+    # Controller-coordinate zero reference.
+    #
+    # q_controller = q_physical - q_reference
+    #
+    # Order MUST match joint_names exactly.
+    joint_reference_position_rad:
+      [-0.05, 0.0, 0.0, 0.10, -0.05, 0.0,
+       0.05, 0.0, 0.0, -0.10, 0.05, 0.0,
+       0.0, 0.0, 0.0,
+       0.0, 0.10, 0.0, -0.785398,
+       0.0, -0.10, 0.0, 0.785398]
 
     actuator_effort_topic: /safe_effort_controller/commands
 

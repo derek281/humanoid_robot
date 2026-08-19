@@ -1,0 +1,26 @@
+standing_ankle_balance_node:
+  ros__parameters:
+
+    use_sim_time: true
+
+    state_topic: /humanoid/state/synchronized
+    contact_topic: /humanoid/state/contact
+
+    status_topic: /humanoid/control/standing_ankle_balance_status
+
+    control_rate_hz: 20.0
+
+    target_pelvis_roll_rad: 0.0
+    target_pelvis_pitch_rad: 0.0
+
+    pitch_angle_gain: 0.25
+    pitch_rate_gain: 0.03
+
+    roll_angle_gain: 0.25
+    roll_rate_gain: 0.03
+
+    maximum_pitch_correction_rad: 0.01
+    maximum_roll_correction_rad: 0.01
+
+    # Mandatory until ankle sign mapping is validated.
+    publish_candidate: true

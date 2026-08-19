@@ -147,6 +147,13 @@ def build_inventory(model_path: Path) -> dict[str, Any]:
                 "axis_xyz": vector(model.jnt_axis[joint_id]),
                 "limited": bool(model.jnt_limited[joint_id]),
                 "range": vector(model.jnt_range[joint_id]),
+                # MuJoCo reports ros2_control hinge positions relative to
+                # this compiled reference configuration.  Preserve the
+                # reference so downstream contracts can express limits in
+                # the same controller coordinate system.
+                "reference_position_rad": float(
+                    model.qpos0[int(model.jnt_qposadr[joint_id])]
+                ),
                 "qpos_address": int(model.jnt_qposadr[joint_id]),
                 "dof_address": int(model.jnt_dofadr[joint_id]),
             }

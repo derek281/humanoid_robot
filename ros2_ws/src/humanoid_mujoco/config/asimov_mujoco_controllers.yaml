@@ -35,7 +35,7 @@ controller_manager:
     # This provides adequate control bandwidth while leaving
     # CPU margin for state estimation, balance, walking,
     # safety, and other ROS 2 processing.
-    update_rate: 100
+    update_rate: 250
 
     use_sim_time: true
 

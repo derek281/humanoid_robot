@@ -215,6 +215,8 @@ def main() -> None:
                     joint["position_xyz_in_child_body"],
                 "limited": joint["limited"],
                 "range": joint["range"],
+                "reference_position_rad":
+                    joint["reference_position_rad"],
             }
         )
 

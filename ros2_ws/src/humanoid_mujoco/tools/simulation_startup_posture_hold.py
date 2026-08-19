@@ -1,400 +1,149 @@
 #!/usr/bin/env python3
-
 """
-Simulation-only startup joint-posture holder for Section 05-06.16.
+Simulation-only startup posture reference holder for Layer 05-06.03.
 
 Purpose
 -------
-The uncontrolled floating-base humanoid begins falling immediately after
-reset_world. That motion prevents the conservative contact estimator from
-committing a support mode during static-geometry validation.
+Provide a temporary standing-reference fixture while the real balance
+controller is being developed.
 
-This node captures the current actuated-joint positions and publishes bounded
-joint-space PD effort commands through safe_effort_controller.
+This node does NOT publish raw actuator effort.  It publishes the canonical
+hardware-independent JointImpedanceCommand to:
 
-Mandatory input
----------------
+    /humanoid/control/joint_impedance_candidate
+
+The normal runtime path remains:
+
+    simulation_startup_posture_hold
+        -> /humanoid/control/joint_impedance_candidate
+        -> command_safety_gate_node
+        -> /humanoid/control/joint_impedance_safe
+        -> mujoco_joint_impedance_servo_node
+        -> /safe_effort_controller/commands
+        -> safe_effort_controller
+
+The holder is intentionally not the final standing/balance controller.
+
+Inputs
+------
 /joint_states
     sensor_msgs/msg/JointState
 
 Output
 ------
-/safe_effort_controller/commands
-    std_msgs/msg/Float64MultiArray
+/humanoid/control/joint_impedance_candidate
+    humanoid_control_msgs/msg/JointImpedanceCommand
 
 Services
 --------
 ~/capture_and_enable
-    Capture the current actuated-joint position vector and enable holding.
+    Capture the current complete actuated-joint posture and enable the holder.
 
 ~/arm_capture_on_next_state
-    Clear all cached pre-reset measurements and arm automatic capture of the
-    first fresh complete joint state plus fresh pelvis IMU sample.
+    Clear cached joint measurements and capture the first subsequent complete
+    JointState.  For reset bootstrap, call this while the simulation is paused
+    immediately before reset_world, then resume the simulation.
 
 ~/disable
-    Disable holding and publish zero effort.
+    Disable the holder and publish a disabled impedance command.
 
-Safety and architectural constraints
-------------------------------------
-1. Simulation-only validation utility.
-2. No foot F/T, force-z, wrench, CoP, contact sensor, or ground-truth input.
-3. The desired posture is captured from measured joint positions.
-4. Commands are clamped to the canonical ASIMOV/ENCOS rated torque limits.
-5. Peak torque operation is disabled.
-6. The holder may publish /safe_effort_controller/commands only while it is
-   the sole publisher on that final-effort topic.
-7. Fresh-state bootstrap capture explicitly discards all pre-arm joint and
-   pelvis-IMU samples so a reset cannot accidentally capture stale fallen state.
-8. The standing-command gate remains DISARMED.
-9. This node is not the final humanoid standing controller.
+~/get_status
+    Return the current holder state.
+
+Status topic
+------------
+/humanoid/mujoco/startup_posture_hold_status
+    std_msgs/msg/String
+
+Architectural constraints
+-------------------------
+1. Simulation-only startup/validation fixture.
+2. Never publishes /safe_effort_controller/commands.
+3. Never bypasses command_safety_gate_node.
+4. Never publishes /humanoid/control/joint_impedance_safe.
+5. Never commands MuJoCo actuators directly.
+6. Candidate-command ownership must be exclusive.
+7. q_des is captured from measured joint position.
+8. qdot_des = 0.
+9. feedforward_torque = 0.
+10. Peak-torque logic is not implemented here; actuator limits remain the
+    responsibility of the safety/servo backend.
 """
 
 from __future__ import annotations
 
+import json
 import math
-from pathlib import Path
+import time
 from typing import Dict, List, Optional, Tuple
 
-import mujoco
-import yaml
-from ament_index_python.packages import (
-    get_package_share_directory,
-)
-
 import rclpy
-from rclpy.node import Node
+from humanoid_control_msgs.msg import JointImpedanceCommand
 from rcl_interfaces.srv import GetParameters
-from rclpy.qos import QoSProfile, ReliabilityPolicy
-from sensor_msgs.msg import Imu, JointState
-from std_msgs.msg import Float64MultiArray
+from rclpy.node import Node
+from rclpy.qos import (
+    QoSProfile,
+    ReliabilityPolicy,
+)
+from sensor_msgs.msg import JointState
+from std_msgs.msg import String
 from std_srvs.srv import Trigger
 
 
-MJCF_MODEL_PATH = Path(
-    "/home/member1/robot_project/humanoid_robot/ros2_ws/src/"
-    "humanoid_mujoco/models/asimo/xmls/asimov_integration.xml"
-)
+NODE_NAME = "simulation_startup_posture_hold"
 
-COMMAND_TOPIC = "/safe_effort_controller/commands"
 JOINT_STATE_TOPIC = "/joint_states"
-IMU_TOPIC = "/pelvis_imu_broadcaster/imu"
-
-EFFORT_CONTRACT_FILENAME = (
-    "asimov_v1_effort_limit_contract.yaml"
+CANDIDATE_COMMAND_TOPIC = (
+    "/humanoid/control/joint_impedance_candidate"
+)
+STATUS_TOPIC = (
+    "/humanoid/mujoco/startup_posture_hold_status"
 )
 
-TORQUE_LIMIT_POLICY = "RATED_ONLY"
-PEAK_OPERATION_ALLOWED = False
-
-# Simulation-only startup standing targets for joints whose canonical
-# zero position lies on a physical joint limit.
-#
-# These targets are deliberately farther inside the legal range than the
-# joint-limit checker's 0.05 rad warning margin. The startup holder moves
-# toward them gradually rather than applying an instantaneous reference jump.
-STARTUP_INTERIOR_REFERENCE_TARGET_RAD = {
-    "left_knee_joint": 0.08,
-    "right_knee_joint": -0.08,
-    "right_shoulder_roll_joint": 0.08,
-    "right_elbow_joint": -0.08,
-    "left_shoulder_roll_joint": -0.08,
-    "left_elbow_joint": 0.08,
-}
-
-STARTUP_INTERIOR_REFERENCE_RAMP_RATE_RAD_S = 0.02
-STARTUP_HOLDER_PERIOD_SEC = 0.010
-
-STARTUP_INTERIOR_REFERENCE_STEP_RAD = (
-    STARTUP_INTERIOR_REFERENCE_RAMP_RATE_RAD_S
-    * STARTUP_HOLDER_PERIOD_SEC
+CONTROLLER_PARAMETER_SERVICE = (
+    "/safe_effort_controller/get_parameters"
 )
 
+PUBLISH_PERIOD_SEC = 0.010
+STATUS_PERIOD_SEC = 0.500
 
-def load_rated_torque_limits(
-    controller_joints: List[str],
-) -> Tuple[Dict[str, float], Path]:
-    """Load canonical ENCOS rated torque limits for controller joints."""
-
-    contract_path = (
-        Path(
-            get_package_share_directory(
-                "humanoid_safety"
-            )
-        )
-        / "config"
-        / EFFORT_CONTRACT_FILENAME
-    )
-
-    if not contract_path.is_file():
-        raise FileNotFoundError(
-            "Effort-limit contract is missing: "
-            f"{contract_path}"
-        )
-
-    with contract_path.open(
-        "r",
-        encoding="utf-8",
-    ) as stream:
-        contract = yaml.safe_load(stream)
-
-    if not isinstance(contract, dict):
-        raise RuntimeError(
-            "Effort-limit contract root must be a mapping"
-        )
-
-    if contract.get("schema_version") != 2:
-        raise RuntimeError(
-            "Unsupported effort-limit contract schema"
-        )
-
-    if contract.get("robot_id") != "asimov_v1":
-        raise RuntimeError(
-            "Effort-limit contract is not for asimov_v1"
-        )
-
-    if contract.get("units") != "N*m":
-        raise RuntimeError(
-            "Effort-limit contract must use N*m"
-        )
-
-    qualification = contract.get(
-        "qualification"
-    )
-
-    if not isinstance(
-        qualification,
-        dict,
-    ):
-        raise RuntimeError(
-            "Effort-limit qualification section is missing"
-        )
-
-    if (
-        qualification.get(
-            "hardware_specification_complete"
-        )
-        is not True
-    ):
-        raise RuntimeError(
-            "Hardware specification is incomplete"
-        )
-
-    if (
-        qualification.get(
-            "hardware_torque_limits_validated"
-        )
-        is not True
-    ):
-        raise RuntimeError(
-            "Hardware rated torque limits are unvalidated"
-        )
-
-    joints = contract.get(
-        "joints"
-    )
-
-    if not isinstance(joints, list):
-        raise RuntimeError(
-            "Effort-limit joint table is missing"
-        )
-
-    entries: Dict[str, dict] = {}
-
-    for entry in joints:
-        if not isinstance(entry, dict):
-            raise RuntimeError(
-                "Malformed effort-limit joint entry"
-            )
-
-        name = entry.get("name")
-
-        if not isinstance(name, str) or not name:
-            raise RuntimeError(
-                "Effort-limit joint name is invalid"
-            )
-
-        if name in entries:
-            raise RuntimeError(
-                f"Duplicate effort-limit joint: {name}"
-            )
-
-        entries[name] = entry
-
-    limits: Dict[str, float] = {}
-
-    for joint_name in controller_joints:
-        entry = entries.get(
-            joint_name
-        )
-
-        if entry is None:
-            raise RuntimeError(
-                "No rated torque contract for controller joint: "
-                f"{joint_name}"
-            )
-
-        if (
-            entry.get(
-                "real_hardware_actuated"
-            )
-            is not True
-        ):
-            raise RuntimeError(
-                "Controller joint is not qualified as actuated: "
-                f"{joint_name}"
-            )
-
-        rated = float(
-            entry.get(
-                "rated_torque_nm"
-            )
-        )
-
-        if (
-            not math.isfinite(rated)
-            or rated <= 0.0
-        ):
-            raise RuntimeError(
-                "Invalid rated torque for "
-                f"{joint_name}: {rated}"
-            )
-
-        limits[joint_name] = rated
-
-    if len(limits) != len(controller_joints):
-        raise RuntimeError(
-            "Rated torque map does not match controller joint count"
-        )
-
-    return limits, contract_path
-
-
-# Simulation-only startup attitude stabilization.
-#
-# These gains intentionally start conservatively. They supplement the
-# existing joint-space PD; they do not replace it.
-ATTITUDE_PITCH_KP = 20.0
-ATTITUDE_PITCH_KD = 4.0
-
-ATTITUDE_ROLL_KP = 20.0
-ATTITUDE_ROLL_KD = 4.0
-
-# Hip contribution is deliberately smaller than ankle contribution.
-HIP_ATTITUDE_SHARE = 0.25
-
-# Additional correction limits, before the existing actuator clamp.
-MAX_ANKLE_PITCH_CORRECTION_NM = 10.0
-MAX_ANKLE_ROLL_CORRECTION_NM = 8.0
-MAX_HIP_PITCH_CORRECTION_NM = 6.0
-MAX_HIP_ROLL_CORRECTION_NM = 5.0
-
-# Do not attempt aggressive recovery after the robot is already fallen.
-MAX_ATTITUDE_CONTROL_ERROR_RAD = 0.40
+# Maximum age of live JointState data, measured in wall time.
+# The holder may intentionally keep refreshing its command while MuJoCo is
+# paused, but it must not enable from a stale pre-arm sample.
+ENABLE_STATE_MAX_AGE_SEC = 0.250
 
 
 def finite(value: float) -> bool:
     """Return True only for a finite numeric value."""
-
     return math.isfinite(float(value))
-
-
-def quaternion_to_roll_pitch(
-    x: float,
-    y: float,
-    z: float,
-    w: float,
-) -> Tuple[float, float]:
-    """Convert a normalized quaternion to roll and pitch."""
-
-    norm = math.sqrt(
-        x * x
-        + y * y
-        + z * z
-        + w * w
-    )
-
-    if (
-        not finite(norm)
-        or norm <= 1.0e-12
-    ):
-        raise ValueError(
-            "invalid pelvis IMU quaternion"
-        )
-
-    x /= norm
-    y /= norm
-    z /= norm
-    w /= norm
-
-    sin_roll_cos_pitch = 2.0 * (
-        w * x + y * z
-    )
-
-    cos_roll_cos_pitch = 1.0 - 2.0 * (
-        x * x + y * y
-    )
-
-    roll = math.atan2(
-        sin_roll_cos_pitch,
-        cos_roll_cos_pitch,
-    )
-
-    sin_pitch = 2.0 * (
-        w * y - z * x
-    )
-
-    sin_pitch = max(
-        -1.0,
-        min(
-            1.0,
-            sin_pitch,
-        ),
-    )
-
-    pitch = math.asin(
-        sin_pitch
-    )
-
-    return roll, pitch
 
 
 def load_controller_joints_from_runtime(
     node: Node,
 ) -> List[str]:
     """
-    Read the authoritative ros2_control joint order.
+    Read the authoritative safe_effort_controller joint order.
 
-    ROS 2 Humble exposes node parameters through the standard
-    rcl_interfaces/srv/GetParameters service. This avoids relying on
-    unavailable rclpy parameter-client helper modules and avoids making
-    assumptions about controller YAML nesting.
+    The holder uses this order only to construct a complete command.  Downstream
+    receivers are still required to map by joint_names rather than assuming
+    vector order.
     """
-
-    service_name = (
-        "/safe_effort_controller/get_parameters"
-    )
 
     client = node.create_client(
         GetParameters,
-        service_name,
+        CONTROLLER_PARAMETER_SERVICE,
     )
 
-    if not client.wait_for_service(
-        timeout_sec=10.0,
-    ):
+    if not client.wait_for_service(timeout_sec=10.0):
         raise RuntimeError(
             "Controller parameter service is unavailable: "
-            f"{service_name}"
+            f"{CONTROLLER_PARAMETER_SERVICE}"
         )
 
     request = GetParameters.Request()
-    request.names = [
-        "joints",
-    ]
+    request.names = ["joints"]
 
-    future = client.call_async(
-        request
-    )
+    future = client.call_async(request)
 
     rclpy.spin_until_future_complete(
         node,
@@ -404,12 +153,10 @@ def load_controller_joints_from_runtime(
 
     if not future.done():
         raise RuntimeError(
-            "Timed out while reading the live controller "
-            "joint parameter"
+            "Timed out while reading safe_effort_controller.joints"
         )
 
     exception = future.exception()
-
     if exception is not None:
         raise RuntimeError(
             "Controller parameter request failed: "
@@ -418,53 +165,45 @@ def load_controller_joints_from_runtime(
 
     response = future.result()
 
-    if (
-        response is None
-        or len(response.values) != 1
-    ):
+    if response is None or len(response.values) != 1:
         raise RuntimeError(
             "Controller parameter response did not contain "
             "exactly one value"
         )
 
     joints = [
-        str(joint_name)
-        for joint_name
-        in response.values[0].string_array_value
+        str(name)
+        for name in response.values[0].string_array_value
     ]
 
     if not joints:
         raise RuntimeError(
-            "The live safe_effort_controller joints "
-            "parameter is empty"
+            "safe_effort_controller.joints is empty"
         )
 
     if len(joints) != len(set(joints)):
         raise RuntimeError(
-            "The live controller joint list contains duplicates"
+            "safe_effort_controller.joints contains duplicates"
         )
 
     return joints
 
 
-def joint_gains(
+def joint_impedance_gains(
     joint_name: str,
 ) -> Tuple[float, float]:
     """
-    Return simulation-only proportional and derivative gains.
+    Return conservative startup-reference impedance gains.
 
-    Large leg gains are required because pure joint-space PD must create
-    the static support torque through a small position error. Every command
-    remains clamped to the canonical ASIMOV/ENCOS rated torque limit.
+    These are reference-level gains.  The MuJoCo impedance servo remains
+    responsible for converting the safe command to effort and enforcing its
+    actuator contract.
     """
 
     if "knee" in joint_name:
         return 500.0, 40.0
 
-    if (
-        "hip" in joint_name
-        or "ankle" in joint_name
-    ):
+    if "hip" in joint_name or "ankle" in joint_name:
         return 400.0, 32.0
 
     if "waist" in joint_name:
@@ -483,193 +222,74 @@ def joint_gains(
 
 
 class SimulationStartupPostureHold(Node):
-    """Bounded joint-space PD hold for static MuJoCo validation."""
+    """
+    Temporary captured-posture impedance-reference publisher.
+
+    This class deliberately contains no MuJoCo model, no direct effort
+    publisher, and no attitude/balance controller.  Layer 05-06.03 develops
+    the actual balance controller separately.
+    """
 
     def __init__(self) -> None:
-        super().__init__(
-            "simulation_startup_posture_hold"
-        )
+        # Keep the node on wall time so it continues refreshing the reference
+        # while simulation time is paused.  Command timestamps are copied from
+        # the latest JointState header, which preserves the simulation-time
+        # domain expected by the command-safety path.
+        super().__init__(NODE_NAME)
 
         self.controller_joints = (
-            load_controller_joints_from_runtime(
-                self
-            )
-        )
-        (
-            self.rated_torque_limits_nm,
-            self.rated_torque_contract_path,
-        ) = load_rated_torque_limits(
-            self.controller_joints
+            load_controller_joints_from_runtime(self)
         )
 
-        if not MJCF_MODEL_PATH.is_file():
-            raise FileNotFoundError(
-                f"Canonical MJCF model is missing: "
-                f"{MJCF_MODEL_PATH}"
-            )
+        self.latest_position: Dict[str, float] = {}
+        self.latest_velocity: Dict[str, float] = {}
 
-        self.model = mujoco.MjModel.from_xml_path(
-            str(MJCF_MODEL_PATH)
+        self.latest_joint_stamp_sec: Optional[int] = None
+        self.latest_joint_stamp_nanosec: Optional[int] = None
+        self.latest_joint_state_wall_time: Optional[float] = None
+
+        self.reference_position: Optional[
+            Dict[str, float]
+        ] = None
+
+        self.enabled = False
+        self.capture_on_next_state = False
+        self.fresh_joint_state_after_arm = False
+
+        self.sequence = 0
+        self.command_count = 0
+        self.disabled_command_count = 0
+        self.last_ownership_error_logged = False
+
+        # JointState is sensor data.  BEST_EFFORT avoids QoS incompatibility
+        # with a BEST_EFFORT joint_state_broadcaster.
+        joint_state_qos = QoSProfile(
+            depth=20,
+            reliability=ReliabilityPolicy.BEST_EFFORT,
         )
 
-        self.command_limits: Dict[str, float] = {}
-        self.actuator_id_by_joint: Dict[str, int] = {}
-
-        # Resolve MJCF actuators through their transmission target.
-        #
-        # An MJCF actuator object does not have to share the name of the
-        # joint it drives. The authoritative relationship is:
-        #
-        #     actuator_trnid[actuator_id, 0] == joint_id
-        #
-        # Restrict the search to joint transmission types so a tendon or
-        # site actuator with an equal numeric target ID cannot be selected.
-        joint_transmission_types = {
-            int(mujoco.mjtTrn.mjTRN_JOINT),
-        }
-
-        if hasattr(
-            mujoco.mjtTrn,
-            "mjTRN_JOINTINPARENT",
-        ):
-            joint_transmission_types.add(
-                int(
-                    mujoco.mjtTrn.mjTRN_JOINTINPARENT
-                )
-            )
-
-        for joint_name in self.controller_joints:
-            joint_id = mujoco.mj_name2id(
-                self.model,
-                mujoco.mjtObj.mjOBJ_JOINT,
-                joint_name,
-            )
-
-            if joint_id < 0:
-                raise RuntimeError(
-                    "Controller joint is missing from the "
-                    f"canonical MJCF: {joint_name}"
-                )
-
-            matching_actuator_ids = []
-
-            for actuator_id in range(
-                int(self.model.nu)
-            ):
-                transmission_type = int(
-                    self.model.actuator_trntype[
-                        actuator_id
-                    ]
-                )
-
-                transmission_target_id = int(
-                    self.model.actuator_trnid[
-                        actuator_id,
-                        0,
-                    ]
-                )
-
-                if (
-                    transmission_type
-                    in joint_transmission_types
-                    and transmission_target_id
-                    == int(joint_id)
-                ):
-                    matching_actuator_ids.append(
-                        actuator_id
-                    )
-
-            if len(matching_actuator_ids) != 1:
-                raise RuntimeError(
-                    "Expected exactly one MJCF actuator "
-                    f"targeting joint {joint_name}, found "
-                    f"{len(matching_actuator_ids)}: "
-                    f"{matching_actuator_ids}"
-                )
-
-            actuator_id = int(
-                matching_actuator_ids[0]
-            )
-
-            self.actuator_id_by_joint[
-                joint_name
-            ] = actuator_id
-
-            actuator_name = mujoco.mj_id2name(
-                self.model,
-                mujoco.mjtObj.mjOBJ_ACTUATOR,
-                actuator_id,
-            )
-
-            if not actuator_name:
-                actuator_name = (
-                    f"<unnamed-actuator-{actuator_id}>"
-                )
-
-            # MJCF is used only to validate the one-to-one
-            # controller-joint -> MuJoCo-actuator mapping.
-            #
-            # The authoritative effort clamp comes exclusively from the
-            # canonical ASIMOV/ENCOS rated-torque contract. MJCF ctrlrange
-            # is intentionally not used as a safety torque limit.
-            command_limit = float(
-                self.rated_torque_limits_nm[
-                    joint_name
-                ]
-            )
-
-            if (
-                not finite(command_limit)
-                or command_limit <= 0.0
-            ):
-                raise RuntimeError(
-                    "Invalid ENCOS rated torque limit for "
-                    f"{joint_name}: {command_limit}"
-                )
-
-            self.command_limits[
-                joint_name
-            ] = command_limit
-
-            self.get_logger().info(
-                "Mapped controller joint "
-                f"'{joint_name}' to MJCF actuator "
-                f"'{actuator_name}' "
-                f"(id={actuator_id}, "
-                f"rated_limit_nm={command_limit:.6f}, "
-                f"torque_policy={TORQUE_LIMIT_POLICY}, "
-                f"peak_allowed={PEAK_OPERATION_ALLOWED})"
-            )
-
-        qos = QoSProfile(
-            depth=100,
+        command_qos = QoSProfile(
+            depth=20,
             reliability=ReliabilityPolicy.RELIABLE,
         )
 
-        self.joint_subscription = (
-            self.create_subscription(
-                JointState,
-                JOINT_STATE_TOPIC,
-                self.joint_state_callback,
-                qos,
-            )
+        self.joint_subscription = self.create_subscription(
+            JointState,
+            JOINT_STATE_TOPIC,
+            self.joint_state_callback,
+            joint_state_qos,
         )
 
-        self.imu_subscription = (
-            self.create_subscription(
-                Imu,
-                IMU_TOPIC,
-                self.imu_callback,
-                10,
-            )
+        self.command_publisher = self.create_publisher(
+            JointImpedanceCommand,
+            CANDIDATE_COMMAND_TOPIC,
+            command_qos,
         )
 
-        self.command_publisher = (
-            self.create_publisher(
-                Float64MultiArray,
-                COMMAND_TOPIC,
-                qos,
-            )
+        self.status_publisher = self.create_publisher(
+            String,
+            STATUS_TOPIC,
+            10,
         )
 
         self.capture_service = self.create_service(
@@ -690,61 +310,39 @@ class SimulationStartupPostureHold(Node):
             self.disable_callback,
         )
 
-        # Use a wall-time node. It must continue refreshing the last
-        # command while MuJoCo simulation time is paused.
+        self.status_service = self.create_service(
+            Trigger,
+            "~/get_status",
+            self.get_status_callback,
+        )
+
         self.command_timer = self.create_timer(
-            STARTUP_HOLDER_PERIOD_SEC,
+            PUBLISH_PERIOD_SEC,
             self.publish_command,
         )
 
-        self.latest_position: Dict[str, float] = {}
-        self.latest_velocity: Dict[str, float] = {}
-
-        self.latest_pelvis_roll: Optional[float] = None
-        self.latest_pelvis_pitch: Optional[float] = None
-        self.latest_pelvis_roll_rate: float = 0.0
-        self.latest_pelvis_pitch_rate: float = 0.0
-
-        self.reference_position: Optional[
-            Dict[str, float]
-        ] = None
-
-        self.reference_pelvis_roll: Optional[
-            float
-        ] = None
-
-        self.reference_pelvis_pitch: Optional[
-            float
-        ] = None
-
-        self.enabled = False
-
-        # Fresh-state bootstrap arm state. These flags ensure a post-reset
-        # capture can never reuse measurements received before arming.
-        self.capture_on_next_state = False
-        self.fresh_joint_state_after_arm = False
-        self.fresh_imu_after_arm = False
-
-        self.command_count = 0
-        self.saturation_count = 0
-        self.latest_max_position_error = math.nan
-        self.latest_max_speed = math.nan
+        self.status_timer = self.create_timer(
+            STATUS_PERIOD_SEC,
+            self.publish_status,
+        )
 
         self.get_logger().info(
-            "Started simulation-only startup posture hold: "
-            f"{len(self.controller_joints)} actuated joints, "
-            "joint-state PD + pelvis-IMU attitude stabilization, "
-            "no F/T feedback; "
-            f"torque_policy={TORQUE_LIMIT_POLICY}; "
-            f"peak_allowed={PEAK_OPERATION_ALLOWED}; "
-            f"rated_torque_contract={self.rated_torque_contract_path}."
+            "Started simulation startup posture reference holder: "
+            f"{len(self.controller_joints)} actuated joints; "
+            f"candidate_topic={CANDIDATE_COMMAND_TOPIC}; "
+            "direct_effort_output=DISABLED; "
+            "balance_control=DISABLED."
         )
+
+    # ------------------------------------------------------------------
+    # State handling
+    # ------------------------------------------------------------------
 
     def joint_state_callback(
         self,
         message: JointState,
     ) -> None:
-        """Store measured positions and velocities by joint name."""
+        """Store the latest finite controller-joint state by joint name."""
 
         position_by_name = {
             str(name): float(position)
@@ -771,107 +369,131 @@ class SimulationStartupPostureHold(Node):
                 )
 
             self.latest_velocity[joint_name] = (
-                velocity_by_name.get(
-                    joint_name,
-                    0.0,
-                )
+                velocity_by_name.get(joint_name, 0.0)
             )
 
-        if self.capture_on_next_state:
-            self.fresh_joint_state_after_arm = all(
-                joint_name in self.latest_position
-                for joint_name in self.controller_joints
-            )
-
-            self.try_complete_fresh_state_capture()
-
-    def imu_callback(
-        self,
-        message: Imu,
-    ) -> None:
-        """Store pelvis roll, pitch, and body angular velocity."""
-
-        orientation = message.orientation
-
-        values = (
-            float(orientation.x),
-            float(orientation.y),
-            float(orientation.z),
-            float(orientation.w),
-            float(message.angular_velocity.x),
-            float(message.angular_velocity.y),
+        self.latest_joint_stamp_sec = int(
+            message.header.stamp.sec
         )
-
-        if not all(
-            finite(value)
-            for value in values
-        ):
-            return
-
-        try:
-            roll, pitch = quaternion_to_roll_pitch(
-                float(orientation.x),
-                float(orientation.y),
-                float(orientation.z),
-                float(orientation.w),
-            )
-        except ValueError:
-            return
-
-        self.latest_pelvis_roll = roll
-        self.latest_pelvis_pitch = pitch
-
-        # Near the captured upright posture, pelvis-frame X/Y gyro
-        # components provide roll-rate/pitch-rate feedback.
-        self.latest_pelvis_roll_rate = float(
-            message.angular_velocity.x
+        self.latest_joint_stamp_nanosec = int(
+            message.header.stamp.nanosec
         )
-
-        self.latest_pelvis_pitch_rate = float(
-            message.angular_velocity.y
+        self.latest_joint_state_wall_time = (
+            time.monotonic()
         )
 
         if self.capture_on_next_state:
-            self.fresh_imu_after_arm = True
-
+            self.fresh_joint_state_after_arm = (
+                self.have_complete_joint_state()
+            )
             self.try_complete_fresh_state_capture()
 
-    def final_effort_topic_owned_exclusively(
-        self,
-    ) -> bool:
-        """True only when this holder is the sole final-effort publisher."""
+    def have_complete_joint_state(self) -> bool:
+        """True when every controller joint has a finite measured position."""
+
+        return all(
+            joint_name in self.latest_position
+            for joint_name in self.controller_joints
+        )
+
+    def joint_state_is_fresh(self) -> bool:
+        """True when the most recently received JointState is wall-time fresh."""
+
+        if self.latest_joint_state_wall_time is None:
+            return False
+
+        return (
+            time.monotonic()
+            - self.latest_joint_state_wall_time
+            <= ENABLE_STATE_MAX_AGE_SEC
+        )
+
+    # ------------------------------------------------------------------
+    # Command ownership
+    # ------------------------------------------------------------------
+
+    def candidate_topic_owned_exclusively(self) -> bool:
+        """
+        True only when this holder is the sole candidate-command publisher.
+
+        command_safety_gate_node is a subscriber on this topic, so a count of
+        exactly one means this holder owns the command source without a
+        competing stand_pose_node or balance_controller_node.
+        """
 
         return (
             self.count_publishers(
-                COMMAND_TOPIC
+                CANDIDATE_COMMAND_TOPIC
             )
             == 1
         )
+
+    def enforce_exclusive_ownership(self) -> bool:
+        """
+        Disable command generation if another candidate publisher exists.
+
+        Returns True when exclusive ownership is valid.
+        """
+
+        publisher_count = self.count_publishers(
+            CANDIDATE_COMMAND_TOPIC
+        )
+
+        if publisher_count == 1:
+            self.last_ownership_error_logged = False
+            return True
+
+        if self.enabled or self.capture_on_next_state:
+            self.enabled = False
+            self.capture_on_next_state = False
+            self.fresh_joint_state_after_arm = False
+            self.reference_position = None
+
+        if not self.last_ownership_error_logged:
+            self.get_logger().error(
+                "Candidate-command ownership invalid: "
+                f"{CANDIDATE_COMMAND_TOPIC} must have exactly "
+                "one publisher (this holder only); "
+                f"found {publisher_count}. Holder disabled."
+            )
+            self.last_ownership_error_logged = True
+
+        return False
+
+    # ------------------------------------------------------------------
+    # Services
+    # ------------------------------------------------------------------
 
     def arm_capture_on_next_state_callback(
         self,
         request: Trigger.Request,
         response: Trigger.Response,
     ) -> Trigger.Response:
-        """Discard cached state and arm capture of the next fresh state."""
+        """
+        Clear cached measurements and arm first-fresh-state capture.
+
+        For deterministic reset bootstrap, invoke while MuJoCo is paused,
+        perform reset_world, then resume the simulation.  This prevents a
+        pre-reset JointState from racing with the reset.
+        """
 
         del request
 
         publisher_count = self.count_publishers(
-            COMMAND_TOPIC
+            CANDIDATE_COMMAND_TOPIC
         )
 
         if publisher_count != 1:
             self.enabled = False
             self.capture_on_next_state = False
             self.fresh_joint_state_after_arm = False
-            self.fresh_imu_after_arm = False
+            self.reference_position = None
 
             response.success = False
             response.message = (
                 "Fresh-state capture rejected: "
-                "/safe_effort_controller/commands must have "
-                "exactly one publisher (this holder only); "
+                f"{CANDIDATE_COMMAND_TOPIC} must have exactly "
+                "one publisher (this holder only); "
                 f"found {publisher_count}."
             )
             return response
@@ -879,31 +501,22 @@ class SimulationStartupPostureHold(Node):
         self.enabled = False
         self.capture_on_next_state = True
         self.fresh_joint_state_after_arm = False
-        self.fresh_imu_after_arm = False
 
-        # Critical safety boundary: discard all pre-arm measurements so a
-        # reset cannot accidentally capture the old fallen configuration.
+        # Discard all pre-arm state.
         self.latest_position.clear()
         self.latest_velocity.clear()
-
-        self.latest_pelvis_roll = None
-        self.latest_pelvis_pitch = None
-        self.latest_pelvis_roll_rate = 0.0
-        self.latest_pelvis_pitch_rate = 0.0
-
+        self.latest_joint_stamp_sec = None
+        self.latest_joint_stamp_nanosec = None
+        self.latest_joint_state_wall_time = None
         self.reference_position = None
-        self.reference_pelvis_roll = None
-        self.reference_pelvis_pitch = None
 
-        self.saturation_count = 0
-
-        # Hold remains fail-safe while waiting for fresh post-arm samples.
-        self.publish_zero_command()
+        self.publish_disabled_command()
 
         response.success = True
         response.message = (
-            "Armed fresh-state capture. Holder remains zero-effort until "
-            "one new complete joint state and one new pelvis IMU sample arrive."
+            "Armed first-fresh-JointState capture. "
+            "Holder remains disabled until one complete new "
+            "JointState is received."
         )
 
         return response
@@ -911,7 +524,7 @@ class SimulationStartupPostureHold(Node):
     def try_complete_fresh_state_capture(
         self,
     ) -> None:
-        """Enable hold only after fresh post-arm joint and IMU data exist."""
+        """Enable the holder after a complete, fresh post-arm JointState."""
 
         if not self.capture_on_next_state:
             return
@@ -919,34 +532,13 @@ class SimulationStartupPostureHold(Node):
         if not self.fresh_joint_state_after_arm:
             return
 
-        if not self.fresh_imu_after_arm:
+        if not self.have_complete_joint_state():
             return
 
-        if not self.final_effort_topic_owned_exclusively():
-            self.capture_on_next_state = False
-            self.fresh_joint_state_after_arm = False
-            self.fresh_imu_after_arm = False
-            self.enabled = False
-
-            self.get_logger().error(
-                "Fresh-state capture cancelled because exclusive "
-                "final-effort ownership was lost."
-            )
+        if not self.joint_state_is_fresh():
             return
 
-        if (
-            self.latest_pelvis_roll is None
-            or self.latest_pelvis_pitch is None
-        ):
-            return
-
-        missing_joints = [
-            joint_name
-            for joint_name in self.controller_joints
-            if joint_name not in self.latest_position
-        ]
-
-        if missing_joints:
+        if not self.enforce_exclusive_ownership():
             return
 
         self.reference_position = {
@@ -956,26 +548,16 @@ class SimulationStartupPostureHold(Node):
             for joint_name in self.controller_joints
         }
 
-        self.reference_pelvis_roll = float(
-            self.latest_pelvis_roll
-        )
-
-        self.reference_pelvis_pitch = float(
-            self.latest_pelvis_pitch
-        )
-
         self.capture_on_next_state = False
         self.fresh_joint_state_after_arm = False
-        self.fresh_imu_after_arm = False
         self.enabled = True
-        self.saturation_count = 0
 
         self.get_logger().warning(
-            "Captured first fresh post-arm state and enabled "
-            "simulation startup posture hold."
+            "Captured first fresh complete JointState and "
+            "enabled simulation startup posture reference."
         )
 
-        # Do not wait for the next 10 ms timer tick.
+        # Publish immediately rather than waiting for the next timer tick.
         self.publish_command()
 
     def capture_and_enable_callback(
@@ -983,58 +565,51 @@ class SimulationStartupPostureHold(Node):
         request: Trigger.Request,
         response: Trigger.Response,
     ) -> Trigger.Response:
-        """Capture the current complete actuator posture."""
+        """Capture the current complete actuator posture and enable holding."""
 
-        publisher_count = (
-            self.count_publishers(
-                COMMAND_TOPIC
-            )
+        del request
+
+        publisher_count = self.count_publishers(
+            CANDIDATE_COMMAND_TOPIC
         )
 
         if publisher_count != 1:
             self.enabled = False
+            self.reference_position = None
 
             response.success = False
             response.message = (
-                "Startup posture hold rejected: "
-                "/safe_effort_controller/commands must have "
-                "exactly one publisher (this holder only); "
+                "Startup posture capture rejected: "
+                f"{CANDIDATE_COMMAND_TOPIC} must have exactly "
+                "one publisher (this holder only); "
                 f"found {publisher_count}."
             )
-
-            return response
-        
-        del request
-
-        if (
-            self.latest_pelvis_roll is None
-            or self.latest_pelvis_pitch is None
-        ):
-            response.success = False
-            response.message = (
-                "Cannot capture startup posture; "
-                "pelvis IMU attitude is unavailable"
-            )
             return response
 
-        missing_joints = [
-            joint_name
-            for joint_name in self.controller_joints
-            if joint_name not in self.latest_position
-        ]
+        if not self.have_complete_joint_state():
+            missing = [
+                joint_name
+                for joint_name in self.controller_joints
+                if joint_name not in self.latest_position
+            ]
 
-        if missing_joints:
             response.success = False
             response.message = (
                 "Cannot capture startup posture; missing joints: "
-                + ", ".join(missing_joints)
+                + ", ".join(missing)
             )
+            return response
 
+        if not self.joint_state_is_fresh():
+            response.success = False
+            response.message = (
+                "Cannot capture startup posture; latest JointState "
+                "is stale or unavailable."
+            )
             return response
 
         self.capture_on_next_state = False
         self.fresh_joint_state_after_arm = False
-        self.fresh_imu_after_arm = False
 
         self.reference_position = {
             joint_name: float(
@@ -1043,23 +618,14 @@ class SimulationStartupPostureHold(Node):
             for joint_name in self.controller_joints
         }
 
-        self.reference_pelvis_roll = float(
-            self.latest_pelvis_roll
-        )
-
-        self.reference_pelvis_pitch = float(
-            self.latest_pelvis_pitch
-        )
-
         self.enabled = True
-        self.saturation_count = 0
 
         self.publish_command()
 
         response.success = True
         response.message = (
-            "Captured and enabled simulation startup posture hold "
-            f"for {len(self.controller_joints)} actuated joints"
+            "Captured and enabled simulation startup posture "
+            f"reference for {len(self.controller_joints)} actuated joints."
         )
 
         return response
@@ -1069,365 +635,323 @@ class SimulationStartupPostureHold(Node):
         request: Trigger.Request,
         response: Trigger.Response,
     ) -> Trigger.Response:
-        """Disable the posture hold and force a zero command."""
+        """Disable the holder and publish an explicitly disabled command."""
 
         del request
 
         self.enabled = False
         self.capture_on_next_state = False
         self.fresh_joint_state_after_arm = False
-        self.fresh_imu_after_arm = False
-
         self.reference_position = None
-        self.reference_pelvis_roll = None
-        self.reference_pelvis_pitch = None
 
-        self.publish_zero_command()
+        self.publish_disabled_command()
 
         response.success = True
         response.message = (
-            "Simulation startup posture hold disabled; "
-            "effort command forced to zero"
+            "Simulation startup posture holder disabled; "
+            "published enabled=false candidate command."
         )
 
         return response
 
-    def publish_zero_command(self) -> None:
-        """Publish one controller-order zero-effort vector."""
-        if not self.final_effort_topic_owned_exclusively():
-            return
-        message = Float64MultiArray()
-        message.data = [
+    def get_status_callback(
+        self,
+        request: Trigger.Request,
+        response: Trigger.Response,
+    ) -> Trigger.Response:
+        """Return a compact machine-readable holder status."""
+
+        del request
+        response.success = True
+        response.message = self.status_json()
+        return response
+
+    # ------------------------------------------------------------------
+    # Message construction
+    # ------------------------------------------------------------------
+
+    def apply_latest_joint_stamp(
+        self,
+        message: JointImpedanceCommand,
+    ) -> None:
+        """
+        Stamp the command in the same time domain as /joint_states.
+
+        The node itself uses wall time so its timer continues while simulation
+        time is paused.  Copying the source JointState timestamp prevents an
+        epoch-time/simulation-time mismatch at the command safety gate.
+        """
+
+        if (
+            self.latest_joint_stamp_sec is not None
+            and self.latest_joint_stamp_nanosec is not None
+        ):
+            message.header.stamp.sec = int(
+                self.latest_joint_stamp_sec
+            )
+            message.header.stamp.nanosec = int(
+                self.latest_joint_stamp_nanosec
+            )
+        else:
+            now = self.get_clock().now().to_msg()
+            message.header.stamp.sec = int(now.sec)
+            message.header.stamp.nanosec = int(
+                now.nanosec
+            )
+
+        message.header.frame_id = ""
+
+    def next_sequence(self) -> int:
+        """Return a monotonically increasing uint32 command sequence."""
+        self.sequence = (self.sequence + 1) & 0xFFFFFFFF
+        return self.sequence
+
+    def make_disabled_command(
+        self,
+    ) -> JointImpedanceCommand:
+        """Construct a complete disabled candidate impedance command."""
+
+        message = JointImpedanceCommand()
+        self.apply_latest_joint_stamp(message)
+
+        message.sequence = self.next_sequence()
+        message.joint_names = list(
+            self.controller_joints
+        )
+
+        joint_count = len(self.controller_joints)
+
+        message.desired_position = [
+            0.0
+            for _ in range(joint_count)
+        ]
+        message.desired_velocity = [
+            0.0
+            for _ in range(joint_count)
+        ]
+        message.feedforward_torque = [
+            0.0
+            for _ in range(joint_count)
+        ]
+        message.kp = [
+            0.0
+            for _ in range(joint_count)
+        ]
+        message.kd = [
+            0.0
+            for _ in range(joint_count)
+        ]
+        message.enabled = [
+            False
+            for _ in range(joint_count)
+        ]
+
+        return message
+
+    def make_hold_command(
+        self,
+    ) -> JointImpedanceCommand:
+        """Construct the captured-posture impedance reference."""
+
+        if self.reference_position is None:
+            raise RuntimeError(
+                "Cannot build hold command without a reference posture"
+            )
+
+        message = JointImpedanceCommand()
+        self.apply_latest_joint_stamp(message)
+
+        message.sequence = self.next_sequence()
+        message.joint_names = list(
+            self.controller_joints
+        )
+
+        message.desired_position = [
+            float(
+                self.reference_position[joint_name]
+            )
+            for joint_name in self.controller_joints
+        ]
+
+        message.desired_velocity = [
             0.0
             for _ in self.controller_joints
         ]
 
+        # Startup fixture does not inject balance/gravity feed-forward torque.
+        # The actual Layer 05-06 balance controller owns that functionality.
+        message.feedforward_torque = [
+            0.0
+            for _ in self.controller_joints
+        ]
+
+        kp: List[float] = []
+        kd: List[float] = []
+
+        for joint_name in self.controller_joints:
+            proportional_gain, derivative_gain = (
+                joint_impedance_gains(joint_name)
+            )
+            kp.append(float(proportional_gain))
+            kd.append(float(derivative_gain))
+
+        message.kp = kp
+        message.kd = kd
+        message.enabled = [
+            True
+            for _ in self.controller_joints
+        ]
+
+        return message
+
+    # ------------------------------------------------------------------
+    # Publishing
+    # ------------------------------------------------------------------
+
+    def publish_disabled_command(self) -> None:
+        """
+        Publish one disabled candidate command.
+
+        If another candidate publisher exists, do not publish at all; this
+        avoids creating an intentional command-source conflict.
+        """
+
+        if not self.candidate_topic_owned_exclusively():
+            return
+
         self.command_publisher.publish(
-            message
+            self.make_disabled_command()
         )
 
-    def attitude_effort_correction(
-        self,
-        joint_name: str,
-    ) -> float:
-        """Return bounded pelvis-attitude correction for one joint."""
-
-        if (
-            self.reference_pelvis_roll is None
-            or self.reference_pelvis_pitch is None
-            or self.latest_pelvis_roll is None
-            or self.latest_pelvis_pitch is None
-        ):
-            return 0.0
-
-        roll_error = (
-            self.latest_pelvis_roll
-            - self.reference_pelvis_roll
-        )
-
-        pitch_error = (
-            self.latest_pelvis_pitch
-            - self.reference_pelvis_pitch
-        )
-
-        if (
-            abs(roll_error)
-            > MAX_ATTITUDE_CONTROL_ERROR_RAD
-            or abs(pitch_error)
-            > MAX_ATTITUDE_CONTROL_ERROR_RAD
-        ):
-            return 0.0
-
-        physical_pitch_correction = (
-            ATTITUDE_PITCH_KP
-            * pitch_error
-            + ATTITUDE_PITCH_KD
-            * self.latest_pelvis_pitch_rate
-        )
-
-        physical_roll_correction = (
-            ATTITUDE_ROLL_KP
-            * roll_error
-            + ATTITUDE_ROLL_KD
-            * self.latest_pelvis_roll_rate
-        )
-
-        if joint_name == "left_ankle_pitch_joint":
-            return max(
-                -MAX_ANKLE_PITCH_CORRECTION_NM,
-                min(
-                    MAX_ANKLE_PITCH_CORRECTION_NM,
-                    physical_pitch_correction,
-                ),
-            )
-
-        if joint_name == "right_ankle_pitch_joint":
-            return max(
-                -MAX_ANKLE_PITCH_CORRECTION_NM,
-                min(
-                    MAX_ANKLE_PITCH_CORRECTION_NM,
-                    -physical_pitch_correction,
-                ),
-            )
-
-        if joint_name == "left_ankle_roll_joint":
-            return max(
-                -MAX_ANKLE_ROLL_CORRECTION_NM,
-                min(
-                    MAX_ANKLE_ROLL_CORRECTION_NM,
-                    -physical_roll_correction,
-                ),
-            )
-
-        if joint_name == "right_ankle_roll_joint":
-            return max(
-                -MAX_ANKLE_ROLL_CORRECTION_NM,
-                min(
-                    MAX_ANKLE_ROLL_CORRECTION_NM,
-                    -physical_roll_correction,
-                ),
-            )
-
-        if joint_name == "left_hip_pitch_joint":
-            correction = (
-                HIP_ATTITUDE_SHARE
-                * physical_pitch_correction
-            )
-
-            return max(
-                -MAX_HIP_PITCH_CORRECTION_NM,
-                min(
-                    MAX_HIP_PITCH_CORRECTION_NM,
-                    correction,
-                ),
-            )
-
-        if joint_name == "right_hip_pitch_joint":
-            correction = (
-                -HIP_ATTITUDE_SHARE
-                * physical_pitch_correction
-            )
-
-            return max(
-                -MAX_HIP_PITCH_CORRECTION_NM,
-                min(
-                    MAX_HIP_PITCH_CORRECTION_NM,
-                    correction,
-                ),
-            )
-
-        if joint_name == "left_hip_roll_joint":
-            correction = (
-                HIP_ATTITUDE_SHARE
-                * physical_roll_correction
-            )
-
-            return max(
-                -MAX_HIP_ROLL_CORRECTION_NM,
-                min(
-                    MAX_HIP_ROLL_CORRECTION_NM,
-                    correction,
-                ),
-            )
-
-        if joint_name == "right_hip_roll_joint":
-            correction = (
-                HIP_ATTITUDE_SHARE
-                * physical_roll_correction
-            )
-
-            return max(
-                -MAX_HIP_ROLL_CORRECTION_NM,
-                min(
-                    MAX_HIP_ROLL_CORRECTION_NM,
-                    correction,
-                ),
-            )
-
-        return 0.0
+        self.disabled_command_count += 1
 
     def publish_command(self) -> None:
-        """Publish one bounded controller-order effort vector."""
+        """Publish the current startup impedance reference."""
 
-        if not self.final_effort_topic_owned_exclusively():
-            if self.enabled:
-                self.get_logger().error(
-                    "Lost exclusive ownership of "
-                    "/safe_effort_controller/commands; "
-                    "startup posture hold disabled."
-                )
-
-            self.enabled = False
-            self.capture_on_next_state = False
-            self.fresh_joint_state_after_arm = False
-            self.fresh_imu_after_arm = False
+        if not self.enforce_exclusive_ownership():
             return
 
         if (
             not self.enabled
             or self.reference_position is None
         ):
-            self.publish_zero_command()
+            self.publish_disabled_command()
             return
 
-        if any(
-            joint_name not in self.latest_position
-            for joint_name in self.controller_joints
-        ):
-            self.publish_zero_command()
+        if not self.have_complete_joint_state():
+            self.enabled = False
+            self.reference_position = None
+            self.publish_disabled_command()
+            self.get_logger().error(
+                "Lost complete JointState; holder disabled."
+            )
             return
-        
-                # Gradually move only the six zero-boundary joints toward a small
-        # interior standing reference. This preserves the captured startup
-        # posture for every other joint and prevents a large instantaneous
-        # PD effort transient.
-        for (
-            joint_name,
-            target_position,
-        ) in STARTUP_INTERIOR_REFERENCE_TARGET_RAD.items():
-            if joint_name not in self.reference_position:
-                continue
 
-            current_reference = float(
-                self.reference_position[joint_name]
+        message = self.make_hold_command()
+
+        self.command_publisher.publish(message)
+        self.command_count += 1
+
+    # ------------------------------------------------------------------
+    # Status
+    # ------------------------------------------------------------------
+
+    def status_dict(self) -> dict:
+        """Build the holder status dictionary."""
+
+        latest_age = None
+
+        if self.latest_joint_state_wall_time is not None:
+            latest_age = (
+                time.monotonic()
+                - self.latest_joint_state_wall_time
             )
 
-            reference_delta = (
-                float(target_position)
-                - current_reference
-            )
-
-            if (
-                abs(reference_delta)
-                <= STARTUP_INTERIOR_REFERENCE_STEP_RAD
-            ):
-                updated_reference = float(
-                    target_position
+        return {
+            "node": NODE_NAME,
+            "enabled": bool(self.enabled),
+            "capture_on_next_state": bool(
+                self.capture_on_next_state
+            ),
+            "candidate_topic": CANDIDATE_COMMAND_TOPIC,
+            "candidate_publisher_count": int(
+                self.count_publishers(
+                    CANDIDATE_COMMAND_TOPIC
                 )
-            else:
-                updated_reference = (
-                    current_reference
-                    + math.copysign(
-                        STARTUP_INTERIOR_REFERENCE_STEP_RAD,
-                        reference_delta,
-                    )
-                )
+            ),
+            "exclusive_candidate_ownership": bool(
+                self.candidate_topic_owned_exclusively()
+            ),
+            "controller_joint_count": int(
+                len(self.controller_joints)
+            ),
+            "complete_joint_state": bool(
+                self.have_complete_joint_state()
+            ),
+            "joint_state_age_sec": (
+                None
+                if latest_age is None
+                else float(latest_age)
+            ),
+            "command_count": int(self.command_count),
+            "disabled_command_count": int(
+                self.disabled_command_count
+            ),
+            "raw_effort_output": False,
+            "balance_control": False,
+        }
 
-            self.reference_position[joint_name] = (
-                updated_reference
-            )
-
-        command: List[float] = []
-        maximum_error = 0.0
-        maximum_speed = 0.0
-
-        for joint_name in self.controller_joints:
-            measured_position = float(
-                self.latest_position[joint_name]
-            )
-
-            measured_velocity = float(
-                self.latest_velocity.get(
-                    joint_name,
-                    0.0,
-                )
-            )
-
-            desired_position = float(
-                self.reference_position[joint_name]
-            )
-
-            position_error = (
-                desired_position
-                - measured_position
-            )
-
-            proportional_gain, derivative_gain = (
-                joint_gains(joint_name)
-            )
-
-            joint_pd_effort = (
-                proportional_gain * position_error
-                - derivative_gain * measured_velocity
-            )
-
-            attitude_correction = (
-                self.attitude_effort_correction(
-                    joint_name
-                )
-            )
-
-            requested_effort = (
-                joint_pd_effort
-                + attitude_correction
-            )
-
-            command_limit = self.command_limits[
-                joint_name
-            ]
-
-            bounded_effort = max(
-                -command_limit,
-                min(
-                    command_limit,
-                    requested_effort,
-                ),
-            )
-
-            if abs(bounded_effort - requested_effort) > 1.0e-9:
-                self.saturation_count += 1
-
-            command.append(
-                float(bounded_effort)
-            )
-
-            maximum_error = max(
-                maximum_error,
-                abs(position_error),
-            )
-
-            maximum_speed = max(
-                maximum_speed,
-                abs(measured_velocity),
-            )
-
-        message = Float64MultiArray()
-        message.data = command
-
-        self.command_publisher.publish(
-            message
+    def status_json(self) -> str:
+        """Serialize status as compact JSON."""
+        return json.dumps(
+            self.status_dict(),
+            separators=(",", ":"),
+            sort_keys=True,
         )
 
-        self.command_count += 1
-        self.latest_max_position_error = maximum_error
-        self.latest_max_speed = maximum_speed
-
+    def publish_status(self) -> None:
+        """Publish periodic holder status."""
+        message = String()
+        message.data = self.status_json()
+        self.status_publisher.publish(message)
 
 def main(args=None) -> None:
-    """Run the simulation-only posture holder."""
+    """Run the simulation-only startup posture reference holder."""
 
     rclpy.init(args=args)
 
-    node = SimulationStartupPostureHold()
+    node: Optional[
+        SimulationStartupPostureHold
+    ] = None
 
     try:
+        node = SimulationStartupPostureHold()
         rclpy.spin(node)
 
     except KeyboardInterrupt:
         pass
 
     finally:
-        node.enabled = False
-        node.capture_on_next_state = False
-        node.fresh_joint_state_after_arm = False
-        node.fresh_imu_after_arm = False
+        if node is not None:
+            node.enabled = False
+            node.capture_on_next_state = False
+            node.fresh_joint_state_after_arm = False
+            node.reference_position = None
 
-        # Publish several zero vectors before shutdown so an active
-        # JointGroupEffortController cannot retain a previous effort.
-        for _ in range(10):
-            node.publish_zero_command()
+            # Only use ROS graph/publisher APIs while the rclpy context
+            # is still valid.  On ROS 2 Humble, Ctrl+C may invalidate
+            # the context before execution reaches this finally block.
+            if rclpy.ok():
+                for _ in range(5):
+                    node.publish_disabled_command()
 
-        node.destroy_node()
+            try:
+                node.destroy_node()
+            except Exception:
+                # Shutdown cleanup must never convert Ctrl+C into a
+                # process failure merely because the ROS context has
+                # already been invalidated.
+                pass
 
         if rclpy.ok():
             rclpy.shutdown()
