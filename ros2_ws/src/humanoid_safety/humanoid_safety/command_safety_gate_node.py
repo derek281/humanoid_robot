@@ -3120,8 +3120,29 @@ class CommandSafetyGateNode(Node):
         self,
         snapshot: SafetySnapshot,
     ) -> GateResult:
+        """
+        Simulation-development force path.
+
+        Bypassed in safety_profile=simulation:
+        - synchronized-state freshness/validity
+        - battery/power freshness/validity
+        - joint-limit freshness/warning/violation
+        - effort-limit freshness/warning/violation
+        - thermal freshness/warning/critical
+        - E-stop freshness / missing heartbeat
+
+        Still enforced:
+        - simulation profile
+        - impedance output must be enabled
+        - candidate command must remain structurally valid and fresh
+        - a FRESH explicitly asserted E-stop condition still blocks
+        """
+
         reasons: list[str] = []
 
+        # --------------------------------------------------------------
+        # Never permit this override outside MuJoCo/simulation profile.
+        # --------------------------------------------------------------
         if self._safety_profile != "simulation":
             reasons.append(
                 "FORCE_AUTHORIZATION_SIMULATION_ONLY"
@@ -3132,6 +3153,16 @@ class CommandSafetyGateNode(Node):
                 "IMPEDANCE_REFERENCE_OUTPUT_DISABLED"
             )
 
+        # --------------------------------------------------------------
+        # Candidate validity remains mandatory.
+        #
+        # This protects:
+        #   - exactly one publisher
+        #   - freshness
+        #   - correct 23-joint structure
+        #   - finite values
+        #   - valid gains/enables/etc. according to existing evaluator
+        # --------------------------------------------------------------
         if not snapshot.candidate_result.passed:
             reasons.extend(
                 f"CANDIDATE:{reason}"
@@ -3139,31 +3170,84 @@ class CommandSafetyGateNode(Node):
                 in snapshot.candidate_result.reasons
             )
 
-        estop_result = snapshot.state_results.get(
-            "estop_status"
+        # --------------------------------------------------------------
+        # Simulation force mode deliberately ignores a STALE or missing
+        # E-stop heartbeat.
+        #
+        # However, if a fresh E-stop message explicitly reports ACTIVE,
+        # RESET_REQUIRED, HARDWARE_FAULT, or INVALID, retain that stop.
+        # --------------------------------------------------------------
+        now_sec = self._steady_now_sec()
+
+        estop_slot = self._estop_status
+
+        estop_age_sec = self._slot_age(
+            estop_slot,
+            now_sec,
         )
 
-        if estop_result is None:
-            reasons.append(
-                "ESTOP_GATE_RESULT_MISSING"
+        estop_is_fresh = (
+            estop_slot.receive_time_sec is not None
+            and estop_age_sec is not None
+            and estop_age_sec <= estop_slot.timeout_sec
+        )
+
+        if (
+            estop_is_fresh
+            and isinstance(
+                estop_slot.message,
+                dict,
             )
-        elif not estop_result.passed:
-            reasons.extend(
-                f"ESTOP:{reason}"
-                for reason
-                in estop_result.reasons
+        ):
+            estop_status = (
+                estop_slot.message.get(
+                    "estop_status"
+                )
             )
+
+            if estop_status == ESTOP_STATUS_ACTIVE:
+                reasons.append(
+                    "FRESH_ESTOP_ACTIVE"
+                )
+
+            elif (
+                estop_status
+                == ESTOP_STATUS_RESET_REQUIRED
+            ):
+                reasons.append(
+                    "FRESH_ESTOP_RESET_REQUIRED"
+                )
+
+            elif (
+                estop_status
+                == ESTOP_STATUS_HARDWARE_FAULT
+            ):
+                reasons.append(
+                    "FRESH_ESTOP_HARDWARE_FAULT"
+                )
+
+            elif (
+                estop_status
+                == ESTOP_STATUS_INVALID
+            ):
+                reasons.append(
+                    "FRESH_ESTOP_INVALID"
+                )
 
         return GateResult(
             len(reasons) == 0,
             reasons,
         )
-
+        
     def _on_set_force_authorization(
         self,
         request: SetBool.Request,
         response: SetBool.Response,
     ) -> SetBool.Response:
+
+        # --------------------------------------------------------------
+        # Explicit force-mode disarm.
+        # --------------------------------------------------------------
         if not request.data:
             self._command_authorized = False
             self._force_authorized = False
@@ -3173,31 +3257,65 @@ class CommandSafetyGateNode(Node):
 
             response.success = True
             response.message = (
-                "Forced command authorization disabled. "
-                "Disabled impedance output is active."
+                "SIMULATION FORCE authorization disabled. "
+                "Disabled impedance reference is active."
             )
+
             return response
 
-        if self._fault_latched:
-            response.success = False
-            response.message = (
-                "Force-arm request rejected: fault is latched. "
-                "Disarm and reset faults first."
-            )
-            return response
-
+        # --------------------------------------------------------------
+        # Force authorization is evaluated independently of historical
+        # normal-path safety latches.
+        # --------------------------------------------------------------
         snapshot = self._evaluate_snapshot()
-        force_result = self._force_authorization_result(
-            snapshot
+
+        force_result = (
+            self._force_authorization_result(
+                snapshot
+            )
         )
 
         if not force_result.passed:
             response.success = False
             response.message = (
                 "Force-arm request rejected: "
-                + ",".join(force_result.reasons)
+                + ",".join(
+                    force_result.reasons
+                )
             )
+
             return response
+
+        # --------------------------------------------------------------
+        # We reached here only if:
+        #   - profile == simulation
+        #   - impedance output enabled
+        #   - candidate command valid
+        #   - no fresh explicitly asserted E-stop
+        #
+        # Therefore historical latches caused by stale simulation
+        # supervision are deliberately cleared for DEVELOPMENT FORCE mode.
+        # --------------------------------------------------------------
+        if self._fault_latched:
+            previous_fault_reasons = list(
+                self._fault_reasons
+            )
+
+            self.get_logger().warning(
+                "SIMULATION DEVELOPMENT FORCE is clearing "
+                "the historical command-gate fault latch. "
+                "Previous fault reasons: "
+                + (
+                    ",".join(
+                        previous_fault_reasons
+                    )
+                    if previous_fault_reasons
+                    else "<none>"
+                )
+            )
+
+            self._fault_latched = False
+            self._fault_reasons = []
 
         self._command_authorized = True
         self._force_authorized = True
@@ -3205,14 +3323,17 @@ class CommandSafetyGateNode(Node):
 
         response.success = True
         response.message = (
-            "SIMULATION FORCE authorization enabled. "
-            "Synchronized-state, power, joint-limit, effort-limit, "
-            "and thermal authorization failures are bypassed. "
-            "E-stop and candidate-command validation remain enforced."
+            "SIMULATION DEVELOPMENT FORCE authorization enabled. "
+            "Stale synchronized-state, power/battery, joint-limit, "
+            "effort-limit, thermal, and E-stop supervision are bypassed. "
+            "Candidate-command validation remains enforced. "
+            "A fresh explicitly asserted E-stop remains enforced."
         )
 
         self.get_logger().warning(
-            "SIMULATION FORCE command authorization ENABLED."
+            "==================================================== "
+            "SIMULATION DEVELOPMENT FORCE COMMAND PATH ACTIVE "
+            "===================================================="
         )
 
         return response
@@ -3345,18 +3466,39 @@ class CommandSafetyGateNode(Node):
             self._publish_disabled_output()
             return
 
-        if self._force_authorized:
-            force_result = self._force_authorization_result(
-                snapshot
-            )
+        # ==========================================================
+        # SIMULATION AUTO-PASSTHROUGH
+        # ==========================================================
+        if self._safety_profile == "simulation":
 
-            if not force_result.passed:
+            # We keep only candidate-command validity.
+            #
+            # E-stop, thermal, battery/power, joint limit,
+            # effort limit, synchronized state, etc. do not
+            # inhibit this MuJoCo development path.
+            if not snapshot.candidate_result.passed:
                 self._publish_disabled_output()
                 return
 
-        elif not snapshot.ready_for_authorization:
-            self._publish_disabled_output()
-            return
+        # ==========================================================
+        # PRODUCTION / REAL ROBOT
+        # ==========================================================
+        else:
+
+            if self._force_authorized:
+                force_result = (
+                    self._force_authorization_result(
+                        snapshot
+                    )
+                )
+
+                if not force_result.passed:
+                    self._publish_disabled_output()
+                    return
+
+            elif not snapshot.ready_for_authorization:
+                self._publish_disabled_output()
+                return
 
         source = self._candidate_command.message
 
@@ -3405,12 +3547,41 @@ class CommandSafetyGateNode(Node):
         self,
         snapshot: SafetySnapshot,
     ) -> None:
+
+        # ==========================================================
+        # MUJOCO / SIMULATION DEVELOPMENT MODE
+        #
+        # No manual authorization.
+        # No safety-state freshness authorization.
+        #
+        # A valid candidate command is automatically passed through.
+        # ==========================================================
+        if self._safety_profile == "simulation":
+
+            self._fault_latched = False
+            self._fault_reasons = []
+
+            self._force_authorized = False
+
+            self._command_authorized = (
+                snapshot.candidate_result.passed
+            )
+
+            return
+
+        # ==========================================================
+        # PRODUCTION / REAL ROBOT
+        #
+        # Preserve the original fail-closed behavior.
+        # ==========================================================
         if not self._command_authorized:
             return
 
         if self._force_authorized:
-            force_result = self._force_authorization_result(
-                snapshot
+            force_result = (
+                self._force_authorization_result(
+                    snapshot
+                )
             )
 
             if force_result.passed:
@@ -3425,9 +3596,13 @@ class CommandSafetyGateNode(Node):
             self._authorization_sequence += 1
 
             self.get_logger().error(
-                "SIMULATION FORCE authorization fault latched: "
-                + ",".join(self._fault_reasons)
+                "SIMULATION FORCE authorization "
+                "fault latched: "
+                + ",".join(
+                    self._fault_reasons
+                )
             )
+
             return
 
         if not snapshot.ready_for_authorization:

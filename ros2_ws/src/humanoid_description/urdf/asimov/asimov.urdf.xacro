@@ -822,7 +822,7 @@
     <parent link="pelvis_link" />
     <child link="left_hip_pitch_link" />
     <axis xyz="0 1 0" />
-    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="-2.094395" upper="1" />
+    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="-2.044395" upper="1.05" />
   </joint>
   <joint name="left_hip_roll_joint" type="revolute">
     <origin xyz="0.0422501 0.0400002759401 0" rpy="0 0 0" />
@@ -843,14 +843,14 @@
     <parent link="left_hip_yaw_link" />
     <child link="left_knee_link" />
     <axis xyz="0 1 0" />
-    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="0" upper="1.5" />
+    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="-0.1" upper="1.4" />
   </joint>
   <joint name="left_ankle_pitch_joint" type="revolute">
     <origin xyz="0 0 -0.294662336087" rpy="0 0 0" />
     <parent link="left_knee_link" />
     <child link="left_ankle_pitch_link" />
     <axis xyz="0 1 0" />
-    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="-0.35" upper="0.35" />
+    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="-0.3" upper="0.4" />
   </joint>
   <joint name="left_ankle_roll_joint" type="revolute">
     <origin xyz="-0.0015 0 -0.009999992" rpy="0 0 0" />
@@ -864,7 +864,7 @@
     <parent link="pelvis_link" />
     <child link="right_hip_pitch_link" />
     <axis xyz="0 -1 0" />
-    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="-1" upper="2.094395" />
+    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="-1.05" upper="2.044395" />
   </joint>
   <joint name="right_hip_roll_joint" type="revolute">
     <origin xyz="0.04225 -0.04 0" rpy="0 0 0" />
@@ -885,14 +885,14 @@
     <parent link="right_hip_yaw_link" />
     <child link="right_knee_link" />
     <axis xyz="0 -1 0" />
-    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="-1.5" upper="0" />
+    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="-1.4" upper="0.1" />
   </joint>
   <joint name="right_ankle_pitch_joint" type="revolute">
     <origin xyz="0 9.9999999998e-05 -0.294662336087" rpy="0 0 0" />
     <parent link="right_knee_link" />
     <child link="right_ankle_pitch_link" />
     <axis xyz="0 -1 0" />
-    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="-0.35" upper="0.35" />
+    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="-0.4" upper="0.3" />
   </joint>
   <joint name="right_ankle_roll_joint" type="revolute">
     <origin xyz="-0.0015 0 -0.009999992" rpy="0 0 0" />
@@ -934,7 +934,7 @@
     <parent link="right_shoulder_pitch_link" />
     <child link="right_shoulder_roll_link" />
     <axis xyz="-1 0 0" />
-    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="0" upper="1.570796" />
+    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="-0.1" upper="1.470796" />
   </joint>
   <joint name="right_shoulder_yaw_joint" type="revolute">
     <origin xyz="0 0 -0.128998749978" rpy="0 0 0" />
@@ -948,7 +948,7 @@
     <parent link="right_shoulder_yaw_link" />
     <child link="right_elbow_link" />
     <axis xyz="0 1 0" />
-    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="-2.443461" upper="0" />
+    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="-1.658063" upper="0.785398" />
   </joint>
   <joint name="right_wrist_yaw_joint" type="revolute">
     <origin xyz="0.0865630220726 0 -0.0726349998946" rpy="0 0 0" />
@@ -969,7 +969,7 @@
     <parent link="left_shoulder_pitch_link" />
     <child link="left_shoulder_roll_link" />
     <axis xyz="-1 0 0" />
-    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="-1.570796" upper="0" />
+    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="-1.470796" upper="0.1" />
   </joint>
   <joint name="left_shoulder_yaw_joint" type="revolute">
     <origin xyz="0 0 -0.128998749978" rpy="0 0 0" />
@@ -983,7 +983,7 @@
     <parent link="left_shoulder_yaw_link" />
     <child link="left_elbow_link" />
     <axis xyz="0 -1 0" />
-    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="0" upper="2.443461" />
+    <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="-0.785398" upper="1.658063" />
   </joint>
   <joint name="left_wrist_yaw_joint" type="revolute">
     <origin xyz="0.0865630220759 0 -0.0726349998947" rpy="0 0 0" />
@@ -992,27 +992,4 @@
     <axis xyz="0.766044443119 0 -0.642787609687" />
     <limit effort="${tf_only_effort_limit}" velocity="${tf_only_velocity_limit}" lower="-3.141593" upper="3.141593" />
   </joint>
-
-  <!-- Layer 03-04 explicit left sole contact frame. -->
-  <link name="left_sole_link"/>
-
-  <joint name="left_sole_joint" type="fixed">
-    <origin
-      xyz="0.063765 0.000321587840157 -0.0347324000003"
-      rpy="0 0 0"/>
-    <parent link="left_ankle_roll_link"/>
-    <child link="left_sole_link"/>
-  </joint>
-
-  <!-- Layer 03-04 explicit right sole contact frame. -->
-  <link name="right_sole_link"/>
-
-  <joint name="right_sole_joint" type="fixed">
-    <origin
-      xyz="0.063735 -0.000364987840157 -0.0347324000003"
-      rpy="0 0 0"/>
-    <parent link="right_ankle_roll_link"/>
-    <child link="right_sole_link"/>
-  </joint>
-
 </robot>

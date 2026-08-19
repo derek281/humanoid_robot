@@ -52,7 +52,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import JointState
-from std_msgs.msg import Float64MultiArray, String
+from std_msgs.msg import String
 from std_srvs.srv import SetBool, Trigger
 
 
@@ -119,12 +119,6 @@ class ActivationValidator(Node):
             reliable_qos,
         )
 
-        self.zero_effort_publisher = self.create_publisher(
-            Float64MultiArray,
-            "/safe_effort_controller/commands",
-            reliable_qos,
-        )
-
         self.pause_client = self.create_client(
             SetPause,
             "/mujoco_ros2_control_node/set_pause",
@@ -153,6 +147,14 @@ class ActivationValidator(Node):
         self.recalibrate_client = self.create_client(
             Trigger,
             "/pelvis_imu_estimator/recalibrate",
+        )
+
+        self.holder_arm_capture_client = self.create_client(
+            Trigger,
+            (
+                "/simulation_startup_posture_hold/"
+                "arm_capture_on_next_state"
+            ),
         )
 
         self.holder_capture_client = self.create_client(
@@ -324,6 +326,16 @@ class ActivationValidator(Node):
             "/pelvis_imu_estimator/recalibrate",
         )
 
+    def arm_startup_posture_capture(self) -> None:
+        self.call_service(
+            self.holder_arm_capture_client,
+            Trigger.Request(),
+            (
+                "/simulation_startup_posture_hold/"
+                "arm_capture_on_next_state"
+            ),
+        )
+
     def capture_startup_posture(self) -> None:
         self.call_service(
             self.holder_capture_client,
@@ -339,19 +351,6 @@ class ActivationValidator(Node):
             self.holder_disable_client,
             Trigger.Request(),
             "/simulation_startup_posture_hold/disable",
-        )
-
-    def publish_zero_effort(self) -> None:
-        """Publish one exact 23-dimensional zero-effort vector."""
-
-        message = Float64MultiArray()
-        message.data = [
-            0.0
-            for _ in range(23)
-        ]
-
-        self.zero_effort_publisher.publish(
-            message
         )
 
     def pelvis_ready(self) -> bool:
@@ -723,7 +722,7 @@ def main() -> None:
             start_new_session=True,
         )
 
-        # Wait for both startup-holder services.
+        # Wait for all startup-holder services.
         holder_deadline = time.monotonic() + 12.0
 
         while time.monotonic() < holder_deadline:
@@ -749,7 +748,13 @@ def main() -> None:
                 )
             )
 
-            if capture_ready and disable_ready:
+            arm_ready = (
+                node.holder_arm_capture_client.wait_for_service(
+                    timeout_sec=0.2
+                )
+            )
+
+            if arm_ready and capture_ready and disable_ready:
                 break
 
         else:
@@ -767,7 +772,10 @@ def main() -> None:
             True
         )
 
+        node.arm_startup_posture_capture()
+
         node.reset_world()
+
 
         # Produce fresh JointState data while remaining in deterministic
         # service-stepping mode.
@@ -970,14 +978,6 @@ def main() -> None:
             print(
                 "NOTICE: Startup-holder disable cleanup: "
                 f"{exception}"
-            )
-
-        for _ in range(10):
-            node.publish_zero_effort()
-
-            rclpy.spin_once(
-                node,
-                timeout_sec=0.01,
             )
 
         terminate_holder(

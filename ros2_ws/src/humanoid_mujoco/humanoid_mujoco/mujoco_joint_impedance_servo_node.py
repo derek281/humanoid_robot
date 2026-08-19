@@ -295,6 +295,21 @@ class MujocoJointImpedanceServoNode(Node):
             float | None
         ) = None
 
+        #
+        # ROS timestamp carried by the latest JointState message.
+        #
+        # In simulation this is the authoritative freshness clock: when
+        # MuJoCo is paused, ROS simulation time also stops, so a valid
+        # state does not become falsely stale merely because wall time
+        # continues to pass.
+        #
+        # Real hardware continues to use _joint_state_receive_sec and
+        # time.monotonic() as the fail-safe watchdog clock.
+        #
+        self._joint_state_stamp_ns: (
+            int | None
+        ) = None
+
         self._command_message: (
             JointImpedanceCommand | None
         ) = None
@@ -496,6 +511,11 @@ class MujocoJointImpedanceServoNode(Node):
             Parameter.Type.STRING_ARRAY,
         )
 
+        self.declare_parameter(
+            "joint_reference_position_rad",
+            Parameter.Type.DOUBLE_ARRAY,
+        )
+
     def _load_parameters(
         self,
     ) -> None:
@@ -578,6 +598,13 @@ class MujocoJointImpedanceServoNode(Node):
             ).value
         ]
 
+        self._joint_reference_position_rad = [
+            float(value)
+            for value in self.get_parameter(
+                "joint_reference_position_rad"
+            ).value
+        ]
+
     def _validate_parameters(
         self,
     ) -> None:
@@ -653,6 +680,32 @@ class MujocoJointImpedanceServoNode(Node):
         ):
             raise ValueError(
                 "joint_names contains duplicates."
+            )
+
+        #
+        # The impedance command uses controller-relative joint
+        # coordinates:
+        #
+        #     q_controller = q_physical - q_reference
+        #
+        # Therefore q_des=0 represents the compiled MJCF nominal
+        # standing configuration.
+        #
+        if (
+            len(self._joint_reference_position_rad)
+            != self._expected_joint_count
+        ):
+            raise ValueError(
+                "joint_reference_position_rad length "
+                "does not match expected_joint_count."
+            )
+
+        if not _all_finite(
+            self._joint_reference_position_rad
+        ):
+            raise ValueError(
+                "joint_reference_position_rad must "
+                "contain only finite values."
             )
 
         #
@@ -823,8 +876,23 @@ class MujocoJointImpedanceServoNode(Node):
     ) -> None:
         self._joint_state_message = message
 
+        #
+        # Always retain the steady-clock receive time. It remains the
+        # authoritative watchdog source for real-hardware operation.
+        #
         self._joint_state_receive_sec = (
             time.monotonic()
+        )
+
+        #
+        # Also retain the message's ROS timestamp for simulation-time
+        # freshness checks. A stamp of exactly zero is intentionally kept:
+        # it is a legitimate timestamp at the start of a simulated clock.
+        #
+        self._joint_state_stamp_ns = (
+            int(message.header.stamp.sec)
+            * 1_000_000_000
+            + int(message.header.stamp.nanosec)
         )
 
     def _on_command(
@@ -848,6 +916,62 @@ class MujocoJointImpedanceServoNode(Node):
         return max(
             0.0,
             now_sec - receive_time_sec,
+        )
+
+    def _joint_state_age_sec(
+        self,
+        now_monotonic_sec: float,
+    ) -> float | None:
+        """Return joint-state age in the correct clock domain.
+
+        Simulation (use_sim_time=True):
+            ROS simulation time - JointState.header.stamp
+
+        Real hardware (use_sim_time=False):
+            steady receive time based on time.monotonic()
+
+        This prevents a paused MuJoCo simulation from creating a false
+        JOINT_STATE_TIMEOUT while preserving the real-hardware fail-safe
+        steady-clock watchdog.
+        """
+
+        use_sim_time = bool(
+            self.get_parameter(
+                "use_sim_time"
+            ).value
+        )
+
+        if use_sim_time:
+            if self._joint_state_stamp_ns is None:
+                return None
+
+            now_ros_ns = int(
+                self.get_clock().now().nanoseconds
+            )
+
+            age_ns = (
+                now_ros_ns
+                - self._joint_state_stamp_ns
+            )
+
+            #
+            # A negative age means ROS time jumped backwards relative to
+            # the last state stamp (for example during a simulation reset).
+            # Treat that old sample as stale/fail-safe until a state from
+            # the new timeline arrives. Do not clamp it to zero, because
+            # that could transiently authorize torque from pre-reset state.
+            #
+            if age_ns < 0:
+                return float("inf")
+
+            return (
+                float(age_ns)
+                / 1_000_000_000.0
+            )
+
+        return self._age(
+            self._joint_state_receive_sec,
+            now_monotonic_sec,
         )
 
     def _extract_joint_state(
@@ -932,13 +1056,29 @@ class MujocoJointImpedanceServoNode(Node):
                 [],
             )
 
-        position = [
+        #
+        # /joint_states carries physical MuJoCo joint coordinates.
+        #
+        # JointImpedanceCommand uses controller-relative coordinates,
+        # where zero means the compiled/reference MJCF pose.
+        #
+        physical_position = [
             float(
                 message.position[
                     index_by_name[name]
                 ]
             )
             for name in self._joint_names
+        ]
+
+        position = [
+            (
+                physical_position[index]
+                - self._joint_reference_position_rad[index]
+            )
+            for index in range(
+                self._expected_joint_count
+            )
         ]
 
         velocity = [
@@ -1134,9 +1274,8 @@ class MujocoJointImpedanceServoNode(Node):
     ) -> None:
         now_sec = time.monotonic()
 
-        state_age = self._age(
-            self._joint_state_receive_sec,
-            now_sec,
+        state_age = self._joint_state_age_sec(
+            now_sec
         )
 
         command_age = self._age(
@@ -1381,6 +1520,17 @@ class MujocoJointImpedanceServoNode(Node):
 
             "joint_state_age_sec":
                 state_age,
+
+            "joint_state_freshness_clock":
+                (
+                    "ROS_TIME"
+                    if bool(
+                        self.get_parameter(
+                            "use_sim_time"
+                        ).value
+                    )
+                    else "STEADY_TIME"
+                ),
 
             "command_valid":
                 command_valid,
