@@ -112,6 +112,38 @@ STATUS_PERIOD_SEC = 0.500
 # paused, but it must not enable from a stale pre-arm sample.
 ENABLE_STATE_MAX_AGE_SEC = 0.250
 
+NOMINAL_STANDING_POSITION = {
+
+    "left_hip_pitch_joint": 0.0,
+    "left_hip_roll_joint": 0.0,
+    "left_hip_yaw_joint": 0.0,
+    "left_knee_joint": 0.10,
+    "left_ankle_pitch_joint": -0.05,
+    "left_ankle_roll_joint": 0.0,
+
+    "right_hip_pitch_joint": 0.05,
+    "right_hip_roll_joint": 0.0,
+    "right_hip_yaw_joint": 0.0,
+    "right_knee_joint": -0.10,
+    "right_ankle_pitch_joint": 0.05,
+    "right_ankle_roll_joint": 0.0,
+
+    "waist_yaw_joint": 0.0,
+
+    "neck_yaw_joint": 0.0,
+    "neck_pitch_joint": 0.0,
+
+    "right_shoulder_pitch_joint": 0.0,
+    "right_shoulder_roll_joint": 0.10,
+    "right_shoulder_yaw_joint": 0.0,
+    "right_elbow_joint": -0.785398,
+
+    "left_shoulder_pitch_joint": 0.0,
+    "left_shoulder_roll_joint": -0.10,
+    "left_shoulder_yaw_joint": 0.0,
+    "left_elbow_joint": 0.785398,
+}
+
 
 def finite(value: float) -> bool:
     """Return True only for a finite numeric value."""
@@ -122,11 +154,11 @@ def load_controller_joints_from_runtime(
     node: Node,
 ) -> List[str]:
     """
-    Read the authoritative safe_effort_controller joint order.
+    Read safe_effort_controller joint order with retry.
 
-    The holder uses this order only to construct a complete command.  Downstream
-    receivers are still required to map by joint_names rather than assuming
-    vector order.
+    The startup holder may launch before controller parameter services
+    become available. Do not terminate the node because of temporary
+    startup ordering.
     """
 
     client = node.create_client(
@@ -134,92 +166,132 @@ def load_controller_joints_from_runtime(
         CONTROLLER_PARAMETER_SERVICE,
     )
 
-    if not client.wait_for_service(timeout_sec=10.0):
-        raise RuntimeError(
-            "Controller parameter service is unavailable: "
-            f"{CONTROLLER_PARAMETER_SERVICE}"
+    max_attempts = 30
+
+    for attempt in range(max_attempts):
+
+        if not client.wait_for_service(timeout_sec=1.0):
+            node.get_logger().warning(
+                "Waiting for controller parameter service "
+                f"{CONTROLLER_PARAMETER_SERVICE} "
+                f"({attempt+1}/{max_attempts})"
+            )
+            continue
+
+        request = GetParameters.Request()
+        request.names = ["joints"]
+
+        future = client.call_async(request)
+
+        rclpy.spin_until_future_complete(
+            node,
+            future,
+            timeout_sec=2.0,
         )
 
-    request = GetParameters.Request()
-    request.names = ["joints"]
+        if not future.done():
+            continue
 
-    future = client.call_async(request)
+        if future.exception() is not None:
+            continue
 
-    rclpy.spin_until_future_complete(
-        node,
-        future,
-        timeout_sec=10.0,
+        response = future.result()
+
+        if response is None:
+            continue
+
+        if len(response.values) != 1:
+            continue
+
+        joints = [
+            str(name)
+            for name in response.values[0].string_array_value
+        ]
+
+        if not joints:
+            continue
+
+        if len(joints) != len(set(joints)):
+            raise RuntimeError(
+                "safe_effort_controller.joints contains duplicates"
+            )
+
+        node.get_logger().info(
+            "Loaded controller joint list: "
+            f"{len(joints)} joints"
+        )
+
+        return joints
+
+    raise RuntimeError(
+        "Unable to read safe_effort_controller.joints "
+        "after retry period"
     )
 
-    if not future.done():
-        raise RuntimeError(
-            "Timed out while reading safe_effort_controller.joints"
-        )
-
-    exception = future.exception()
-    if exception is not None:
-        raise RuntimeError(
-            "Controller parameter request failed: "
-            f"{type(exception).__name__}: {exception}"
-        )
-
-    response = future.result()
-
-    if response is None or len(response.values) != 1:
-        raise RuntimeError(
-            "Controller parameter response did not contain "
-            "exactly one value"
-        )
-
-    joints = [
-        str(name)
-        for name in response.values[0].string_array_value
-    ]
-
-    if not joints:
-        raise RuntimeError(
-            "safe_effort_controller.joints is empty"
-        )
-
-    if len(joints) != len(set(joints)):
-        raise RuntimeError(
-            "safe_effort_controller.joints contains duplicates"
-        )
-
-    return joints
-
-
-def joint_impedance_gains(
-    joint_name: str,
-) -> Tuple[float, float]:
+def joint_impedance_gains(joint_name: str):
     """
-    Return conservative startup-reference impedance gains.
+    Return joint-specific startup impedance gains.
 
-    These are reference-level gains.  The MuJoCo impedance servo remains
-    responsible for converting the safe command to effort and enforcing its
-    actuator contract.
+    These gains are for low-level startup/posture qualification only.
+    They are not the final DCM/WBC gains.
     """
 
-    if "knee" in joint_name:
-        return 500.0, 40.0
+    gains = {
+        # Left leg - startup stabilization test
+        "left_hip_pitch_joint":   (250.0, 25.0),
+        "left_hip_roll_joint":    (200.0, 20.0),
+        "left_hip_yaw_joint":     (120.0, 12.0),
 
-    if "hip" in joint_name or "ankle" in joint_name:
-        return 400.0, 32.0
+        "left_knee_joint":        (300.0, 30.0),
 
-    if "waist" in joint_name:
-        return 140.0, 12.0
+        "left_ankle_pitch_joint": (120.0, 15.0),
+        "left_ankle_roll_joint":  (100.0, 12.0),
 
-    if "shoulder" in joint_name:
-        return 90.0, 8.0
 
-    if "elbow" in joint_name:
-        return 70.0, 7.0
+        # Right leg - startup stabilization test
+        "right_hip_pitch_joint":   (250.0, 25.0),
+        "right_hip_roll_joint":    (200.0, 20.0),
+        "right_hip_yaw_joint":     (120.0, 12.0),
 
-    if "neck" in joint_name:
-        return 35.0, 3.0
+        "right_knee_joint":        (300.0, 30.0),
 
-    return 60.0, 6.0
+        "right_ankle_pitch_joint": (120.0, 15.0),
+        "right_ankle_roll_joint":  (100.0, 12.0),
 
+        # Trunk
+        "waist_yaw_joint": (140.0, 12.0),
+
+        # Head
+        "neck_yaw_joint":   (35.0, 3.0),
+        "neck_pitch_joint": (35.0, 3.0),
+
+        # Arms: increased from weak free-hanging values.
+        # These are still startup fixture gains, not WBC/balance gains.
+        "right_shoulder_pitch_joint": (80.0, 8.0),
+        "right_shoulder_roll_joint":  (80.0, 8.0),
+        "right_shoulder_yaw_joint":   (50.0, 5.0),
+        "right_elbow_joint":          (60.0, 6.0),
+
+        "left_shoulder_pitch_joint": (80.0, 8.0),
+        "left_shoulder_roll_joint":  (80.0, 8.0),
+        "left_shoulder_yaw_joint":   (50.0, 5.0),
+        "left_elbow_joint":          (60.0, 6.0),
+            }
+
+    if joint_name not in gains:
+        raise RuntimeError(
+            f"No startup impedance gains configured for {joint_name}"
+        )
+
+    kp, kd = gains[joint_name]
+
+    if kp < 0.0 or kd < 0.0:
+        raise RuntimeError(
+            f"Invalid startup impedance gains for {joint_name}: "
+            f"Kp={kp}, Kd={kd}"
+        )
+
+    return float(kp), float(kd)
 
 class SimulationStartupPostureHold(Node):
     """
@@ -237,6 +309,12 @@ class SimulationStartupPostureHold(Node):
         # domain expected by the command-safety path.
         super().__init__(NODE_NAME)
 
+        self.get_logger().info(
+            "Waiting for safe_effort_controller parameters..."
+        )
+
+        time.sleep(2.0)
+
         self.controller_joints = (
             load_controller_joints_from_runtime(self)
         )
@@ -253,6 +331,13 @@ class SimulationStartupPostureHold(Node):
         ] = None
 
         self.enabled = False
+
+        # Prevent a large initial impedance step when the reset pose is
+        # different from the nominal standing pose.  Gains are gradually
+        # applied over this duration.
+        self.startup_time = None
+        self.startup_ramp_duration = 3.0
+
         self.capture_on_next_state = False
         self.fresh_joint_state_after_arm = False
 
@@ -542,15 +627,28 @@ class SimulationStartupPostureHold(Node):
             return
 
         self.reference_position = {
-            joint_name: float(
-                self.latest_position[joint_name]
-            )
+            joint_name:
+                NOMINAL_STANDING_POSITION[joint_name]
             for joint_name in self.controller_joints
         }
+
+        # Verify the fixture always starts from the defined standing
+        # reference and never accidentally restores a fallen capture pose.
+        missing_nominal = [
+            joint_name
+            for joint_name in self.controller_joints
+            if joint_name not in NOMINAL_STANDING_POSITION
+        ]
+        if missing_nominal:
+            raise RuntimeError(
+                "Missing nominal standing joints: "
+                + ", ".join(missing_nominal)
+            )
 
         self.capture_on_next_state = False
         self.fresh_joint_state_after_arm = False
         self.enabled = True
+        self.startup_time = self.get_clock().now()
 
         self.get_logger().warning(
             "Captured first fresh complete JointState and "
@@ -612,13 +710,13 @@ class SimulationStartupPostureHold(Node):
         self.fresh_joint_state_after_arm = False
 
         self.reference_position = {
-            joint_name: float(
-                self.latest_position[joint_name]
-            )
+            joint_name:
+                NOMINAL_STANDING_POSITION[joint_name]
             for joint_name in self.controller_joints
         }
 
         self.enabled = True
+        self.startup_time = self.get_clock().now()
 
         self.publish_command()
 
@@ -758,6 +856,19 @@ class SimulationStartupPostureHold(Node):
                 "Cannot build hold command without a reference posture"
             )
 
+        scale = 1.0
+
+        if self.startup_time is not None:
+            elapsed = (
+                self.get_clock().now()
+                - self.startup_time
+            ).nanoseconds * 1e-9
+
+            scale = min(
+                max(elapsed / self.startup_ramp_duration, 0.0),
+                1.0
+            )
+
         message = JointImpedanceCommand()
         self.apply_latest_joint_stamp(message)
 
@@ -792,8 +903,8 @@ class SimulationStartupPostureHold(Node):
             proportional_gain, derivative_gain = (
                 joint_impedance_gains(joint_name)
             )
-            kp.append(float(proportional_gain))
-            kd.append(float(derivative_gain))
+            kp.append(float(proportional_gain) * scale)
+            kd.append(float(derivative_gain) * scale)
 
         message.kp = kp
         message.kd = kd

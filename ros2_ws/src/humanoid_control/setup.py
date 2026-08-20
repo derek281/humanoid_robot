@@ -86,6 +86,7 @@ setup(
             'standing_ankle_balance_node = humanoid_control.standing_ankle_balance_node:main',
             "single_joint_impedance_test_node = humanoid_control.single_joint_impedance_test_node:main",
             "dual_elbow_impedance_test_node = humanoid_control.dual_elbow_impedance_test_node:main",
+            'joint_impedance_tuner_node = humanoid_control.joint_impedance_tuner_node:main',
         ],
     },
 )
