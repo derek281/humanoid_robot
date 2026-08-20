@@ -930,6 +930,15 @@ MujocoSystemInterface::on_init(const hardware_interface::HardwareComponentInterf
   {
     std::unique_lock<std::recursive_mutex> lock(*sim_mutex_);
     mj_data_ = mj_makeData(mj_model_);
+    for (int i = 0; i < mj_model_->nq; i++)
+    {
+      RCLCPP_INFO(
+        get_logger(),
+        "qpos[%d]=%f",
+        i,
+        mj_data_->qpos[i]
+      );
+    }
     mj_data_control_ = mj_makeData(mj_model_);
   }
   if (!mj_data_ || !mj_data_control_)

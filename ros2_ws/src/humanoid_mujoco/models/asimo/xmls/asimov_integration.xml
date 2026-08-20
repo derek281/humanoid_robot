@@ -87,6 +87,15 @@
     <mesh name="left_wrist_yaw_link.STL" file="LEFT_WRIST_YAW.STL" />
   </asset>
 
+  <keyframe>
+    <key
+      name="standing"
+      qpos="0.000000000 0.000000000 0.630222261 1.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.100000000 -0.050000000 0.000000000 0.000000000 0.050000000 0.000000000 0.000000000 -0.100000000 0.050000000 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.100000000 0.000000000 -0.785398000 0.000000000 0.000000000 -0.100000000 0.000000000 0.785398000 0.000000000"
+      qvel="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+    />
+  </keyframe>
+
+
   <worldbody>
 
     <light pos="1 0 3.5" dir="0 0 -1" directional="true"/>
@@ -94,7 +103,10 @@
     <light directional="true" diffuse=".4 .4 .4" specular="0.1 0.1 0.1" pos="0 0 5.0" dir="0 0 -1" castshadow="false" />
     <light directional="true" diffuse=".6 .6 .6" specular="0.2 0.2 0.2" pos="0 0 4" dir="0 0 -1" />
 
-    <body name="pelvis_link" pos="0 0.00000000 0.630222261" quat="1 0 0 0">
+    <body 
+      name="pelvis_link"
+      pos="0.00 0.00 0.630222261"
+      quat="1.0 0.0 0.0 0.0">
       <freejoint name="floating_base" />
       <site name="imu_in_pelvis" size="0.01" pos="-0.05 0 0.08"/>
       <inertial pos="-0.0540918323179141 -3.48259522403486E-05 -0.0156255182184312" mass="3.50691251175897" fullinertia="0.00552189690363016 0.00626668820315558 0.00504655399919599 4.55841164433384E-06 -7.80273388403568E-05 1.10177467151231E-07" />
@@ -103,7 +115,7 @@
 
       <!-- ==================== LEFT LEG ==================== -->
       <body name="left_hip_pitch_link" pos="-0.052 0.0675 -0.044045" quat="1.0 0.0 0.0 0.0">
-        <joint name="left_hip_pitch_joint" type="hinge" ref="-0.050000" class="motor" range="-2.094395 1" axis="0 1 0" armature="0.095625"  frictionloss="0.70"  damping="0.050" />
+        <joint name="left_hip_pitch_joint" range="-2.094395 1" axis="0 1 0" armature="0.095625"  frictionloss="0.70"  damping="0.050" />
         <inertial pos="0.00172895433511948 0.0360563262466087 0.000569266739481308" mass="1.05630112217695" fullinertia="0.00069232989080039 0.000812587075023366 0.000753380131267806 -3.57661961446218E-05 1.84003368216204E-06 1.2003147635279E-05" />
         <geom name="left_hip_pitch_link_collision" class="body_capsule" fromto="0 0.02 0 0 0.04 0" size="0.04"/>
         <geom name="left_hip_pitch_link_visual" pos="0 0 0" quat="1.0 0.0 0.0 0.0" type="mesh" mesh="left_hip_pitch_link.STL" class="visual" />
@@ -303,7 +315,6 @@
       <camera name="direct_behind_camera" mode="track" fovy="60.0" quat="0.5 0.5 -0.5 -0.5" pos="-3.0 0 0.7" />
     </body>
   </worldbody>
-
   <!-- Actuators are added programmatically by BuiltinPositionActuatorCfg -->
 
   <contact>
@@ -434,4 +445,5 @@
     <motor name="motor_left_elbow_joint" joint="left_elbow_joint" gear="1" ctrllimited="true" ctrlrange="-36 36" forcelimited="true" forcerange="-36 36" />
   </actuator>
   <!-- END GENERATED ACTUATORS: COMPONENT 00-06.11 -->
+
 </mujoco>
