@@ -1,0 +1,5 @@
+﻿# Requirements for YOLO offline installation.
+# These packages must be installed from local wheels only.
+
+numpy<2
+ultralytics
