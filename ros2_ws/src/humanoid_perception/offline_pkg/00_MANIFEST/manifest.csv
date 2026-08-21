@@ -1,0 +1,2 @@
+﻿package_set_id,platform_id,project_id,package_category,os_name,os_version,cpu_arch,python_version,ros_version,created_date,status,download_pc,install_target,notes
+YOLO_ULTRALYTICS_V8N_2026-06-16,WSL_UBUNTU2204_AMD64_ROS2_HUMBLE,HUMANOID_ROBOT,python_wheels,Ubuntu,22.04,amd64,3.10,Humble,2026-06-16,planned,WIN_DEV_PC,ros2_humble_dev Docker,Real YOLO package set for humanoid perception

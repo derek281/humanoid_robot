@@ -1,0 +1,8 @@
+﻿# YOLO package source URLs
+# Format:
+# file_or_package | source | download_date | notes
+
+ultralytics wheels | pip download ultralytics | 2026-06-16 | Download using online Linux/Docker matching target platform
+numpy wheels | pip download numpy<2 | 2026-06-16 | Download using online Linux/Docker matching target platform
+yolov8n.pt | https://github.com/ultralytics/assets/releases | 2026-06-16 | YOLOv8 nano model
+bus.jpg | https://github.com/ultralytics/yolov5/raw/master/data/images/bus.jpg | 2026-06-16 | Test image with bus and people
