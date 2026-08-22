@@ -1,39 +1,45 @@
 <?xml version="1.0"?>
+
 <package format="3">
 
   <name>humanoid_gazebo</name>
-  <version>0.1.0</version>
+
+  <version>0.0.1</version>
 
   <description>
-    Gazebo Classic simulation worlds, robot models, sensors,
-    plugins, and launch files for the humanoid robot project.
+    Gazebo Classic simulation package for the custom humanoid mobile-base
+    development platform, including differential drive, simulated LiDAR,
+    IMU, RGB camera, depth camera, and ROS 2 simulation interfaces.
   </description>
 
-  <maintainer email="member1@example.com">
-    member1
+  <maintainer email="matthewjohnn90@gmail.com">
+    Matthew John
   </maintainer>
 
   <license>Apache-2.0</license>
 
-  <buildtool_depend>
-    ament_cmake
-  </buildtool_depend>
+  <buildtool_depend>ament_cmake</buildtool_depend>
 
-  <exec_depend>
-    ament_index_python
-  </exec_depend>
+  <depend>xacro</depend>
 
-  <exec_depend>
-    launch
-  </exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
 
-  <exec_depend>
-    launch_ros
-  </exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>joint_state_publisher</exec_depend>
 
-  <exec_depend>
-    gazebo_ros
-  </exec_depend>
+  <exec_depend>gazebo_ros</exec_depend>
+  <exec_depend>gazebo_plugins</exec_depend>
+
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+
+  <exec_depend>tf2</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>
