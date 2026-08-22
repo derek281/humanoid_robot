@@ -44,6 +44,8 @@ setup(
             "fake_camera_node = humanoid_perception.fake_camera_node:main",
             'object_detection_node = humanoid_perception.object_detection_node:main',
             'objects_json_saver_node = humanoid_perception.objects_json_saver_node:main',
+            'yolo_segmentation_node = humanoid_perception.yolo_segmentation_node:main',
+            'save_segmentation_image_once = humanoid_perception.save_segmentation_image_once:main',
 
         ],
     },
