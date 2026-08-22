@@ -1,0 +1,385 @@
+<?xml version="1.0"?>
+
+<robot
+  xmlns:xacro="http://www.ros.org/wiki/xacro"
+  name="humanoid_mobile_base">
+
+  <!-- ============================================================= -->
+  <!-- Temporary custom mobile robot for humanoid SLAM development   -->
+  <!-- ============================================================= -->
+
+  <!-- Chassis dimensions -->
+  <xacro:property name="base_length" value="0.45"/>
+  <xacro:property name="base_width"  value="0.32"/>
+  <xacro:property name="base_height" value="0.15"/>
+  <xacro:property name="base_mass"   value="8.0"/>
+
+  <!-- Drive-wheel dimensions -->
+  <xacro:property name="wheel_radius" value="0.08"/>
+  <xacro:property name="wheel_width"  value="0.04"/>
+  <xacro:property name="wheel_mass"   value="0.50"/>
+
+  <xacro:property
+    name="wheel_diameter"
+    value="${2.0 * wheel_radius}"/>
+
+  <xacro:property
+    name="wheel_separation"
+    value="${base_width + wheel_width}"/>
+
+  <xacro:property name="wheel_x_offset" value="0.05"/>
+
+  <!-- Wheel limits and plugin settings -->
+  <xacro:property name="wheel_max_effort"       value="20.0"/>
+  <xacro:property name="wheel_max_velocity"     value="20.0"/>
+  <xacro:property name="wheel_max_acceleration" value="5.0"/>
+  <xacro:property name="diff_drive_update_rate" value="50.0"/>
+
+  <!-- Rear support caster -->
+  <xacro:property name="caster_radius"   value="0.035"/>
+  <xacro:property name="caster_mass"     value="0.10"/>
+  <xacro:property name="caster_x_offset" value="-0.17"/>
+
+  <xacro:property
+    name="caster_z_offset"
+    value="${caster_radius - wheel_radius}"/>
+
+  <!-- ============================================================= -->
+  <!-- Chassis inertia                                                -->
+  <!-- ============================================================= -->
+
+  <xacro:property
+    name="base_ixx"
+    value="${base_mass * (base_width * base_width + base_height * base_height) / 12.0}"/>
+
+  <xacro:property
+    name="base_iyy"
+    value="${base_mass * (base_length * base_length + base_height * base_height) / 12.0}"/>
+
+  <xacro:property
+    name="base_izz"
+    value="${base_mass * (base_length * base_length + base_width * base_width) / 12.0}"/>
+
+  <!-- Wheel inertia -->
+  <xacro:property
+    name="wheel_i_axial"
+    value="${wheel_mass * wheel_radius * wheel_radius / 2.0}"/>
+
+  <xacro:property
+    name="wheel_i_radial"
+    value="${wheel_mass * (3.0 * wheel_radius * wheel_radius + wheel_width * wheel_width) / 12.0}"/>
+
+  <!-- Caster inertia -->
+  <xacro:property
+    name="caster_inertia"
+    value="${2.0 * caster_mass * caster_radius * caster_radius / 5.0}"/>
+
+  <!-- ============================================================= -->
+  <!-- Materials                                                      -->
+  <!-- ============================================================= -->
+
+  <material name="chassis_black">
+    <color rgba="0.05 0.05 0.05 1.0"/>
+  </material>
+
+  <material name="wheel_dark_gray">
+    <color rgba="0.15 0.15 0.15 1.0"/>
+  </material>
+
+  <material name="caster_gray">
+    <color rgba="0.35 0.35 0.35 1.0"/>
+  </material>
+
+  <!-- ============================================================= -->
+  <!-- Ground-level reference frame                                  -->
+  <!-- ============================================================= -->
+
+  <link name="base_footprint"/>
+
+  <!-- ============================================================= -->
+  <!-- Chassis                                                        -->
+  <!-- ============================================================= -->
+
+  <link name="base_link">
+
+    <visual name="base_visual">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <geometry>
+        <box size="${base_length} ${base_width} ${base_height}"/>
+      </geometry>
+
+      <material name="chassis_black"/>
+    </visual>
+
+    <collision name="base_collision">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <geometry>
+        <box size="${base_length} ${base_width} ${base_height}"/>
+      </geometry>
+    </collision>
+
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="${base_mass}"/>
+
+      <inertia
+        ixx="${base_ixx}"
+        ixy="0.0"
+        ixz="0.0"
+        iyy="${base_iyy}"
+        iyz="0.0"
+        izz="${base_izz}"/>
+    </inertial>
+
+  </link>
+
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+
+    <origin
+      xyz="0 0 ${wheel_radius}"
+      rpy="0 0 0"/>
+  </joint>
+
+  <!-- ============================================================= -->
+  <!-- Left wheel                                                     -->
+  <!-- ============================================================= -->
+
+  <link name="left_wheel_link">
+
+    <visual name="left_wheel_visual">
+      <origin xyz="0 0 0" rpy="1.57079632679 0 0"/>
+
+      <geometry>
+        <cylinder
+          radius="${wheel_radius}"
+          length="${wheel_width}"/>
+      </geometry>
+
+      <material name="wheel_dark_gray"/>
+    </visual>
+
+    <collision name="left_wheel_collision">
+      <origin xyz="0 0 0" rpy="1.57079632679 0 0"/>
+
+      <geometry>
+        <cylinder
+          radius="${wheel_radius}"
+          length="${wheel_width}"/>
+      </geometry>
+    </collision>
+
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="${wheel_mass}"/>
+
+      <inertia
+        ixx="${wheel_i_radial}"
+        ixy="0.0"
+        ixz="0.0"
+        iyy="${wheel_i_axial}"
+        iyz="0.0"
+        izz="${wheel_i_radial}"/>
+    </inertial>
+
+  </link>
+
+  <joint name="left_wheel_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="left_wheel_link"/>
+
+    <origin
+      xyz="${wheel_x_offset} ${wheel_separation / 2.0} 0"
+      rpy="0 0 0"/>
+
+    <axis xyz="0 1 0"/>
+
+    <limit
+      effort="${wheel_max_effort}"
+      velocity="${wheel_max_velocity}"/>
+
+    <dynamics damping="0.1" friction="0.0"/>
+  </joint>
+
+  <!-- ============================================================= -->
+  <!-- Right wheel                                                    -->
+  <!-- ============================================================= -->
+
+  <link name="right_wheel_link">
+
+    <visual name="right_wheel_visual">
+      <origin xyz="0 0 0" rpy="1.57079632679 0 0"/>
+
+      <geometry>
+        <cylinder
+          radius="${wheel_radius}"
+          length="${wheel_width}"/>
+      </geometry>
+
+      <material name="wheel_dark_gray"/>
+    </visual>
+
+    <collision name="right_wheel_collision">
+      <origin xyz="0 0 0" rpy="1.57079632679 0 0"/>
+
+      <geometry>
+        <cylinder
+          radius="${wheel_radius}"
+          length="${wheel_width}"/>
+      </geometry>
+    </collision>
+
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="${wheel_mass}"/>
+
+      <inertia
+        ixx="${wheel_i_radial}"
+        ixy="0.0"
+        ixz="0.0"
+        iyy="${wheel_i_axial}"
+        iyz="0.0"
+        izz="${wheel_i_radial}"/>
+    </inertial>
+
+  </link>
+
+  <joint name="right_wheel_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="right_wheel_link"/>
+
+    <origin
+      xyz="${wheel_x_offset} ${-wheel_separation / 2.0} 0"
+      rpy="0 0 0"/>
+
+    <axis xyz="0 1 0"/>
+
+    <limit
+      effort="${wheel_max_effort}"
+      velocity="${wheel_max_velocity}"/>
+
+    <dynamics damping="0.1" friction="0.0"/>
+  </joint>
+
+  <!-- ============================================================= -->
+  <!-- Rear caster                                                    -->
+  <!-- ============================================================= -->
+
+  <link name="caster_link">
+
+    <visual name="caster_visual">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <geometry>
+        <sphere radius="${caster_radius}"/>
+      </geometry>
+
+      <material name="caster_gray"/>
+    </visual>
+
+    <collision name="caster_collision">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <geometry>
+        <sphere radius="${caster_radius}"/>
+      </geometry>
+    </collision>
+
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="${caster_mass}"/>
+
+      <inertia
+        ixx="${caster_inertia}"
+        ixy="0.0"
+        ixz="0.0"
+        iyy="${caster_inertia}"
+        iyz="0.0"
+        izz="${caster_inertia}"/>
+    </inertial>
+
+  </link>
+
+  <joint name="caster_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_link"/>
+
+    <origin
+      xyz="${caster_x_offset} 0 ${caster_z_offset}"
+      rpy="0 0 0"/>
+  </joint>
+
+  <!-- ============================================================= -->
+  <!-- Gazebo link properties                                        -->
+  <!-- ============================================================= -->
+
+  <gazebo reference="base_link">
+    <material>Gazebo/Black</material>
+  </gazebo>
+
+  <gazebo reference="left_wheel_link">
+    <material>Gazebo/DarkGrey</material>
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+  </gazebo>
+
+  <gazebo reference="right_wheel_link">
+    <material>Gazebo/DarkGrey</material>
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+  </gazebo>
+
+  <gazebo reference="caster_link">
+    <material>Gazebo/Grey</material>
+    <mu1>0.01</mu1>
+    <mu2>0.01</mu2>
+  </gazebo>
+
+  <!-- ============================================================= -->
+  <!-- ROS 2 differential-drive plugin                               -->
+  <!-- ============================================================= -->
+
+  <gazebo>
+    <plugin
+      name="humanoid_mobile_base_diff_drive"
+      filename="libgazebo_ros_diff_drive.so">
+
+      <ros>
+        <namespace>/</namespace>
+      </ros>
+
+      <!-- Gazebo update frequency -->
+      <update_rate>${diff_drive_update_rate}</update_rate>
+
+      <!-- URDF wheel joints -->
+      <left_joint>left_wheel_joint</left_joint>
+      <right_joint>right_wheel_joint</right_joint>
+
+      <!-- Physical wheel geometry -->
+      <wheel_separation>${wheel_separation}</wheel_separation>
+      <wheel_diameter>${wheel_diameter}</wheel_diameter>
+
+      <!-- Wheel control limits -->
+      <max_wheel_torque>${wheel_max_effort}</max_wheel_torque>
+      <max_wheel_acceleration>${wheel_max_acceleration}</max_wheel_acceleration>
+
+      <!-- ROS 2 command interface -->
+      <command_topic>cmd_vel</command_topic>
+
+      <!-- ROS 2 odometry interface -->
+      <odometry_topic>odom</odometry_topic>
+      <odometry_frame>odom</odometry_frame>
+      <robot_base_frame>base_footprint</robot_base_frame>
+
+      <!-- Published outputs -->
+      <publish_odom>true</publish_odom>
+      <publish_odom_tf>true</publish_odom_tf>
+      <publish_wheel_tf>true</publish_wheel_tf>
+
+    </plugin>
+  </gazebo>
+
+</robot>
