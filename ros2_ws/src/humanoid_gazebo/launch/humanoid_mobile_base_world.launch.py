@@ -7,25 +7,35 @@ import xacro
 from ament_index_python.packages import get_package_share_directory
 
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription
-from launch.actions import TimerAction
+from launch.actions import (
+    DeclareLaunchArgument,
+    IncludeLaunchDescription,
+    TimerAction,
+)
 from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
 
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 def generate_launch_description():
-    """
-    Launch the custom humanoid mobile base in Gazebo Classic.
+    """Launch the custom humanoid mobile base in Gazebo Classic."""
 
-    This launch file performs the following operations:
+    # ============================================================
+    # Launch arguments
+    # ============================================================
 
-    1. Locates the humanoid_gazebo package.
-    2. Locates the custom Gazebo world.
-    3. Locates and processes the mobile-base Xacro file.
-    4. Starts robot_state_publisher.
-    5. Starts Gazebo Classic.
-    6. Spawns the custom mobile-base robot.
-    """
+    use_sim_time = LaunchConfiguration("use_sim_time")
+
+    declare_use_sim_time = DeclareLaunchArgument(
+        "use_sim_time",
+        default_value="true",
+        description="Use Gazebo simulation time from /clock",
+    )
+
+    # ============================================================
+    # Package paths
+    # ============================================================
 
     humanoid_gazebo_share = get_package_share_directory(
         "humanoid_gazebo"
@@ -47,43 +57,75 @@ def generate_launch_description():
         "humanoid_mobile_base.urdf.xacro",
     )
 
-    gazebo_launch_file = os.path.join(
+    gzserver_launch_file = os.path.join(
         gazebo_ros_share,
         "launch",
-        "gazebo.launch.py",
+        "gzserver.launch.py",
     )
 
-    if not os.path.isfile(world_file):
-        raise FileNotFoundError(
-            f"Gazebo world file was not found: {world_file}"
-        )
+    gzclient_launch_file = os.path.join(
+        gazebo_ros_share,
+        "launch",
+        "gzclient.launch.py",
+    )
 
-    if not os.path.isfile(xacro_file):
-        raise FileNotFoundError(
-            f"Robot Xacro file was not found: {xacro_file}"
-        )
+    # ============================================================
+    # Required-file validation
+    # ============================================================
 
-    if not os.path.isfile(gazebo_launch_file):
-        raise FileNotFoundError(
-            f"gazebo_ros launch file was not found: "
-            f"{gazebo_launch_file}"
-        )
+    required_files = [
+        world_file,
+        xacro_file,
+        gzserver_launch_file,
+        gzclient_launch_file,
+    ]
+
+    for required_file in required_files:
+        if not os.path.isfile(required_file):
+            raise FileNotFoundError(
+                f"Required file was not found: {required_file}"
+            )
+
+    # ============================================================
+    # Process Xacro
+    # ============================================================
 
     robot_description_xml = xacro.process_file(
         xacro_file
     ).toxml()
 
-    gazebo = IncludeLaunchDescription(
+    # ============================================================
+    # Gazebo server
+    # ============================================================
+
+    gazebo_server = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
-            gazebo_launch_file
+            gzserver_launch_file
         ),
         launch_arguments={
             "world": world_file,
             "verbose": "true",
             "pause": "false",
-            "gui": "true",
+            "init": "true",
+            "factory": "true",
+            "force_system": "true",
+            "server_required": "true",
         }.items(),
     )
+
+    # ============================================================
+    # Gazebo client
+    # ============================================================
+
+    gazebo_client = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            gzclient_launch_file
+        )
+    )
+
+    # ============================================================
+    # Robot State Publisher
+    # ============================================================
 
     robot_state_publisher = Node(
         package="robot_state_publisher",
@@ -93,10 +135,17 @@ def generate_launch_description():
         parameters=[
             {
                 "robot_description": robot_description_xml,
-                "use_sim_time": True,
+                "use_sim_time": ParameterValue(
+                    use_sim_time,
+                    value_type=bool,
+                ),
             }
         ],
     )
+
+    # ============================================================
+    # Spawn robot
+    # ============================================================
 
     spawn_robot = Node(
         package="gazebo_ros",
@@ -114,21 +163,34 @@ def generate_launch_description():
             "0.0",
             "-z",
             "0.05",
+            "-R",
+            "0.0",
+            "-P",
+            "0.0",
             "-Y",
             "0.0",
+            "-timeout",
+            "60.0",
         ],
     )
 
+    # Wait for Gazebo services before spawning.
     delayed_robot_spawn = TimerAction(
-        period=3.0,
+        period=5.0,
         actions=[
-            spawn_robot
+            spawn_robot,
         ],
     )
+
+    # ============================================================
+    # Launch description
+    # ============================================================
 
     return LaunchDescription(
         [
-            gazebo,
+            declare_use_sim_time,
+            gazebo_server,
+            gazebo_client,
             robot_state_publisher,
             delayed_robot_spawn,
         ]

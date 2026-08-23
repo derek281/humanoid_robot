@@ -1,0 +1,1033 @@
+<?xml version="1.0"?>
+
+<robot
+  name="humanoid_mobile_base"
+  xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ========================================================== -->
+  <!-- Layer 06-08 Custom Gazebo Mobile Base                      -->
+  <!--                                                            -->
+  <!-- Complete robot model containing:                           -->
+  <!--   1. base_footprint                                        -->
+  <!--   2. base_link                                             -->
+  <!--   3. left and right drive wheels                           -->
+  <!--   4. rear caster                                           -->
+  <!--   5. differential-drive Gazebo plugin                      -->
+  <!--   6. simulated 360-degree 2D LiDAR                         -->
+  <!-- ========================================================== -->
+
+<!-- ========================================================== -->
+  <!-- Reusable dimensions                                        -->
+  <!-- ========================================================== -->
+
+  <!-- Main chassis dimensions -->
+  <xacro:property name="base_length" value="0.45"/>
+  <xacro:property name="base_width" value="0.34"/>
+  <xacro:property name="base_height" value="0.16"/>
+  <xacro:property name="base_mass" value="10.0"/>
+
+  <!-- Chassis center height above the ground -->
+  <xacro:property name="base_z" value="0.12"/>
+
+  <!-- Drive-wheel dimensions -->
+  <xacro:property name="wheel_radius" value="0.08"/>
+  <xacro:property name="wheel_width" value="0.04"/>
+  <xacro:property name="wheel_mass" value="1.0"/>
+
+  <!-- Distance between the wheel center planes -->
+  <xacro:property name="wheel_separation" value="0.38"/>
+
+  <!-- Wheel centers relative to base_link -->
+  <xacro:property name="wheel_x" value="0.0"/>
+  <xacro:property name="wheel_z" value="-0.04"/>
+
+  <!-- Rear caster -->
+  <xacro:property name="caster_radius" value="0.04"/>
+  <xacro:property name="caster_mass" value="0.30"/>
+  <xacro:property name="caster_x" value="-0.16"/>
+  <xacro:property name="caster_z" value="-0.08"/>
+
+  <!-- LiDAR -->
+  <xacro:property name="lidar_radius" value="0.045"/>
+  <xacro:property name="lidar_height" value="0.040"/>
+  <xacro:property name="lidar_mass" value="0.150"/>
+  <xacro:property name="lidar_x" value="0.0"/>
+  <xacro:property name="lidar_y" value="0.0"/>
+  <xacro:property name="lidar_z" value="0.11"/>
+
+<!-- ========================================================== -->
+  <!-- Materials                                                   -->
+  <!-- ========================================================== -->
+
+  <material name="base_black">
+    <color rgba="0.05 0.05 0.05 1.0"/>
+  </material>
+
+  <material name="wheel_dark_gray">
+    <color rgba="0.12 0.12 0.12 1.0"/>
+  </material>
+
+  <material name="caster_gray">
+    <color rgba="0.25 0.25 0.25 1.0"/>
+  </material>
+
+  <material name="lidar_black">
+    <color rgba="0.01 0.01 0.01 1.0"/>
+  </material>
+
+  <material name="lidar_copper_ring">
+    <color rgba="0.72 0.32 0.12 1.0"/>
+  </material>
+
+<!-- ========================================================== -->
+  <!-- Inertial macros                                             -->
+  <!-- ========================================================== -->
+
+  <!--
+    Inertia for a box whose local axes correspond to:
+      x = length
+      y = width
+      z = height
+  -->
+  <xacro:macro
+    name="box_inertial"
+    params="mass x y z">
+
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <mass value="${mass}"/>
+
+      <inertia
+        ixx="${mass * (y * y + z * z) / 12.0}"
+        ixy="0.0"
+        ixz="0.0"
+        iyy="${mass * (x * x + z * z) / 12.0}"
+        iyz="0.0"
+        izz="${mass * (x * x + y * y) / 12.0}"/>
+    </inertial>
+
+  </xacro:macro>
+
+<!--
+    Inertia for a wheel cylinder.
+
+    URDF cylinders normally use the Z axis as the cylinder axis.
+    The wheel visual and collision are rotated 90 degrees about X,
+    making the physical wheel axis correspond to the Y axis.
+  -->
+  <xacro:macro
+    name="wheel_inertial"
+    params="mass radius width">
+
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <mass value="${mass}"/>
+
+      <inertia
+        ixx="${mass * (3.0 * radius * radius + width * width) / 12.0}"
+        ixy="0.0"
+        ixz="0.0"
+        iyy="${mass * radius * radius / 2.0}"
+        iyz="0.0"
+        izz="${mass * (3.0 * radius * radius + width * width) / 12.0}"/>
+    </inertial>
+
+  </xacro:macro>
+
+<!-- Inertia for a solid sphere -->
+  <xacro:macro
+    name="sphere_inertial"
+    params="mass radius">
+
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <mass value="${mass}"/>
+
+      <inertia
+        ixx="${0.4 * mass * radius * radius}"
+        ixy="0.0"
+        ixz="0.0"
+        iyy="${0.4 * mass * radius * radius}"
+        iyz="0.0"
+        izz="${0.4 * mass * radius * radius}"/>
+    </inertial>
+
+  </xacro:macro>
+
+<!-- Inertia for a cylinder whose axis is local Z -->
+  <xacro:macro
+    name="z_cylinder_inertial"
+    params="mass radius length">
+
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <mass value="${mass}"/>
+
+      <inertia
+        ixx="${mass * (3.0 * radius * radius + length * length) / 12.0}"
+        ixy="0.0"
+        ixz="0.0"
+        iyy="${mass * (3.0 * radius * radius + length * length) / 12.0}"
+        iyz="0.0"
+        izz="${mass * radius * radius / 2.0}"/>
+    </inertial>
+
+  </xacro:macro>
+
+<!-- ========================================================== -->
+  <!-- base_footprint                                              -->
+  <!-- ========================================================== -->
+
+  <!--
+    base_footprint is a massless frame located on the ground
+    directly below the robot chassis center.
+  -->
+  <link name="base_footprint"/>
+
+<!-- ========================================================== -->
+  <!-- base_link                                                   -->
+  <!-- ========================================================== -->
+
+  <link name="base_link">
+
+    <visual name="base_visual">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <geometry>
+        <box size="${base_length} ${base_width} ${base_height}"/>
+      </geometry>
+
+      <material name="base_black"/>
+    </visual>
+
+    <collision name="base_collision">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <geometry>
+        <box size="${base_length} ${base_width} ${base_height}"/>
+      </geometry>
+    </collision>
+
+    <xacro:box_inertial
+      mass="${base_mass}"
+      x="${base_length}"
+      y="${base_width}"
+      z="${base_height}"/>
+
+  </link>
+
+<joint
+    name="base_footprint_to_base_link_joint"
+    type="fixed">
+
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+
+    <origin xyz="0 0 ${base_z}" rpy="0 0 0"/>
+
+  </joint>
+
+<!-- ========================================================== -->
+  <!-- Left drive wheel                                            -->
+  <!-- ========================================================== -->
+
+  <link name="left_wheel_link">
+
+    <visual name="left_wheel_visual">
+      <origin xyz="0 0 0" rpy="${pi / 2.0} 0 0"/>
+
+      <geometry>
+        <cylinder
+          radius="${wheel_radius}"
+          length="${wheel_width}"/>
+      </geometry>
+
+      <material name="wheel_dark_gray"/>
+    </visual>
+
+    <collision name="left_wheel_collision">
+      <origin xyz="0 0 0" rpy="${pi / 2.0} 0 0"/>
+
+      <geometry>
+        <cylinder
+          radius="${wheel_radius}"
+          length="${wheel_width}"/>
+      </geometry>
+    </collision>
+
+    <xacro:wheel_inertial
+      mass="${wheel_mass}"
+      radius="${wheel_radius}"
+      width="${wheel_width}"/>
+
+  </link>
+
+<joint
+    name="left_wheel_joint"
+    type="continuous">
+
+    <parent link="base_link"/>
+    <child link="left_wheel_link"/>
+
+    <origin
+      xyz="${wheel_x} ${wheel_separation / 2.0} ${wheel_z}"
+      rpy="0 0 0"/>
+
+    <axis xyz="0 1 0"/>
+
+    <dynamics damping="0.05" friction="0.01"/>
+
+  </joint>
+
+<!-- ========================================================== -->
+  <!-- Right drive wheel                                           -->
+  <!-- ========================================================== -->
+
+  <link name="right_wheel_link">
+
+    <visual name="right_wheel_visual">
+      <origin xyz="0 0 0" rpy="${pi / 2.0} 0 0"/>
+
+      <geometry>
+        <cylinder
+          radius="${wheel_radius}"
+          length="${wheel_width}"/>
+      </geometry>
+
+      <material name="wheel_dark_gray"/>
+    </visual>
+
+    <collision name="right_wheel_collision">
+      <origin xyz="0 0 0" rpy="${pi / 2.0} 0 0"/>
+
+      <geometry>
+        <cylinder
+          radius="${wheel_radius}"
+          length="${wheel_width}"/>
+      </geometry>
+    </collision>
+
+    <xacro:wheel_inertial
+      mass="${wheel_mass}"
+      radius="${wheel_radius}"
+      width="${wheel_width}"/>
+
+  </link>
+
+<joint
+    name="right_wheel_joint"
+    type="continuous">
+
+    <parent link="base_link"/>
+    <child link="right_wheel_link"/>
+
+    <origin
+      xyz="${wheel_x} ${-wheel_separation / 2.0} ${wheel_z}"
+      rpy="0 0 0"/>
+
+    <axis xyz="0 1 0"/>
+
+    <dynamics damping="0.05" friction="0.01"/>
+
+  </joint>
+
+<!-- ========================================================== -->
+  <!-- Rear caster                                                 -->
+  <!-- ========================================================== -->
+
+  <link name="rear_caster_link">
+
+    <visual name="rear_caster_visual">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <geometry>
+        <sphere radius="${caster_radius}"/>
+      </geometry>
+
+      <material name="caster_gray"/>
+    </visual>
+
+    <collision name="rear_caster_collision">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <geometry>
+        <sphere radius="${caster_radius}"/>
+      </geometry>
+    </collision>
+
+    <xacro:sphere_inertial
+      mass="${caster_mass}"
+      radius="${caster_radius}"/>
+
+  </link>
+
+<joint
+    name="rear_caster_joint"
+    type="fixed">
+
+    <parent link="base_link"/>
+    <child link="rear_caster_link"/>
+
+    <origin
+      xyz="${caster_x} 0 ${caster_z}"
+      rpy="0 0 0"/>
+
+  </joint>
+
+<!-- ========================================================== -->
+  <!-- Layer 06-08.62: simulated 2D LiDAR                         -->
+  <!-- ========================================================== -->
+
+  <link name="lidar_link">
+
+    <!-- Main black cylindrical LiDAR body -->
+    <visual name="lidar_main_visual">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <geometry>
+        <cylinder
+          radius="${lidar_radius}"
+          length="${lidar_height}"/>
+      </geometry>
+
+      <material name="lidar_black"/>
+    </visual>
+
+    <!-- Copper-colored ring matching the humanoid design language -->
+    <visual name="lidar_ring_visual">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <geometry>
+        <cylinder
+          radius="${lidar_radius + 0.003}"
+          length="0.008"/>
+      </geometry>
+
+      <material name="lidar_copper_ring"/>
+    </visual>
+
+    <collision name="lidar_collision">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <geometry>
+        <cylinder
+          radius="${lidar_radius}"
+          length="${lidar_height}"/>
+      </geometry>
+    </collision>
+
+    <xacro:z_cylinder_inertial
+      mass="${lidar_mass}"
+      radius="${lidar_radius}"
+      length="${lidar_height}"/>
+
+  </link>
+
+<joint
+    name="base_to_lidar_joint"
+    type="fixed">
+
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+
+    <origin
+      xyz="${lidar_x} ${lidar_y} ${lidar_z}"
+      rpy="0 0 0"/>
+
+  </joint>
+
+<!--
+    Preserve lidar_link as a separate Gazebo link instead of
+    allowing fixed-joint reduction to merge it into base_link.
+  -->
+  <gazebo reference="base_to_lidar_joint">
+    <preserveFixedJoint>true</preserveFixedJoint>
+  </gazebo>
+
+<!-- ========================================================== -->
+  <!-- Gazebo appearance and contact settings                      -->
+  <!-- ========================================================== -->
+
+  <gazebo reference="base_link">
+    <material>Gazebo/Black</material>
+  </gazebo>
+
+  <gazebo reference="left_wheel_link">
+    <material>Gazebo/DarkGrey</material>
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+    <kp>1000000.0</kp>
+    <kd>100.0</kd>
+  </gazebo>
+
+  <gazebo reference="right_wheel_link">
+    <material>Gazebo/DarkGrey</material>
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+    <kp>1000000.0</kp>
+    <kd>100.0</kd>
+  </gazebo>
+
+  <gazebo reference="rear_caster_link">
+    <material>Gazebo/Grey</material>
+    <mu1>0.01</mu1>
+    <mu2>0.01</mu2>
+    <kp>1000000.0</kp>
+    <kd>100.0</kd>
+  </gazebo>
+
+  <gazebo reference="lidar_link">
+    <material>Gazebo/Black</material>
+
+    <!--
+      Gazebo Classic ray sensor.
+
+      This sensor internally calculates the distance from lidar_link
+      to surrounding collision geometry.
+    -->
+    <sensor
+      name="simulated_2d_lidar"
+      type="ray">
+
+      <!-- Pose relative to lidar_link -->
+      <pose>0 0 0 0 0 0</pose>
+
+      <!-- Keep the sensor active whenever Gazebo is running -->
+      <always_on>true</always_on>
+
+      <!-- Display the simulated rays in Gazebo -->
+      <visualize>true</visualize>
+
+      <!-- Ten complete scans every second -->
+      <update_rate>10.0</update_rate>
+
+      <ray>
+
+        <scan>
+
+          <horizontal>
+
+            <!-- 720 samples across 360 degrees -->
+            <samples>720</samples>
+
+            <!-- One output range for each simulated ray -->
+            <resolution>1.0</resolution>
+
+            <!-- -180 degrees -->
+            <min_angle>-3.141592653589793</min_angle>
+
+            <!-- +180 degrees -->
+            <max_angle>3.141592653589793</max_angle>
+
+          </horizontal>
+
+        </scan>
+
+        <range>
+
+          <!-- Ignore geometry closer than 12 centimetres -->
+          <min>0.12</min>
+
+          <!-- Maximum simulated detection distance -->
+          <max>12.0</max>
+
+          <!-- One-centimetre range resolution -->
+          <resolution>0.01</resolution>
+
+        </range>
+
+        <noise>
+
+          <!-- Add realistic Gaussian range noise -->
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.01</stddev>
+
+        </noise>
+
+      </ray>
+
+      <!--
+        Converts Gazebo ray data to ROS 2 LaserScan messages.
+      -->
+      <plugin
+        name="gazebo_ros_2d_lidar"
+        filename="libgazebo_ros_ray_sensor.so">
+
+        <ros>
+
+          <!--
+            The plugin's private output is ~/out.
+            Remap it to the global ROS 2 topic /scan.
+          -->
+          <remapping>~/out:=/scan</remapping>
+
+        </ros>
+
+        <!-- Resulting ROS 2 type: sensor_msgs/msg/LaserScan -->
+        <output_type>sensor_msgs/LaserScan</output_type>
+
+        <!-- LaserScan header.frame_id -->
+        <frame_name>lidar_link</frame_name>
+
+      </plugin>
+
+    </sensor>
+
+  </gazebo>
+
+<!-- ========================================================== -->
+  <!-- Gazebo differential-drive plugin                            -->
+  <!-- ========================================================== -->
+
+  <gazebo>
+
+    <plugin
+      name="gazebo_ros_diff_drive"
+      filename="libgazebo_ros_diff_drive.so">
+
+      <ros>
+        <namespace>/</namespace>
+      </ros>
+
+      <!-- Gazebo update frequency for the drive plugin -->
+      <update_rate>50.0</update_rate>
+
+      <!-- Wheel joints -->
+      <left_joint>left_wheel_joint</left_joint>
+      <right_joint>right_wheel_joint</right_joint>
+
+      <!-- Mobile-base geometry -->
+      <wheel_separation>${wheel_separation}</wheel_separation>
+      <wheel_diameter>${2.0 * wheel_radius}</wheel_diameter>
+
+      <!-- Dynamic limits -->
+      <max_wheel_torque>20.0</max_wheel_torque>
+      <max_wheel_acceleration>2.0</max_wheel_acceleration>
+
+      <!-- ROS 2 interfaces -->
+      <command_topic>cmd_vel</command_topic>
+      <odometry_topic>odom</odometry_topic>
+
+      <!-- TF frame names -->
+      <odometry_frame>odom</odometry_frame>
+      <robot_base_frame>base_footprint</robot_base_frame>
+
+      <!-- Publish odometry and TF -->
+      <publish_odom>true</publish_odom>
+      <publish_odom_tf>true</publish_odom_tf>
+      <publish_wheel_tf>true</publish_wheel_tf>
+
+      <!-- Planar mobile robot -->
+      <odometry_source>world</odometry_source>
+
+    </plugin>
+
+  </gazebo>
+
+    <!-- ======================================================== -->
+  <!-- Layer 06-08.68 - Gazebo Classic simulated RGB camera     -->
+  <!-- ======================================================== -->
+
+  <!--
+    camera_link convention:
+
+      +X = robot forward
+      +Y = robot left
+      +Z = robot upward
+  -->
+
+  <link name="camera_link">
+
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <mass value="0.12"/>
+
+      <inertia
+        ixx="0.000020"
+        ixy="0.0"
+        ixz="0.0"
+        iyy="0.000050"
+        iyz="0.0"
+        izz="0.000050"/>
+    </inertial>
+
+    <visual name="camera_body_visual">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <geometry>
+        <box size="0.070 0.040 0.035"/>
+      </geometry>
+
+      <material name="camera_body_black">
+        <color rgba="0.04 0.04 0.05 1.0"/>
+      </material>
+    </visual>
+
+    <collision name="camera_body_collision">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <geometry>
+        <box size="0.070 0.040 0.035"/>
+      </geometry>
+    </collision>
+
+  </link>
+
+<!--
+    Temporary mobile-base camera position:
+
+      X = +0.17 m: near the front of the mobile base
+      Y =  0.00 m: centered
+      Z = +0.10 m: above base_link
+  -->
+
+  <joint name="base_to_camera_joint" type="fixed">
+
+    <parent link="base_link"/>
+
+    <child link="camera_link"/>
+
+    <origin
+      xyz="0.17 0.0 0.10"
+      rpy="0 0 0"/>
+
+  </joint>
+
+<!--
+    ROS optical-frame convention:
+
+      +X = image right
+      +Y = image down
+      +Z = optical forward
+  -->
+
+  <link name="camera_color_optical_frame"/>
+
+  <joint name="camera_to_color_optical_joint" type="fixed">
+
+    <parent link="camera_link"/>
+
+    <child link="camera_color_optical_frame"/>
+
+    <origin
+      xyz="0 0 0"
+      rpy="-1.5707963267948966 0 -1.5707963267948966"/>
+
+  </joint>
+
+<!-- ======================================================== -->
+  <!-- Gazebo Classic RGB camera sensor                         -->
+  <!-- ======================================================== -->
+
+  <gazebo reference="camera_link">
+
+    <!-- Keep camera_link as an independent Gazebo link. -->
+    <preserveFixedJoint>true</preserveFixedJoint>
+
+    <material>Gazebo/Black</material>
+
+    <sensor
+      name="simulated_rgb_camera"
+      type="camera">
+
+      <!-- Camera is active whenever Gazebo simulation runs. -->
+      <always_on>true</always_on>
+
+      <!-- Display the sensor frustum in Gazebo when supported. -->
+      <visualize>true</visualize>
+
+      <!-- RGB frames per simulation second. -->
+      <update_rate>30.0</update_rate>
+
+      <camera name="rgb_camera">
+
+        <!-- Approximately 60 degrees. -->
+        <horizontal_fov>1.0471975512</horizontal_fov>
+
+        <image>
+          <width>640</width>
+          <height>480</height>
+          <format>R8G8B8</format>
+        </image>
+
+        <clip>
+          <near>0.05</near>
+          <far>20.0</far>
+        </clip>
+
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.007</stddev>
+        </noise>
+
+      </camera>
+
+<!-- ==================================================== -->
+      <!-- ROS 2 camera publisher                               -->
+      <!-- ==================================================== -->
+
+      <plugin
+        name="rgb_camera_controller"
+        filename="libgazebo_ros_camera.so">
+
+        <ros>
+          <namespace>/camera/color</namespace>
+
+          <!--
+          Gazebo plugin default:
+          camera_color/image_raw
+
+          Required humanoid topic:
+          /camera/color/image_raw
+          -->
+          <remapping>
+            camera_color/image_raw:=image_raw
+          </remapping>
+
+          <remapping>
+            camera_color/camera_info:=camera_info
+          </remapping>
+        </ros>
+
+        <camera_name>camera_color</camera_name>
+
+        <frame_name>
+          camera_color_optical_frame
+        </frame_name>
+
+      </plugin>
+
+    </sensor>
+
+  </gazebo>
+
+  <!-- ========================================================== -->
+  <!-- Layer 06-08.65: simulated IMU                              -->
+  <!-- ========================================================== -->
+
+  <!--
+    The IMU frame is rigidly mounted near the center of the robot.
+
+    In the final humanoid robot, this frame will later be moved to
+    the physical torso IMU mounting location while keeping the same
+    ROS frame and topic interface.
+  -->
+  <link name="imu_link">
+
+    <visual name="imu_visual">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <geometry>
+        <box size="0.050 0.040 0.020"/>
+      </geometry>
+
+      <material name="lidar_copper_ring"/>
+    </visual>
+
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <mass value="0.050"/>
+
+      <inertia
+        ixx="8.333333e-06"
+        ixy="0.0"
+        ixz="0.0"
+        iyy="1.208333e-05"
+        iyz="0.0"
+        izz="1.708333e-05"/>
+    </inertial>
+
+  </link>
+
+<!--
+    Fixed IMU mounting joint.
+
+    The IMU axes are aligned with base_link:
+
+      IMU X = robot forward
+      IMU Y = robot left
+      IMU Z = robot upward
+  -->
+  <joint
+    name="base_to_imu_joint"
+    type="fixed">
+
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+
+    <origin
+      xyz="-0.050 0.000 0.020"
+      rpy="0.000 0.000 0.000"/>
+
+  </joint>
+
+<!--
+    Prevent Gazebo fixed-joint reduction from removing imu_link.
+
+    This preserves imu_link as the frame_id used by the IMU
+    sensor_msgs/msg/Imu messages.
+  -->
+  <gazebo reference="base_to_imu_joint">
+    <preserveFixedJoint>true</preserveFixedJoint>
+  </gazebo>
+
+<!--
+    Gazebo Classic simulated IMU sensor.
+  -->
+  <gazebo reference="imu_link">
+
+    <material>Gazebo/Orange</material>
+
+    <sensor
+      name="simulated_imu"
+      type="imu">
+
+      <!-- Sensor pose relative to imu_link -->
+      <pose>0 0 0 0 0 0</pose>
+
+      <!-- Keep the sensor enabled while simulation is running -->
+      <always_on>true</always_on>
+
+      <!-- IMU has no useful Gazebo ray visualization -->
+      <visualize>false</visualize>
+
+      <!-- Publish one hundred IMU samples per simulated second -->
+      <update_rate>100.0</update_rate>
+
+      <!--
+        Gazebo IMU noise model.
+
+        Angular velocity units:
+          radians per second
+
+        Linear acceleration units:
+          metres per second squared
+      -->
+      <imu>
+
+        <angular_velocity>
+
+          <x>
+            <noise type="gaussian">
+              <mean>0.0</mean>
+              <stddev>0.0002</stddev>
+              <bias_mean>0.0000075</bias_mean>
+              <bias_stddev>0.0000008</bias_stddev>
+              <dynamic_bias_stddev>0.0000004</dynamic_bias_stddev>
+              <dynamic_bias_correlation_time>1000.0</dynamic_bias_correlation_time>
+              <precision>0.0000001</precision>
+            </noise>
+          </x>
+
+          <y>
+            <noise type="gaussian">
+              <mean>0.0</mean>
+              <stddev>0.0002</stddev>
+              <bias_mean>0.0000075</bias_mean>
+              <bias_stddev>0.0000008</bias_stddev>
+              <dynamic_bias_stddev>0.0000004</dynamic_bias_stddev>
+              <dynamic_bias_correlation_time>1000.0</dynamic_bias_correlation_time>
+              <precision>0.0000001</precision>
+            </noise>
+          </y>
+
+          <z>
+            <noise type="gaussian">
+              <mean>0.0</mean>
+              <stddev>0.0002</stddev>
+              <bias_mean>0.0000075</bias_mean>
+              <bias_stddev>0.0000008</bias_stddev>
+              <dynamic_bias_stddev>0.0000004</dynamic_bias_stddev>
+              <dynamic_bias_correlation_time>1000.0</dynamic_bias_correlation_time>
+              <precision>0.0000001</precision>
+            </noise>
+          </z>
+
+        </angular_velocity>
+
+<linear_acceleration>
+
+          <x>
+            <noise type="gaussian">
+              <mean>0.0</mean>
+              <stddev>0.017</stddev>
+              <bias_mean>0.100</bias_mean>
+              <bias_stddev>0.001</bias_stddev>
+              <dynamic_bias_stddev>0.001</dynamic_bias_stddev>
+              <dynamic_bias_correlation_time>300.0</dynamic_bias_correlation_time>
+              <precision>0.001</precision>
+            </noise>
+          </x>
+
+          <y>
+            <noise type="gaussian">
+              <mean>0.0</mean>
+              <stddev>0.017</stddev>
+              <bias_mean>0.100</bias_mean>
+              <bias_stddev>0.001</bias_stddev>
+              <dynamic_bias_stddev>0.001</dynamic_bias_stddev>
+              <dynamic_bias_correlation_time>300.0</dynamic_bias_correlation_time>
+              <precision>0.001</precision>
+            </noise>
+          </y>
+
+          <z>
+            <noise type="gaussian">
+              <mean>0.0</mean>
+              <stddev>0.017</stddev>
+              <bias_mean>0.100</bias_mean>
+              <bias_stddev>0.001</bias_stddev>
+              <dynamic_bias_stddev>0.001</dynamic_bias_stddev>
+              <dynamic_bias_correlation_time>300.0</dynamic_bias_correlation_time>
+              <precision>0.001</precision>
+            </noise>
+          </z>
+
+        </linear_acceleration>
+
+      </imu>
+
+<!--
+        ROS 2 Gazebo IMU sensor plugin.
+      -->
+      <plugin
+        name="gazebo_ros_imu_sensor"
+        filename="libgazebo_ros_imu_sensor.so">
+
+        <ros>
+
+          <!--
+            Plugin output is ~/out.
+
+            Section 06-08.66 will formally verify that this
+            remapping creates /imu/data.
+          -->
+          <remapping>~/out:=/imu/data</remapping>
+
+        </ros>
+
+        <!--
+          false means orientation is measured relative to the
+          Gazebo world reference orientation.
+        -->
+        <initial_orientation_as_reference>false</initial_orientation_as_reference>
+
+        <!-- sensor_msgs/msg/Imu header.frame_id -->
+        <frame_name>imu_link</frame_name>
+
+      </plugin>
+
+    </sensor>
+
+  </gazebo>
+
+
+</robot>

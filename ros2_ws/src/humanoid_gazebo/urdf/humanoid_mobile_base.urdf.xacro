@@ -14,13 +14,13 @@
   <!--   4. rear caster                                           -->
   <!--   5. differential-drive Gazebo plugin                      -->
   <!--   6. simulated 360-degree 2D LiDAR                         -->
+  <!--   7. simulated IMU                                         -->
+  <!--   8. simulated aligned RGB-D camera                        -->
   <!-- ========================================================== -->
 
 <!-- ========================================================== -->
   <!-- Reusable dimensions                                        -->
   <!-- ========================================================== -->
-
-  <xacro:property name="pi" value="3.141592653589793"/>
 
   <!-- Main chassis dimensions -->
   <xacro:property name="base_length" value="0.45"/>
@@ -36,7 +36,7 @@
   <xacro:property name="wheel_width" value="0.04"/>
   <xacro:property name="wheel_mass" value="1.0"/>
 
-  <!-- Distance between the wheel center planes -->
+  <!-- Distance between wheel center planes -->
   <xacro:property name="wheel_separation" value="0.38"/>
 
   <!-- Wheel centers relative to base_link -->
@@ -81,12 +81,17 @@
     <color rgba="0.72 0.32 0.12 1.0"/>
   </material>
 
+  <material name="camera_black">
+    <color rgba="0.05 0.05 0.05 1.0"/>
+  </material>
+
 <!-- ========================================================== -->
   <!-- Inertial macros                                             -->
   <!-- ========================================================== -->
 
   <!--
     Inertia for a box whose local axes correspond to:
+
       x = length
       y = width
       z = height
@@ -482,15 +487,14 @@
     <kd>100.0</kd>
   </gazebo>
 
+<!-- ========================================================== -->
+  <!-- Gazebo LiDAR sensor                                         -->
+  <!-- ========================================================== -->
+
   <gazebo reference="lidar_link">
+
     <material>Gazebo/Black</material>
 
-    <!--
-      Gazebo Classic ray sensor.
-
-      This sensor internally calculates the distance from lidar_link
-      to surrounding collision geometry.
-    -->
     <sensor
       name="simulated_2d_lidar"
       type="ray">
@@ -504,7 +508,7 @@
       <!-- Display the simulated rays in Gazebo -->
       <visualize>true</visualize>
 
-      <!-- Ten complete scans every second -->
+      <!-- Ten complete scans every simulated second -->
       <update_rate>10.0</update_rate>
 
       <ray>
@@ -553,9 +557,7 @@
 
       </ray>
 
-      <!--
-        Converts Gazebo ray data to ROS 2 LaserScan messages.
-      -->
+      <!-- Converts Gazebo ray data to ROS 2 LaserScan messages -->
       <plugin
         name="gazebo_ros_2d_lidar"
         filename="libgazebo_ros_ray_sensor.so">
@@ -563,10 +565,10 @@
         <ros>
 
           <!--
-            The plugin's private output is ~/out.
-            Remap it to the global ROS 2 topic /scan.
+            The plugin private output is ~/out.
+            Remap it to the official humanoid topic /lidar/scan.
           -->
-          <remapping>~/out:=/scan</remapping>
+          <remapping>~/out:=/lidar/scan</remapping>
 
         </ros>
 
@@ -594,40 +596,453 @@
 
       <ros>
         <namespace>/</namespace>
+
+        <!-- Official humanoid motion interface -->
+        <remapping>cmd_vel:=/cmd_vel</remapping>
+        <remapping>odom:=/odom</remapping>
       </ros>
 
-      <!-- Gazebo update frequency for the drive plugin -->
+      <!-- Plugin update frequency -->
       <update_rate>50.0</update_rate>
 
-      <!-- Wheel joints -->
+      <!-- Differential-drive wheel joints -->
       <left_joint>left_wheel_joint</left_joint>
       <right_joint>right_wheel_joint</right_joint>
 
-      <!-- Mobile-base geometry -->
+      <!-- Robot wheel geometry -->
       <wheel_separation>${wheel_separation}</wheel_separation>
       <wheel_diameter>${2.0 * wheel_radius}</wheel_diameter>
 
-      <!-- Dynamic limits -->
+      <!-- Wheel dynamic limits -->
       <max_wheel_torque>20.0</max_wheel_torque>
       <max_wheel_acceleration>2.0</max_wheel_acceleration>
 
-      <!-- ROS 2 interfaces -->
+      <!-- Plugin input and output names before ROS remapping -->
       <command_topic>cmd_vel</command_topic>
       <odometry_topic>odom</odometry_topic>
 
-      <!-- TF frame names -->
+      <!-- ROS 2 TF frame names -->
       <odometry_frame>odom</odometry_frame>
       <robot_base_frame>base_footprint</robot_base_frame>
 
-      <!-- Publish odometry and TF -->
+      <!-- Enable odometry and TF publication -->
       <publish_odom>true</publish_odom>
       <publish_odom_tf>true</publish_odom_tf>
       <publish_wheel_tf>true</publish_wheel_tf>
 
-      <!-- Planar mobile robot -->
-      <odometry_source>world</odometry_source>
+      <!--
+        Odometry source:
+
+          0 = wheel encoder odometry
+          1 = Gazebo world ground-truth odometry
+
+        Use 1 during the current stable simulation baseline.
+      -->
+      <odometry_source>1</odometry_source>
 
     </plugin>
+
+  </gazebo>
+
+<!-- ========================================================== -->
+  <!-- Layer 06-08.65: simulated IMU                              -->
+  <!-- ========================================================== -->
+
+  <!--
+    The IMU frame is rigidly mounted near the center of the robot.
+
+    In the final humanoid robot, this frame will later be moved to
+    the physical torso IMU mounting location while keeping the same
+    ROS frame and topic interface.
+  -->
+  <link name="imu_link">
+
+    <visual name="imu_visual">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <geometry>
+        <box size="0.050 0.040 0.020"/>
+      </geometry>
+
+      <material name="lidar_copper_ring"/>
+    </visual>
+
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <mass value="0.050"/>
+
+      <inertia
+        ixx="8.333333e-06"
+        ixy="0.0"
+        ixz="0.0"
+        iyy="1.208333e-05"
+        iyz="0.0"
+        izz="1.708333e-05"/>
+    </inertial>
+
+  </link>
+
+<!--
+    Fixed IMU mounting joint.
+
+    IMU axes:
+
+      X = robot forward
+      Y = robot left
+      Z = robot upward
+  -->
+  <joint
+    name="base_to_imu_joint"
+    type="fixed">
+
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+
+    <origin
+      xyz="-0.050 0.000 0.020"
+      rpy="0.000 0.000 0.000"/>
+
+  </joint>
+
+<!--
+    Prevent Gazebo fixed-joint reduction from removing imu_link.
+  -->
+  <gazebo reference="base_to_imu_joint">
+    <preserveFixedJoint>true</preserveFixedJoint>
+  </gazebo>
+
+<!-- ========================================================== -->
+  <!-- Gazebo IMU sensor                                           -->
+  <!-- ========================================================== -->
+
+  <gazebo reference="imu_link">
+
+    <material>Gazebo/Orange</material>
+
+    <sensor
+      name="simulated_imu"
+      type="imu">
+
+      <!-- Sensor pose relative to imu_link -->
+      <pose>0 0 0 0 0 0</pose>
+
+      <!-- Keep the sensor enabled while simulation is running -->
+      <always_on>true</always_on>
+
+      <!-- IMU has no useful Gazebo visualization -->
+      <visualize>false</visualize>
+
+      <!-- One hundred IMU samples per simulated second -->
+      <update_rate>100.0</update_rate>
+
+      <!--
+        Gazebo IMU noise model.
+
+        Angular velocity units:
+          radians per second
+
+        Linear acceleration units:
+          metres per second squared
+      -->
+      <imu>
+
+        <angular_velocity>
+
+          <x>
+            <noise type="gaussian">
+              <mean>0.0</mean>
+              <stddev>0.0002</stddev>
+              <bias_mean>0.0000075</bias_mean>
+              <bias_stddev>0.0000008</bias_stddev>
+              <dynamic_bias_stddev>0.0000004</dynamic_bias_stddev>
+              <dynamic_bias_correlation_time>1000.0</dynamic_bias_correlation_time>
+              <precision>0.0000001</precision>
+            </noise>
+          </x>
+
+          <y>
+            <noise type="gaussian">
+              <mean>0.0</mean>
+              <stddev>0.0002</stddev>
+              <bias_mean>0.0000075</bias_mean>
+              <bias_stddev>0.0000008</bias_stddev>
+              <dynamic_bias_stddev>0.0000004</dynamic_bias_stddev>
+              <dynamic_bias_correlation_time>1000.0</dynamic_bias_correlation_time>
+              <precision>0.0000001</precision>
+            </noise>
+          </y>
+
+          <z>
+            <noise type="gaussian">
+              <mean>0.0</mean>
+              <stddev>0.0002</stddev>
+              <bias_mean>0.0000075</bias_mean>
+              <bias_stddev>0.0000008</bias_stddev>
+              <dynamic_bias_stddev>0.0000004</dynamic_bias_stddev>
+              <dynamic_bias_correlation_time>1000.0</dynamic_bias_correlation_time>
+              <precision>0.0000001</precision>
+            </noise>
+          </z>
+
+        </angular_velocity>
+
+<linear_acceleration>
+
+          <x>
+            <noise type="gaussian">
+              <mean>0.0</mean>
+              <stddev>0.017</stddev>
+              <bias_mean>0.100</bias_mean>
+              <bias_stddev>0.001</bias_stddev>
+              <dynamic_bias_stddev>0.001</dynamic_bias_stddev>
+              <dynamic_bias_correlation_time>300.0</dynamic_bias_correlation_time>
+              <precision>0.001</precision>
+            </noise>
+          </x>
+
+          <y>
+            <noise type="gaussian">
+              <mean>0.0</mean>
+              <stddev>0.017</stddev>
+              <bias_mean>0.100</bias_mean>
+              <bias_stddev>0.001</bias_stddev>
+              <dynamic_bias_stddev>0.001</dynamic_bias_stddev>
+              <dynamic_bias_correlation_time>300.0</dynamic_bias_correlation_time>
+              <precision>0.001</precision>
+            </noise>
+          </y>
+
+          <z>
+            <noise type="gaussian">
+              <mean>0.0</mean>
+              <stddev>0.017</stddev>
+              <bias_mean>0.100</bias_mean>
+              <bias_stddev>0.001</bias_stddev>
+              <dynamic_bias_stddev>0.001</dynamic_bias_stddev>
+              <dynamic_bias_correlation_time>300.0</dynamic_bias_correlation_time>
+              <precision>0.001</precision>
+            </noise>
+          </z>
+
+        </linear_acceleration>
+
+      </imu>
+
+<!-- ROS 2 Gazebo IMU sensor plugin -->
+      <plugin
+        name="gazebo_ros_imu_sensor"
+        filename="libgazebo_ros_imu_sensor.so">
+
+        <ros>
+
+          <!-- Official humanoid IMU interface -->
+          <remapping>~/out:=/imu/data</remapping>
+
+        </ros>
+
+        <!--
+          false means orientation is measured relative to the
+          Gazebo world reference orientation.
+        -->
+        <initial_orientation_as_reference>
+          false
+        </initial_orientation_as_reference>
+
+        <!-- sensor_msgs/msg/Imu header.frame_id -->
+        <frame_name>imu_link</frame_name>
+
+      </plugin>
+
+    </sensor>
+
+  </gazebo>
+
+<!-- ========================================================== -->
+  <!-- Layer 06-08.68 and 06-08.71: RGB-D camera                  -->
+  <!-- ========================================================== -->
+
+  <!-- Physical camera body -->
+  <link name="camera_link">
+
+    <visual name="camera_visual">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <geometry>
+        <box size="0.06 0.04 0.04"/>
+      </geometry>
+
+      <material name="camera_black"/>
+    </visual>
+
+    <collision name="camera_collision">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <geometry>
+        <box size="0.06 0.04 0.04"/>
+      </geometry>
+    </collision>
+
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <mass value="0.05"/>
+
+      <inertia
+        ixx="0.0000133"
+        ixy="0.0"
+        ixz="0.0"
+        iyy="0.0000217"
+        iyz="0.0"
+        izz="0.0000217"/>
+    </inertial>
+
+  </link>
+
+<!-- Attach camera body to the front-upper part of the robot -->
+  <joint
+    name="camera_mount_joint"
+    type="fixed">
+
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+
+    <origin
+      xyz="0.25 0.0 0.25"
+      rpy="0 0 0"/>
+
+  </joint>
+
+<!-- Standard ROS camera optical frame -->
+  <link name="camera_color_optical_frame"/>
+
+<joint
+    name="camera_color_optical_joint"
+    type="fixed">
+
+    <parent link="camera_link"/>
+    <child link="camera_color_optical_frame"/>
+
+    <origin
+      xyz="0 0 0"
+      rpy="-1.57079632679 0 -1.57079632679"/>
+
+  </joint>
+
+<!-- Preserve the physical camera link in Gazebo -->
+  <gazebo reference="camera_mount_joint">
+    <preserveFixedJoint>true</preserveFixedJoint>
+  </gazebo>
+
+<!-- ========================================================== -->
+  <!-- Gazebo aligned RGB-D camera sensor                          -->
+  <!-- ========================================================== -->
+
+  <gazebo reference="camera_link">
+
+    <material>Gazebo/Black</material>
+
+    <sensor
+      name="rgbd_camera_sensor"
+      type="depth">
+
+      <!-- Keep the sensor active while Gazebo is running -->
+      <always_on>true</always_on>
+
+      <!-- Requested RGB-D frame rate -->
+      <update_rate>30.0</update_rate>
+
+      <!-- Disable Gazebo GUI sensor visualization -->
+      <visualize>false</visualize>
+
+      <!-- Sensor pose relative to camera_link -->
+      <pose>0 0 0 0 0 0</pose>
+
+      <camera name="rgbd_camera">
+
+        <!-- Approximately 60 degrees -->
+        <horizontal_fov>1.0471975512</horizontal_fov>
+
+        <image>
+          <width>640</width>
+          <height>480</height>
+          <format>R8G8B8</format>
+        </image>
+
+        <!-- Enable depth rendering -->
+        <depth_camera/>
+
+        <!-- Rendering clipping planes -->
+        <clip>
+          <near>0.05</near>
+          <far>30.0</far>
+        </clip>
+
+        <!-- Ideal simulated lens -->
+        <distortion>
+          <k1>0.0</k1>
+          <k2>0.0</k2>
+          <k3>0.0</k3>
+          <p1>0.0</p1>
+          <p2>0.0</p2>
+          <center>0.5 0.5</center>
+        </distortion>
+
+      </camera>
+
+<!-- ROS 2 RGB-D camera plugin -->
+      <plugin
+        name="rgbd_camera_controller"
+        filename="libgazebo_ros_camera.so">
+
+        <ros>
+
+          <!-- RGB camera namespace -->
+          <namespace>/camera/color</namespace>
+
+          <!-- Official humanoid RGB image interface -->
+          <remapping>
+            camera_color/image_raw:=image_raw
+          </remapping>
+
+          <!-- Official humanoid RGB calibration interface -->
+          <remapping>
+            camera_color/camera_info:=camera_info
+          </remapping>
+
+          <!-- Official humanoid aligned-depth interface -->
+          <remapping>
+            camera_color/depth/image_raw:=/camera/depth/image_raw
+          </remapping>
+
+          <!-- Official humanoid depth calibration interface -->
+          <remapping>
+            camera_color/depth/camera_info:=/camera/depth/camera_info
+          </remapping>
+
+          <!-- Official humanoid RGB-D point-cloud interface -->
+          <remapping>
+            camera_color/points:=/camera/depth/points
+          </remapping>
+
+        </ros>
+
+        <!-- Internal camera-name prefix -->
+        <camera_name>camera_color</camera_name>
+
+        <!--
+          RGB, registered depth and point-cloud data use the same
+          optical coordinate frame.
+        -->
+        <frame_name>camera_color_optical_frame</frame_name>
+
+        <!-- Valid depth-output range -->
+        <min_depth>0.10</min_depth>
+        <max_depth>10.0</max_depth>
+
+      </plugin>
+
+    </sensor>
 
   </gazebo>
 
