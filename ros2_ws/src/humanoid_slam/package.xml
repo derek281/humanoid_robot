@@ -68,4 +68,5 @@
     <build_type>ament_python</build_type>
   </export>
   <exec_depend>humanoid_gazebo</exec_depend>
+  <exec_depend>rtabmap_launch</exec_depend>
 </package>
