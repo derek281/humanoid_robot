@@ -21,7 +21,9 @@ topic_exists()
 {
     local topic="$1"
 
-    if ros2 topic list | grep -Fxq "${topic}"; then
+    topic_list="$(ros2 topic list 2>/dev/null || true)"
+
+    if printf '%s\n' "${topic_list}" | grep -Fxq "${topic}"; then
         pass "Topic exists: ${topic}"
     else
         fail "Topic missing: ${topic}"
