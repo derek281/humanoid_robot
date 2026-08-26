@@ -1,27 +1,19 @@
 <?xml version="1.0"?>
-<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>encos_driver</name>
-  <version>0.0.0</version>
-  <description>encos_driver: ROS 2 SocketCAN driver for ENCOS actuators used by Humanoid Robot1.</description>
-  <maintainer email="gazebo@example.com">member1</maintainer>
+  <version>0.4.0</version>
+  <description>Robot1 ENCOS V1.19EAP hardware backend: subscribes safety-approved JointImpedanceCommand and drives 23 ENCOS motors over USB-CAN.</description>
+  <maintainer email="robot1@example.com">Robot1</maintainer>
   <license>Apache-2.0</license>
-
   <buildtool_depend>ament_cmake</buildtool_depend>
-
   <depend>rclcpp</depend>
   <depend>rclcpp_lifecycle</depend>
-  <depend>rclcpp_action</depend>
-  <depend>lifecycle_msgs</depend>
-  <depend>std_msgs</depend>
   <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
   <depend>diagnostic_msgs</depend>
+  <depend>humanoid_control_msgs</depend>
   <depend>encos_interfaces</depend>
-
-  <test_depend>ament_lint_auto</test_depend>
-  <test_depend>ament_lint_common</test_depend>
-
-  <export>
-    <build_type>ament_cmake</build_type>
-  </export>
+  <exec_depend>launch_ros</exec_depend>
+  <test_depend>ament_cmake_gtest</test_depend>
+  <export><build_type>ament_cmake</build_type></export>
 </package>
