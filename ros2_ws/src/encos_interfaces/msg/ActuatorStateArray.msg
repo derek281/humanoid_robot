@@ -1,0 +1,6 @@
+std_msgs/Header header
+uint64 state_sequence
+float64 maximum_feedback_age_s
+bool complete_snapshot
+bool all_required_feedback_fresh
+ActuatorState[] actuators

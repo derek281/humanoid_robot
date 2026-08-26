@@ -1,0 +1,9 @@
+uint16 old_id
+uint16 new_id
+string can_interface
+bool operator_confirmed
+---
+bool success
+uint16 result_code
+uint16 confirmed_id
+string message

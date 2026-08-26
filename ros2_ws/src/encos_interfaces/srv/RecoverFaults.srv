@@ -1,0 +1,10 @@
+string group_name
+string[] joint_names
+bool operator_confirmed
+string reason
+---
+bool accepted
+uint16 result_code
+string[] recovered_joints
+string[] remaining_faulted_joints
+string message

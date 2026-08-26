@@ -1,0 +1,11 @@
+string joint_name
+uint8 MODE_CLASSIC_CAN=0
+uint8 MODE_CAN_FD=1
+uint8 MODE_CANOPEN=2
+uint8 communication_mode
+bool operator_confirmed
+---
+bool success
+uint16 result_code
+uint8 confirmed_mode
+string message

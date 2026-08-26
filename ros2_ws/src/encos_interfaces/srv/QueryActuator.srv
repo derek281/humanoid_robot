@@ -1,0 +1,16 @@
+string joint_name
+uint8 QUERY_POSITION=1
+uint8 QUERY_VELOCITY=2
+uint8 QUERY_CURRENT=3
+uint8 QUERY_POWER=4
+uint8 QUERY_ACCELERATION=5
+uint8 query_code
+---
+bool success
+uint16 result_code
+bool scalar_valid
+float64 value
+string unit
+uint8 raw_encos_fault
+uint8[] raw_data
+string message
