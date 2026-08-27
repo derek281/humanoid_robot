@@ -1,0 +1,31 @@
+realsense_supervisor_node:
+  ros__parameters:
+    color_topic: /camera/color/image_raw
+    color_info_topic: /camera/color/camera_info
+    depth_topic: /camera/depth/image_raw
+    depth_info_topic: /camera/depth/camera_info
+    aligned_depth_topic: /camera/aligned_depth_to_color/image_raw
+    aligned_depth_info_topic: /camera/aligned_depth_to_color/camera_info
+    pointcloud_topic: /camera/depth/points
+    imu_topic: /camera/imu
+
+    expected_color_width: 1280
+    expected_color_height: 720
+    expected_color_rate_hz: 30.0
+    expected_color_encoding: rgb8
+
+    expected_depth_width: 848
+    expected_depth_height: 480
+    expected_depth_rate_hz: 30.0
+    expected_depth_encoding: 16UC1
+
+    require_aligned_depth: true
+    require_pointcloud: false
+    require_imu: false
+
+    startup_grace_sec: 8.0
+    freshness_timeout_sec: 0.50
+    rate_window_sec: 5.0
+    minimum_rate_fraction: 0.70
+    diagnostic_period_sec: 1.0
+    upstream_hw_reset_service: /camera/hw_reset

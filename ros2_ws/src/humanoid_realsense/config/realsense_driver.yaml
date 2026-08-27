@@ -1,0 +1,50 @@
+# Layer 02-03 upstream realsense2_camera configuration.
+# This file uses the flat config_file format accepted by rs_launch.py.
+# Baseline is the D435/D435i typical 30 FPS RGB-D profile from the uploaded D400 datasheet.
+
+enable_color: true
+rgb_camera.color_profile: 1280x720x30
+rgb_camera.color_format: RGB8
+rgb_camera.enable_auto_exposure: true
+
+enable_depth: true
+depth_module.depth_profile: 848x480x30
+depth_module.depth_format: Z16
+depth_module.enable_auto_exposure: true
+depth_module.emitter_enabled: true
+
+# Keep raw IR disabled in production baseline; enable for calibration/debug as needed.
+enable_infra: false
+enable_infra1: false
+enable_infra2: false
+
+# RGB-D synchronization and aligned depth are required by the Layer 02-03 baseline.
+enable_sync: true
+align_depth.enable: true
+
+# Derived products. Point cloud is consumer-driven and overridden by launch arg.
+pointcloud.pointcloud_qos: SENSOR_DATA
+pointcloud.ordered_pc: false
+pointcloud.allow_no_texture_points: false
+
+# D435i camera IMU is auxiliary. Primary robot IMU remains Layer 02-05.
+hold_back_imu_for_frames: false
+
+# QoS: freshness over stale backlog.
+color_qos: SENSOR_DATA
+color_info_qos: SENSOR_DATA
+depth_qos: SENSOR_DATA
+depth_info_qos: SENSOR_DATA
+gyro_qos: SENSOR_DATA
+accel_qos: SENSOR_DATA
+
+# The RealSense driver owns camera-internal static TF. Robot URDF owns base_link -> camera_link.
+publish_tf: true
+tf_publish_rate: 0.0
+
+# Upstream diagnostics report sensor temperatures and stream frequency.
+diagnostics_period: 1.0
+
+# Connection/recovery behavior.
+wait_for_device_timeout: -1.0
+reconnect_timeout: 6.0

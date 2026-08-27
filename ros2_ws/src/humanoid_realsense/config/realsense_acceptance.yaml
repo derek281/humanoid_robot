@@ -1,0 +1,5 @@
+realsense_acceptance_node:
+  ros__parameters:
+    summary_name: layer02-03/realsense/summary
+    timeout_sec: 30.0
+    required_consecutive_ok: 5

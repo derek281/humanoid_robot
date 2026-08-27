@@ -1,0 +1,25 @@
+# Layer 02-03 virtual RealSense profile for stairs.db3.
+
+enable_color: true
+rgb_camera.color_format: RGB8
+
+enable_depth: true
+depth_module.depth_format: Z16
+
+enable_infra: false
+enable_infra1: false
+enable_infra2: false
+
+enable_sync: true
+align_depth.enable: true
+
+pointcloud.ordered_pc: false
+pointcloud.allow_no_texture_points: false
+
+publish_tf: true
+tf_publish_rate: 0.0
+
+diagnostics_period: 1.0
+
+wait_for_device_timeout: -1.0
+reconnect_timeout: 6.0

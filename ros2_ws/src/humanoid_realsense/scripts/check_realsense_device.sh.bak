@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+CAMERA_NODE="${CAMERA_NODE:-/camera}"
+COLOR_TOPIC="${COLOR_TOPIC:-/camera/color/image_raw}"
+DEPTH_TOPIC="${DEPTH_TOPIC:-/camera/depth/image_raw}"
+ALIGNED_TOPIC="${ALIGNED_TOPIC:-/camera/aligned_depth_to_color/image_raw}"
+POINTS_TOPIC="${POINTS_TOPIC:-/camera/depth/points}"
+
+pass() { printf '[PASS] %s\n' "$*"; }
+warn() { printf '[WARN] %s\n' "$*"; }
+fail() { printf '[FAIL] %s\n' "$*" >&2; exit 1; }
+
+command -v ros2 >/dev/null 2>&1 || fail 'ros2 command not found; source the ROS 2 environment first'
+
+if command -v rs-enumerate-devices >/dev/null 2>&1; then
+  echo '=== RealSense device enumeration ==='
+  rs-enumerate-devices -s || rs-enumerate-devices || warn 'rs-enumerate-devices returned non-zero'
+else
+  warn 'rs-enumerate-devices not found; librealsense2-utils may not be installed'
+fi
+
+echo '=== ROS node ==='
+ros2 node list | grep -Fx "$CAMERA_NODE" >/dev/null || fail "camera node $CAMERA_NODE not found"
+pass "camera node $CAMERA_NODE present"
+
+echo '=== Device information ==='
+if ros2 service list | grep -Fx "$CAMERA_NODE/device_info" >/dev/null; then
+  timeout 8 ros2 service call "$CAMERA_NODE/device_info" realsense2_camera_msgs/srv/DeviceInfo || \
+    warn 'device_info service call failed'
+else
+  warn "$CAMERA_NODE/device_info service not found"
+fi
+
+for topic in "$COLOR_TOPIC" "$DEPTH_TOPIC" "$ALIGNED_TOPIC"; do
+  ros2 topic list | grep -Fx "$topic" >/dev/null || fail "required topic missing: $topic"
+  pass "topic present: $topic"
+done
+
+echo '=== Encodings ==='
+COLOR_ENCODING="$(timeout 8 ros2 topic echo "$COLOR_TOPIC" --once --field encoding 2>/dev/null | tr -d '[:space:]' || true)"
+DEPTH_ENCODING="$(timeout 8 ros2 topic echo "$DEPTH_TOPIC" --once --field encoding 2>/dev/null | tr -d '[:space:]' || true)"
+[[ "${COLOR_ENCODING,,}" == "rgb8" ]] || fail "color encoding is '$COLOR_ENCODING', expected rgb8"
+[[ "${DEPTH_ENCODING,,}" == "16uc1" ]] || fail "depth encoding is '$DEPTH_ENCODING', expected 16UC1 for Z16"
+pass 'RGB encoding = rgb8'
+pass 'Depth encoding = 16UC1 (Z16)'
+
+echo '=== Project-owned supervisor ==='
+if ros2 service list | grep -Fx /realsense/get_status >/dev/null; then
+  timeout 5 ros2 service call /realsense/get_status std_srvs/srv/Trigger
+else
+  fail '/realsense/get_status not found; supervisor is not running'
+fi
+
+if ros2 topic list | grep -Fx "$POINTS_TOPIC" >/dev/null; then
+  pass "point cloud enabled: $POINTS_TOPIC"
+else
+  warn 'point cloud disabled/not present (allowed in production baseline)'
+fi
+
+echo '=== TF checks ==='
+if command -v timeout >/dev/null 2>&1; then
+  timeout 5 ros2 run tf2_ros tf2_echo camera_link camera_color_optical_frame >/tmp/layer02_03_tf_color.txt 2>&1 && \
+    pass 'camera_link -> camera_color_optical_frame exists' || \
+    warn 'camera color optical TF check timed out/failed'
+  timeout 5 ros2 run tf2_ros tf2_echo camera_link camera_depth_optical_frame >/tmp/layer02_03_tf_depth.txt 2>&1 && \
+    pass 'camera_link -> camera_depth_optical_frame exists' || \
+    warn 'camera depth optical TF check timed out/failed'
+fi
+
+echo
+pass 'Layer 02-03 basic runtime contract check completed'
+echo 'NOTE: physical depth-quality, USB topology, thermal, mounting, and long-duration qualification remain separate acceptance tasks.'
