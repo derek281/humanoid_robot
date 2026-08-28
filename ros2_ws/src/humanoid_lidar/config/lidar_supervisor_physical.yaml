@@ -1,0 +1,19 @@
+lidar_supervisor_node:
+  ros__parameters:
+
+    source_mode: "physical"
+
+    scan_topic: "/lidar/scan"
+    expected_frame: "lidar_link"
+
+    startup_grace_sec: 5.0
+    stale_timeout_sec: 0.5
+
+    min_scan_hz: 15.0
+    max_scan_hz: 45.0
+
+    warmup_sec: 120.0
+
+    diagnostic_period_sec: 1.0
+
+    required_publisher_count: 1
