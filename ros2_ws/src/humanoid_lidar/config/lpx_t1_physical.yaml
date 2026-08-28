@@ -1,0 +1,11 @@
+sllidar_node:
+  ros__parameters:
+    channel_type: "udp"
+    udp_ip: "192.168.11.2"
+    udp_port: 8089
+
+    frame_id: "lidar_link"
+
+    inverted: false
+    angle_compensate: true
+    scan_mode: "Sensitivity"
