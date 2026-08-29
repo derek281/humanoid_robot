@@ -1,0 +1,26 @@
+microphone_array_supervisor:
+  ros__parameters:
+
+    asr_topic: "/microphone_array/audio/asr"
+    conference_topic: "/microphone_array/audio/conference"
+    raw_topic: "/microphone_array/audio/raw"
+    doa_topic: "/microphone_array/doa"
+    vad_topic: "/microphone_array/vad"
+
+    expected_sample_rate: 16000
+    expected_samples_per_channel: 320
+
+    expected_asr_channels: 1
+    expected_conference_channels: 1
+    expected_raw_channels: 4
+
+    expected_rate_hz: 50.0
+    rate_tolerance_hz: 10.0
+
+    expected_encoding: "S16_LE"
+
+    stale_timeout_sec: 0.15
+    max_header_age_sec: 0.50
+    future_tolerance_sec: 0.20
+
+    diagnostics_period_ms: 100

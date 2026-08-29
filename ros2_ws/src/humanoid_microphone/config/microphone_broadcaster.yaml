@@ -1,0 +1,55 @@
+microphone_array_broadcaster:
+  ros__parameters:
+
+    backend: "xvf3800"
+
+    # --------------------------------------------------
+    # ALSA audio
+    # --------------------------------------------------
+
+    alsa_device: "hw:CARD=ReSpeaker,DEV=0"
+
+    sample_rate: 16000
+    input_channels: 6
+    samples_per_frame: 320
+
+    # auto | S16_LE | S32_LE
+    input_format: "auto"
+
+    # Used only for S32 -> S16 conversion.
+    s32_to_s16_shift_bits: 16
+
+    alsa_reconnect_delay_ms: 1000
+
+
+    # --------------------------------------------------
+    # XVF3800 USB control
+    # --------------------------------------------------
+
+    usb_control_enabled: true
+
+    # 0x2886
+    usb_vid: 10374
+
+    # 0x001A
+    usb_pid: 26
+
+    usb_poll_rate_hz: 20.0
+
+    usb_timeout_ms: 1000
+    usb_max_retry_count: 100
+
+    usb_reconnect_interval_sec: 1.0
+
+    # AEC_SPENERGY_VALUES[3]
+    #
+    # Vendor states >0 indicates speech.
+    # We can tune this after measuring real ambient noise.
+    speech_energy_threshold: 0.0
+
+
+    # --------------------------------------------------
+    # ROS
+    # --------------------------------------------------
+
+    frame_id: "microphone_array_link"

@@ -1,0 +1,37 @@
+---
+bool healthy
+uint8 level
+string message
+
+bool asr_ok
+bool conference_ok
+bool raw_ok
+bool doa_ok
+bool vad_ok
+
+uint32 sample_rate
+uint32 samples_per_channel
+
+uint16 asr_channels
+uint16 conference_channels
+uint16 raw_channels
+
+float32 asr_rate_hz
+float32 conference_rate_hz
+float32 raw_rate_hz
+
+float32 doa_azimuth_deg
+bool doa_valid
+bool speech_detected
+
+uint32 asr_publisher_count
+uint32 conference_publisher_count
+uint32 raw_publisher_count
+uint32 doa_publisher_count
+uint32 vad_publisher_count
+
+float32 asr_age_sec
+float32 conference_age_sec
+float32 raw_age_sec
+float32 doa_age_sec
+float32 vad_age_sec

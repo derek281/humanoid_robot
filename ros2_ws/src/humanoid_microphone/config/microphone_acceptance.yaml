@@ -1,0 +1,10 @@
+microphone_array_acceptance:
+  ros__parameters:
+
+    diagnostics_topic: "/diagnostics"
+
+    summary_name: "layer02-06/microphone/summary"
+
+    timeout_sec: 30.0
+
+    required_consecutive_ok: 5
