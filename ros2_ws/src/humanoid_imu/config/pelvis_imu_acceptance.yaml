@@ -1,0 +1,17 @@
+pelvis_imu_acceptance:
+  ros__parameters:
+
+    topic: "/pelvis_imu_broadcaster/imu"
+
+    expected_frame: "pelvis_link"
+
+    min_rate_hz: 225.0
+    max_rate_hz: 275.0
+
+    test_duration_sec: 10.0
+
+    # Run this acceptance with the robot stationary.
+    require_stationary_gravity: true
+
+    gravity_min: 8.5
+    gravity_max: 11.2
