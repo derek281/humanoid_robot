@@ -1,0 +1,29 @@
+microphone_array_virtual_fixture:
+  ros__parameters:
+
+    sample_rate: 16000
+    frame_duration_ms: 20
+
+    asr_channels: 1
+    conference_channels: 1
+    raw_channels: 4
+
+    tone_frequency_hz: 440.0
+    amplitude: 0.15
+
+    doa_deg: 45.0
+    vad_active: true
+
+    frame_id: "microphone_array_link"
+
+    # Supported:
+    # nominal
+    # wrong_sample_rate
+    # wrong_channel_count
+    # stale_audio
+    # no_audio
+    # zero_timestamp
+    # future_timestamp
+    # invalid_doa
+    # no_doa
+    fault_mode: "nominal"

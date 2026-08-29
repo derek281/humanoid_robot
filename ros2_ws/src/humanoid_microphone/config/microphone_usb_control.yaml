@@ -1,0 +1,22 @@
+microphone_array_usb_control_probe:
+  ros__parameters:
+
+    # reSpeaker XVF3800 USB 4-Mic Array
+    usb_vid: 10374
+    usb_pid: 26
+
+    frame_id: "microphone_array_link"
+
+    # DoA/VAD does not need the 50-Hz PCM rate.
+    poll_rate_hz: 20.0
+
+    # Vendor documentation:
+    # speech energy > 0 indicates speech.
+    # We keep this configurable in case real hardware
+    # needs a small noise threshold.
+    speech_energy_threshold: 0.0
+
+    usb_timeout_ms: 1000
+    max_retry_count: 10
+
+    reconnect_interval_sec: 1.0
