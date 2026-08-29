@@ -1,0 +1,99 @@
+microstrain_inertial_driver:
+  ros__parameters:
+
+    # ============================================================
+    # Layer 02-05 - Primary Pelvis IMU
+    # MicroStrain 3DM-GX5-25
+    # ============================================================
+
+    # ------------------------------------------------------------
+    # Communication
+    # ------------------------------------------------------------
+
+    # Recommended USB interface.
+    # Installed MicroStrain udev rules create this device alias.
+    port: "/dev/microstrain_main"
+
+    # Required driver parameter.
+    # For native USB communication the physical UART baud rate
+    # is not relevant.
+    baudrate: 115200
+
+    # Do not modify device UART baud when using USB.
+    set_baud: false
+
+    # Wait for the physical IMU to appear.
+    poll_port: true
+    poll_rate_hz: 1.0
+    poll_max_tries: 60
+
+    # Configure device when driver starts.
+    device_setup: true
+
+    # Reconfigure following reconnect.
+    configure_after_reconnect: true
+
+    # Do not permanently modify sensor NVM during development.
+    save_settings: false
+
+    debug: false
+
+    # ------------------------------------------------------------
+    # Timestamp
+    # ------------------------------------------------------------
+
+    # 0 = ROS receive time
+    # 1 = GPS/device time
+    # 2 = Hybrid
+    #
+    # Hybrid is selected for Layer 02-05.
+    timestamp_source: 2
+
+    # ------------------------------------------------------------
+    # Frame handling
+    # ------------------------------------------------------------
+
+    # Physical IMU frame.
+    frame_id: "pelvis_imu_link"
+
+    # Robot URDF owns pelvis_link -> pelvis_imu_link.
+    # Do not let the vendor driver create a competing transform.
+    publish_mount_to_frame_id_transform: false
+
+    # No navigation/global TF from this Layer-02 driver.
+    tf_mode: 0
+
+    # ROS convention.
+    use_enu_frame: true
+
+    # ------------------------------------------------------------
+    # IMU output
+    # ------------------------------------------------------------
+
+    # Raw topic is not part of our production interface.
+    imu_data_raw_rate: 0
+
+    # Primary vendor topic:
+    # /microstrain/imu/data
+    imu_data_rate: 250
+
+    # Not required by the Layer 02-05 canonical contract.
+    imu_mag_data_rate: 0
+    imu_pressure_data_rate: 0
+    imu_wheel_speed_data_rate: 0
+
+    # ------------------------------------------------------------
+    # Filter / auxiliary streams
+    # ------------------------------------------------------------
+
+    # We don't consume the separate EKF IMU topic.
+    filter_imu_data_rate: 0
+
+    # Useful low-rate vendor status.
+    filter_human_readable_status_data_rate: 1
+
+    # ------------------------------------------------------------
+    # Recording
+    # ------------------------------------------------------------
+
+    raw_file_enable: false

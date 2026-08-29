@@ -1,0 +1,23 @@
+pelvis_imu_broadcaster:
+  ros__parameters:
+
+    input_topic: "/microstrain/imu/data"
+
+    output_topic: "/pelvis_imu_broadcaster/imu"
+
+    expected_input_frame: "pelvis_imu_link"
+
+    output_frame: "pelvis_link"
+
+    # [x, y, z, w]
+    #
+    # Virtual validation:
+    # sensor axes == pelvis axes.
+    #
+    # REAL ROBOT:
+    # replace only after physical mounting is measured.
+    pelvis_to_sensor_quaternion_xyzw:
+      - 0.0
+      - 0.0
+      - 0.0
+      - 1.0

@@ -1,0 +1,20 @@
+pelvis_imu_supervisor:
+  ros__parameters:
+
+    topic: "/pelvis_imu_broadcaster/imu"
+
+    expected_frame: "pelvis_link"
+
+    # Initial Layer 02-05 qualification range.
+    rate_min_hz: 225.0
+    rate_max_hz: 275.0
+
+    # Message age thresholds.
+    warning_age_ms: 12.0
+    fault_age_ms: 40.0
+
+    # Reject timestamps significantly ahead of system time.
+    future_tolerance_ms: 10.0
+
+    # Allow nodes to start before declaring no-data failure.
+    startup_grace_ms: 1000.0
