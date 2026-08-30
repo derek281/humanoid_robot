@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+git#!/usr/bin/env python3
 
 """
 Reset ASIMOV v1 to its initial upright pose and validate static geometry.

@@ -1,0 +1,28 @@
+bms_driver_node:
+  ros__parameters:
+    backend: "i2c"
+    publish_rate_hz: 10.0
+    frame_id: "battery_link"
+    topic: "/battery/status"
+    neutral_current_threshold_a: 0.05
+    design_capacity_ah: 30.0
+    technology: "LION"
+
+    # ASSUMED initial protocol: Smart Battery System-style SMBus word registers.
+    # CHANGE these values after the real BMS protocol/register map is confirmed.
+    i2c.bus: 1
+    i2c.address: 11                  # 0x0B, common Smart Battery address
+    i2c.voltage_register: 9          # 0x09, Voltage
+    i2c.current_register: 10         # 0x0A, Current
+    i2c.voltage_scale: 0.001         # mV -> V
+    i2c.current_scale: 0.001         # mA -> A
+    i2c.current_signed: true
+
+    # Optional; set register to -1 when the BMS does not provide it.
+    i2c.soc_register: 13             # 0x0D, RelativeStateOfCharge
+    i2c.soc_scale: 0.01              # percent -> 0.0..1.0
+    i2c.temperature_register: 8      # 0x08, Temperature
+    i2c.temperature_scale: 0.1       # decikelvin -> kelvin
+    i2c.temperature_offset_c: -273.15
+
+    i2c.reconnect_interval_sec: 1.0

@@ -1,0 +1,8 @@
+bms_acceptance:
+  ros__parameters:
+
+    summary_name: "layer02-11/bms/summary"
+
+    timeout_sec: 30.0
+
+    required_consecutive_ok: 5
