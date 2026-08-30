@@ -1,0 +1,22 @@
+speaker_fault_injection_test:
+  ros__parameters:
+
+    audio_topic: "/speaker/audio/playback"
+    diagnostics_topic: "/diagnostics"
+
+    sample_rate: 16000
+    samples_per_channel: 320
+
+    frequency_hz: 440.0
+
+    normal_rate_hz: 50.0
+
+    # Deliberately much faster than the 20-ms virtual backend.
+    overload_rate_hz: 500.0
+
+    # Supervisor maximum accepted frame age is 200 ms.
+    stale_age_ms: 1000
+
+    required_recovery_cycles: 3
+
+    timeout_sec: 45.0

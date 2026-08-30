@@ -1,0 +1,15 @@
+speaker_acceptance:
+  ros__parameters:
+
+    diagnostics_topic: "/diagnostics"
+
+    timeout_sec: 30.0
+
+    required_consecutive_ok: 5
+
+    required_status_names:
+      - "layer02-07/speaker/summary"
+      - "layer02-07/speaker/input"
+      - "layer02-07/speaker/device"
+      - "layer02-07/speaker/playback"
+      - "layer02-07/speaker/buffer"

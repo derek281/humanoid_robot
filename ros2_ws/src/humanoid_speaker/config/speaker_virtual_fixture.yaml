@@ -1,0 +1,15 @@
+speaker_virtual_fixture:
+  ros__parameters:
+
+    output_topic: "/speaker/audio/playback"
+    frame_id: "speaker_virtual_fixture"
+
+    sample_rate: 16000
+    channels: 1
+    samples_per_channel: 320
+    encoding: "S16_LE"
+
+    frequency_hz: 440.0
+    amplitude_fraction: 0.25
+
+    publish_rate_hz: 50.0
