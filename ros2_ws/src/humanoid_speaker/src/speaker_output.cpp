@@ -1,4 +1,5 @@
 #include <chrono>
+#include <condition_variable>
 #include <cstdint>
 #include <deque>
 #include <functional>
@@ -6,9 +7,10 @@
 #include <mutex>
 #include <stdexcept>
 #include <string>
+#include <thread>
+#include <utility>
 
 #include "rclcpp/rclcpp.hpp"
-
 #include "std_srvs/srv/trigger.hpp"
 
 #include "humanoid_audio_msgs/msg/audio_frame.hpp"
@@ -18,11 +20,15 @@
 #include "humanoid_audio_msgs/srv/set_speaker_mute.hpp"
 #include "humanoid_audio_msgs/srv/speaker_status.hpp"
 
+#include "humanoid_speaker/pcm_processor.hpp"
+
 
 class SpeakerOutput : public rclcpp::Node
 {
 public:
-  using AudioFrame = humanoid_audio_msgs::msg::AudioFrame;
+  using AudioFrame =
+    humanoid_audio_msgs::msg::AudioFrame;
+
 
   SpeakerOutput()
   : Node("speaker_output")
@@ -32,10 +38,11 @@ public:
     validate_parameters();
 
     create_ros_interfaces();
+    start_playback_worker();
 
     RCLCPP_INFO(
       get_logger(),
-      "Layer 02-07.03 speaker_output started");
+      "Layer 02-07.04 speaker_output started");
 
     RCLCPP_INFO(
       get_logger(),
@@ -60,16 +67,27 @@ public:
 
     RCLCPP_INFO(
       get_logger(),
+      "PCM processing worker started");
+
+    RCLCPP_INFO(
+      get_logger(),
       "Configured backend='%s', device='%s'",
       backend_.c_str(),
       alsa_device_.c_str());
 
     RCLCPP_WARN(
       get_logger(),
-      "02-07.03 has no playback backend yet. "
-      "Accepted frames remain in the bounded queue; "
-      "device_connected=false and frames_played=0 are expected.");
+      "02-07.04 has no speaker backend yet. "
+      "PCM frames are validated, queued, dequeued and processed, "
+      "but frames_played remains 0.");
   }
+
+
+  ~SpeakerOutput() override
+  {
+    stop_playback_worker();
+  }
+
 
 private:
   enum class ValidationResult
@@ -88,74 +106,117 @@ private:
 
   void declare_parameters()
   {
-    declare_parameter<std::string>("backend", "virtual");
+    declare_parameter<std::string>(
+      "backend",
+      "virtual");
 
-    declare_parameter<int>("sample_rate", 16000);
-    declare_parameter<int>("channels", 1);
-    declare_parameter<int>("samples_per_channel", 320);
-    declare_parameter<std::string>("encoding", "S16_LE");
+    declare_parameter<int>(
+      "sample_rate",
+      16000);
 
-    declare_parameter<double>("gain", 0.70);
-    declare_parameter<bool>("mute", false);
+    declare_parameter<int>(
+      "channels",
+      1);
 
-    declare_parameter<int>("max_queue_frames", 10);
-    declare_parameter<int>("max_frame_age_ms", 200);
+    declare_parameter<int>(
+      "samples_per_channel",
+      320);
 
-    declare_parameter<std::string>("alsa_device", "default");
-    declare_parameter<int>("reconnect_period_ms", 1000);
+    declare_parameter<std::string>(
+      "encoding",
+      "S16_LE");
 
-    declare_parameter<double>("state_rate_hz", 10.0);
+    declare_parameter<double>(
+      "gain",
+      0.70);
+
+    declare_parameter<bool>(
+      "mute",
+      false);
+
+    declare_parameter<int>(
+      "max_queue_frames",
+      10);
+
+    declare_parameter<int>(
+      "max_frame_age_ms",
+      200);
+
+    declare_parameter<std::string>(
+      "alsa_device",
+      "default");
+
+    declare_parameter<int>(
+      "reconnect_period_ms",
+      1000);
+
+    declare_parameter<double>(
+      "state_rate_hz",
+      10.0);
   }
 
 
   void load_parameters()
   {
-    backend_ = get_parameter("backend").as_string();
+    backend_ =
+      get_parameter("backend").as_string();
 
     sample_rate_ =
       static_cast<int>(
-      get_parameter("sample_rate").as_int());
+      get_parameter(
+        "sample_rate").as_int());
 
     channels_ =
       static_cast<int>(
-      get_parameter("channels").as_int());
+      get_parameter(
+        "channels").as_int());
 
     samples_per_channel_ =
       static_cast<int>(
-      get_parameter("samples_per_channel").as_int());
+      get_parameter(
+        "samples_per_channel").as_int());
 
     encoding_ =
-      get_parameter("encoding").as_string();
+      get_parameter(
+      "encoding").as_string();
 
     gain_ =
-      get_parameter("gain").as_double();
+      get_parameter(
+      "gain").as_double();
 
     muted_ =
-      get_parameter("mute").as_bool();
+      get_parameter(
+      "mute").as_bool();
 
     max_queue_frames_ =
       static_cast<int>(
-      get_parameter("max_queue_frames").as_int());
+      get_parameter(
+        "max_queue_frames").as_int());
 
     max_frame_age_ms_ =
       static_cast<int>(
-      get_parameter("max_frame_age_ms").as_int());
+      get_parameter(
+        "max_frame_age_ms").as_int());
 
     alsa_device_ =
-      get_parameter("alsa_device").as_string();
+      get_parameter(
+      "alsa_device").as_string();
 
     reconnect_period_ms_ =
       static_cast<int>(
-      get_parameter("reconnect_period_ms").as_int());
+      get_parameter(
+        "reconnect_period_ms").as_int());
 
     state_rate_hz_ =
-      get_parameter("state_rate_hz").as_double();
+      get_parameter(
+      "state_rate_hz").as_double();
   }
 
 
   void validate_parameters()
   {
-    if (backend_ != "virtual" &&
+    if (
+      backend_ != "virtual" &&
       backend_ != "alsa")
     {
       throw std::runtime_error(
@@ -182,7 +243,10 @@ private:
               "02-07 currently supports only S16_LE");
     }
 
-    if (gain_ < 0.0 || gain_ > 1.0) {
+    if (
+      gain_ < 0.0 ||
+      gain_ > 1.0)
+    {
       throw std::runtime_error(
               "gain must be in range 0.0 ... 1.0");
     }
@@ -216,14 +280,14 @@ private:
 
   std::size_t expected_payload_bytes() const
   {
-    /*
-     * S16_LE = 16 bits = 2 bytes/sample.
-     */
-    constexpr std::size_t bytes_per_sample = 2U;
+    constexpr std::size_t bytes_per_sample =
+      2U;
 
     return
-      static_cast<std::size_t>(samples_per_channel_) *
-      static_cast<std::size_t>(channels_) *
+      static_cast<std::size_t>(
+        samples_per_channel_) *
+      static_cast<std::size_t>(
+        channels_) *
       bytes_per_sample;
   }
 
@@ -231,10 +295,12 @@ private:
   void create_ros_interfaces()
   {
     auto playback_qos =
-      rclcpp::QoS(rclcpp::KeepLast(5));
+      rclcpp::QoS(
+      rclcpp::KeepLast(5));
 
     playback_qos.reliable();
     playback_qos.durability_volatile();
+
 
     audio_sub_ =
       create_subscription<AudioFrame>(
@@ -247,10 +313,12 @@ private:
 
 
     auto state_qos =
-      rclcpp::QoS(rclcpp::KeepLast(1));
+      rclcpp::QoS(
+      rclcpp::KeepLast(1));
 
     state_qos.reliable();
     state_qos.durability_volatile();
+
 
     state_pub_ =
       create_publisher<
@@ -293,7 +361,8 @@ private:
 
 
     stop_service_ =
-      create_service<std_srvs::srv::Trigger>(
+      create_service<
+      std_srvs::srv::Trigger>(
       "/speaker/stop",
       std::bind(
         &SpeakerOutput::stop_callback,
@@ -310,9 +379,11 @@ private:
       period_ms = 1;
     }
 
+
     state_timer_ =
       create_wall_timer(
-      std::chrono::milliseconds(period_ms),
+      std::chrono::milliseconds(
+        period_ms),
       std::bind(
         &SpeakerOutput::publish_state,
         this));
@@ -323,43 +394,60 @@ private:
     const AudioFrame & msg,
     std::string & reason)
   {
-    if (msg.sample_rate !=
-      static_cast<uint32_t>(sample_rate_))
+    if (
+      msg.sample_rate !=
+      static_cast<uint32_t>(
+        sample_rate_))
     {
       reason =
         "sample_rate=" +
-        std::to_string(msg.sample_rate) +
+        std::to_string(
+        msg.sample_rate) +
         ", expected=" +
-        std::to_string(sample_rate_);
+        std::to_string(
+        sample_rate_);
 
-      return ValidationResult::WRONG_SAMPLE_RATE;
+      return
+        ValidationResult::
+        WRONG_SAMPLE_RATE;
     }
 
 
-    if (msg.channels !=
-      static_cast<uint16_t>(channels_))
+    if (
+      msg.channels !=
+      static_cast<uint16_t>(
+        channels_))
     {
       reason =
         "channels=" +
-        std::to_string(msg.channels) +
+        std::to_string(
+        msg.channels) +
         ", expected=" +
-        std::to_string(channels_);
+        std::to_string(
+        channels_);
 
-      return ValidationResult::WRONG_CHANNELS;
+      return
+        ValidationResult::
+        WRONG_CHANNELS;
     }
 
 
-    if (msg.samples_per_channel !=
-      static_cast<uint32_t>(samples_per_channel_))
+    if (
+      msg.samples_per_channel !=
+      static_cast<uint32_t>(
+        samples_per_channel_))
     {
       reason =
         "samples_per_channel=" +
-        std::to_string(msg.samples_per_channel) +
+        std::to_string(
+        msg.samples_per_channel) +
         ", expected=" +
-        std::to_string(samples_per_channel_);
+        std::to_string(
+        samples_per_channel_);
 
-      return ValidationResult::
-             WRONG_SAMPLES_PER_CHANNEL;
+      return
+        ValidationResult::
+        WRONG_SAMPLES_PER_CHANNEL;
     }
 
 
@@ -371,20 +459,27 @@ private:
         encoding_ +
         "'";
 
-      return ValidationResult::WRONG_ENCODING;
+      return
+        ValidationResult::
+        WRONG_ENCODING;
     }
 
 
-    if (msg.data.size() !=
+    if (
+      msg.data.size() !=
       expected_payload_bytes())
     {
       reason =
         "payload_bytes=" +
-        std::to_string(msg.data.size()) +
+        std::to_string(
+        msg.data.size()) +
         ", expected=" +
-        std::to_string(expected_payload_bytes());
+        std::to_string(
+        expected_payload_bytes());
 
-      return ValidationResult::WRONG_PAYLOAD_SIZE;
+      return
+        ValidationResult::
+        WRONG_PAYLOAD_SIZE;
     }
 
 
@@ -395,7 +490,9 @@ private:
       reason =
         "header.stamp is zero";
 
-      return ValidationResult::ZERO_TIMESTAMP;
+      return
+        ValidationResult::
+        ZERO_TIMESTAMP;
     }
 
 
@@ -406,35 +503,31 @@ private:
       now();
 
     const int64_t age_ns =
-      (current_time - frame_time).nanoseconds();
+      (current_time -
+      frame_time).nanoseconds();
 
     const int64_t limit_ns =
-      static_cast<int64_t>(max_frame_age_ms_) *
+      static_cast<int64_t>(
+        max_frame_age_ms_) *
       1000000LL;
 
 
     if (age_ns > limit_ns) {
       reason =
         "frame age=" +
-        std::to_string(age_ns / 1000000LL) +
+        std::to_string(
+        age_ns / 1000000LL) +
         " ms, max=" +
-        std::to_string(max_frame_age_ms_) +
+        std::to_string(
+        max_frame_age_ms_) +
         " ms";
 
-      return ValidationResult::STALE_TIMESTAMP;
+      return
+        ValidationResult::
+        STALE_TIMESTAMP;
     }
 
 
-    /*
-     * Use the same configured tolerance for
-     * unexpectedly future-dated frames.
-     *
-     * Example:
-     * max_frame_age_ms = 200
-     *
-     * A frame more than 200 ms into the future
-     * is rejected.
-     */
     if (age_ns < -limit_ns) {
       reason =
         "frame timestamp is " +
@@ -442,13 +535,16 @@ private:
         (-age_ns) / 1000000LL) +
         " ms in the future";
 
-      return ValidationResult::FUTURE_TIMESTAMP;
+      return
+        ValidationResult::
+        FUTURE_TIMESTAMP;
     }
 
 
     reason = "OK";
 
-    return ValidationResult::OK;
+    return
+      ValidationResult::OK;
   }
 
 
@@ -457,18 +553,14 @@ private:
   {
     return
       result ==
-      ValidationResult::STALE_TIMESTAMP;
+      ValidationResult::
+      STALE_TIMESTAMP;
   }
 
 
   void audio_callback(
     const AudioFrame::SharedPtr msg)
   {
-    /*
-     * frames_received means:
-     * every frame reaching this ROS callback,
-     * regardless of whether it is valid.
-     */
     {
       std::lock_guard<std::mutex> lock(
         state_mutex_);
@@ -477,63 +569,66 @@ private:
     }
 
 
-    std::string validation_reason;
+    std::string reason;
 
-    const ValidationResult result =
+    const auto result =
       validate_audio_frame(
       *msg,
-      validation_reason);
+      reason);
 
 
-    if (result != ValidationResult::OK) {
+    if (
+      result !=
+      ValidationResult::OK)
+    {
       {
         std::lock_guard<std::mutex> lock(
           state_mutex_);
 
         ++dropped_frames_;
+        ++invalid_frames_internal_;
 
         if (is_stale_result(result)) {
           ++stale_frames_;
         }
-
-        ++invalid_frames_internal_;
       }
+
 
       RCLCPP_WARN(
         get_logger(),
         "Rejected AudioFrame: %s",
-        validation_reason.c_str());
+        reason.c_str());
 
       return;
     }
 
 
-    bool dropped_oldest = false;
+    bool dropped_oldest =
+      false;
+
 
     {
       std::lock_guard<std::mutex> lock(
         state_mutex_);
 
-      /*
-       * Queue is strictly bounded.
-       *
-       * When full, remove the oldest audio so
-       * newer speech is preferred over stale speech.
-       */
+
       if (
         playback_queue_.size() >=
         static_cast<std::size_t>(
-        max_queue_frames_))
+          max_queue_frames_))
       {
         playback_queue_.pop_front();
 
         ++dropped_frames_;
         ++queue_overflow_drops_internal_;
 
-        dropped_oldest = true;
+        dropped_oldest =
+          true;
       }
 
-      playback_queue_.push_back(*msg);
+
+      playback_queue_.push_back(
+        *msg);
 
       queue_frames_ =
         static_cast<uint32_t>(
@@ -541,26 +636,207 @@ private:
     }
 
 
+    queue_cv_.notify_one();
+
+
     if (dropped_oldest) {
       RCLCPP_WARN(
         get_logger(),
-        "Playback queue full: dropped oldest frame; "
+        "Playback queue full: "
+        "dropped oldest frame; "
         "capacity=%d",
         max_queue_frames_);
     }
   }
 
 
+  void start_playback_worker()
+  {
+    playback_worker_ =
+      std::thread(
+      &SpeakerOutput::playback_worker_loop,
+      this);
+  }
+
+
+  void stop_playback_worker()
+  {
+    {
+      std::lock_guard<std::mutex> lock(
+        state_mutex_);
+
+      worker_shutdown_ =
+        true;
+
+      ++stop_epoch_;
+    }
+
+    queue_cv_.notify_all();
+
+
+    if (
+      playback_worker_.joinable())
+    {
+      playback_worker_.join();
+    }
+  }
+
+
+  void playback_worker_loop()
+  {
+    while (true) {
+
+      AudioFrame frame;
+
+      double gain_snapshot =
+        1.0;
+
+      bool mute_snapshot =
+        false;
+
+      uint64_t epoch_snapshot =
+        0;
+
+
+      {
+        std::unique_lock<std::mutex> lock(
+          state_mutex_);
+
+
+        queue_cv_.wait(
+          lock,
+          [this]()
+          {
+            return
+              worker_shutdown_ ||
+              !playback_queue_.empty();
+          });
+
+
+        if (worker_shutdown_) {
+          return;
+        }
+
+
+        frame =
+          std::move(
+          playback_queue_.front());
+
+        playback_queue_.pop_front();
+
+
+        queue_frames_ =
+          static_cast<uint32_t>(
+          playback_queue_.size());
+
+
+        /*
+         * Snapshot the control state at the instant
+         * this frame begins processing.
+         */
+        gain_snapshot =
+          gain_;
+
+        mute_snapshot =
+          muted_;
+
+        epoch_snapshot =
+          stop_epoch_;
+      }
+
+
+      try {
+        const auto process_result =
+          humanoid_speaker::
+          PcmProcessor::
+          process_s16_le(
+            frame.data,
+            gain_snapshot,
+            mute_snapshot);
+
+
+        {
+          std::lock_guard<std::mutex> lock(
+            state_mutex_);
+
+
+          /*
+           * If /speaker/stop happened after this
+           * frame was dequeued, discard the processed
+           * frame rather than passing it to a backend.
+           */
+          if (
+            epoch_snapshot !=
+            stop_epoch_)
+          {
+            ++stop_discarded_frames_internal_;
+
+            continue;
+          }
+
+
+          ++frames_processed_internal_;
+
+          last_processed_peak_internal_ =
+            process_result.peak_abs;
+
+          last_processed_rms_internal_ =
+            process_result.rms;
+        }
+
+
+        /*
+         * IMPORTANT:
+         *
+         * The next stage will eventually be:
+         *
+         * backend_->write(frame.data)
+         *
+         * frames_played_ increments ONLY after
+         * successful backend output.
+         *
+         * No backend exists in 02-07.04,
+         * therefore frames_played remains zero.
+         */
+
+      } catch (
+          const std::exception & e)
+      {
+        {
+          std::lock_guard<std::mutex> lock(
+            state_mutex_);
+
+          ++dropped_frames_;
+          ++processing_errors_internal_;
+        }
+
+
+        RCLCPP_ERROR(
+          get_logger(),
+          "PCM processing failure: %s",
+          e.what());
+      }
+    }
+  }
+
+
   void publish_state()
   {
-    humanoid_audio_msgs::msg::SpeakerState state;
+    humanoid_audio_msgs::msg::
+      SpeakerState state;
 
-    state.header.stamp = now();
-    state.header.frame_id = "speaker";
+
+    state.header.stamp =
+      now();
+
+    state.header.frame_id =
+      "speaker";
+
 
     {
       std::lock_guard<std::mutex> lock(
         state_mutex_);
+
 
       state.device_connected =
         device_connected_;
@@ -572,7 +848,8 @@ private:
         muted_;
 
       state.gain =
-        static_cast<float>(gain_);
+        static_cast<float>(
+        gain_);
 
       state.queue_frames =
         queue_frames_;
@@ -620,7 +897,9 @@ private:
         status_;
     }
 
-    state_pub_->publish(state);
+
+    state_pub_->publish(
+      state);
   }
 
 
@@ -634,10 +913,13 @@ private:
   {
     (void)request;
 
+
     std::lock_guard<std::mutex> lock(
       state_mutex_);
 
-    response->success = true;
+
+    response->success =
+      true;
 
     response->device_connected =
       device_connected_;
@@ -649,7 +931,8 @@ private:
       muted_;
 
     response->gain =
-      static_cast<float>(gain_);
+      static_cast<float>(
+      gain_);
 
     response->queue_frames =
       queue_frames_;
@@ -696,9 +979,18 @@ private:
     response->status =
       status_;
 
+
     response->message =
-      "PCM validation and bounded queue healthy; "
-      "playback backend is not implemented yet";
+      "PCM worker healthy; processed_frames=" +
+      std::to_string(
+        frames_processed_internal_) +
+      ", last_peak=" +
+      std::to_string(
+        last_processed_peak_internal_) +
+      ", last_rms=" +
+      std::to_string(
+        last_processed_rms_internal_) +
+      "; playback backend is not implemented yet";
   }
 
 
@@ -713,14 +1005,17 @@ private:
     std::lock_guard<std::mutex> lock(
       state_mutex_);
 
+
     if (
       request->gain < 0.0F ||
       request->gain > 1.0F)
     {
-      response->success = false;
+      response->success =
+        false;
 
       response->applied_gain =
-        static_cast<float>(gain_);
+        static_cast<float>(
+        gain_);
 
       response->message =
         "gain rejected: valid range "
@@ -729,17 +1024,21 @@ private:
       return;
     }
 
+
     gain_ =
       static_cast<double>(
       request->gain);
 
-    response->success = true;
+
+    response->success =
+      true;
 
     response->applied_gain =
       request->gain;
 
     response->message =
       "speaker software gain updated";
+
 
     RCLCPP_INFO(
       get_logger(),
@@ -759,10 +1058,13 @@ private:
     std::lock_guard<std::mutex> lock(
       state_mutex_);
 
+
     muted_ =
       request->mute;
 
-    response->success = true;
+
+    response->success =
+      true;
 
     response->muted =
       muted_;
@@ -772,139 +1074,260 @@ private:
       "speaker muted" :
       "speaker unmuted";
 
+
     RCLCPP_INFO(
       get_logger(),
       "Speaker mute = %s",
-      muted_ ? "true" : "false");
+      muted_ ?
+      "true" :
+      "false");
   }
 
 
   void stop_callback(
     const std::shared_ptr<
-      std_srvs::srv::Trigger::Request> request,
+      std_srvs::srv::
+      Trigger::Request> request,
     std::shared_ptr<
-      std_srvs::srv::Trigger::Response> response)
+      std_srvs::srv::
+      Trigger::Response> response)
   {
     (void)request;
 
-    std::lock_guard<std::mutex> lock(
-      state_mutex_);
 
-    playback_queue_.clear();
+    {
+      std::lock_guard<std::mutex> lock(
+        state_mutex_);
 
-    queue_frames_ = 0;
 
-    playback_active_ = false;
+      /*
+       * Increment the epoch first.
+       *
+       * A worker frame that was already removed
+       * from the queue will see the epoch change
+       * before it reaches the future backend.
+       */
+      ++stop_epoch_;
 
-    response->success = true;
+
+      playback_queue_.clear();
+
+      queue_frames_ =
+        0;
+
+      playback_active_ =
+        false;
+
+      last_processed_peak_internal_ =
+        0;
+
+      last_processed_rms_internal_ =
+        0.0;
+    }
+
+
+    queue_cv_.notify_all();
+
+
+    response->success =
+      true;
 
     response->message =
-      "speaker queue cleared; "
-      "no playback backend exists yet";
+      "speaker processing queue flushed; "
+      "current pre-backend frame invalidated";
+
 
     RCLCPP_INFO(
       get_logger(),
       "Speaker stop requested: "
-      "playback queue cleared");
+      "queue flushed and playback epoch invalidated");
   }
 
 
   std::mutex state_mutex_;
 
+  std::condition_variable queue_cv_;
+
   std::deque<AudioFrame>
-  playback_queue_;
+    playback_queue_;
+
+  std::thread playback_worker_;
+
+
+  bool worker_shutdown_{
+    false};
+
+
+  /*
+   * Incremented every time STOP occurs.
+   *
+   * This prevents a frame already removed from
+   * the queue from continuing to future hardware
+   * after STOP.
+   */
+  uint64_t stop_epoch_{
+    0};
 
 
   std::string backend_;
   std::string encoding_;
   std::string alsa_device_;
 
-  int sample_rate_{16000};
-  int channels_{1};
-  int samples_per_channel_{320};
 
-  double gain_{0.70};
-  bool muted_{false};
+  int sample_rate_{
+    16000};
 
-  int max_queue_frames_{10};
-  int max_frame_age_ms_{200};
+  int channels_{
+    1};
 
-  int reconnect_period_ms_{1000};
-  double state_rate_hz_{10.0};
+  int samples_per_channel_{
+    320};
 
 
-  bool device_connected_{false};
-  bool playback_active_{false};
+  double gain_{
+    0.70};
 
-  uint32_t queue_frames_{0};
+  bool muted_{
+    false};
 
-  uint64_t frames_received_{0};
-  uint64_t frames_played_{0};
 
-  uint64_t dropped_frames_{0};
-  uint64_t stale_frames_{0};
+  int max_queue_frames_{
+    10};
 
-  uint64_t underrun_count_{0};
-  uint64_t reconnect_count_{0};
+  int max_frame_age_ms_{
+    200};
+
+
+  int reconnect_period_ms_{
+    1000};
+
+  double state_rate_hz_{
+    10.0};
+
+
+  bool device_connected_{
+    false};
+
+  bool playback_active_{
+    false};
+
+
+  uint32_t queue_frames_{
+    0};
+
+
+  uint64_t frames_received_{
+    0};
+
+  uint64_t frames_played_{
+    0};
+
+  uint64_t dropped_frames_{
+    0};
+
+  uint64_t stale_frames_{
+    0};
+
+  uint64_t underrun_count_{
+    0};
+
+  uint64_t reconnect_count_{
+    0};
 
 
   /*
-   * Internal counters are intentionally not part
-   * of the frozen SpeakerState interface.
+   * Internal processing counters.
+   *
+   * These do NOT change the frozen public
+   * SpeakerState interface.
    */
-  uint64_t invalid_frames_internal_{0};
-  uint64_t queue_overflow_drops_internal_{0};
+  uint64_t invalid_frames_internal_{
+    0};
+
+  uint64_t queue_overflow_drops_internal_{
+    0};
+
+  uint64_t frames_processed_internal_{
+    0};
+
+  uint64_t processing_errors_internal_{
+    0};
+
+  uint64_t stop_discarded_frames_internal_{
+    0};
+
+
+  int32_t last_processed_peak_internal_{
+    0};
+
+  double last_processed_rms_internal_{
+    0.0};
 
 
   std::string status_{
-    "QUEUE_READY_BACKEND_NOT_IMPLEMENTED"};
+    "PROCESSING_READY_BACKEND_NOT_IMPLEMENTED"};
 
 
   rclcpp::Subscription<
     AudioFrame>::SharedPtr
-  audio_sub_;
+    audio_sub_;
+
 
   rclcpp::Publisher<
     humanoid_audio_msgs::msg::
     SpeakerState>::SharedPtr
-  state_pub_;
+    state_pub_;
+
 
   rclcpp::Service<
     humanoid_audio_msgs::srv::
     SpeakerStatus>::SharedPtr
-  status_service_;
+    status_service_;
+
 
   rclcpp::Service<
     humanoid_audio_msgs::srv::
     SetSpeakerGain>::SharedPtr
-  gain_service_;
+    gain_service_;
+
 
   rclcpp::Service<
     humanoid_audio_msgs::srv::
     SetSpeakerMute>::SharedPtr
-  mute_service_;
+    mute_service_;
+
 
   rclcpp::Service<
-    std_srvs::srv::Trigger>::SharedPtr
-  stop_service_;
+    std_srvs::srv::
+    Trigger>::SharedPtr
+    stop_service_;
+
 
   rclcpp::TimerBase::SharedPtr
-  state_timer_;
+    state_timer_;
 };
 
 
-int main(int argc, char * argv[])
+int main(
+  int argc,
+  char * argv[])
 {
-  rclcpp::init(argc, argv);
+  rclcpp::init(
+    argc,
+    argv);
+
 
   try {
     auto node =
-      std::make_shared<SpeakerOutput>();
+      std::make_shared<
+      SpeakerOutput>();
 
-    rclcpp::spin(node);
+    rclcpp::spin(
+      node);
 
-  } catch (const std::exception & e) {
-
+  } catch (
+      const std::exception & e)
+  {
     RCLCPP_FATAL(
       rclcpp::get_logger(
         "speaker_output"),
@@ -915,6 +1338,7 @@ int main(int argc, char * argv[])
 
     return 2;
   }
+
 
   rclcpp::shutdown();
 
