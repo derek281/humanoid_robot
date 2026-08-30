@@ -1,0 +1,24 @@
+bms_supervisor:
+  ros__parameters:
+
+    battery_topic: "/battery/status"
+    diagnostics_topic: "/diagnostics"
+
+    summary_name: "layer02-11/bms/summary"
+    communication_name: "layer02-11/bms/communication"
+    battery_name: "layer02-11/bms/battery"
+    temperature_name: "layer02-11/bms/temperature"
+
+    expected_rate_hz: 10.0
+    rate_tolerance_fraction: 0.25
+
+    stale_timeout_sec: 1.0
+
+    min_voltage_v: 1.0
+    max_voltage_v: 100.0
+
+    require_percentage: false
+    require_temperature: false
+
+    min_temperature_c: -40.0
+    max_temperature_c: 100.0
