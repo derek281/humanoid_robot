@@ -1,0 +1,22 @@
+speaker_supervisor:
+  ros__parameters:
+
+    audio_topic: "/speaker/audio/playback"
+    state_topic: "/speaker/state"
+    diagnostics_topic: "/diagnostics"
+
+    state_timeout_ms: 500
+    max_frame_age_ms: 200
+
+    diagnostic_rate_hz: 2.0
+
+    expected_sample_rate: 16000
+    expected_channels: 1
+    expected_samples_per_channel: 320
+    expected_encoding: "S16_LE"
+
+    max_queue_frames: 10
+
+    max_dropped_frames_warn: 0
+    max_stale_frames_warn: 0
+    max_underruns_warn: 0

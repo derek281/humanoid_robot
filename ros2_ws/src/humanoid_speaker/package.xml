@@ -18,4 +18,7 @@
   <export>
     <build_type>ament_cmake</build_type>
   </export>
+
+  <build_depend>libasound2-dev</build_depend>
+  <exec_depend>libasound2</exec_depend>
 </package>

@@ -1,0 +1,17 @@
+speaker_acceptance:
+  ros__parameters:
+
+    diagnostics_topic: "/diagnostics"
+
+    timeout_sec: 30.0
+
+    required_consecutive_ok: 5
+
+    result_label: "LAYER 02-07 PHYSICAL ACCEPTANCE"
+
+    required_status_names:
+      - "layer02-07/speaker/summary"
+      - "layer02-07/speaker/input"
+      - "layer02-07/speaker/device"
+      - "layer02-07/speaker/playback"
+      - "layer02-07/speaker/buffer"
