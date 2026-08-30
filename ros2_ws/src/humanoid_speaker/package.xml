@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>humanoid_speaker</name>
+  <version>0.2.0</version>
+  <description>Layer 02-07 humanoid speaker driver core node.</description>
+
+  <maintainer email="robot-development@example.com">Robot Development Team</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>rclcpp</depend>
+  <depend>std_msgs</depend>
+  <depend>std_srvs</depend>
+  <depend>diagnostic_msgs</depend>
+  <depend>humanoid_audio_msgs</depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

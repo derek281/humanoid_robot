@@ -1,0 +1,5 @@
+bool mute
+---
+bool success
+bool muted
+string message
