@@ -1,0 +1,14 @@
+speaker_output:
+  ros__parameters:
+    backend: "virtual"
+    sample_rate: 16000
+    channels: 1
+    samples_per_channel: 320
+    encoding: "S16_LE"
+    gain: 0.70
+    mute: false
+    max_queue_frames: 10
+    max_frame_age_ms: 200
+    alsa_device: "default"
+    reconnect_period_ms: 1000
+    state_rate_hz: 10.0

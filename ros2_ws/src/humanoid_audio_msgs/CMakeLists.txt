@@ -17,7 +17,11 @@ rosidl_generate_interfaces(${PROJECT_NAME}
 
   "srv/MicrophoneStatus.srv"
 
-  DEPENDENCIES
+    "msg/SpeakerState.msg"
+  "srv/SpeakerStatus.srv"
+  "srv/SetSpeakerGain.srv"
+  "srv/SetSpeakerMute.srv"
+DEPENDENCIES
     std_msgs
 )
 

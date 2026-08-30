@@ -1,0 +1,5 @@
+float32 gain
+---
+bool success
+float32 applied_gain
+string message
