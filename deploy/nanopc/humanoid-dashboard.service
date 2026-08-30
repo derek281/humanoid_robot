@@ -1,0 +1,17 @@
+[Unit]
+Description=Humanoid Robot Dashboard API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=robot
+WorkingDirectory=/opt/humanoid_robot/dashboard/backend
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/humanoid_robot/dashboard/backend/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+Restart=on-failure
+RestartSec=2
+Nice=10
+
+[Install]
+WantedBy=multi-user.target
