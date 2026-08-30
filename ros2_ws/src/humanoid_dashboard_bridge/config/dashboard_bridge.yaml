@@ -1,0 +1,8 @@
+dashboard_bridge:
+  ros__parameters:
+    joint_states_topic: /joint_states
+    battery_topic: /battery_state
+    imu_topic: /pelvis_imu_broadcaster/imu
+    diagnostics_topic: /diagnostics
+    output_topic: /humanoid/dashboard/telemetry_json
+    publish_rate_hz: 20.0
