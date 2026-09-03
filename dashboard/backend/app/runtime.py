@@ -1,32 +1,455 @@
 from __future__ import annotations
-import asyncio, math, time
+
+import asyncio
+import math
+import time
+
 from .database import JOINTS, list_poses
+
 
 class Runtime:
     def __init__(self):
-        self.vx=self.vy=self.wz=0.0; self.command_source="JOYSTICK"; self.robot_mode="STANDING"; self.action_task=None
-        self.action_state={"state":"IDLE","action_name":None,"step_index":0,"step_count":0,"progress":0.0}
-        self.q={name:0.0 for name in JOINTS}; self.q_des=dict(self.q); self.start=time.monotonic()
+        # ------------------------------------------------------------
+        # Base velocity command state
+        # ------------------------------------------------------------
+        self.vx = 0.0
+        self.vy = 0.0
+        self.wz = 0.0
+
+        # ------------------------------------------------------------
+        # Command arbitration
+        # ------------------------------------------------------------
+        self.command_source = "NONE"
+        self.command_timestamp = time.monotonic()
+        self.command_timeout_sec = 0.50
+
+        self.command_priorities = {
+            "NONE": 0,
+            "DASHBOARD": 10,
+            "ACTION": 20,
+            "JOYSTICK": 30,
+            "STOP": 100,
+        }
+
+        # ------------------------------------------------------------
+        # Robot / action state
+        # ------------------------------------------------------------
+        self.robot_mode = "STANDING"
+        self.action_task = None
+
+        self.action_state = {
+            "state": "IDLE",
+            "action_name": None,
+            "step_index": 0,
+            "step_count": 0,
+            "progress": 0.0,
+        }
+
+        # ------------------------------------------------------------
+        # Joint state
+        #
+        # q     = simulated measured joint position
+        # q_des = desired joint position
+        # ------------------------------------------------------------
+        self.q = {
+            name: 0.0
+            for name in JOINTS
+        }
+
+        self.q_des = {
+            name: 0.0
+            for name in JOINTS
+        }
+
+        # ------------------------------------------------------------
+        # Simulated joint-control parameters
+        # ------------------------------------------------------------
+        self.kp = {
+            name: 180.0 if "knee" in name else 100.0
+            for name in JOINTS
+        }
+
+        self.kd = {
+            name: 5.0 if "knee" in name else 3.0
+            for name in JOINTS
+        }
+
+        self.tau_ff = {
+            name: 0.0
+            for name in JOINTS
+        }
+
+        self.start = time.monotonic()
+
+    # ==============================================================
+    # Calibration
+    # ==============================================================
+
+    def apply_calibration(
+        self,
+        *,
+        joint: str,
+        q_des: float,
+        kp: float,
+        kd: float,
+        tau_ff: float,
+    ):
+        if joint not in self.q_des:
+            return {
+                "accepted": False,
+                "reason": f"unknown joint: {joint}",
+            }
+
+        self.q_des[joint] = q_des
+        self.kp[joint] = kp
+        self.kd[joint] = kd
+        self.tau_ff[joint] = tau_ff
+
+        return {
+            "accepted": True,
+            "reason": "simulation calibration applied",
+        }
+
+    # ==============================================================
+    # Command arbitration
+    # ==============================================================
+
+    def command_priority(self, source: str) -> int:
+        return self.command_priorities.get(
+            source.upper(),
+            -1,
+        )
+
+    def set_velocity_command(
+        self,
+        *,
+        source: str,
+        vx: float,
+        vy: float,
+        wz: float,
+    ):
+        source = source.upper()
+
+        if source not in self.command_priorities:
+            return {
+                "accepted": False,
+                "reason": "unknown command source",
+            }
+
+        current_priority = self.command_priority(
+            self.command_source
+        )
+
+        incoming_priority = self.command_priority(source)
+
+        now = time.monotonic()
+
+        current_expired = (
+            now - self.command_timestamp
+            > self.command_timeout_sec
+        )
+
+        if (
+            self.command_source != "NONE"
+            and not current_expired
+            and incoming_priority < current_priority
+        ):
+            return {
+                "accepted": False,
+                "reason": (
+                    f"{source} priority "
+                    f"{incoming_priority} < "
+                    f"{self.command_source} priority "
+                    f"{current_priority}"
+                ),
+            }
+
+        self.command_source = source
+        self.command_timestamp = now
+
+        self.vx = vx
+        self.vy = vy
+        self.wz = wz
+
+        return {
+            "accepted": True,
+            "reason": "accepted",
+        }
+
+    def stop_command(self):
+        self.vx = 0.0
+        self.vy = 0.0
+        self.wz = 0.0
+
+        self.command_source = "STOP"
+        self.command_timestamp = time.monotonic()
+
+    def apply_command_watchdog(self):
+        if self.command_source in {
+            "NONE",
+            "STOP",
+        }:
+            return
+
+        age = (
+            time.monotonic()
+            - self.command_timestamp
+        )
+
+        if age > self.command_timeout_sec:
+            self.vx = 0.0
+            self.vy = 0.0
+            self.wz = 0.0
+
+            self.command_source = "NONE"
+
+    # ==============================================================
+    # Telemetry
+    # ==============================================================
+
     def telemetry(self):
-        t=time.monotonic()-self.start
-        rows=[]
-        for i,name in enumerate(JOINTS):
-            # small simulated measured tracking response
-            self.q[name]+=0.15*(self.q_des[name]-self.q[name])
-            dq=(self.q_des[name]-self.q[name])*2
-            kp=180.0 if "knee" in name else 100.0; kd=5.0 if "knee" in name else 3.0; ff=0.0; tau=kp*(self.q_des[name]-self.q[name])-kd*dq+ff
-            rows.append({"name":name,"q":self.q[name],"q_des":self.q_des[name],"dq":dq,"dq_des":0.0,"kp":kp,"kd":kd,"tau_ff":ff,"tau_cmd":tau,"tau_measured":tau*.96,"temperature":39+(i%5)})
-        return {"connected":True,"timestamp":time.time(),"robot_mode":self.robot_mode,"command_source":self.command_source,"command":{"vx":self.vx,"vy":self.vy,"wz":self.wz},"base":{"position":[0,0,.92+0.003*math.sin(t)],"quaternion":[1,0,0,0]},"battery":{"percentage":78,"voltage":47.6,"current":8.2,"temperature":34,"state":"DISCHARGING","bms_ok":True},"safety":{"safe":True,"estop_ok":True,"watchdog_ok":True,"fall_detector_ok":True},"sensors":{"imu_hz":249.9,"lidar_hz":10.0,"rgb_fps":30.0,"depth_fps":30.0},"compute":{"nanopc_cpu":38,"nanopc_ram":42,"nanopc_temp":57,"jetson_cpu":44,"jetson_gpu":71,"jetson_temp":62},"joints":rows,"action_player":dict(self.action_state)}
+        self.apply_command_watchdog()
+
+        t = time.monotonic() - self.start
+
+        rows = []
+
+        for i, name in enumerate(JOINTS):
+            # --------------------------------------------------------
+            # Simple simulated measured-position tracking.
+            #
+            # Every telemetry cycle q moves 15% of the remaining
+            # distance toward q_des.
+            # --------------------------------------------------------
+            self.q[name] += (
+                0.15
+                * (
+                    self.q_des[name]
+                    - self.q[name]
+                )
+            )
+
+            dq = (
+                self.q_des[name]
+                - self.q[name]
+            ) * 2.0
+
+            kp = self.kp[name]
+            kd = self.kd[name]
+            ff = self.tau_ff[name]
+
+            tau = (
+                kp
+                * (
+                    self.q_des[name]
+                    - self.q[name]
+                )
+                - kd * dq
+                + ff
+            )
+
+            rows.append(
+                {
+                    "name": name,
+                    "q": self.q[name],
+                    "q_des": self.q_des[name],
+                    "dq": dq,
+                    "dq_des": 0.0,
+                    "kp": kp,
+                    "kd": kd,
+                    "tau_ff": ff,
+                    "tau_cmd": tau,
+                    "tau_measured": tau * 0.96,
+                    "temperature": 39 + (i % 5),
+                }
+            )
+
+        return {
+            "connected": True,
+            "timestamp": time.time(),
+            "robot_mode": self.robot_mode,
+            "command_source": self.command_source,
+            "command": {
+                "vx": self.vx,
+                "vy": self.vy,
+                "wz": self.wz,
+            },
+            "base": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.92
+                    + 0.003 * math.sin(t),
+                ],
+                "quaternion": [
+                    1.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                ],
+            },
+            "battery": {
+                "percentage": 78,
+                "voltage": 47.6,
+                "current": 8.2,
+                "temperature": 34,
+                "state": "DISCHARGING",
+                "bms_ok": True,
+            },
+            "safety": {
+                "safe": True,
+                "estop_ok": True,
+                "watchdog_ok": True,
+                "fall_detector_ok": True,
+            },
+            "sensors": {
+                "imu_hz": 249.9,
+                "lidar_hz": 10.0,
+                "rgb_fps": 30.0,
+                "depth_fps": 30.0,
+            },
+            "compute": {
+                "nanopc_cpu": 38,
+                "nanopc_ram": 42,
+                "nanopc_temp": 57,
+                "jetson_cpu": 44,
+                "jetson_gpu": 71,
+                "jetson_temp": 62,
+            },
+            "joints": rows,
+            "action_player": dict(
+                self.action_state
+            ),
+        }
+
+    # ==============================================================
+    # Action simulation
+    # ==============================================================
+
     async def play(self, action):
-        poses={p["id"]:p for p in list_poses()};self.action_state={"state":"RUNNING","action_name":action["name"],"step_index":0,"step_count":len(action["steps"]),"progress":0.0};self.robot_mode="ACTION"
+        poses = {
+            p["id"]: p
+            for p in list_poses()
+        }
+
+        self.action_state = {
+            "state": "RUNNING",
+            "action_name": action["name"],
+            "step_index": 0,
+            "step_count": len(
+                action["steps"]
+            ),
+            "progress": 0.0,
+        }
+
+        self.robot_mode = "ACTION"
+
         try:
-            for idx,step in enumerate(action["steps"],1):
-                pose=poses[step["pose_id"]];start=dict(self.q_des);target={j["joint_name"]:j["position"] for j in pose["joints"]};duration=max(.05,float(step["duration"]));ticks=max(2,int(duration*50))
+            for idx, step in enumerate(
+                action["steps"],
+                1,
+            ):
+                pose = poses[
+                    step["pose_id"]
+                ]
+
+                start = dict(
+                    self.q_des
+                )
+
+                target = {
+                    j["joint_name"]:
+                    j["position"]
+                    for j in pose["joints"]
+                }
+
+                duration = max(
+                    0.05,
+                    float(
+                        step["duration"]
+                    ),
+                )
+
+                ticks = max(
+                    2,
+                    int(
+                        duration * 50
+                    ),
+                )
+
                 for k in range(ticks):
-                    u=(k+1)/ticks;s=u*u*(3-2*u)
-                    for name in JOINTS:self.q_des[name]=start.get(name,0)*(1-s)+target.get(name,start.get(name,0))*s
-                    self.action_state.update(step_index=idx,progress=(idx-1+(k+1)/ticks)/len(action["steps"]));await asyncio.sleep(duration/ticks)
-            self.action_state.update(state="COMPLETED",progress=1.0)
-        except asyncio.CancelledError:self.action_state.update(state="ABORTED");raise
-        finally:self.robot_mode="STANDING"
-runtime=Runtime()
+                    u = (
+                        (k + 1)
+                        / ticks
+                    )
+
+                    # Smoothstep / cubic interpolation.
+                    s = (
+                        u
+                        * u
+                        * (
+                            3.0
+                            - 2.0 * u
+                        )
+                    )
+
+                    for name in JOINTS:
+                        start_value = (
+                            start.get(
+                                name,
+                                0.0,
+                            )
+                        )
+
+                        target_value = (
+                            target.get(
+                                name,
+                                start_value,
+                            )
+                        )
+
+                        self.q_des[name] = (
+                            start_value
+                            * (
+                                1.0 - s
+                            )
+                            + target_value
+                            * s
+                        )
+
+                    self.action_state.update(
+                        step_index=idx,
+                        progress=(
+                            idx
+                            - 1
+                            + (
+                                (k + 1)
+                                / ticks
+                            )
+                        )
+                        / len(
+                            action["steps"]
+                        ),
+                    )
+
+                    await asyncio.sleep(
+                        duration
+                        / ticks
+                    )
+
+            self.action_state.update(
+                state="COMPLETED",
+                progress=1.0,
+            )
+
+        except asyncio.CancelledError:
+            self.action_state.update(
+                state="ABORTED"
+            )
+            raise
+
+        finally:
+            self.robot_mode = "STANDING"
+
+
+runtime = Runtime()
