@@ -25,6 +25,54 @@ export type CalibrationTransition = {
   } | null;
 };
 
+
+export type SafetyStatus = {
+  mode: string;
+  physical_output: boolean;
+  robot_mode: string;
+
+  software: {
+    software_stop_active: boolean;
+    watchdog_ok: boolean;
+    fall_detected: boolean;
+
+    fault: {
+      severity: 'OK' | 'WARN' | 'ERROR' | 'CRITICAL';
+      code: string | null;
+      message: string | null;
+    };
+
+    operational_allowed: boolean;
+  };
+
+  physical: {
+    feedback_available: boolean;
+    validated: boolean;
+
+    estop_asserted: boolean | null;
+    estop_latched: boolean | null;
+    estop_reset_permitted: boolean | null;
+
+    motor_enable_feedback: boolean | null;
+    motor_safety_gate_closed: boolean | null;
+  };
+
+  summary: {
+    state: string;
+    software_safe: boolean;
+    physical_safe: boolean | null;
+    overall_safe: boolean | null;
+  };
+
+  dashboard_authority: {
+    can_clear_physical_estop: boolean;
+    can_override_motor_safety_gate: boolean;
+  };
+
+  transition_count: number;
+  warning: string;
+};
+
 const configured = import.meta.env.VITE_API_BASE as string | undefined;
 const base = configured?.replace(/\/$/, '') ?? '';
 
@@ -38,6 +86,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  safetyStatus: () =>
+    request<SafetyStatus>(
+      '/api/safety/status',
+    ),
+
   health: () => request<{ ok: boolean; mode: string }>('/api/health'),
   telemetry: () => request<Telemetry>('/api/telemetry'),
   poses: () => request<Pose[]>('/api/motions/poses'),

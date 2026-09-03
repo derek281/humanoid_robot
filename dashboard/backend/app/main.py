@@ -17,6 +17,7 @@ from . import database as db
 from .calibration_state import calibration_state
 from .operating_mode import operating_mode
 from .safety_state import safety_state
+from .physical_estop_status import physical_estop_status
 from .joint_limits import limits_payload
 from .joint_limit_sources import (
     joint_limit_source_payload,
@@ -449,13 +450,55 @@ def get_control_joint_limits():
     }
 
 
+@app.get("/api/safety/physical-estop")
+def dashboard_physical_estop_status():
+    """Return read-only Layer 02-13 physical E-stop status.
+
+    No physical reset, clear, motor-enable, or safety-gate
+    command is exposed through this API.
+    """
+
+    return {
+        "mode": "simulation",
+        "physical_output": False,
+
+        **physical_estop_status.status(),
+
+        "warning": (
+            "Layer 02-13 physical E-stop feedback is "
+            "not connected or physically validated"
+        ),
+    }
+
+
 @app.get("/api/safety/status")
 def dashboard_safety_status():
     """Return canonical dashboard safety state.
 
-    Physical safety values remain UNKNOWN until real hardware
-    feedback is connected and validated.
+    Physical fields come from the dedicated Layer 02-13
+    read-only physical E-stop status provider.
     """
+
+    canonical = safety_state.status()
+
+    physical_estop = (
+        physical_estop_status.status()
+    )
+
+    canonical["physical"] = (
+        physical_estop["physical"]
+    )
+
+    canonical["dashboard_authority"].update(
+        physical_estop[
+            "dashboard_authority"
+        ]
+    )
+
+    # Physical safety cannot be claimed until real feedback
+    # is available and validated.
+    canonical["summary"]["physical_safe"] = None
+    canonical["summary"]["overall_safe"] = None
 
     return {
         "mode": "simulation",
@@ -464,14 +507,23 @@ def dashboard_safety_status():
         "robot_mode":
             operating_mode.status()["mode"],
 
-        **safety_state.status(),
+        **canonical,
+
+        "physical_source":
+            physical_estop["source"],
+
+        "physical_quality":
+            physical_estop["quality"],
 
         "warning": (
-            "software safety state only; physical E-stop, "
-            "motor-enable, and safety-gate feedback are "
-            "not yet connected"
+            "software safety state is available; "
+            "Layer 02-13 physical E-stop and motor-safety "
+            "feedback remain unconnected and unvalidated"
         ),
     }
+
+
+
 
 
 @app.get("/api/robot/mode")
