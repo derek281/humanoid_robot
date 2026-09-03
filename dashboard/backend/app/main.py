@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import database as db
+from .joint_limits import limits_payload
 from .models import (
     ActionIn,
     CalibrationCommand,
@@ -397,6 +398,22 @@ def stop():
 # q_des / kp / kd / tau_ff are applied to Runtime's simulated
 # joint-control state. Nothing is sent to hardware.
 # ==============================================================
+
+@app.get("/api/control/joint-limits")
+def get_control_joint_limits():
+    """Return the current dashboard software joint-limit contract."""
+
+    return {
+        "mode": "simulation",
+        "physical_limits_validated": False,
+        "joint_count": 20,
+        "joints": limits_payload(),
+        "warning": (
+            "software/simulation limits only; "
+            "physical dq/tau/mechanical limits pending"
+        ),
+    }
+
 
 @app.post("/api/calibration/command")
 def calibration(

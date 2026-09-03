@@ -7,6 +7,7 @@ import time
 from .database import JOINTS, list_poses
 
 
+from .joint_limits import validate_joint_command
 from .control_contract import default_sim_kd, default_sim_kp
 
 
@@ -97,10 +98,18 @@ class Runtime:
         kd: float,
         tau_ff: float,
     ):
-        if joint not in self.q_des:
+        valid, reason = validate_joint_command(
+            joint,
+            q_des=q_des,
+            kp=kp,
+            kd=kd,
+            tau_ff=tau_ff,
+        )
+
+        if not valid:
             return {
                 "accepted": False,
-                "reason": f"unknown joint: {joint}",
+                "reason": reason,
             }
 
         self.q_des[joint] = q_des
