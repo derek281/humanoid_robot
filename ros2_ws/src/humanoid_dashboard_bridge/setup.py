@@ -103,6 +103,15 @@ setup(
             "dashboard_virtual_service_fixture = "
             "humanoid_dashboard_bridge."
             "virtual_service_fixture:main",
+            "dashboard_virtual_action_fixture = "
+            "humanoid_dashboard_bridge."
+            "virtual_action_fixture:main",
+            "dashboard_virtual_diagnostics_fixture = "
+            "humanoid_dashboard_bridge."
+            "virtual_diagnostics_fixture:main",
+            "dashboard_virtual_joint_state_fixture = "
+            "humanoid_dashboard_bridge."
+            "virtual_joint_state_fixture:main",
         ],
 
     },

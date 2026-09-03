@@ -92,7 +92,7 @@ def test_future_computer_roles():
     )
 
 
-def test_application_ros_io_stage_02_46():
+def test_application_ros_io_stage_02_47():
 
     text=(
         PACKAGE_ROOT
@@ -121,8 +121,8 @@ def test_application_ros_io_stage_02_46():
         in text
     )
 
-    # Dashboard 02-47 is not implemented yet.
+    # Dashboard 02-47
     assert (
-        "enable_action_clients: false"
+        "enable_action_clients: true"
         in text
     )

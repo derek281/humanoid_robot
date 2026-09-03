@@ -22,4 +22,13 @@ humanoid_dashboard_bridge:
 
     enable_service_clients: true
 
-    enable_action_clients: false
+    enable_action_clients: true
+
+    enable_diagnostics_bridge: true
+
+    diagnostics_topic: /dashboard_bridge/virtual/diagnostics
+
+
+    enable_joint_state_subscription: true
+
+    joint_state_topic: /joint_states
