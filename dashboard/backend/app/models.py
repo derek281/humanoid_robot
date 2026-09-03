@@ -1,6 +1,17 @@
 from __future__ import annotations
 from pydantic import BaseModel, Field
 
+from .control_contract import (
+    SIM_KD_MAX,
+    SIM_KD_MIN,
+    SIM_KP_MAX,
+    SIM_KP_MIN,
+    SIM_Q_DES_MAX,
+    SIM_Q_DES_MIN,
+    SIM_TAU_FF_MAX,
+    SIM_TAU_FF_MIN,
+)
+
 class JointCommand(BaseModel):
     joint_name: str
     position: float
@@ -44,7 +55,19 @@ class VelocityCommand(BaseModel):
 
 class CalibrationCommand(BaseModel):
     joint: str
-    q_des: float = Field(ge=-3.2, le=3.2)
-    kp: float = Field(ge=0, le=30)
-    kd: float = Field(ge=0, le=5)
-    tau_ff: float = Field(ge=-5, le=5)
+    q_des: float = Field(
+        ge=SIM_Q_DES_MIN,
+        le=SIM_Q_DES_MAX,
+    )
+    kp: float = Field(
+        ge=SIM_KP_MIN,
+        le=SIM_KP_MAX,
+    )
+    kd: float = Field(
+        ge=SIM_KD_MIN,
+        le=SIM_KD_MAX,
+    )
+    tau_ff: float = Field(
+        ge=SIM_TAU_FF_MIN,
+        le=SIM_TAU_FF_MAX,
+    )

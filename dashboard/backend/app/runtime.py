@@ -7,6 +7,9 @@ import time
 from .database import JOINTS, list_poses
 
 
+from .control_contract import default_sim_kd, default_sim_kp
+
+
 class Runtime:
     def __init__(self):
         # ------------------------------------------------------------
@@ -65,12 +68,12 @@ class Runtime:
         # Simulated joint-control parameters
         # ------------------------------------------------------------
         self.kp = {
-            name: 180.0 if "knee" in name else 100.0
+            name: default_sim_kp(name)
             for name in JOINTS
         }
 
         self.kd = {
-            name: 5.0 if "knee" in name else 3.0
+            name: default_sim_kd(name)
             for name in JOINTS
         }
 
