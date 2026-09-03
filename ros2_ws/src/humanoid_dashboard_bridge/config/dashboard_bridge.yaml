@@ -16,10 +16,10 @@ humanoid_dashboard_bridge:
 
 
     # Added in later Dashboard 02 sections.
-    enable_topic_subscriptions: false
+    enable_topic_subscriptions: true
 
-    enable_command_publishers: false
+    enable_command_publishers: true
 
-    enable_service_clients: false
+    enable_service_clients: true
 
     enable_action_clients: false
