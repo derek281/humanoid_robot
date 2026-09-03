@@ -64,7 +64,7 @@ This is the phase you are currently working in.
 | **02-11** | Joint Position/Velocity/Torque Limits       | ✅ passed              |
 | **02-12** | "Joint Command Validation Layer"            | ✅ passed             |
 | **02-13** | Calibration Backend State Machine           | ✅ passed              |
-| **02-14** | Calibration Frontend State Integration      | Planned                |
+| **02-14** | Calibration Frontend State Integration      | ✅ passed                |
 | **02-15** | Robot Operating-Mode Manager                | Planned                |
 | **02-16** | Safety-State Data Model                     | Planned                |
 | **02-17** | Dashboard Safety Status Panel               | Planned                |
