@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import database as db
 from .calibration_state import calibration_state
+from .operating_mode import operating_mode
 from .joint_limits import limits_payload
 from .joint_limit_sources import (
     joint_limit_source_payload,
@@ -447,6 +448,21 @@ def get_control_joint_limits():
     }
 
 
+@app.get("/api/robot/mode")
+def robot_operating_mode():
+    """Return authoritative dashboard operating mode."""
+
+    return {
+        **operating_mode.status(),
+        "simulation": True,
+        "physical_output": False,
+        "warning": (
+            "software operating-mode manager only; "
+            "physical E-stop remains independent"
+        ),
+    }
+
+
 @app.get("/api/calibration/status")
 def calibration_status():
     """Return backend-enforced calibration state."""
@@ -464,11 +480,21 @@ def calibration_status():
 
 @app.post("/api/calibration/enter")
 def calibration_enter():
-    """Transition DISABLED -> READY."""
+    """Transition robot IDLE -> CALIBRATION -> READY."""
+
+    mode_result = operating_mode.enter_calibration()
+
+    if not mode_result["accepted"]:
+        raise HTTPException(
+            status_code=409,
+            detail=mode_result,
+        )
 
     result = calibration_state.enter()
 
     if not result["accepted"]:
+        operating_mode.leave_calibration()
+
         raise HTTPException(
             status_code=409,
             detail=result,
@@ -476,8 +502,11 @@ def calibration_enter():
 
     return {
         **result,
+        "robot_mode": operating_mode.status()["mode"],
         "physical_output": False,
     }
+
+
 
 
 @app.post("/api/calibration/select/{joint}")
@@ -511,7 +540,7 @@ def calibration_select_joint(
 
 @app.post("/api/calibration/exit")
 def calibration_exit():
-    """Reset selected simulated joint and disable calibration."""
+    """Reset calibration state without clearing FAULT/ESTOP."""
 
     current = calibration_state.status()
 
@@ -544,11 +573,21 @@ def calibration_exit():
 
     result = calibration_state.exit()
 
+    mode_result = (
+        operating_mode.leave_calibration()
+    )
+
     return {
         **result,
         "reset": reset_result,
+        "robot_mode":
+            operating_mode.status()["mode"],
+        "mode_transition":
+            mode_result,
         "physical_output": False,
     }
+
+
 
 
 @app.post("/api/calibration/command")
