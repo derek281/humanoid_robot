@@ -1,4 +1,5 @@
 from __future__ import annotations
+import inspect
 
 import asyncio
 from pathlib import Path
@@ -9,15 +10,28 @@ from fastapi import (
     WebSocket,
     WebSocketDisconnect,
 )
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import database as db
 from .calibration_state import calibration_state
+from .calibration_mode_coordinator import calibration_mode_coordinator
 from .operating_mode import operating_mode
 from .safety_state import safety_state
 from .physical_estop_status import physical_estop_status
+from .software_safety_bridge import software_safety_bridge
+from .software_fault_bridge import software_fault_bridge
+from .command_safety_interlock import command_safety_interlock
+from .action_execution_mode import action_execution_mode_owner
+from .walking_execution_mode import walking_execution_mode_owner
+from .motion_ownership import motion_ownership_arbiter
+from .motion_ownership_guard import motion_ownership_guard
+from .safety_recovery_guard import safety_recovery_guard
+from .safety_event_history import safety_event_history
+from .safety_readiness_gate import safety_readiness_gate
+from .safety_supervisor_snapshot import safety_supervisor_snapshot
 from .joint_limits import limits_payload
 from .joint_limit_sources import (
     joint_limit_source_payload,
@@ -30,6 +44,11 @@ from .models import (
     VelocityCommand,
 )
 from .runtime import runtime
+from .distributed_system_contract import distributed_system_contract
+from .distributed_ros2_contract import distributed_ros2_contract
+from .distributed_health import distributed_health
+from .virtual_jetson_perception import virtual_jetson_perception
+from .distributed_data_policy import distributed_data_policy
 
 
 # ==============================================================
@@ -70,6 +89,121 @@ def startup() -> None:
 # ==============================================================
 # Health
 # ==============================================================
+
+@app.get("/api/distributed/data-readiness")
+def dashboard_distributed_data_readiness():
+    """Read-only virtual distributed-data safety policy."""
+
+    return distributed_data_policy.status()
+
+
+@app.get("/api/distributed/perception")
+def dashboard_virtual_jetson_perception():
+    """Read-only virtual Jetson perception status."""
+
+    return virtual_jetson_perception.status()
+
+
+@app.post(
+    "/api/distributed/simulation/"
+    "perception/{subsystem}/update"
+)
+def dashboard_virtual_perception_update(
+    subsystem: str,
+):
+    """Inject one WSL2 virtual Jetson perception sample."""
+
+    result=(
+        virtual_jetson_perception.update(
+            subsystem
+        )
+    )
+
+
+    if not result["accepted"]:
+
+        raise HTTPException(
+            status_code=400,
+            detail=result,
+        )
+
+
+    heartbeat=(
+        distributed_health
+        .inject_simulation_heartbeat(
+            "JETSON_ORIN_NX"
+        )
+    )
+
+
+    return {
+        **result,
+        "virtual_jetson_heartbeat":
+            heartbeat,
+    }
+
+
+@app.post(
+    "/api/distributed/simulation/"
+    "perception/reset"
+)
+def dashboard_virtual_perception_reset():
+    """Reset WSL2 virtual Jetson perception telemetry."""
+
+    return (
+        virtual_jetson_perception
+        .reset()
+    )
+
+
+@app.get("/api/distributed/health")
+def dashboard_distributed_health():
+    """Read-only NanoPC/Jetson distributed health."""
+
+    return distributed_health.status()
+
+
+@app.post(
+    "/api/distributed/simulation/"
+    "heartbeat/{computer}"
+)
+def dashboard_simulation_computer_heartbeat(
+    computer: str,
+):
+    """SIMULATION ONLY remote-computer heartbeat."""
+
+    result=(
+        distributed_health
+        .inject_simulation_heartbeat(
+            computer
+        )
+    )
+
+
+    if not result["accepted"]:
+
+        raise HTTPException(
+            status_code=400,
+            detail=result,
+        )
+
+
+    return result
+
+
+@app.get("/api/distributed/ros2-map")
+def dashboard_distributed_ros2_map():
+    """Read-only target NanoPC/Jetson ROS 2 ownership map."""
+
+    return distributed_ros2_contract.status()
+
+
+@app.get("/api/distributed/architecture")
+def dashboard_distributed_architecture():
+    """Read-only NanoPC/Jetson distributed-system contract."""
+
+    return distributed_system_contract.status()
+
 
 @app.get("/api/health")
 def health():
@@ -361,14 +495,22 @@ def velocity(c: VelocityCommand):
         wz=c.wz,
     )
 
-    return {
-        **result,
-        "physical_output": False,
-        "command": c.model_dump(),
-        "active_source": (
-            runtime.command_source
-        ),
-    }
+        # semantic velocity rejection
+    _velocity_result = {**result, 'physical_output': False, 'command': c.model_dump(), 'active_source': runtime.command_source}
+
+    if (
+        isinstance(_velocity_result, dict)
+        and
+        _velocity_result.get('accepted') is False
+    ):
+        return JSONResponse(
+            status_code=409,
+            content={
+                'detail': _velocity_result,
+            },
+        )
+
+    return _velocity_result
 
 
 # ==============================================================
@@ -450,6 +592,1011 @@ def get_control_joint_limits():
     }
 
 
+
+async def _sync_runtime_watchdog():
+    """Read the existing runtime telemetry watchdog.
+
+    This directly invokes the existing GET /api/telemetry
+    endpoint function rather than implementing a second
+    independent watchdog timer.
+    """
+
+    telemetry_endpoint = None
+
+    for route in app.routes:
+
+        if (
+            getattr(route, "path", "")
+            == "/api/telemetry"
+            and
+            "GET"
+            in getattr(
+                route,
+                "methods",
+                set(),
+            )
+        ):
+            telemetry_endpoint = (
+                route.endpoint
+            )
+            break
+
+
+    if telemetry_endpoint is None:
+
+        return software_safety_bridge.watchdog_probe_failed(
+            "GET /api/telemetry endpoint not found"
+        )
+
+
+    signature = inspect.signature(
+        telemetry_endpoint
+    )
+
+
+    required = [
+        parameter
+        for parameter
+        in signature.parameters.values()
+        if (
+            parameter.default
+            is inspect.Parameter.empty
+            and
+            parameter.kind
+            not in (
+                inspect.Parameter.VAR_POSITIONAL,
+                inspect.Parameter.VAR_KEYWORD,
+            )
+        )
+    ]
+
+
+    if required:
+
+        return software_safety_bridge.watchdog_probe_failed(
+            "telemetry endpoint requires arguments"
+        )
+
+
+    try:
+        result = telemetry_endpoint()
+
+        if inspect.isawaitable(
+            result
+        ):
+            result = await result
+
+    except Exception as exc:
+
+        return software_safety_bridge.watchdog_probe_failed(
+            "runtime telemetry watchdog probe failed: "
+            + str(exc)
+        )
+
+
+    return software_safety_bridge.sync_watchdog_from_telemetry(
+        result
+    )
+
+
+@app.middleware("http")
+async def software_stop_safety_bridge(
+    request,
+    call_next,
+):
+    """Observe accepted software motion commands.
+
+    This does not change existing command endpoint behavior.
+    """
+
+    response = await call_next(
+        request
+    )
+
+    if (
+        request.method == "POST"
+        and
+        response.status_code < 400
+    ):
+
+        path = request.url.path
+
+        if path == "/api/commands/stop":
+
+            software_safety_bridge.mark_stop()
+            calibration_mode_coordinator.release_for_stop()
+            walking_execution_mode_owner.release_for_stop()
+            action_execution_mode_owner.release_for_stop("software STOP")
+
+        elif path == "/api/commands/velocity":
+
+            software_safety_bridge.mark_motion_resume(
+                "velocity"
+            )
+
+
+    return response
+
+
+@app.middleware("http")
+async def centralized_command_safety_interlock(
+    request,
+    call_next,
+):
+    """Centralized software command safety gate."""
+
+    command_class = (
+        command_safety_interlock.classify(
+            request.method,
+            request.url.path,
+        )
+    )
+
+
+    if command_class is not None:
+
+        decision = (
+            command_safety_interlock.evaluate(
+                command_class
+            )
+        )
+
+
+        if not decision["allowed"]:
+
+            return JSONResponse(
+                status_code=423,
+                content={
+                    "detail": {
+                        "accepted": False,
+                        **decision,
+                    }
+                },
+            )
+
+
+    return await call_next(
+        request
+    )
+
+
+@app.middleware("http")
+async def action_execution_operating_mode_ownership(
+    request,
+    call_next,
+):
+    """Own ACTION mode for an action-run request lifetime."""
+
+    path = request.url.path
+
+
+    is_action_run = (
+        request.method == "POST"
+        and
+        path.startswith(
+            "/api/motions/actions/"
+        )
+        and
+        path.endswith(
+            "/run"
+        )
+    )
+
+
+    if not is_action_run:
+
+        return await call_next(
+            request
+        )
+
+
+    parts = [
+        part
+        for part in path.split("/")
+        if part
+    ]
+
+
+    try:
+        action_id = int(
+            parts[-2]
+        )
+
+    except (
+        ValueError,
+        IndexError,
+    ):
+
+        return JSONResponse(
+            status_code=400,
+            content={
+                "detail": {
+                    "accepted": False,
+                    "reason":
+                        "invalid action ID",
+                }
+            },
+        )
+
+
+    ownership = (
+        action_execution_mode_owner.acquire(
+            action_id
+        )
+    )
+
+
+    if not ownership[
+        "accepted"
+    ]:
+
+        return JSONResponse(
+            status_code=409,
+            content={
+                "detail": ownership
+            },
+        )
+
+
+    release_reason = (
+        "normal completion"
+    )
+
+
+    try:
+
+        response = await call_next(
+            request
+        )
+
+
+        if response.status_code >= 400:
+
+            release_reason = (
+                "HTTP "
+                + str(
+                    response.status_code
+                )
+            )
+
+
+        return response
+
+
+    except Exception:
+
+        release_reason = (
+            "action execution exception"
+        )
+
+        raise
+
+
+    finally:
+
+        action_execution_mode_owner.release(
+            action_id,
+            reason=release_reason,
+        )
+
+
+@app.middleware("http")
+async def walking_execution_operating_mode_ownership(
+    request,
+    call_next,
+):
+    """Own WALKING mode for accepted velocity-control traffic."""
+
+    is_velocity=(
+        request.method=="POST"
+        and
+        request.url.path
+        =="/api/commands/velocity"
+    )
+
+
+    if not is_velocity:
+
+        return await call_next(
+            request
+        )
+
+
+    preparation=(
+        walking_execution_mode_owner.prepare_velocity()
+    )
+
+
+    if not preparation["accepted"]:
+
+        return JSONResponse(
+            status_code=409,
+            content={
+                "detail": {
+                    "accepted": False,
+                    **preparation,
+                }
+            },
+        )
+
+
+    newly_acquired=(
+        preparation["newly_acquired"]
+    )
+
+
+    try:
+
+        response=await call_next(
+            request
+        )
+
+
+        if response.status_code < 400:
+
+            walking_execution_mode_owner.mark_velocity_accepted()
+
+
+        elif newly_acquired:
+
+            walking_execution_mode_owner.rollback_failed_request()
+
+
+        return response
+
+
+    except Exception:
+
+        if newly_acquired:
+
+            walking_execution_mode_owner.rollback_failed_request()
+
+        raise
+
+
+@app.get("/api/motions/ownership")
+async def dashboard_unified_motion_ownership():
+    """Canonical CALIBRATION/ACTION/WALKING ownership view."""
+
+    watchdog_sync=(
+        await _sync_runtime_watchdog()
+    )
+
+
+    walking_execution_mode_owner.sync_watchdog(
+        watchdog_sync
+    )
+
+
+    calibration_mode_coordinator.reconcile()
+
+
+    ownership=(
+        motion_ownership_arbiter.status()
+    )
+
+
+    return {
+        "mode":"simulation",
+        "physical_output":False,
+
+        **ownership,
+
+        "watchdog_sync":
+            watchdog_sync,
+
+        "warning":(
+            "software motion-ownership arbitration only; "
+            "physical actuator output remains disabled"
+        ),
+    }
+
+
+@app.get("/api/calibration/ownership")
+def dashboard_calibration_ownership_status():
+    """Read-only calibration ownership consistency status."""
+
+    return {
+        "mode":"simulation",
+        "physical_output":False,
+
+        **calibration_mode_coordinator.status(),
+
+        "warning":(
+            "calibration ownership is software/simulation "
+            "coordination only; physical motor output "
+            "remains disabled"
+        ),
+    }
+
+
+@app.get("/api/motions/walking-ownership")
+async def dashboard_walking_mode_ownership_status():
+    """Read-only walking/velocity ownership status."""
+
+    watchdog_sync=(
+        await _sync_runtime_watchdog()
+    )
+
+    walking_execution_mode_owner.sync_watchdog(
+        watchdog_sync
+    )
+
+    walking_execution_mode_owner.reconcile()
+
+
+    return {
+        "mode":"simulation",
+        "physical_output":False,
+
+        **walking_execution_mode_owner.status(),
+
+        "watchdog_sync":
+            watchdog_sync,
+
+        "warning":(
+            "WALKING indicates software velocity-control "
+            "ownership; physical motor output remains disabled"
+        ),
+    }
+
+
+@app.get("/api/motions/action-ownership")
+def dashboard_action_mode_ownership_status():
+    """Read-only action operating-mode ownership status."""
+
+    return {
+        "mode": "simulation",
+        "physical_output": False,
+
+        **action_execution_mode_owner.status(),
+
+        "warning": (
+            "ACTION mode ownership is a software "
+            "coordination mechanism; physical motor "
+            "output remains disabled"
+        ),
+    }
+
+
+@app.get("/api/safety/command-interlock")
+def dashboard_command_safety_interlock():
+    """Read-only centralized command-interlock status."""
+
+    return {
+        "mode": "simulation",
+        "physical_output": False,
+
+        "decisions":
+            command_safety_interlock.status(),
+
+        "warning": (
+            "software command interlock only; "
+            "physical actuator safety remains independent"
+        ),
+    }
+
+
+@app.middleware("http")
+async def software_fault_recovery_authorization(
+    request,
+    call_next,
+):
+    """Authorize software FAULT -> IDLE recovery."""
+
+    is_fault_clear=(
+        request.method=="POST"
+        and
+        request.url.path
+        =="/api/safety/simulation/fault/clear"
+    )
+
+
+    if not is_fault_clear:
+
+        return await call_next(
+            request
+        )
+
+
+    authorization=(
+        safety_recovery_guard.authorize()
+    )
+
+
+    if not authorization["allowed"]:
+
+        return JSONResponse(
+            status_code=423,
+            content={
+                "detail": {
+                    "accepted":
+                        False,
+
+                    "recovery_authorization":
+                        authorization,
+                }
+            },
+        )
+
+
+    return await call_next(
+        request
+    )
+
+
+@app.middleware("http")
+async def safety_event_audit_middleware(
+    request,
+    call_next,
+):
+    """Record software safety state changes after HTTP requests."""
+
+    response=await call_next(
+        request
+    )
+
+    try:
+        safety_event_history.capture(
+            source=(
+                request.method
+                + " "
+                + request.url.path
+            )
+        )
+    except Exception:
+        # Audit collection must not break the request path.
+        pass
+
+    return response
+
+
+@app.get("/api/safety/supervisor")
+async def dashboard_safety_supervisor():
+    """Canonical read-only safety supervisor snapshot."""
+
+    watchdog_sync=(
+        await _sync_runtime_watchdog()
+    )
+
+    walking_execution_mode_owner.sync_watchdog(
+        watchdog_sync
+    )
+
+    calibration_mode_coordinator.reconcile()
+
+    result=(
+        safety_supervisor_snapshot.snapshot()
+    )
+
+    return {
+        **result,
+        "watchdog_sync":
+            watchdog_sync,
+    }
+
+
+@app.get("/api/safety/readiness")
+async def dashboard_safety_readiness():
+    """Canonical supervisory software readiness."""
+
+    watchdog_sync=(
+        await _sync_runtime_watchdog()
+    )
+
+    walking_execution_mode_owner.sync_watchdog(
+        watchdog_sync
+    )
+
+    calibration_mode_coordinator.reconcile()
+
+    result=(
+        safety_readiness_gate.status()
+    )
+
+    return {
+        "mode":"simulation",
+        "physical_output":False,
+        **result,
+        "watchdog_sync":
+            watchdog_sync,
+        "warning":(
+            "software supervisory readiness only; "
+            "physical safety remains unvalidated"
+        ),
+    }
+
+
+@app.get("/api/safety/events")
+def dashboard_safety_events(
+    limit: int = 50,
+):
+    """Read-only bounded software safety event history."""
+
+    return {
+        "mode":"simulation",
+        "physical_output":False,
+        **safety_event_history.events(
+            limit=limit
+        ),
+    }
+
+
+@app.get("/api/safety/recovery-authorization")
+def dashboard_safety_recovery_authorization():
+    """Read-only current software-fault recovery authorization."""
+
+    authorization=(
+        safety_recovery_guard.authorize()
+    )
+
+
+    return {
+        "mode":"simulation",
+        "physical_output":False,
+
+        "authorization":
+            authorization,
+
+        "guard":
+            safety_recovery_guard.status(),
+
+        "warning":(
+            "software FAULT recovery authorization only; "
+            "physical E-stop reset remains forbidden"
+        ),
+    }
+
+
+@app.post("/api/safety/simulation/fall/{state}")
+def simulation_fall_state(
+    state: str,
+):
+    """SIMULATION ONLY fall-state injection for recovery tests."""
+
+    value=state.lower()
+
+
+    if value in (
+        "true",
+        "1",
+        "on",
+        "detected",
+    ):
+
+        fall=True
+
+
+    elif value in (
+        "false",
+        "0",
+        "off",
+        "clear",
+    ):
+
+        fall=False
+
+
+    else:
+
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "state must be true/false"
+            ),
+        )
+
+
+    safety_state.set_fall_detected(
+        fall
+    )
+
+
+    return {
+        "accepted":
+            True,
+
+        "fall_detected":
+            fall,
+
+        "simulation_only":
+            True,
+
+        "physical_output":
+            False,
+
+        "physical_estop_affected":
+            False,
+    }
+
+
+@app.get("/api/safety/motion-ownership-guard")
+def dashboard_motion_ownership_guard_status():
+    """Check and expose motion-ownership safety guard."""
+
+    result=(
+        motion_ownership_guard.check()
+    )
+
+
+    return {
+        "mode":"simulation",
+        "physical_output":False,
+
+        **result,
+
+        "guard":
+            motion_ownership_guard.status(),
+
+        "warning":(
+            "software ownership safety guard only; "
+            "physical E-stop remains independent"
+        ),
+    }
+
+
+@app.post(
+    "/api/safety/simulation/"
+    "motion-ownership-violation/{kind}"
+)
+def simulation_motion_ownership_violation(
+    kind: str,
+):
+    """SIMULATION ONLY ownership-invariant violation injection."""
+
+    kind=kind.upper()
+
+
+    if kind=="MULTIPLE":
+
+        snapshot={
+            "robot_mode":
+                "WALKING",
+
+            "active_owners":
+                [
+                    "ACTION",
+                    "WALKING",
+                ],
+
+            "active_count":
+                2,
+
+            "exclusive":
+                False,
+
+            "owner_matches_mode":
+                False,
+
+            "fault_estop_owner_free":
+                True,
+
+            "invariant_ok":
+                False,
+        }
+
+
+    elif kind=="MODE_MISMATCH":
+
+        snapshot={
+            "robot_mode":
+                "WALKING",
+
+            "active_owners":
+                [
+                    "ACTION",
+                ],
+
+            "active_count":
+                1,
+
+            "exclusive":
+                True,
+
+            "owner_matches_mode":
+                False,
+
+            "fault_estop_owner_free":
+                True,
+
+            "invariant_ok":
+                False,
+        }
+
+
+    elif kind=="FAULT_OWNER":
+
+        snapshot={
+            "robot_mode":
+                "FAULT",
+
+            "active_owners":
+                [
+                    "ACTION",
+                ],
+
+            "active_count":
+                1,
+
+            "exclusive":
+                True,
+
+            "owner_matches_mode":
+                False,
+
+            "fault_estop_owner_free":
+                False,
+
+            "invariant_ok":
+                False,
+        }
+
+
+    else:
+
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "accepted":
+                    False,
+
+                "reason":(
+                    "kind must be MULTIPLE, "
+                    "MODE_MISMATCH, or FAULT_OWNER"
+                ),
+            },
+        )
+
+
+    result=(
+        motion_ownership_guard.evaluate(
+            snapshot,
+            source="SIMULATION",
+        )
+    )
+
+
+    return {
+        **result,
+
+        "simulation_only":
+            True,
+
+        "physical_output":
+            False,
+    }
+
+
+@app.get("/api/safety/software-fault")
+def dashboard_software_fault_status():
+    """Return canonical software fault / operating-mode state."""
+
+    return {
+        "mode": "simulation",
+        "physical_output": False,
+
+        **software_fault_bridge.status(),
+
+        "warning": (
+            "software fault state only; physical "
+            "E-stop remains independent"
+        ),
+    }
+
+
+@app.post("/api/safety/simulation/fault/clear")
+def simulation_clear_software_fault():
+    """SIMULATION ONLY: explicit software fault recovery."""
+
+    result = (
+        software_fault_bridge.clear_fault()
+    )
+
+    if not result["accepted"]:
+
+        raise HTTPException(
+            status_code=409,
+            detail=result,
+        )
+
+    return {
+        **result,
+        "simulation_only": True,
+        "physical_output": False,
+    }
+
+
+@app.post("/api/safety/simulation/fault/{severity}")
+def simulation_inject_software_fault(
+    severity: str,
+):
+    """SIMULATION ONLY software fault injection."""
+
+    severity = (
+        severity.upper()
+    )
+
+    if severity not in (
+        "WARN",
+        "ERROR",
+        "CRITICAL",
+    ):
+
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "accepted": False,
+                "reason": (
+                    "severity must be WARN, "
+                    "ERROR, or CRITICAL"
+                ),
+            },
+        )
+
+
+    result = (
+        software_fault_bridge.set_fault(
+            severity,
+            code=(
+                "DASHBOARD_SIM_"
+                + severity
+            ),
+            message=(
+                "Dashboard 02-20 "
+                + severity
+                + " simulation fault"
+            ),
+        )
+    )
+
+
+    if not result["accepted"]:
+
+        raise HTTPException(
+            status_code=409,
+            detail=result,
+        )
+
+
+    return {
+        **result,
+        "simulation_only": True,
+        "physical_output": False,
+    }
+
+
+@app.get("/api/safety/software-runtime")
+async def dashboard_software_runtime_safety():
+    """Read-only software STOP/watchdog bridge state."""
+
+    watchdog_sync = (
+        await _sync_runtime_watchdog()
+    )
+
+    canonical = (
+        safety_state.status()
+    )
+
+    return {
+        "mode": "simulation",
+        "physical_output": False,
+
+        "software":
+            canonical["software"],
+
+        "bridge":
+            software_safety_bridge.status(),
+
+        "watchdog_sync":
+            watchdog_sync,
+
+        "warning": (
+            "software STOP/watchdog only; "
+            "physical E-stop remains independent"
+        ),
+    }
+
+
 @app.get("/api/safety/physical-estop")
 def dashboard_physical_estop_status():
     """Return read-only Layer 02-13 physical E-stop status.
@@ -472,12 +1619,18 @@ def dashboard_physical_estop_status():
 
 
 @app.get("/api/safety/status")
-def dashboard_safety_status():
-    """Return canonical dashboard safety state.
+async def dashboard_safety_status():
+    """Return synchronized canonical dashboard safety state."""
 
-    Physical fields come from the dedicated Layer 02-13
-    read-only physical E-stop status provider.
-    """
+    watchdog_sync = (
+        await _sync_runtime_watchdog()
+    )
+
+    walking_execution_mode_owner.sync_watchdog(
+        watchdog_sync
+    )
+
+    motion_ownership_guard.check()
 
     canonical = safety_state.status()
 
@@ -495,8 +1648,7 @@ def dashboard_safety_status():
         ]
     )
 
-    # Physical safety cannot be claimed until real feedback
-    # is available and validated.
+    # Real physical safety is still unavailable.
     canonical["summary"]["physical_safe"] = None
     canonical["summary"]["overall_safe"] = None
 
@@ -515,12 +1667,21 @@ def dashboard_safety_status():
         "physical_quality":
             physical_estop["quality"],
 
+        "software_runtime_bridge":
+            software_safety_bridge.status(),
+
+        "watchdog_sync":
+            watchdog_sync,
+
         "warning": (
-            "software safety state is available; "
-            "Layer 02-13 physical E-stop and motor-safety "
-            "feedback remain unconnected and unvalidated"
+            "software STOP and runtime watchdog are "
+            "integrated; physical E-stop remains "
+            "independent and unvalidated"
         ),
     }
+
+
+
 
 
 

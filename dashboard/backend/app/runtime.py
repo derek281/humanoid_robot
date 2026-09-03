@@ -264,6 +264,21 @@ class Runtime:
     # ==============================================================
 
     def telemetry(self):
+        # Capture command age BEFORE watchdog cleanup.
+        #
+        # apply_command_watchdog() may zero the command and change
+        # command_source after timeout. The safety result must still
+        # report that the command lease actually expired.
+        command_age_sec = (
+            time.monotonic()
+            - self.command_timestamp
+        )
+
+        watchdog_ok = (
+            command_age_sec
+            <= self.command_timeout_sec
+        )
+
         self.apply_command_watchdog()
 
         t = time.monotonic() - self.start
@@ -355,7 +370,7 @@ class Runtime:
             "safety": {
                 "safe": True,
                 "estop_ok": True,
-                "watchdog_ok": True,
+                "watchdog_ok": watchdog_ok,
                 "fall_detector_ok": True,
             },
             "sensors": {
