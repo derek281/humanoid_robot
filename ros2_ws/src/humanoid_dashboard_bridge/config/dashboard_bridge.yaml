@@ -1,8 +1,25 @@
-dashboard_bridge:
+humanoid_dashboard_bridge:
+
   ros__parameters:
-    joint_states_topic: /joint_states
-    battery_topic: /battery_state
-    imu_topic: /pelvis_imu_broadcaster/imu
-    diagnostics_topic: /diagnostics
-    output_topic: /humanoid/dashboard/telemetry_json
-    publish_rate_hz: 20.0
+
+    deployment_mode: development_wsl2
+
+    target_control_computer: NANOPC_T6
+
+    target_perception_computer: JETSON_ORIN_NX
+
+
+    # Dashboard 02 hard boundary.
+    physical_output: false
+
+    enable_physical_transport: false
+
+
+    # Added in later Dashboard 02 sections.
+    enable_topic_subscriptions: false
+
+    enable_command_publishers: false
+
+    enable_service_clients: false
+
+    enable_action_clients: false
