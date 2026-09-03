@@ -92,7 +92,7 @@ def test_future_computer_roles():
     )
 
 
-def test_application_ros_io_disabled():
+def test_application_ros_io_stage_02_46():
 
     text=(
         PACKAGE_ROOT
@@ -103,21 +103,25 @@ def test_application_ros_io_disabled():
         .read_text()
     )
 
+    # Dashboard 02-44
     assert (
-        "enable_topic_subscriptions: false"
+        "enable_topic_subscriptions: true"
         in text
     )
 
+    # Dashboard 02-45
     assert (
-        "enable_command_publishers: false"
+        "enable_command_publishers: true"
         in text
     )
 
+    # Dashboard 02-46
     assert (
-        "enable_service_clients: false"
+        "enable_service_clients: true"
         in text
     )
 
+    # Dashboard 02-47 is not implemented yet.
     assert (
         "enable_action_clients: false"
         in text

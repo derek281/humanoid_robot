@@ -97,6 +97,12 @@ setup(
                 "bridge_node:main"
             ),
 
+            "dashboard_virtual_topic_fixture = "
+            "humanoid_dashboard_bridge."
+            "virtual_topic_fixture:main",
+            "dashboard_virtual_service_fixture = "
+            "humanoid_dashboard_bridge."
+            "virtual_service_fixture:main",
         ],
 
     },

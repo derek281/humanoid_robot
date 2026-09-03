@@ -1,15 +1,13 @@
-"""ROS 2 dashboard bridge foundation.
+"""Humanoid dashboard ROS 2 bridge.
 
-Dashboard 02-43.
-
-Current execution environment:
+Current environment:
     Windows Dev PC + WSL2 + ROS 2 Humble.
 
-The real NanoPC T6 and Jetson Orin NX are future deployment
-targets only.
+NanoPC T6 and Jetson Orin NX remain future deployment targets.
 
-No robot topics, services, actions, or actuator commands are
-implemented in this section.
+Dashboard 02 safety rule:
+    physical_output = false
+    enable_physical_transport = false
 """
 
 from __future__ import annotations
@@ -21,18 +19,33 @@ import rclpy
 from rclpy.node import Node
 
 
+# DASHBOARD_BRIDGE_EXTENSION_IMPORTS
+
+from .topic_subscription_manager import (
+    DashboardTopicSubscriptionManager,
+)
+
+from .publisher_manager import (
+    DashboardPublisherManager,
+)
+
+from .service_client_manager import (
+    DashboardServiceClientManager,
+)
+
+# END_DASHBOARD_BRIDGE_EXTENSION_IMPORTS
+
+
 class DashboardBridgeNode(Node):
 
-    def __init__(self):
+    def __init__(
+        self,
+    ):
 
         super().__init__(
             "humanoid_dashboard_bridge"
         )
 
-
-        # --------------------------------------------------
-        # Development / deployment identity
-        # --------------------------------------------------
 
         self.declare_parameter(
             "deployment_mode",
@@ -50,10 +63,6 @@ class DashboardBridgeNode(Node):
         )
 
 
-        # --------------------------------------------------
-        # Safety boundaries for Dashboard 02
-        # --------------------------------------------------
-
         self.declare_parameter(
             "physical_output",
             False,
@@ -64,11 +73,6 @@ class DashboardBridgeNode(Node):
             False,
         )
 
-
-        # --------------------------------------------------
-        # Features intentionally disabled until later
-        # Dashboard 02 sections.
-        # --------------------------------------------------
 
         self.declare_parameter(
             "enable_topic_subscriptions",
@@ -91,41 +95,23 @@ class DashboardBridgeNode(Node):
         )
 
 
-        deployment_mode=(
-            self.get_parameter(
-                "deployment_mode"
-            )
-            .value
-        )
-
-
         physical_output=bool(
             self.get_parameter(
                 "physical_output"
-            )
-            .value
+            ).value
         )
-
 
         physical_transport=bool(
             self.get_parameter(
                 "enable_physical_transport"
-            )
-            .value
+            ).value
         )
 
-
-        # --------------------------------------------------
-        # Dashboard 02 fail-closed boundary.
-        #
-        # No physical-output mode is permitted while this
-        # bridge is being developed/validated on WSL2.
-        # --------------------------------------------------
 
         if physical_output:
 
             raise RuntimeError(
-                "Dashboard 02-43 forbids "
+                "Dashboard 02 bridge forbids "
                 "physical_output=true"
             )
 
@@ -133,9 +119,58 @@ class DashboardBridgeNode(Node):
         if physical_transport:
 
             raise RuntimeError(
-                "Dashboard 02-43 forbids "
+                "Dashboard 02 bridge forbids "
                 "enable_physical_transport=true"
             )
+
+
+        self._subscription_manager=None
+        self._publisher_manager=None
+        self._service_client_manager=None
+        self._action_client_manager=None
+
+
+        # DASHBOARD_BRIDGE_EXTENSION_SETUP
+
+        if bool(
+            self.get_parameter(
+                "enable_topic_subscriptions"
+            ).value
+        ):
+
+            self._subscription_manager=(
+                DashboardTopicSubscriptionManager(
+                    self
+                )
+            )
+
+
+        if bool(
+            self.get_parameter(
+                "enable_command_publishers"
+            ).value
+        ):
+
+            self._publisher_manager=(
+                DashboardPublisherManager(
+                    self
+                )
+            )
+
+
+        if bool(
+            self.get_parameter(
+                "enable_service_clients"
+            ).value
+        ):
+
+            self._service_client_manager=(
+                DashboardServiceClientManager(
+                    self
+                )
+            )
+
+        # END_DASHBOARD_BRIDGE_EXTENSION_SETUP
 
 
         self.get_logger().info(
@@ -145,7 +180,9 @@ class DashboardBridgeNode(Node):
         self.get_logger().info(
             "deployment_mode="
             + str(
-                deployment_mode
+                self.get_parameter(
+                    "deployment_mode"
+                ).value
             )
         )
 
@@ -180,11 +217,6 @@ class DashboardBridgeNode(Node):
             "physical_transport=false"
         )
 
-        self.get_logger().info(
-            "02-43 foundation only: "
-            "application ROS I/O is not enabled"
-        )
-
 
 def main(
     args=None,
@@ -193,7 +225,6 @@ def main(
     rclpy.init(
         args=args
     )
-
 
     node=None
 

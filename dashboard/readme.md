@@ -173,9 +173,9 @@ Dashboard physical E-stop reset      FORBIDDEN
 | **02-40** | **Virtual Jetson Perception Telemetry Contract** | ✅ passed |
 | **02-41** | Virtual Distributed Stale-Data / Communication-Loss Policy | ✅ passed |
 | **02-42** | Frontend Virtual NanoPC / Jetson Computer Status Panel | ✅ passed |
-| **02-43** | ROS 2 Bridge Package Foundation | Planned |
-| **02-44** | ROS Topic Subscription Framework | Planned |
-| **02-45** | ROS Publisher Framework | Planned |
+| **02-43** | ROS 2 Bridge Package Foundation | ✅ passed |
+| **02-44** | ROS Topic Subscription Framework | ✅ passed |
+| **02-45** | ROS Publisher Framework | ✅ passed |
 | **02-46** | ROS Service Client Framework | Planned |
 | **02-47** | ROS Action Client Framework | Planned |
 | **02-48** | ROS Diagnostics Bridge | Planned |
