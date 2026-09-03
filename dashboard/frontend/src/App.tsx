@@ -5,6 +5,7 @@ import type { SafetyStatus } from './api';
 import CameraPanel from './components/CameraPanel';
 import MujocoViewer from './components/MujocoViewer';
 import type { ActionStep, JointCommand, MotionAction, Pose, Telemetry } from './types';
+import SafetySupervisorPanel from "./components/SafetySupervisorPanel";
 
 const joints = ['left_hip_yaw','left_hip_roll','left_hip_pitch','left_knee','left_ankle_pitch','left_ankle_roll','right_hip_yaw','right_hip_roll','right_hip_pitch','right_knee','right_ankle_pitch','right_ankle_roll','left_shoulder_pitch','left_shoulder_roll','left_elbow','right_shoulder_pitch','right_shoulder_roll','right_elbow','neck_yaw','neck_pitch'];
 const emptyTelemetry: Telemetry = {
@@ -449,6 +450,7 @@ function Safety(_props:{t:Telemetry}){
 
       <div className="grid2">
 
+        <SafetySupervisorPanel />
         <Card title="Safety Interpretation">
           <p>
             Backend summary:

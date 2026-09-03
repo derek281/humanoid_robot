@@ -280,6 +280,66 @@ class OperatingModeManager:
             )
 
 
+    def recover_fault(self) -> dict:
+        """Explicit SOFTWARE FAULT recovery.
+
+        FAULT -> IDLE is permitted after software fault
+        conditions have been explicitly cleared.
+
+        This method MUST NOT clear ESTOP.
+        """
+
+        with self._lock:
+
+            if self._mode == OperatingMode.IDLE:
+
+                return {
+                    "accepted": True,
+                    "previous_mode":
+                        OperatingMode.IDLE.value,
+                    "mode":
+                        OperatingMode.IDLE.value,
+                    "reason":
+                        "robot already IDLE",
+                }
+
+
+            if self._mode == OperatingMode.ESTOP:
+
+                return {
+                    "accepted": False,
+                    "previous_mode":
+                        OperatingMode.ESTOP.value,
+                    "mode":
+                        OperatingMode.ESTOP.value,
+                    "reason": (
+                        "software fault recovery "
+                        "cannot clear ESTOP"
+                    ),
+                }
+
+
+            if self._mode != OperatingMode.FAULT:
+
+                return {
+                    "accepted": False,
+                    "previous_mode":
+                        self._mode.value,
+                    "mode":
+                        self._mode.value,
+                    "reason": (
+                        "software fault recovery "
+                        "requires FAULT mode"
+                    ),
+                }
+
+
+            return self._transition(
+                OperatingMode.IDLE,
+                "software fault cleared",
+            )
+
+
     def enter_estop(
         self,
         reason: str,

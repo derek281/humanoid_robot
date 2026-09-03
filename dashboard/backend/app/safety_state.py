@@ -82,21 +82,38 @@ class SafetyStateManager:
     def set_software_stop(
         self,
         active: bool,
-    ) -> None:
+    ) -> bool:
 
         with self._lock:
-            self._software_stop_active = bool(active)
+            value = bool(active)
+
+            if (
+                self._software_stop_active
+                == value
+            ):
+                return False
+
+            self._software_stop_active = value
             self._transition_count += 1
+
+            return True
 
 
     def set_watchdog_ok(
         self,
         ok: bool,
-    ) -> None:
+    ) -> bool:
 
         with self._lock:
-            self._watchdog_ok = bool(ok)
+            value = bool(ok)
+
+            if self._watchdog_ok == value:
+                return False
+
+            self._watchdog_ok = value
             self._transition_count += 1
+
+            return True
 
 
     def set_fall_detected(
