@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api, telemetryWebSocket } from './api';
+import type { SafetyStatus } from './api';
 import CameraPanel from './components/CameraPanel';
 import MujocoViewer from './components/MujocoViewer';
 import type { ActionStep, JointCommand, MotionAction, Pose, Telemetry } from './types';
@@ -33,7 +34,58 @@ export default function App(){
   </div>;
 }
 
-function Overview({t,preview}:{t:Telemetry;preview?:JointCommand[]}){return <><div className="summary-grid"><Metric label="Robot" value={t.robot_mode}/><Metric label="Safety" value={t.safety.safe?'SAFE':'FAULT'}/><Metric label="Battery" value={`${Math.round(t.battery.percentage)}%`}/><Metric label="Action" value={t.action_player.action_name??'IDLE'}/></div><div className="overview-main"><MujocoViewer telemetry={t} previewJoints={preview}/><div className="camera-stack"><CameraPanel kind="RGB" fps={t.sensors.rgb_fps}/><CameraPanel kind="DEPTH" fps={t.sensors.depth_fps}/></div></div><Card title="Subsystem health"><div className="health-grid"><span>GX5-25 <b>{t.sensors.imu_hz.toFixed(1)} Hz</b></span><span>LPX-T1M4 <b>{t.sensors.lidar_hz.toFixed(1)} Hz</b></span><span>RealSense <b>HEALTHY</b></span><span>NanoPC <b>{t.compute.nanopc_cpu.toFixed(0)}% CPU</b></span><span>Jetson <b>{t.compute.jetson_gpu.toFixed(0)}% GPU</b></span><span>BMS <b>{t.battery.bms_ok?'OK':'FAULT'}</b></span></div></Card></>}
+
+function SafetyOverviewMetric(){
+  const [status,setStatus]=useState<SafetyStatus|null>(null);
+
+  useEffect(()=>{
+    let active=true;
+
+    const refresh=async()=>{
+      try{
+        const next=await api.safetyStatus();
+
+        if(active){
+          setStatus(next);
+        }
+      }catch{
+        if(active){
+          setStatus(null);
+        }
+      }
+    };
+
+    void refresh();
+
+    const timer=window.setInterval(
+      ()=>{
+        void refresh();
+      },
+      1000,
+    );
+
+    return ()=>{
+      active=false;
+      window.clearInterval(timer);
+    };
+  },[]);
+
+  let value='UNKNOWN';
+
+  if(status){
+    if(status.summary.overall_safe===true){
+      value='SAFE';
+    }else if(status.summary.overall_safe===false){
+      value='UNSAFE';
+    }else if(status.summary.physical_safe===null){
+      value='PHYSICAL UNKNOWN';
+    }
+  }
+
+  return <Metric label="Safety" value={value}/>;
+}
+
+function Overview({t,preview}:{t:Telemetry;preview?:JointCommand[]}){return <><div className="summary-grid"><Metric label="Robot" value={t.robot_mode}/><SafetyOverviewMetric/><Metric label="Battery" value={`${Math.round(t.battery.percentage)}%`}/><Metric label="Action" value={t.action_player.action_name??'IDLE'}/></div><div className="overview-main"><MujocoViewer telemetry={t} previewJoints={preview}/><div className="camera-stack"><CameraPanel kind="RGB" fps={t.sensors.rgb_fps}/><CameraPanel kind="DEPTH" fps={t.sensors.depth_fps}/></div></div><Card title="Subsystem health"><div className="health-grid"><span>GX5-25 <b>{t.sensors.imu_hz.toFixed(1)} Hz</b></span><span>LPX-T1M4 <b>{t.sensors.lidar_hz.toFixed(1)} Hz</b></span><span>RealSense <b>HEALTHY</b></span><span>NanoPC <b>{t.compute.nanopc_cpu.toFixed(0)}% CPU</b></span><span>Jetson <b>{t.compute.jetson_gpu.toFixed(0)}% GPU</b></span><span>BMS <b>{t.battery.bms_ok?'OK':'FAULT'}</b></span></div></Card></>}
 
 function Motion({t,log}:{t:Telemetry;log:(s:string)=>void}){const [source,setSource]=useState(t.command_source);const [vx,setVx]=useState(0);const [vy,setVy]=useState(0);const [wz,setWz]=useState(0);const send=async(x=vx,y=vy,z=wz)=>{try{await api.velocity(x,y,z,source);setVx(x);setVy(y);setWz(z);log(`cmd_vel ${source} vx=${x} vy=${y} wz=${z}`)}catch{log('cmd_vel failed')}};return <><div className="grid2"><Card title="Command authority"><label>Active source<select value={source} onChange={e=>setSource(e.target.value)}><option>JOYSTICK</option><option>DASHBOARD</option><option>AUTONOMY</option></select></label><p className="hint">Command manager must arbitrate sources. Do not sum them.</p></Card><Card title="Velocity"><div className="form3"><label>Vx m/s<input type="number" step=".05" value={vx} onChange={e=>setVx(+e.target.value)}/></label><label>Vy m/s<input type="number" step=".05" value={vy} onChange={e=>setVy(+e.target.value)}/></label><label>Wz rad/s<input type="number" step=".05" value={wz} onChange={e=>setWz(+e.target.value)}/></label></div><div className="actions"><button className="button primary" onClick={()=>send()}>Send</button><button className="button" onClick={()=>send(0,0,0)}>Zero</button></div></Card></div><Card title="Dashboard control"><div className="dpad"><button onClick={()=>send(.2,0,0)}>▲ Forward</button><button onClick={()=>send(0,0,.3)}>↺ Turn left</button><button onClick={()=>send(0,0,0)}>■ Stop</button><button onClick={()=>send(0,0,-.3)}>Turn right ↻</button><button onClick={()=>send(-.15,0,0)}>▼ Backward</button></div></Card></>}
 
@@ -157,6 +209,340 @@ return <><Card title="Joint Calibration"><div className="actions"><button
 function Walking({t,actions,log}:{t:Telemetry;actions:MotionAction[];log:(s:string)=>void}){const walking=actions.filter(a=>a.category.toLowerCase().includes('walk'));return <><div className="summary-grid"><Metric label="Player" value={t.action_player.state}/><Metric label="Action" value={t.action_player.action_name??'—'}/><Metric label="Step" value={`${t.action_player.step_index}/${t.action_player.step_count}`}/><Metric label="Progress" value={`${Math.round(t.action_player.progress*100)}%`}/></div><Card title="Walking actions"><div className="action-grid">{walking.map(a=><button key={a.id} onClick={async()=>{try{const r=await api.runAction(a.id);log(r.message)}catch{log('Action run failed')}}}><b>{a.name}</b><span>{a.steps.length} poses · {a.loopable?'loopable':'one shot'}</span></button>)}</div></Card></>}
 function Sensors({t}:{t:Telemetry}){return <div className="grid3"><Card title="RealSense D435i"><p>RGB {t.sensors.rgb_fps.toFixed(1)} FPS</p><p>Depth {t.sensors.depth_fps.toFixed(1)} FPS</p></Card><Card title="SLAMTEC LPX-T1M4"><p>/lidar/scan</p><p>{t.sensors.lidar_hz.toFixed(1)} Hz</p></Card><Card title="MicroStrain GX5-25"><p>/pelvis_imu_broadcaster/imu</p><p>{t.sensors.imu_hz.toFixed(1)} Hz</p></Card></div>}
 function State({t}:{t:Telemetry}){return <div className="grid3"><Card><Metric label="Base position" value={t.base.position.map(x=>x.toFixed(2)).join(' / ')}/></Card><Card><Metric label="Command vx" value={`${t.command.vx.toFixed(2)} m/s`}/></Card><Card><Metric label="Joint count" value={`${t.joints.length}`}/></Card></div>}
-function Safety({t}:{t:Telemetry}){return <><Card><div className={t.safety.safe?'safety-safe':'safety-fault'}>{t.safety.safe?'SAFE':'FAULT'}</div></Card><div className="grid3"><Card><Metric label="E-stop" value={t.safety.estop_ok?'OK':'FAULT'}/></Card><Card><Metric label="Watchdog" value={t.safety.watchdog_ok?'OK':'FAULT'}/></Card><Card><Metric label="Fall detector" value={t.safety.fall_detector_ok?'OK':'FAULT'}/></Card></div></>}
+function Safety(_props:{t:Telemetry}){
+  const [status,setStatus]=useState<SafetyStatus|null>(null);
+  const [error,setError]=useState<string|null>(null);
+
+  useEffect(()=>{
+    let active=true;
+
+    const refresh=async()=>{
+      try{
+        const next=await api.safetyStatus();
+
+        if(active){
+          setStatus(next);
+          setError(null);
+        }
+      }catch{
+        if(active){
+          setStatus(null);
+          setError('Safety API unavailable');
+        }
+      }
+    };
+
+    void refresh();
+
+    const timer=window.setInterval(
+      ()=>{
+        void refresh();
+      },
+      1000,
+    );
+
+    return ()=>{
+      active=false;
+      window.clearInterval(timer);
+    };
+  },[]);
+
+
+  const stateText=(value:boolean|null)=>{
+    if(value===null){
+      return 'UNKNOWN';
+    }
+
+    return value ? 'YES' : 'NO';
+  };
+
+
+  const safetyText=(value:boolean|null)=>{
+    if(value===null){
+      return 'UNKNOWN';
+    }
+
+    return value ? 'SAFE' : 'UNSAFE';
+  };
+
+
+  if(!status){
+    return (
+      <Card title="Canonical Safety Status">
+        <p>
+          <b>{error ?? 'Loading safety status...'}</b>
+        </p>
+
+        <p className="hint">
+          No physical safety state is assumed while
+          canonical safety data is unavailable.
+        </p>
+      </Card>
+    );
+  }
+
+
+  return (
+    <>
+      <div className="summary-grid">
+        <Metric
+          label="Overall safety"
+          value={safetyText(status.summary.overall_safe)}
+        />
+
+        <Metric
+          label="Software safety"
+          value={
+            status.summary.software_safe
+              ? 'OK'
+              : 'BLOCKED'
+          }
+        />
+
+        <Metric
+          label="Physical safety"
+          value={safetyText(status.summary.physical_safe)}
+        />
+
+        <Metric
+          label="Robot mode"
+          value={status.robot_mode}
+        />
+      </div>
+
+
+      <div className="grid2">
+
+        <Card title="Software Safety">
+          <p>
+            Software STOP:
+            {' '}
+            <b>
+              {status.software.software_stop_active
+                ? 'ACTIVE'
+                : 'INACTIVE'}
+            </b>
+          </p>
+
+          <p>
+            Watchdog:
+            {' '}
+            <b>
+              {status.software.watchdog_ok
+                ? 'OK'
+                : 'FAULT'}
+            </b>
+          </p>
+
+          <p>
+            Fall detected:
+            {' '}
+            <b>
+              {status.software.fall_detected
+                ? 'YES'
+                : 'NO'}
+            </b>
+          </p>
+
+          <p>
+            Fault severity:
+            {' '}
+            <b>
+              {status.software.fault.severity}
+            </b>
+          </p>
+
+          <p>
+            Fault code:
+            {' '}
+            <b>
+              {status.software.fault.code ?? 'none'}
+            </b>
+          </p>
+
+          <p>
+            Operational commands:
+            {' '}
+            <b>
+              {status.software.operational_allowed
+                ? 'ALLOWED'
+                : 'BLOCKED'}
+            </b>
+          </p>
+        </Card>
+
+
+        <Card title="Physical Safety — NOT VALIDATED">
+          <p>
+            Feedback available:
+            {' '}
+            <b>
+              {status.physical.feedback_available
+                ? 'YES'
+                : 'NO'}
+            </b>
+          </p>
+
+          <p>
+            Physical validation:
+            {' '}
+            <b>
+              {status.physical.validated
+                ? 'VALIDATED'
+                : 'NOT VALIDATED'}
+            </b>
+          </p>
+
+          <p>
+            E-stop asserted:
+            {' '}
+            <b>
+              {stateText(
+                status.physical.estop_asserted
+              )}
+            </b>
+          </p>
+
+          <p>
+            E-stop latched:
+            {' '}
+            <b>
+              {stateText(
+                status.physical.estop_latched
+              )}
+            </b>
+          </p>
+
+          <p>
+            E-stop reset permitted:
+            {' '}
+            <b>
+              {stateText(
+                status.physical.estop_reset_permitted
+              )}
+            </b>
+          </p>
+
+          <p>
+            Motor enable feedback:
+            {' '}
+            <b>
+              {stateText(
+                status.physical.motor_enable_feedback
+              )}
+            </b>
+          </p>
+
+          <p>
+            Motor safety gate closed:
+            {' '}
+            <b>
+              {stateText(
+                status.physical.motor_safety_gate_closed
+              )}
+            </b>
+          </p>
+        </Card>
+
+      </div>
+
+
+      <div className="grid2">
+
+        <Card title="Safety Interpretation">
+          <p>
+            Backend summary:
+            {' '}
+            <b>
+              {status.summary.state}
+            </b>
+          </p>
+
+          <p>
+            Software safe:
+            {' '}
+            <b>
+              {safetyText(
+                status.summary.software_safe
+              )}
+            </b>
+          </p>
+
+          <p>
+            Physical safe:
+            {' '}
+            <b>
+              {safetyText(
+                status.summary.physical_safe
+              )}
+            </b>
+          </p>
+
+          <p>
+            Overall safe:
+            {' '}
+            <b>
+              {safetyText(
+                status.summary.overall_safe
+              )}
+            </b>
+          </p>
+        </Card>
+
+
+        <Card title="Dashboard Safety Authority">
+          <p>
+            Clear physical E-stop:
+            {' '}
+            <b>
+              {status.dashboard_authority
+                .can_clear_physical_estop
+                ? 'ALLOWED'
+                : 'FORBIDDEN'}
+            </b>
+          </p>
+
+          <p>
+            Override motor safety gate:
+            {' '}
+            <b>
+              {status.dashboard_authority
+                .can_override_motor_safety_gate
+                ? 'ALLOWED'
+                : 'FORBIDDEN'}
+            </b>
+          </p>
+
+          <p>
+            Physical output:
+            {' '}
+            <b>
+              {status.physical_output
+                ? 'ENABLED'
+                : 'DISABLED'}
+            </b>
+          </p>
+        </Card>
+
+      </div>
+
+
+      <Card title="Safety Warning">
+        <p>
+          <b>
+            {status.warning}
+          </b>
+        </p>
+
+        <p className="hint">
+          UNKNOWN physical safety is intentionally not
+          represented as SAFE.
+        </p>
+      </Card>
+    </>
+  );
+}
+
+
 function Compute({t}:{t:Telemetry}){return <div className="grid3"><Card title="NanoPC T6"><p>CPU {t.compute.nanopc_cpu.toFixed(0)}%</p><p>RAM {t.compute.nanopc_ram.toFixed(0)}%</p><p>{t.compute.nanopc_temp.toFixed(0)}°C</p></Card><Card title="Jetson Orin NX"><p>CPU {t.compute.jetson_cpu.toFixed(0)}%</p><p>GPU {t.compute.jetson_gpu.toFixed(0)}%</p><p>{t.compute.jetson_temp.toFixed(0)}°C</p></Card><Card title="Battery / BMS"><p>{Math.round(t.battery.percentage)}% · {t.battery.voltage.toFixed(1)} V</p><p>{t.battery.current.toFixed(1)} A · {t.battery.temperature.toFixed(1)}°C</p><p>{t.battery.state}</p></Card></div>}
 function Ros(){return <Card title="ROS 2 Integration"><p>The ROS package <code>humanoid_dashboard_bridge</code> aggregates selected state onto <code>/humanoid/dashboard/telemetry_json</code>.</p><p className="hint">The starter FastAPI runtime remains simulated. Connect it to a ROS-side IPC/service/action gateway only after Layer 04/05 contracts are finalized.</p></Card>}
