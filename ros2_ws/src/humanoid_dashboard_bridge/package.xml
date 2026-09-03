@@ -42,6 +42,18 @@
     std_srvs
   </exec_depend>
 
+  <exec_depend>
+    example_interfaces
+  </exec_depend>
+
+  <exec_depend>
+    diagnostic_msgs
+  </exec_depend>
+
+  <exec_depend>
+    sensor_msgs
+  </exec_depend>
+
 
   <export>
 

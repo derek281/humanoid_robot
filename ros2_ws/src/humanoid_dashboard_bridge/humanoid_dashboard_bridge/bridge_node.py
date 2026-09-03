@@ -33,6 +33,18 @@ from .service_client_manager import (
     DashboardServiceClientManager,
 )
 
+from .action_client_manager import (
+    DashboardActionClientManager,
+)
+
+from .diagnostics_bridge import (
+    DashboardDiagnosticsBridge,
+)
+
+from .joint_state_bridge import (
+    DashboardJointStateBridge,
+)
+
 # END_DASHBOARD_BRIDGE_EXTENSION_IMPORTS
 
 
@@ -95,6 +107,28 @@ class DashboardBridgeNode(Node):
         )
 
 
+        self.declare_parameter(
+            "enable_diagnostics_bridge",
+            False,
+        )
+
+        self.declare_parameter(
+            "diagnostics_topic",
+            "/dashboard_bridge/virtual/diagnostics",
+        )
+
+
+        self.declare_parameter(
+            "enable_joint_state_subscription",
+            False,
+        )
+
+        self.declare_parameter(
+            "joint_state_topic",
+            "/joint_states",
+        )
+
+
         physical_output=bool(
             self.get_parameter(
                 "physical_output"
@@ -128,6 +162,8 @@ class DashboardBridgeNode(Node):
         self._publisher_manager=None
         self._service_client_manager=None
         self._action_client_manager=None
+        self._diagnostics_bridge=None
+        self._joint_state_bridge=None
 
 
         # DASHBOARD_BRIDGE_EXTENSION_SETUP
@@ -166,6 +202,45 @@ class DashboardBridgeNode(Node):
 
             self._service_client_manager=(
                 DashboardServiceClientManager(
+                    self
+                )
+            )
+
+
+        if bool(
+            self.get_parameter(
+                "enable_action_clients"
+            ).value
+        ):
+
+            self._action_client_manager=(
+                DashboardActionClientManager(
+                    self
+                )
+            )
+
+
+        if bool(
+            self.get_parameter(
+                "enable_diagnostics_bridge"
+            ).value
+        ):
+
+            self._diagnostics_bridge=(
+                DashboardDiagnosticsBridge(
+                    self
+                )
+            )
+
+
+        if bool(
+            self.get_parameter(
+                "enable_joint_state_subscription"
+            ).value
+        ):
+
+            self._joint_state_bridge=(
+                DashboardJointStateBridge(
                     self
                 )
             )
