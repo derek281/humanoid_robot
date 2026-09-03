@@ -57,7 +57,102 @@ function ActionEditor({poses,actions,refresh,log,onPreview}:{poses:Pose[];action
 
 function JointMonitor({t}:{t:Telemetry}){return <Card title="Joint Monitor"><div className="table-wrap"><table><thead><tr><th>Joint</th><th>q</th><th>q_des</th><th>error</th><th>dq</th><th>Kp</th><th>Kd</th><th>tau_ff</th><th>tau_cmd</th><th>Temp</th></tr></thead><tbody>{t.joints.map(j=><tr key={j.name}><td>{j.name}</td><td>{j.q.toFixed(3)}</td><td>{j.q_des.toFixed(3)}</td><td>{(j.q_des-j.q).toFixed(3)}</td><td>{j.dq.toFixed(3)}</td><td>{j.kp.toFixed(1)}</td><td>{j.kd.toFixed(1)}</td><td>{j.tau_ff.toFixed(2)}</td><td>{j.tau_cmd.toFixed(2)}</td><td>{j.temperature.toFixed(1)}°C</td></tr>)}</tbody></table></div></Card>}
 
-function Calibration({t,log}:{t:Telemetry;log:(s:string)=>void}){const [enabled,setEnabled]=useState(false);const [joint,setJoint]=useState(t.joints[0]?.name??'left_knee');const current=t.joints.find(j=>j.name===joint);const [q,setQ]=useState(0);const [kp,setKp]=useState(10);const [kd,setKd]=useState(1);const [ff,setFf]=useState(0);return <><Card title="Joint Calibration"><div className="actions"><button className="button primary" onClick={()=>setEnabled(v=>!v)}>{enabled?'EXIT CALIBRATION':'ENTER CALIBRATION'}</button><span className="hint">Starter backend is simulation-only. Physical mode must be gated by Layer 04.</span></div></Card><div className="grid2"><Card title="Selected joint"><label>Joint<select value={joint} onChange={e=>setJoint(e.target.value)}>{t.joints.map(j=><option key={j.name}>{j.name}</option>)}</select></label><p>Current q: <b>{current?.q.toFixed(3)??'—'} rad</b></p><p>Temperature: <b>{current?.temperature.toFixed(1)??'—'}°C</b></p></Card><Card title="Reduced test command"><div className="form2"><label>q_des<input type="number" step=".01" value={q} onChange={e=>setQ(+e.target.value)}/></label><label>Kp<input type="number" value={kp} onChange={e=>setKp(+e.target.value)}/></label><label>Kd<input type="number" value={kd} onChange={e=>setKd(+e.target.value)}/></label><label>tau_ff<input type="number" value={ff} onChange={e=>setFf(+e.target.value)}/></label></div><button disabled={!enabled} className="button" onClick={async()=>{try{await api.calibrationCommand({joint,q_des:q,kp,kd,tau_ff:ff});log(`Calibration command ${joint}`)}catch{log('Calibration command failed')}}}>Move</button></Card></div></>}
+function Calibration({t,log}:{t:Telemetry;log:(s:string)=>void}){const [backendState,setBackendState]=useState<Awaited<ReturnType<typeof api.calibrationStatus>>|null>(null);const [calibrationBusy,setCalibrationBusy]=useState(false);const [joint,setJoint]=useState(t.joints[0]?.name??'left_knee');const current=t.joints.find(j=>j.name===joint);const [q,setQ]=useState(0);const [kp,setKp]=useState(10);const [kd,setKd]=useState(1);const [ff,setFf]=useState(0);
+
+const refreshCalibrationState=async()=>{
+  const state=await api.calibrationStatus();
+  setBackendState(state);
+  return state;
+};
+
+useEffect(()=>{
+  void refreshCalibrationState().catch(()=>{
+    log('Calibration status failed');
+  });
+},[]);
+
+const enabled=
+  backendState?.state==='CALIBRATING'
+  && backendState.selected_joint===joint
+  && backendState.command_allowed===true;
+return <><Card title="Joint Calibration"><div className="actions"><button
+  className="button primary"
+  disabled={calibrationBusy}
+  onClick={async()=>{
+    setCalibrationBusy(true);
+
+    try{
+      const state=await api.calibrationStatus();
+
+      if(state.state==='DISABLED'){
+        await api.calibrationEnter();
+        await api.calibrationSelect(joint);
+
+        log(`Calibration backend enabled ${joint}`);
+      }else{
+        await api.calibrationExit();
+
+        log('Calibration backend disabled');
+      }
+
+      await refreshCalibrationState();
+    }catch{
+      log('Calibration state transition failed');
+
+      try{
+        await refreshCalibrationState();
+      }catch{
+        // Status refresh failure is already represented
+        // by the UI remaining non-commandable.
+      }
+    }finally{
+      setCalibrationBusy(false);
+    }
+  }}
+>
+  {backendState?.state==='CALIBRATING'
+    ?'EXIT CALIBRATION'
+    :'ENTER CALIBRATION'}
+</button><span className="hint">Starter backend is simulation-only. Physical mode must be gated by Layer 04.</span></div></Card><div className="grid2"><Card title="Selected joint"><label>Joint<select
+  value={joint}
+  disabled={
+    calibrationBusy
+    || (
+      backendState!==null
+      && backendState.state!=='DISABLED'
+    )
+  }
+  onChange={e=>setJoint(e.target.value)}
+>{t.joints.map(j=><option key={j.name}>{j.name}</option>)}</select></label><p>Current q: <b>{current?.q.toFixed(3)??'—'} rad</b></p><p>Temperature: <b>{current?.temperature.toFixed(1)??'—'}°C</b></p></Card><Card title="Reduced test command"><div className="form2"><label>q_des<input type="number" step=".01" value={q} onChange={e=>setQ(+e.target.value)}/></label><label>Kp<input type="number" value={kp} onChange={e=>setKp(+e.target.value)}/></label><label>Kd<input type="number" value={kd} onChange={e=>setKd(+e.target.value)}/></label><label>tau_ff<input type="number" value={ff} onChange={e=>setFf(+e.target.value)}/></label></div><button
+  disabled={!enabled || calibrationBusy}
+  className="button"
+  onClick={async()=>{
+    try{
+      await api.calibrationCommand({
+        joint,
+        q_des:q,
+        kp,
+        kd,
+        tau_ff:ff,
+      });
+
+      log(`Calibration command ${joint}`);
+
+      await refreshCalibrationState();
+    }catch{
+      log('Calibration command failed');
+
+      try{
+        await refreshCalibrationState();
+      }catch{
+        // Keep Move disabled if backend state
+        // cannot be confirmed.
+      }
+    }
+  }}
+>
+  Move
+</button></Card></div></>}
 
 function Walking({t,actions,log}:{t:Telemetry;actions:MotionAction[];log:(s:string)=>void}){const walking=actions.filter(a=>a.category.toLowerCase().includes('walk'));return <><div className="summary-grid"><Metric label="Player" value={t.action_player.state}/><Metric label="Action" value={t.action_player.action_name??'—'}/><Metric label="Step" value={`${t.action_player.step_index}/${t.action_player.step_count}`}/><Metric label="Progress" value={`${Math.round(t.action_player.progress*100)}%`}/></div><Card title="Walking actions"><div className="action-grid">{walking.map(a=><button key={a.id} onClick={async()=>{try{const r=await api.runAction(a.id);log(r.message)}catch{log('Action run failed')}}}><b>{a.name}</b><span>{a.steps.length} poses · {a.loopable?'loopable':'one shot'}</span></button>)}</div></Card></>}
 function Sensors({t}:{t:Telemetry}){return <div className="grid3"><Card title="RealSense D435i"><p>RGB {t.sensors.rgb_fps.toFixed(1)} FPS</p><p>Depth {t.sensors.depth_fps.toFixed(1)} FPS</p></Card><Card title="SLAMTEC LPX-T1M4"><p>/lidar/scan</p><p>{t.sensors.lidar_hz.toFixed(1)} Hz</p></Card><Card title="MicroStrain GX5-25"><p>/pelvis_imu_broadcaster/imu</p><p>{t.sensors.imu_hz.toFixed(1)} Hz</p></Card></div>}
