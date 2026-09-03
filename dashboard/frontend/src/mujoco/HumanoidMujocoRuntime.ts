@@ -1,7 +1,7 @@
 import loadMujoco from '@mujoco/mujoco';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { CapsuleGeometry } from 'three/addons/geometries/CapsuleGeometry.js';
+import { CapsuleGeometry } from 'three';
 import type { BaseState, JointState } from '../types';
 
 type RuntimeMode = 'MIRROR' | 'SIM_PREVIEW';
