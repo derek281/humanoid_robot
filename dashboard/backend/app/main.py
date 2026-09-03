@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from . import database as db
 from .calibration_state import calibration_state
 from .operating_mode import operating_mode
+from .safety_state import safety_state
 from .joint_limits import limits_payload
 from .joint_limit_sources import (
     joint_limit_source_payload,
@@ -444,6 +445,31 @@ def get_control_joint_limits():
         "warning": (
             "software/simulation limits only; "
             "physical dq/tau/mechanical limits pending"
+        ),
+    }
+
+
+@app.get("/api/safety/status")
+def dashboard_safety_status():
+    """Return canonical dashboard safety state.
+
+    Physical safety values remain UNKNOWN until real hardware
+    feedback is connected and validated.
+    """
+
+    return {
+        "mode": "simulation",
+        "physical_output": False,
+
+        "robot_mode":
+            operating_mode.status()["mode"],
+
+        **safety_state.status(),
+
+        "warning": (
+            "software safety state only; physical E-stop, "
+            "motor-enable, and safety-gate feedback are "
+            "not yet connected"
         ),
     }
 
