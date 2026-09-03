@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import database as db
+from .calibration_state import calibration_state
 from .joint_limits import limits_payload
 from .joint_limit_sources import (
     joint_limit_source_payload,
@@ -443,6 +444,110 @@ def get_control_joint_limits():
             "software/simulation limits only; "
             "physical dq/tau/mechanical limits pending"
         ),
+    }
+
+
+@app.get("/api/calibration/status")
+def calibration_status():
+    """Return backend-enforced calibration state."""
+
+    return {
+        "mode": "simulation",
+        "physical_output": False,
+        **calibration_state.status(),
+        "warning": (
+            "software calibration state machine only; "
+            "no physical actuator output"
+        ),
+    }
+
+
+@app.post("/api/calibration/enter")
+def calibration_enter():
+    """Transition DISABLED -> READY."""
+
+    result = calibration_state.enter()
+
+    if not result["accepted"]:
+        raise HTTPException(
+            status_code=409,
+            detail=result,
+        )
+
+    return {
+        **result,
+        "physical_output": False,
+    }
+
+
+@app.post("/api/calibration/select/{joint}")
+def calibration_select_joint(
+    joint: str,
+):
+    """Transition READY -> CALIBRATING."""
+
+    result = calibration_state.select_joint(
+        joint
+    )
+
+    if not result["accepted"]:
+
+        status_code = (
+            404
+            if "unknown joint" in result["reason"]
+            else 409
+        )
+
+        raise HTTPException(
+            status_code=status_code,
+            detail=result,
+        )
+
+    return {
+        **result,
+        "physical_output": False,
+    }
+
+
+@app.post("/api/calibration/exit")
+def calibration_exit():
+    """Reset selected simulated joint and disable calibration."""
+
+    current = calibration_state.status()
+
+    selected_joint = (
+        current["selected_joint"]
+        if current["state"] == "CALIBRATING"
+        else None
+    )
+
+    reset_result = None
+
+    if selected_joint is not None:
+
+        reset_result = runtime.reset_calibration_joint(
+            selected_joint
+        )
+
+        if not reset_result["accepted"]:
+            raise HTTPException(
+                status_code=500,
+                detail={
+                    "accepted": False,
+                    "reason": (
+                        "failed to reset simulated "
+                        "calibration joint"
+                    ),
+                    "reset": reset_result,
+                },
+            )
+
+    result = calibration_state.exit()
+
+    return {
+        **result,
+        "reset": reset_result,
+        "physical_output": False,
     }
 
 
