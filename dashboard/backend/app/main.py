@@ -15,6 +15,10 @@ from fastapi.staticfiles import StaticFiles
 
 from . import database as db
 from .joint_limits import limits_payload
+from .joint_limit_sources import (
+    joint_limit_source_payload,
+    physical_limits_payload,
+)
 from .models import (
     ActionIn,
     CalibrationCommand,
@@ -398,6 +402,33 @@ def stop():
 # q_des / kp / kd / tau_ff are applied to Runtime's simulated
 # joint-control state. Nothing is sent to hardware.
 # ==============================================================
+
+@app.get("/api/control/joint-limit-sources")
+def get_joint_limit_sources():
+    """Report simulation vs physical limit-source readiness."""
+
+    return joint_limit_source_payload()
+
+
+@app.get("/api/control/physical-joint-limits")
+def get_physical_joint_limits():
+    """Return physical-limit records.
+
+    Values remain unset until validated against real hardware,
+    mechanical design, actuator data, and controller constraints.
+    """
+
+    return {
+        "source": "physical",
+        "validated": False,
+        "activation_allowed": False,
+        "joint_count": 20,
+        "joints": physical_limits_payload(),
+        "warning": (
+            "physical joint limits are not yet validated"
+        ),
+    }
+
 
 @app.get("/api/control/joint-limits")
 def get_control_joint_limits():
