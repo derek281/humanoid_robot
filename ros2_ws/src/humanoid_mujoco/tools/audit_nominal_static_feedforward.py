@@ -62,17 +62,17 @@ CONTRACT_PATH = (
     / "src/humanoid_control/config/nominal_standing_pose.yaml"
 )
 
-CONTROLLER_CONFIG_PATH = (
+ACTUATOR_DYNAMICS_CONTRACT_PATH = (
     WORKSPACE
-    / "src/humanoid_control/config/"
-    "nominal_posture_hold_controller.yaml"
+    / "src/humanoid_mujoco/config/"
+    "asimov_v1_actuator_dynamics_contract.yaml"
 )
 
 
 for required_path in (
     MODEL_PATH,
     CONTRACT_PATH,
-    CONTROLLER_CONFIG_PATH,
+    ACTUATOR_DYNAMICS_CONTRACT_PATH,
 ):
     if not required_path.is_file():
         raise RuntimeError(
@@ -120,23 +120,118 @@ joint_records = {
     ]
 }
 
-controller_configuration = yaml.safe_load(
-    CONTROLLER_CONFIG_PATH.read_text(
+actuator_contract = yaml.safe_load(
+    ACTUATOR_DYNAMICS_CONTRACT_PATH.read_text(
         encoding="utf-8"
     )
-)[
-    "nominal_posture_hold_controller"
-][
-    "ros__parameters"
+)
+
+if not isinstance(actuator_contract, dict):
+    raise RuntimeError(
+        "Actuator-dynamics contract root must be a mapping"
+    )
+
+actuator_policy = actuator_contract.get(
+    "policy",
+    {},
+)
+
+if actuator_policy.get(
+    "runtime_torque_limit"
+) != "rated_only":
+    raise RuntimeError(
+        "Static feedforward audit requires "
+        "runtime_torque_limit=-rated_only"
+    )
+
+peak_policy = actuator_policy.get(
+    "peak_operation",
+    {},
+)
+
+if peak_policy.get("allowed") is not False:
+    raise RuntimeError(
+        "Peak operation must remain explicitly disabled"
+    )
+
+contract_command_order = [
+    str(value)
+    for value in actuator_contract.get(
+        "command_joint_order",
+        [],
+    )
 ]
 
-controller_gains = controller_configuration[
-    "gains"
-]
+if contract_command_order != controller_joint_names:
+    raise RuntimeError(
+        "Actuator contract command order does not exactly match "
+        "the nominal standing controller order"
+    )
+
+joint_family = actuator_contract.get(
+    "joints",
+    {},
+)
+
+families = actuator_contract.get(
+    "families",
+    {},
+)
+
+if not isinstance(joint_family, dict):
+    raise RuntimeError(
+        "Actuator contract joints field must be a mapping"
+    )
+
+if not isinstance(families, dict):
+    raise RuntimeError(
+        "Actuator contract families field must be a mapping"
+    )
+
+rated_limit_by_joint = {}
+
+for joint_name in controller_joint_names:
+    family_name = joint_family.get(joint_name)
+
+    if not isinstance(family_name, str):
+        raise RuntimeError(
+            f"No actuator family is assigned to {joint_name}"
+        )
+
+    family = families.get(family_name)
+
+    if not isinstance(family, dict):
+        raise RuntimeError(
+            f"Actuator family is missing for {joint_name}: "
+            f"{family_name}"
+        )
+
+    rated_limit = float(
+        family.get(
+            "rated_torque_nm",
+            math.nan,
+        )
+    )
+
+    if (
+        not math.isfinite(rated_limit)
+        or rated_limit <= 0.0
+    ):
+        raise RuntimeError(
+            f"Invalid rated torque limit for {joint_name}: "
+            f"{rated_limit}"
+        )
+
+    rated_limit_by_joint[joint_name] = rated_limit
 
 if len(controller_joint_names) != 23:
     raise RuntimeError(
         "Expected 23 controller joints"
+    )
+
+if len(rated_limit_by_joint) != 23:
+    raise RuntimeError(
+        "Expected 23 unique rated torque limits"
     )
 
 
@@ -293,13 +388,9 @@ for controller_index, joint_name in enumerate(
         / gear
     )
 
-    effort_limit = float(
-        controller_gains[
-            joint_name
-        ][
-            "effort_limit"
-        ]
-    )
+    effort_limit = rated_limit_by_joint[
+        joint_name
+    ]
 
     utilization = (
         100.0
@@ -509,7 +600,25 @@ if over_limit_rows:
         )
 
 print()
+
+audit_accepted = (
+    contact_count > 0
+    and not over_limit_rows
+)
+
 print(
     "PASS: Static feedforward audit completed without "
     "publishing any actuator command"
 )
+
+if audit_accepted:
+    print(
+        "RESULT=ACCEPTED: rated-only static feedforward "
+        "candidate is structurally qualified"
+    )
+else:
+    print(
+        "RESULT=REJECTED: static feedforward remains "
+        "unauthorized; runtime feedforward must remain zero"
+    )
+    raise SystemExit(1)

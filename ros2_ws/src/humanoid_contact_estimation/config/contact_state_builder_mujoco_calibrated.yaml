@@ -86,7 +86,7 @@ contact_state_builder_node:
 
     maximum_source_age_sec: 0.100
     callback_timeout_sec: 0.200
-    maximum_input_gap_sec: 0.050
+    maximum_input_gap_sec: 0.100
     future_stamp_tolerance_sec: 0.005
     clock_stall_timeout_sec: 0.250
 

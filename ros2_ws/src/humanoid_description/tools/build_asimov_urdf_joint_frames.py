@@ -168,20 +168,46 @@ def main() -> None:
             float(value)
             for value in source_joint["range"]
         ]
+        reference_position = float(
+            source_joint["reference_position_rad"]
+        )
+
+        if not math.isfinite(reference_position):
+            errors.append(
+                f"{joint_name}: non-finite reference position"
+            )
 
         if limited:
-            lower = source_range[0]
-            upper = source_range[1]
+            physical_lower = source_range[0]
+            physical_upper = source_range[1]
 
-            if lower >= upper:
+            if physical_lower >= physical_upper:
                 errors.append(
-                    f"{joint_name}: invalid position range "
+                    f"{joint_name}: invalid physical position range "
+                    f"[{physical_lower}, {physical_upper}]"
+                )
+
+            # Canonical HumanoidState and ros2_control positions are
+            # relative to the compiled MJCF joint reference.  Runtime
+            # position limits must use that same coordinate convention.
+            lower = physical_lower - reference_position
+            upper = physical_upper - reference_position
+
+            if not (
+                math.isfinite(lower)
+                and math.isfinite(upper)
+                and lower < upper
+            ):
+                errors.append(
+                    f"{joint_name}: invalid controller position range "
                     f"[{lower}, {upper}]"
                 )
 
             urdf_joint_type = "revolute"
             limited_count += 1
         else:
+            physical_lower = None
+            physical_upper = None
             lower = None
             upper = None
             urdf_joint_type = "continuous"
@@ -211,11 +237,26 @@ def main() -> None:
 
                 "axis_xyz": axis,
 
+                "reference_position_rad": {
+                    "value_rad": reference_position,
+                    "source": "compiled_mjcf_qpos0",
+                    },
+                "physical_position_limit": {
+                    "limited": limited,
+                    "lower_rad": physical_lower,
+                    "upper_rad": physical_upper,
+                    "source": "compiled_mjcf_joint_range",
+                    },
                 "position_limit": {
                     "limited": limited,
                     "lower_rad": lower,
                     "upper_rad": upper,
-                    "source": "compiled_mjcf_joint_range",
+                    "source": (
+                        "compiled_mjcf_joint_range_minus_reference"
+                    ),
+                    "coordinate_convention": (
+                        "controller_relative_to_mjcf_reference"
+                    ),
                     },
                 "velocity_limit": {
                     "value_rad_per_second": None,
@@ -259,6 +300,10 @@ def main() -> None:
             "joint_axis_frame": "joint_frame",
             "quaternion_order_in_source": "wxyz",
             "urdf_origin_rotation_representation": "rpy",
+            "joint_position": (
+                "controller_relative_to_mjcf_reference"
+            ),
+            "physical_joint_range": "compiled_mjcf_absolute_qpos",
         },
         "conversion_conditions": {
             "all_joint_pivots_at_child_body_origin": True,
@@ -294,6 +339,10 @@ def main() -> None:
             ),
             (
                 "Do not add the two simulation-only toe joints."
+            ),
+            (
+                "Runtime position limits use controller coordinates: "
+                "compiled physical range minus MJCF reference."
             ),
         ],
         "errors": errors,

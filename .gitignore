@@ -20,8 +20,6 @@ ros2_ws/log/
 
 **pycache**/
 *.py[cod]
-*.pyc
-*.pyo
 
 # =========================
 
@@ -31,20 +29,26 @@ ros2_ws/log/
 
 .venv/
 .venv*/
-.venv_*/
 venv/
-venvs/
 env/
-.venv_mujoco/
 
 # =========================
 
-# C / C++ generated files
+# IDE
 
 # =========================
 
-*.o
-*.so
+.vscode/
+.idea/
+
+# =========================
+
+# OS metadata
+
+# =========================
+
+.DS_Store
+Thumbs.db
 
 # =========================
 
@@ -56,6 +60,7 @@ checkpoints/
 runs/
 logs/
 videos/
+
 *.pt
 *.pth
 *.onnx
@@ -83,22 +88,13 @@ videos/
 *~
 *.swp
 
+repair*
 course_backups/
 
 # =========================
 
-# IDE
+# Vendor / third-party files
 
 # =========================
 
-.vscode/
-.idea/
-
-# =========================
-
-# OS metadata
-
-# =========================
-
-.DS_Store
-Thumbs.db
+vendor/

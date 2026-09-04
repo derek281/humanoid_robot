@@ -20,12 +20,15 @@
   <depend>std_msgs</depend>
   <depend>diagnostic_msgs</depend>
   <depend>tf2_msgs</depend>
+  <depend>pinocchio</depend>
+  <exec_depend>python3-numpy</exec_depend>
   
 
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>humanoid_state_processing</exec_depend>
+  <exec_depend>humanoid_mujoco</exec_depend>
 
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>

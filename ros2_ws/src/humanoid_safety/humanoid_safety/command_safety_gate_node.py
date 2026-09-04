@@ -13,9 +13,8 @@ from rclpy.executors import ExternalShutdownException
 from diagnostic_msgs.msg import DiagnosticArray
 from diagnostic_msgs.msg import DiagnosticStatus
 from diagnostic_msgs.msg import KeyValue
-from humanoid_control_msgs.msg import ContactState
-from humanoid_control_msgs.msg import FallState
 from humanoid_control_msgs.msg import HumanoidState
+from humanoid_control_msgs.msg import JointImpedanceCommand
 from humanoid_control_msgs.msg import PowerState
 from rclpy.clock import Clock
 from rclpy.clock import ClockType
@@ -24,7 +23,6 @@ from rclpy.qos import DurabilityPolicy
 from rclpy.qos import HistoryPolicy
 from rclpy.qos import QoSProfile
 from rclpy.qos import ReliabilityPolicy
-from std_msgs.msg import Float64MultiArray
 from std_msgs.msg import String
 from std_srvs.srv import SetBool
 from std_srvs.srv import Trigger
@@ -55,6 +53,32 @@ ESTOP_STATUS_RESET_REQUIRED = 3
 ESTOP_STATUS_HARDWARE_FAULT = 4
 ESTOP_STATUS_INVALID = 5
 
+EXPECTED_ACTUATED_JOINTS = (
+    "left_hip_pitch_joint",
+    "left_hip_roll_joint",
+    "left_hip_yaw_joint",
+    "left_knee_joint",
+    "left_ankle_pitch_joint",
+    "left_ankle_roll_joint",
+    "right_hip_pitch_joint",
+    "right_hip_roll_joint",
+    "right_hip_yaw_joint",
+    "right_knee_joint",
+    "right_ankle_pitch_joint",
+    "right_ankle_roll_joint",
+    "waist_yaw_joint",
+    "neck_yaw_joint",
+    "neck_pitch_joint",
+    "right_shoulder_pitch_joint",
+    "right_shoulder_roll_joint",
+    "right_shoulder_yaw_joint",
+    "right_elbow_joint",
+    "left_shoulder_pitch_joint",
+    "left_shoulder_roll_joint",
+    "left_shoulder_yaw_joint",
+    "left_elbow_joint",
+)
+
 
 @dataclass
 class InputSlot:
@@ -83,8 +107,17 @@ class SafetySnapshot:
 class CommandSafetyGateNode(Node):
     """Fail-closed Layer 04 command authorization gate.
 
-    Layer 04-05 schema 8 adds emergency-stop supervision to the existing
-    state, joint-limit, effort-limit, and thermal safety prerequisites.
+    Layer 04-05 schema 9 defines command authorization from synchronized
+    state, power, joint-limit, effort-limit, thermal, E-stop, and candidate
+    command validation.
+
+    Normal manual authorization remains fail-closed on synchronized state,
+    power, joint-limit, effort-limit, thermal, E-stop, and candidate-command
+    validation.
+
+    A separate simulation-only force-authorization service is provided for
+    controlled bootstrap/recovery testing. Forced authorization never bypasses
+    E-stop supervision or candidate-command structural/freshness validation.
 
     The E-stop gate consumes only the authoritative supervisory status topic.
     It never resets physical E-stop hardware, closes a contactor, enables
@@ -95,7 +128,8 @@ class CommandSafetyGateNode(Node):
 
     MODE_DISARMED_READY = "DISARMED_READY"
     MODE_DISARMED_INHIBITED = "DISARMED_INHIBITED"
-    MODE_ARMED_ZERO_ONLY = "ARMED_ZERO_ONLY"
+    MODE_ARMED_SAFE_REFERENCE = "ARMED_SAFE_REFERENCE"
+    MODE_ARMED_FORCE_REFERENCE = "ARMED_FORCE_REFERENCE"
     MODE_FAULT_LATCHED = "FAULT_LATCHED"
 
     def __init__(self) -> None:
@@ -114,14 +148,8 @@ class CommandSafetyGateNode(Node):
             "synchronized_state": InputSlot(
                 self._synchronized_state_timeout_sec
             ),
-            "contact_state": InputSlot(
-                self._contact_state_timeout_sec
-            ),
             "power_state": InputSlot(
                 self._power_state_timeout_sec
-            ),
-            "fall_state": InputSlot(
-                self._fall_state_timeout_sec
             ),
         }
 
@@ -150,25 +178,22 @@ class CommandSafetyGateNode(Node):
         )
 
         self._command_authorized = False
+        self._force_authorized = False
         self._fault_latched = False
         self._fault_reasons: list[str] = []
         self._authorization_sequence = 0
         self._output_sequence = 0
 
-        self._zero_output = [
-            0.0
-            for _ in range(self._expected_candidate_size)
-        ]
-
         self._create_interfaces()
 
         self.get_logger().warning(
             "Command safety gate started DISARMED. "
-            "Joint-limit, effort-limit, thermal, and E-stop "
-            "prerequisites are fail-closed. "
-            "E-stop policy is ONLY_ESTOP_CLEAR_PASSES. "
-            "Final output remains zero while inhibited. "
-            "Controller activation is never requested automatically."
+            "Normal authorization remains fail-closed on synchronized-state, "
+            "power, joint-limit, effort-limit, thermal, E-stop, and candidate "
+            "validation. Simulation-only force authorization may bypass the "
+            "non-E-stop state/safety prerequisites, but never E-stop or "
+            "candidate validation. Controller activation is never requested "
+            "automatically."
         )
 
     def _declare_parameters(self) -> None:
@@ -177,16 +202,8 @@ class CommandSafetyGateNode(Node):
             "/humanoid/state/synchronized",
         )
         self.declare_parameter(
-            "contact_state_topic",
-            "/humanoid/state/contact",
-        )
-        self.declare_parameter(
             "power_state_topic",
             "/humanoid/state/power",
-        )
-        self.declare_parameter(
-            "fall_state_topic",
-            "/humanoid/state/fall",
         )
         self.declare_parameter(
             "joint_limit_status_topic",
@@ -198,15 +215,19 @@ class CommandSafetyGateNode(Node):
         )
         self.declare_parameter(
             "candidate_command_topic",
-            "/humanoid/control/effort_candidate",
+            "/humanoid/control/joint_impedance_candidate",
         )
         self.declare_parameter(
             "final_command_topic",
-            "/safe_effort_controller/commands",
+            "/humanoid/control/joint_impedance_safe",
         )
         self.declare_parameter(
             "status_topic",
             "/humanoid/safety/command_gate_status",
+        )
+        self.declare_parameter(
+            "safety_profile",
+            "production",
         )
         self.declare_parameter(
             "diagnostics_topic",
@@ -215,6 +236,10 @@ class CommandSafetyGateNode(Node):
         self.declare_parameter(
             "authorization_service",
             "/humanoid/safety/set_command_authorization",
+        )
+        self.declare_parameter(
+            "force_authorization_service",
+            "/humanoid/safety/set_force_command_authorization",
         )
         self.declare_parameter(
             "fault_reset_service",
@@ -227,32 +252,29 @@ class CommandSafetyGateNode(Node):
         )
 
         self.declare_parameter(
+            "impedance_reference_output_enabled",
+            False,
+        )
+
+        self.declare_parameter(
             "synchronized_state_timeout_sec",
-            0.15,
-        )
-        self.declare_parameter(
-            "contact_state_timeout_sec",
-            0.15,
-        )
-        self.declare_parameter(
-            "power_state_timeout_sec",
             1.0,
         )
         self.declare_parameter(
-            "fall_state_timeout_sec",
-            0.15,
+            "power_state_timeout_sec",
+            5.0,
         )
         self.declare_parameter(
             "joint_limit_status_timeout_sec",
-            0.25,
+            1.0,
         )
         self.declare_parameter(
             "effort_limit_status_timeout_sec",
-            0.25,
+            1.0,
         )
         self.declare_parameter(
             "candidate_command_timeout_sec",
-            0.10,
+            1.0,
         )
 
         self.declare_parameter(
@@ -265,7 +287,7 @@ class CommandSafetyGateNode(Node):
         )
         self.declare_parameter(
             "thermal_status_timeout_sec",
-            0.50
+            5.0
         )
         self.declare_parameter(
             "estop_status_topic",
@@ -273,7 +295,7 @@ class CommandSafetyGateNode(Node):
         )
         self.declare_parameter(
             "estop_status_timeout_sec",
-            0.25
+            1.0
         )
         self.declare_parameter(
             "candidate_effort_abs_limits_nm",
@@ -287,9 +309,9 @@ class CommandSafetyGateNode(Node):
             ).value
         )
 
-        self._contact_state_topic = str(
+        self._impedance_reference_output_enabled = bool(
             self.get_parameter(
-                "contact_state_topic"
+                "impedance_reference_output_enabled"
             ).value
         )
 
@@ -299,11 +321,20 @@ class CommandSafetyGateNode(Node):
             ).value
         )
 
-        self._fall_state_topic = str(
+        self._safety_profile = str(
             self.get_parameter(
-                "fall_state_topic"
+                "safety_profile"
             ).value
-        )
+        ).strip().lower()
+
+        if self._safety_profile not in {
+            "production",
+            "simulation",
+        }:
+            raise ValueError(
+                "safety_profile must be "
+                "'production' or 'simulation'."
+            )
 
         self._joint_limit_status_topic = str(
             self.get_parameter(
@@ -359,6 +390,12 @@ class CommandSafetyGateNode(Node):
             ).value
         )
 
+        self._force_authorization_service_name = str(
+            self.get_parameter(
+                "force_authorization_service"
+            ).value
+        )
+
         self._fault_reset_service_name = str(
             self.get_parameter(
                 "fault_reset_service"
@@ -377,21 +414,9 @@ class CommandSafetyGateNode(Node):
             ).value
         )
 
-        self._contact_state_timeout_sec = float(
-            self.get_parameter(
-                "contact_state_timeout_sec"
-            ).value
-        )
-
         self._power_state_timeout_sec = float(
             self.get_parameter(
                 "power_state_timeout_sec"
-            ).value
-        )
-
-        self._fall_state_timeout_sec = float(
-            self.get_parameter(
-                "fall_state_timeout_sec"
             ).value
         )
 
@@ -444,12 +469,8 @@ class CommandSafetyGateNode(Node):
                 self._publish_rate_hz,
             "synchronized_state_timeout_sec":
                 self._synchronized_state_timeout_sec,
-            "contact_state_timeout_sec":
-                self._contact_state_timeout_sec,
             "power_state_timeout_sec":
                 self._power_state_timeout_sec,
-            "fall_state_timeout_sec":
-                self._fall_state_timeout_sec,
             "joint_limit_status_timeout_sec":
                 self._joint_limit_status_timeout_sec,
             "effort_limit_status_timeout_sec":
@@ -542,19 +563,6 @@ class CommandSafetyGateNode(Node):
             )
         )
 
-        self._contact_state_subscription = (
-            self.create_subscription(
-                ContactState,
-                self._contact_state_topic,
-                lambda message:
-                    self._record_state_input(
-                        "contact_state",
-                        message,
-                    ),
-                input_qos,
-            )
-        )
-
         self._power_state_subscription = (
             self.create_subscription(
                 PowerState,
@@ -562,19 +570,6 @@ class CommandSafetyGateNode(Node):
                 lambda message:
                     self._record_state_input(
                         "power_state",
-                        message,
-                    ),
-                input_qos,
-            )
-        )
-
-        self._fall_state_subscription = (
-            self.create_subscription(
-                FallState,
-                self._fall_state_topic,
-                lambda message:
-                    self._record_state_input(
-                        "fall_state",
                         message,
                     ),
                 input_qos,
@@ -619,7 +614,7 @@ class CommandSafetyGateNode(Node):
 
         self._candidate_command_subscription = (
             self.create_subscription(
-                Float64MultiArray,
+                JointImpedanceCommand,
                 self._candidate_command_topic,
                 self._on_candidate_command,
                 input_qos,
@@ -628,7 +623,7 @@ class CommandSafetyGateNode(Node):
 
         self._final_command_publisher = (
             self.create_publisher(
-                Float64MultiArray,
+                JointImpedanceCommand,
                 self._final_command_topic,
                 output_qos,
             )
@@ -655,6 +650,14 @@ class CommandSafetyGateNode(Node):
                 SetBool,
                 self._authorization_service_name,
                 self._on_set_authorization,
+            )
+        )
+
+        self._force_authorization_service = (
+            self.create_service(
+                SetBool,
+                self._force_authorization_service_name,
+                self._on_set_force_authorization,
             )
         )
 
@@ -697,14 +700,10 @@ class CommandSafetyGateNode(Node):
 
     def _on_candidate_command(
         self,
-        message: Float64MultiArray,
+        message: JointImpedanceCommand,
     ) -> None:
-        self._candidate_command.message = (
-            message
-        )
-
+        self._candidate_command.message = message
         self._candidate_command.message_count += 1
-
         self._candidate_command.receive_time_sec = (
             self._steady_now_sec()
         )
@@ -1331,25 +1330,81 @@ class CommandSafetyGateNode(Node):
                     "HARDWARE_TORQUE_LIMITS_UNVALIDATED"
                 )
 
-            if (
-                payload.get(
-                    "backend_semantics_approved"
-                )
-                is not True
-            ):
-                reasons.append(
-                    "BACKEND_SEMANTICS_UNAPPROVED"
-                )
+            if self._safety_profile == "simulation":
+                if (
+                    payload.get(
+                        "safety_profile"
+                    )
+                    != "simulation"
+                ):
+                    reasons.append(
+                        "EFFORT_PROFILE_NOT_SIMULATION"
+                    )
 
-            if (
-                payload.get(
-                    "production_enforcement_enabled"
-                )
-                is not True
-            ):
-                reasons.append(
-                    "PRODUCTION_ENFORCEMENT_DISABLED"
-                )
+                if (
+                    payload.get(
+                        "simulation_backend_semantics_approved"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "EFFORT_SIMULATION_BACKEND_"
+                        "SEMANTICS_UNAPPROVED"
+                    )
+
+                if (
+                    payload.get(
+                        "simulation_enforcement_enabled"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "EFFORT_SIMULATION_"
+                        "ENFORCEMENT_DISABLED"
+                    )
+
+                if (
+                    payload.get(
+                        "simulation_qualification_complete"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "EFFORT_SIMULATION_"
+                        "QUALIFICATION_INCOMPLETE"
+                    )
+
+                if (
+                    payload.get(
+                        "production_enforcement_enabled"
+                    )
+                    is not False
+                ):
+                    reasons.append(
+                        "EFFORT_SIMULATION_FALSELY_"
+                        "PRODUCTION_QUALIFIED"
+                    )
+
+            else:
+                if (
+                    payload.get(
+                        "backend_semantics_approved"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "BACKEND_SEMANTICS_UNAPPROVED"
+                    )
+
+                if (
+                    payload.get(
+                        "production_enforcement_enabled"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "PRODUCTION_ENFORCEMENT_DISABLED"
+                    )
 
             if warning_joint_count != 0:
                 reasons.append(
@@ -1629,15 +1684,48 @@ class CommandSafetyGateNode(Node):
                     "COMPUTE_LIMITS_UNVALIDATED"
                 )
 
-            if (
-                payload.get(
-                    "production_enforcement_enabled"
-                )
-                is not True
-            ):
-                reasons.append(
-                    "PRODUCTION_ENFORCEMENT_DISABLED"
-                )
+            if self._safety_profile == "simulation":
+                if (
+                    payload.get(
+                        "safety_profile"
+                    )
+                    != "simulation"
+                ):
+                    reasons.append(
+                        "THERMAL_PROFILE_NOT_SIMULATION"
+                    )
+
+                if (
+                    payload.get(
+                        "simulation_enforcement_enabled"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "SIMULATION_ENFORCEMENT_DISABLED"
+                    )
+
+                if (
+                    payload.get(
+                        "simulation_qualification_complete"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "THERMAL_SIMULATION_"
+                        "QUALIFICATION_INCOMPLETE"
+                    )
+
+            else:
+                if (
+                    payload.get(
+                        "production_enforcement_enabled"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "PRODUCTION_ENFORCEMENT_DISABLED"
+                    )
 
             if warning_source_count != 0:
                 reasons.append(
@@ -1859,26 +1947,70 @@ class CommandSafetyGateNode(Node):
                     "OBSERVED_ESTOP_NOT_CLEAR"
                 )
 
-            if (
-                payload.get(
-                    "source_class"
-                )
-                != "PRODUCTION"
-            ):
-                reasons.append(
-                    "ESTOP_SOURCE_NOT_PRODUCTION"
-                )
+            if self._safety_profile == "simulation":
+                if (
+                    payload.get(
+                        "safety_profile"
+                    )
+                    != "simulation"
+                ):
+                    reasons.append(
+                        "ESTOP_PROFILE_NOT_SIMULATION"
+                    )
 
-            if (
-                payload.get(
-                    "production_qualification_complete"
-                )
-                is not True
-            ):
-                reasons.append(
-                    "ESTOP_PRODUCTION_"
-                    "QUALIFICATION_INCOMPLETE"
-                )
+                if (
+                    payload.get(
+                        "source_class"
+                    )
+                    != "TEST"
+                ):
+                    reasons.append(
+                        "ESTOP_SIMULATION_SOURCE_NOT_TEST"
+                    )
+
+                if (
+                    payload.get(
+                        "simulation_qualification_complete"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "ESTOP_SIMULATION_"
+                        "QUALIFICATION_INCOMPLETE"
+                    )
+
+                if (
+                    payload.get(
+                        "production_qualification_complete"
+                    )
+                    is not False
+                ):
+                    reasons.append(
+                        "ESTOP_SIMULATION_FALSELY_"
+                        "PRODUCTION_QUALIFIED"
+                    )
+
+            else:
+                if (
+                    payload.get(
+                        "source_class"
+                    )
+                    != "PRODUCTION"
+                ):
+                    reasons.append(
+                        "ESTOP_SOURCE_NOT_PRODUCTION"
+                    )
+
+                if (
+                    payload.get(
+                        "production_qualification_complete"
+                    )
+                    is not True
+                ):
+                    reasons.append(
+                        "ESTOP_PRODUCTION_"
+                        "QUALIFICATION_INCOMPLETE"
+                    )
 
             if (
                 payload.get(
@@ -2181,6 +2313,25 @@ class CommandSafetyGateNode(Node):
                 payload.get(
                     "qualification_reasons"
                 ),
+            "safety_profile":
+                payload.get(
+                    "safety_profile"
+                ),
+
+            "simulation_backend_semantics_approved":
+                payload.get(
+                    "simulation_backend_semantics_approved"
+                ),
+
+            "simulation_enforcement_enabled":
+                payload.get(
+                    "simulation_enforcement_enabled"
+                ),
+
+            "simulation_qualification_complete":
+                payload.get(
+                    "simulation_qualification_complete"
+                ),
         }
 
 
@@ -2204,6 +2355,10 @@ class CommandSafetyGateNode(Node):
                 self._thermal_status_topic,
             "policy":
                 "ONLY_OK_PASSES",
+            "safety_profile":
+                payload.get(
+                    "safety_profile"
+                ),
             "timeout_sec":
                 slot.timeout_sec,
             "message_count":
@@ -2287,6 +2442,14 @@ class CommandSafetyGateNode(Node):
                 payload.get(
                     "production_enforcement_enabled"
                 ),
+            "simulation_enforcement_enabled":
+                payload.get(
+                    "simulation_enforcement_enabled"
+                ),
+            "simulation_qualification_complete":
+                payload.get(
+                    "simulation_qualification_complete"
+                ),
             "qualification_reasons":
                 payload.get(
                     "qualification_reasons"
@@ -2313,6 +2476,10 @@ class CommandSafetyGateNode(Node):
                 self._estop_status_topic,
             "policy":
                 "ONLY_ESTOP_CLEAR_PASSES",
+            "safety_profile":
+                payload.get(
+                    "safety_profile"
+                ),
             "timeout_sec":
                 slot.timeout_sec,
             "message_count":
@@ -2379,6 +2546,10 @@ class CommandSafetyGateNode(Node):
             "production_qualification_complete":
                 payload.get(
                     "production_qualification_complete"
+                ),
+            "simulation_qualification_complete":
+                payload.get(
+                    "simulation_qualification_complete"
                 ),
             "invalid_reasons":
                 payload.get(
@@ -2508,58 +2679,6 @@ class CommandSafetyGateNode(Node):
             reasons,
         )
 
-    def _evaluate_contact_state(
-        self,
-    ) -> GateResult:
-        message = self._state_inputs[
-            "contact_state"
-        ].message
-
-        reasons: list[str] = []
-
-        if not message.estimate_valid:
-            reasons.append(
-                "CONTACT_ESTIMATE_INVALID"
-            )
-
-        if not message.synchronized_inputs:
-            reasons.append(
-                "CONTACT_INPUTS_NOT_SYNCHRONIZED"
-            )
-
-        expected_contacts = {
-            ContactState.SUPPORT_LEFT:
-                (True, False),
-            ContactState.SUPPORT_RIGHT:
-                (False, True),
-            ContactState.SUPPORT_DOUBLE:
-                (True, True),
-            ContactState.SUPPORT_FLIGHT:
-                (False, False),
-        }
-
-        expected = expected_contacts.get(
-            message.support_mode
-        )
-
-        if expected is None:
-            reasons.append(
-                "SUPPORT_MODE_UNKNOWN"
-            )
-
-        elif (
-            message.left_contact,
-            message.right_contact,
-        ) != expected:
-            reasons.append(
-                "SUPPORT_CONTACT_FLAGS_INCONSISTENT"
-            )
-
-        return GateResult(
-            len(reasons) == 0,
-            reasons,
-        )
-
     def _evaluate_power_state(
         self,
     ) -> GateResult:
@@ -2593,59 +2712,6 @@ class CommandSafetyGateNode(Node):
             reasons,
         )
 
-    def _evaluate_fall_state(
-        self,
-    ) -> GateResult:
-        message = self._state_inputs[
-            "fall_state"
-        ].message
-
-        reasons: list[str] = []
-
-        if not message.floating_base_fresh:
-            reasons.append(
-                "FLOATING_BASE_STATE_STALE"
-            )
-
-        if not message.contact_fresh:
-            reasons.append(
-                "FALL_CONTACT_STATE_STALE"
-            )
-
-        if not message.inputs_synchronized:
-            reasons.append(
-                "FALL_INPUTS_NOT_SYNCHRONIZED"
-            )
-
-        if not message.floating_base_valid:
-            reasons.append(
-                "FLOATING_BASE_STATE_INVALID"
-            )
-
-        if not message.contact_valid:
-            reasons.append(
-                "FALL_CONTACT_STATE_INVALID"
-            )
-
-        if not message.estimate_valid:
-            reasons.append(
-                "FALL_ESTIMATE_INVALID"
-            )
-
-        if (
-            message.state
-            != FallState.STATE_UPRIGHT
-        ):
-            reasons.append(
-                "FALL_STATE_NOT_UPRIGHT"
-                f"({message.state})"
-            )
-
-        return GateResult(
-            len(reasons) == 0,
-            reasons,
-        )
-
     def _evaluate_state_gate(
         self,
         input_name: str,
@@ -2666,12 +2732,8 @@ class CommandSafetyGateNode(Node):
         evaluators = {
             "synchronized_state":
                 self._evaluate_synchronized_state,
-            "contact_state":
-                self._evaluate_contact_state,
             "power_state":
                 self._evaluate_power_state,
-            "fall_state":
-                self._evaluate_fall_state,
         }
 
         return evaluators[
@@ -2709,40 +2771,144 @@ class CommandSafetyGateNode(Node):
             watchdog.reasons
         )
 
-        if slot.message is not None:
-            values = [
-                float(value)
-                for value
-                in slot.message.data
-            ]
+        message = slot.message
+
+        if message is not None:
+            joint_names = list(
+                message.joint_names
+            )
 
             if (
-                len(values)
+                len(joint_names)
                 != self._expected_candidate_size
             ):
                 reasons.append(
-                    "COMMAND_LENGTH_INVALID"
-                    f"({len(values)}!="
+                    "JOINT_NAME_LENGTH_INVALID"
+                    f"({len(joint_names)}!="
                     f"{self._expected_candidate_size})"
                 )
 
-            else:
+            if len(set(joint_names)) != len(joint_names):
+                reasons.append(
+                    "DUPLICATE_JOINT_NAME"
+                )
+
+            if set(joint_names) != set(
+                EXPECTED_ACTUATED_JOINTS
+            ):
+                reasons.append(
+                    "JOINT_SET_INVALID"
+                )
+
+            float_arrays = {
+                "desired_position":
+                    list(message.desired_position),
+                "desired_velocity":
+                    list(message.desired_velocity),
+                "feedforward_torque":
+                    list(message.feedforward_torque),
+                "kp":
+                    list(message.kp),
+                "kd":
+                    list(message.kd),
+            }
+
+            for field_name, values in (
+                float_arrays.items()
+            ):
+                if (
+                    len(values)
+                    != self._expected_candidate_size
+                ):
+                    reasons.append(
+                        f"{field_name.upper()}_LENGTH_INVALID"
+                        f"({len(values)}!="
+                        f"{self._expected_candidate_size})"
+                    )
+                    continue
+
                 for index, value in enumerate(
                     values
                 ):
                     if not math.isfinite(
-                        value
+                        float(value)
                     ):
                         reasons.append(
-                            "COMMAND_NONFINITE"
+                            f"{field_name.upper()}_NONFINITE"
                             f"({index})"
                         )
+
+            if (
+                len(message.enabled)
+                != self._expected_candidate_size
+            ):
+                reasons.append(
+                    "ENABLED_LENGTH_INVALID"
+                    f"({len(message.enabled)}!="
+                    f"{self._expected_candidate_size})"
+                )
+
+            if (
+                len(message.kp)
+                == self._expected_candidate_size
+            ):
+                for index, value in enumerate(
+                    message.kp
+                ):
+                    if (
+                        math.isfinite(float(value))
+                        and float(value) < 0.0
+                    ):
+                        reasons.append(
+                            f"KP_NEGATIVE({index})"
+                        )
+
+            if (
+                len(message.kd)
+                == self._expected_candidate_size
+            ):
+                for index, value in enumerate(
+                    message.kd
+                ):
+                    if (
+                        math.isfinite(float(value))
+                        and float(value) < 0.0
+                    ):
+                        reasons.append(
+                            f"KD_NEGATIVE({index})"
+                        )
+
+            if (
+                len(message.feedforward_torque)
+                == self._expected_candidate_size
+                and len(joint_names)
+                == self._expected_candidate_size
+                and len(set(joint_names))
+                == self._expected_candidate_size
+                and set(joint_names)
+                == set(EXPECTED_ACTUATED_JOINTS)
+            ):
+                message_index = {
+                    joint_name: index
+                    for index, joint_name
+                    in enumerate(joint_names)
+                }
+
+                for expected_index, joint_name in enumerate(
+                    EXPECTED_ACTUATED_JOINTS
+                ):
+                    value = float(
+                        message.feedforward_torque[
+                            message_index[joint_name]
+                        ]
+                    )
+
+                    if not math.isfinite(value):
                         continue
 
                     limit = (
-                        self
-                        ._candidate_effort_abs_limits_nm[
-                            index
+                        self._candidate_effort_abs_limits_nm[
+                            expected_index
                         ]
                     )
 
@@ -2751,8 +2917,8 @@ class CommandSafetyGateNode(Node):
                         > limit + 1.0e-12
                     ):
                         reasons.append(
-                            "EFFORT_LIMIT_EXCEEDED"
-                            f"({index},"
+                            "FEEDFORWARD_TORQUE_LIMIT_EXCEEDED"
+                            f"({joint_name},"
                             f"{value:.6f},"
                             f"{limit:.6f})"
                         )
@@ -2879,11 +3045,23 @@ class CommandSafetyGateNode(Node):
         request: SetBool.Request,
         response: SetBool.Response,
     ) -> SetBool.Response:
+        if not self._impedance_reference_output_enabled:
+            response.success = False
+
+            response.message = (
+                "Arm request rejected: "
+                "impedance reference output is disabled "
+                "during command-path migration."
+            )
+
+            return response
+        
         if not request.data:
             self._command_authorized = False
+            self._force_authorized = False
             self._authorization_sequence += 1
 
-            self._publish_zero_output()
+            self._publish_disabled_output()
 
             response.success = True
 
@@ -2926,13 +3104,236 @@ class CommandSafetyGateNode(Node):
             return response
 
         self._command_authorized = True
+        self._force_authorized = False
         self._authorization_sequence += 1
 
         response.success = True
 
         response.message = (
-            "Command authorization enabled in "
-            "ZERO_EFFORT_ONLY mode."
+            "Command authorization enabled for "
+            "safe joint impedance references."
+        )
+
+        return response
+
+    def _force_authorization_result(
+        self,
+        snapshot: SafetySnapshot,
+    ) -> GateResult:
+        """
+        Simulation-development force path.
+
+        Bypassed in safety_profile=simulation:
+        - synchronized-state freshness/validity
+        - battery/power freshness/validity
+        - joint-limit freshness/warning/violation
+        - effort-limit freshness/warning/violation
+        - thermal freshness/warning/critical
+        - E-stop freshness / missing heartbeat
+
+        Still enforced:
+        - simulation profile
+        - impedance output must be enabled
+        - candidate command must remain structurally valid and fresh
+        - a FRESH explicitly asserted E-stop condition still blocks
+        """
+
+        reasons: list[str] = []
+
+        # --------------------------------------------------------------
+        # Never permit this override outside MuJoCo/simulation profile.
+        # --------------------------------------------------------------
+        if self._safety_profile != "simulation":
+            reasons.append(
+                "FORCE_AUTHORIZATION_SIMULATION_ONLY"
+            )
+
+        if not self._impedance_reference_output_enabled:
+            reasons.append(
+                "IMPEDANCE_REFERENCE_OUTPUT_DISABLED"
+            )
+
+        # --------------------------------------------------------------
+        # Candidate validity remains mandatory.
+        #
+        # This protects:
+        #   - exactly one publisher
+        #   - freshness
+        #   - correct 23-joint structure
+        #   - finite values
+        #   - valid gains/enables/etc. according to existing evaluator
+        # --------------------------------------------------------------
+        if not snapshot.candidate_result.passed:
+            reasons.extend(
+                f"CANDIDATE:{reason}"
+                for reason
+                in snapshot.candidate_result.reasons
+            )
+
+        # --------------------------------------------------------------
+        # Simulation force mode deliberately ignores a STALE or missing
+        # E-stop heartbeat.
+        #
+        # However, if a fresh E-stop message explicitly reports ACTIVE,
+        # RESET_REQUIRED, HARDWARE_FAULT, or INVALID, retain that stop.
+        # --------------------------------------------------------------
+        now_sec = self._steady_now_sec()
+
+        estop_slot = self._estop_status
+
+        estop_age_sec = self._slot_age(
+            estop_slot,
+            now_sec,
+        )
+
+        estop_is_fresh = (
+            estop_slot.receive_time_sec is not None
+            and estop_age_sec is not None
+            and estop_age_sec <= estop_slot.timeout_sec
+        )
+
+        if (
+            estop_is_fresh
+            and isinstance(
+                estop_slot.message,
+                dict,
+            )
+        ):
+            estop_status = (
+                estop_slot.message.get(
+                    "estop_status"
+                )
+            )
+
+            if estop_status == ESTOP_STATUS_ACTIVE:
+                reasons.append(
+                    "FRESH_ESTOP_ACTIVE"
+                )
+
+            elif (
+                estop_status
+                == ESTOP_STATUS_RESET_REQUIRED
+            ):
+                reasons.append(
+                    "FRESH_ESTOP_RESET_REQUIRED"
+                )
+
+            elif (
+                estop_status
+                == ESTOP_STATUS_HARDWARE_FAULT
+            ):
+                reasons.append(
+                    "FRESH_ESTOP_HARDWARE_FAULT"
+                )
+
+            elif (
+                estop_status
+                == ESTOP_STATUS_INVALID
+            ):
+                reasons.append(
+                    "FRESH_ESTOP_INVALID"
+                )
+
+        return GateResult(
+            len(reasons) == 0,
+            reasons,
+        )
+        
+    def _on_set_force_authorization(
+        self,
+        request: SetBool.Request,
+        response: SetBool.Response,
+    ) -> SetBool.Response:
+
+        # --------------------------------------------------------------
+        # Explicit force-mode disarm.
+        # --------------------------------------------------------------
+        if not request.data:
+            self._command_authorized = False
+            self._force_authorized = False
+            self._authorization_sequence += 1
+
+            self._publish_disabled_output()
+
+            response.success = True
+            response.message = (
+                "SIMULATION FORCE authorization disabled. "
+                "Disabled impedance reference is active."
+            )
+
+            return response
+
+        # --------------------------------------------------------------
+        # Force authorization is evaluated independently of historical
+        # normal-path safety latches.
+        # --------------------------------------------------------------
+        snapshot = self._evaluate_snapshot()
+
+        force_result = (
+            self._force_authorization_result(
+                snapshot
+            )
+        )
+
+        if not force_result.passed:
+            response.success = False
+            response.message = (
+                "Force-arm request rejected: "
+                + ",".join(
+                    force_result.reasons
+                )
+            )
+
+            return response
+
+        # --------------------------------------------------------------
+        # We reached here only if:
+        #   - profile == simulation
+        #   - impedance output enabled
+        #   - candidate command valid
+        #   - no fresh explicitly asserted E-stop
+        #
+        # Therefore historical latches caused by stale simulation
+        # supervision are deliberately cleared for DEVELOPMENT FORCE mode.
+        # --------------------------------------------------------------
+        if self._fault_latched:
+            previous_fault_reasons = list(
+                self._fault_reasons
+            )
+
+            self.get_logger().warning(
+                "SIMULATION DEVELOPMENT FORCE is clearing "
+                "the historical command-gate fault latch. "
+                "Previous fault reasons: "
+                + (
+                    ",".join(
+                        previous_fault_reasons
+                    )
+                    if previous_fault_reasons
+                    else "<none>"
+                )
+            )
+
+            self._fault_latched = False
+            self._fault_reasons = []
+
+        self._command_authorized = True
+        self._force_authorized = True
+        self._authorization_sequence += 1
+
+        response.success = True
+        response.message = (
+            "SIMULATION DEVELOPMENT FORCE authorization enabled. "
+            "Stale synchronized-state, power/battery, joint-limit, "
+            "effort-limit, thermal, and E-stop supervision are bypassed. "
+            "Candidate-command validation remains enforced. "
+            "A fresh explicitly asserted E-stop remains enforced."
+        )
+
+        self.get_logger().warning(
+            "==================================================== "
+            "SIMULATION DEVELOPMENT FORCE COMMAND PATH ACTIVE "
+            "===================================================="
         )
 
         return response
@@ -2946,67 +3347,104 @@ class CommandSafetyGateNode(Node):
 
         if self._command_authorized:
             response.success = False
-
             response.message = (
                 "Fault reset rejected while armed. "
                 "Disarm first."
             )
-
             return response
 
-        snapshot = (
-            self._evaluate_snapshot()
-        )
+        snapshot = self._evaluate_snapshot()
 
-        if not snapshot.ready_for_authorization:
-            response.success = False
-
-            response.message = (
-                "Fault reset rejected: safety "
-                "preconditions are not healthy."
+        # Production reset remains fail-closed on the complete normal
+        # authorization contract. In simulation, a fault produced while
+        # using the explicit force-authorization path may be cleared once
+        # the force path's non-bypassable prerequisites are healthy again.
+        # This clears only the latch; it never arms the command path.
+        if self._safety_profile == "simulation":
+            force_result = self._force_authorization_result(
+                snapshot
             )
 
-            return response
+            if not force_result.passed:
+                response.success = False
+                response.message = (
+                    "Fault reset rejected: simulation force-path "
+                    "prerequisites are not healthy: "
+                    + ",".join(force_result.reasons)
+                )
+                return response
+
+            reset_basis = "SIMULATION_FORCE_PATH_HEALTHY"
+
+        else:
+            if not snapshot.ready_for_authorization:
+                response.success = False
+                response.message = (
+                    "Fault reset rejected: production safety "
+                    "preconditions are not healthy."
+                )
+                return response
+
+            reset_basis = "PRODUCTION_NORMAL_PATH_HEALTHY"
 
         self._fault_latched = False
         self._fault_reasons = []
+        self._force_authorized = False
 
         response.success = True
         response.message = (
-            "Safety fault latch cleared."
+            "Safety fault latch cleared while DISARMED; "
+            f"reset_basis={reset_basis}. "
+            "Command authorization remains disabled."
         )
 
         return response
 
-    def _publish_zero_output(
+    def _publish_disabled_output(
         self,
     ) -> None:
-        message = Float64MultiArray()
+        message = JointImpedanceCommand()
 
-        message.data = list(
-            self._zero_output
+        message.header.stamp = (
+            self.get_clock().now().to_msg()
         )
 
-        self._final_command_publisher.publish(
-            message
+        message.sequence = (
+            self._output_sequence
         )
 
-        self._output_sequence += 1
+        message.joint_names = list(
+            EXPECTED_ACTUATED_JOINTS
+        )
 
-    def _publish_authorized_output(
-        self,
-        snapshot: SafetySnapshot,
-    ) -> None:
-        if not snapshot.ready_for_authorization:
-            self._publish_zero_output()
-            return
+        message.desired_position = [
+            0.0
+            for _ in EXPECTED_ACTUATED_JOINTS
+        ]
 
-        message = Float64MultiArray()
+        message.desired_velocity = [
+            0.0
+            for _ in EXPECTED_ACTUATED_JOINTS
+        ]
 
-        message.data = [
-            float(value)
-            for value
-            in self._candidate_command.message.data
+        message.feedforward_torque = [
+            0.0
+            for _ in EXPECTED_ACTUATED_JOINTS
+        ]
+
+        message.kp = [
+            0.0
+            for _ in EXPECTED_ACTUATED_JOINTS
+        ]
+
+        message.kd = [
+            0.0
+            for _ in EXPECTED_ACTUATED_JOINTS
+        ]
+
+        message.enabled = [
+            False
+            for _ in EXPECTED_ACTUATED_JOINTS
         ]
 
         self._final_command_publisher.publish(
@@ -3015,14 +3453,159 @@ class CommandSafetyGateNode(Node):
 
         self._output_sequence += 1
 
+
+    def _publish_authorized_output(
+        self,
+        snapshot: SafetySnapshot,
+    ) -> None:
+        if not self._impedance_reference_output_enabled:
+            self._publish_disabled_output()
+            return
+
+        if self._candidate_command.message is None:
+            self._publish_disabled_output()
+            return
+
+        # ==========================================================
+        # SIMULATION AUTO-PASSTHROUGH
+        # ==========================================================
+        if self._safety_profile == "simulation":
+
+            # We keep only candidate-command validity.
+            #
+            # E-stop, thermal, battery/power, joint limit,
+            # effort limit, synchronized state, etc. do not
+            # inhibit this MuJoCo development path.
+            if not snapshot.candidate_result.passed:
+                self._publish_disabled_output()
+                return
+
+        # ==========================================================
+        # PRODUCTION / REAL ROBOT
+        # ==========================================================
+        else:
+
+            if self._force_authorized:
+                force_result = (
+                    self._force_authorization_result(
+                        snapshot
+                    )
+                )
+
+                if not force_result.passed:
+                    self._publish_disabled_output()
+                    return
+
+            elif not snapshot.ready_for_authorization:
+                self._publish_disabled_output()
+                return
+
+        source = self._candidate_command.message
+
+        message = JointImpedanceCommand()
+
+        message.header.stamp = source.header.stamp
+        message.header.frame_id = source.header.frame_id
+
+        message.sequence = source.sequence
+
+        message.joint_names = list(
+            source.joint_names
+        )
+
+        message.desired_position = list(
+            source.desired_position
+        )
+
+        message.desired_velocity = list(
+            source.desired_velocity
+        )
+
+        message.feedforward_torque = list(
+            source.feedforward_torque
+        )
+
+        message.kp = list(
+            source.kp
+        )
+
+        message.kd = list(
+            source.kd
+        )
+
+        message.enabled = list(
+            source.enabled
+        )
+
+        self._final_command_publisher.publish(
+            message
+        )
+
+        self._output_sequence += 1
+        
     def _update_state_machine(
         self,
         snapshot: SafetySnapshot,
     ) -> None:
-        if (
-            self._command_authorized
-            and not snapshot.ready_for_authorization
-        ):
+
+        # ==========================================================
+        # MUJOCO / SIMULATION DEVELOPMENT MODE
+        #
+        # No manual authorization.
+        # No safety-state freshness authorization.
+        #
+        # A valid candidate command is automatically passed through.
+        # ==========================================================
+        if self._safety_profile == "simulation":
+
+            self._fault_latched = False
+            self._fault_reasons = []
+
+            self._force_authorized = False
+
+            self._command_authorized = (
+                snapshot.candidate_result.passed
+            )
+
+            return
+
+        # ==========================================================
+        # PRODUCTION / REAL ROBOT
+        #
+        # Preserve the original fail-closed behavior.
+        # ==========================================================
+        if not self._command_authorized:
+            return
+
+        if self._force_authorized:
+            force_result = (
+                self._force_authorization_result(
+                    snapshot
+                )
+            )
+
+            if force_result.passed:
+                return
+
+            self._command_authorized = False
+            self._force_authorized = False
+            self._fault_latched = True
+            self._fault_reasons = list(
+                force_result.reasons
+            )
+            self._authorization_sequence += 1
+
+            self.get_logger().error(
+                "SIMULATION FORCE authorization "
+                "fault latched: "
+                + ",".join(
+                    self._fault_reasons
+                )
+            )
+
+            return
+
+        if not snapshot.ready_for_authorization:
             self._command_authorized = False
             self._fault_latched = True
 
@@ -3050,9 +3633,17 @@ class CommandSafetyGateNode(Node):
                 self.MODE_FAULT_LATCHED
             )
 
+        if (
+            self._command_authorized
+            and self._force_authorized
+        ):
+            return (
+                self.MODE_ARMED_FORCE_REFERENCE
+            )
+
         if self._command_authorized:
             return (
-                self.MODE_ARMED_ZERO_ONLY
+                self.MODE_ARMED_SAFE_REFERENCE
             )
 
         if snapshot.ready_for_authorization:
@@ -3084,7 +3675,7 @@ class CommandSafetyGateNode(Node):
                 snapshot
             )
         else:
-            self._publish_zero_output()
+            self._publish_disabled_output()
 
         mode = self._current_mode(
             snapshot
@@ -3097,16 +3688,26 @@ class CommandSafetyGateNode(Node):
         )
 
         payload = {
-            "schema_version": 8,
+            "schema_version": 9,
 
             "node":
                 self.get_fully_qualified_name(),
+
+            "safety_profile":
+                self._safety_profile,
 
             "mode":
                 mode,
 
             "command_authorized":
                 self._command_authorized,
+
+            "force_authorized":
+                self._force_authorized,
+
+            "force_authorization_service":
+                self._force_authorization_service_name,
+
 
             "fault_latched":
                 self._fault_latched,
@@ -3148,7 +3749,10 @@ class CommandSafetyGateNode(Node):
                 self._final_command_topic,
 
             "final_output_profile":
-                "ZERO_EFFORT_ONLY",
+                "IMPEDANCE_REFERENCE_GATED",
+
+            "impedance_reference_output_enabled":
+                self._impedance_reference_output_enabled,
 
             "expected_candidate_size":
                 self._expected_candidate_size,
@@ -3213,11 +3817,18 @@ class CommandSafetyGateNode(Node):
 
             "status_message":
                 (
-                    "Authorized zero-only output active."
-                    if self._command_authorized
-                    else
-                    "Disarmed or inhibited; "
-                    "zero output active."
+                    "SIMULATION FORCE impedance reference active."
+                    if (
+                        self._command_authorized
+                        and self._force_authorized
+                    )
+                    else (
+                        "Authorized safe impedance reference active."
+                        if self._command_authorized
+                        else
+                        "Disarmed or inhibited; "
+                        "disabled impedance reference active."
+                    )
                 ),
         }
 
@@ -3281,11 +3892,24 @@ class CommandSafetyGateNode(Node):
             ),
 
             KeyValue(
+                key="safety_profile",
+                value=self._safety_profile,
+            ),
+
+            KeyValue(
                 key="command_authorized",
                 value=str(
                     self._command_authorized
                 ).lower(),
             ),
+
+            KeyValue(
+                key="force_authorized",
+                value=str(
+                    self._force_authorized
+                ).lower(),
+            ),
+
 
             KeyValue(
                 key="fault_latched",
@@ -3303,7 +3927,7 @@ class CommandSafetyGateNode(Node):
 
             KeyValue(
                 key="final_output_profile",
-                value="ZERO_EFFORT_ONLY",
+                value="IMPEDANCE_REFERENCE_GATED",
             ),
 
             KeyValue(

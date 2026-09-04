@@ -1,0 +1,281 @@
+# Asimov v1 Motor-to-Joint Transmission Contract
+#
+# This contract specifies how the simulated and future physical robot
+# should interpret motor and joint transmission behavior, with a focus on
+# the parallel revolute-spherical-universal (RSU) ankles in the Mujoco
+# model.
+#
+# The document separates modeling assumptions, canonical joint-side
+# references, ankle transmission details, and future real hardware
+# requirements.
+
+schema_version: 1
+
+# Robot identity and joint count metadata used for validation.
+robot:
+  name: asimov_v1
+
+  logical_joint_count: 25
+
+  physical_encos_actuator_count: 25
+
+  current_mujoco_command_joint_count: 23
+
+  # Joints present in the physical model but treated as state-only in the
+  # current MuJoCo command interface.
+  current_mujoco_state_only_joints:
+    - left_wrist_yaw_joint
+    - right_wrist_yaw_joint
+
+# Modeling policy differentiates the real robot from the MuJoCo model.
+modeling_policy:
+
+  real_robot:
+    actuator_backend: encos
+    ankle_model: physical_parallel_rsu
+
+  mujoco:
+    actuator_backend: mujoco_motor
+    ankle_model: equivalent_joint_space
+
+  rule: >
+    Motor-side ENCOS torque ratings and ankle joint-side torque
+    capabilities are different physical quantities and shall not be
+    treated as interchangeable.
+
+# Reference contract for joint-side torque limits and safety checks.
+canonical_joint_side_contract:
+
+  file:
+    humanoid_safety/config/asimov_v1_effort_limit_contract.yaml
+
+  purpose:
+    joint_side_torque_and_safety_reference
+
+# Non-ankle transmission assumptions for the current Mujoco control path.
+non_ankle_policy:
+
+  transmission_model:
+    status: no_external_coupled_transmission_modeled
+
+  rule: >
+    For current MuJoCo control development, non-ankle actuators use
+    their canonical logical-joint output parameters directly.
+    This statement does not assert that every physical actuator is
+    mechanically direct-drive.
+
+# Ankle-specific transmission definitions for left and right parallel RSU ankles.
+ankles:
+
+  left:
+
+    mechanism:
+      type: parallel_rsu
+      name: revolute_spherical_universal_parallel_ankle
+
+      motor_count: 2
+      logical_dof_count: 2
+
+      logical_dofs:
+        - left_ankle_pitch_joint
+        - left_ankle_roll_joint
+
+      # Ankle motors are coupled; neither motor maps directly to a pure
+      # pitch or roll degree of freedom in the current model.
+      coupled_actuation: true
+      motor_a_is_pitch_motor: false
+      motor_b_is_roll_motor: false
+
+      geometry_verified: false
+      jacobian_available: false
+      inverse_transmission_available: false
+
+    # Physical motor parameters for the left ankle.
+    physical_motors:
+
+      motor_a:
+        model: EC-A4310-P2-36
+        rated_torque_nm: 12.0
+        peak_torque_nm: 36.0
+
+      motor_b:
+        model: EC-A4310-P2-36
+        rated_torque_nm: 12.0
+        peak_torque_nm: 36.0
+
+    # Joint-side ankle limits and torque capabilities.
+    joint_side:
+
+      pitch:
+        joint: left_ankle_pitch_joint
+        range_rad:
+          lower: -0.35
+          upper: 0.35
+
+        reference_velocity_limit_rad_s: 9.32
+
+        rated_torque_nm: 40.0
+        peak_torque_nm: 145.4
+
+      roll:
+        joint: left_ankle_roll_joint
+        range_rad:
+          lower: -0.10
+          upper: 0.10
+
+        reference_velocity_limit_rad_s: 9.32
+
+        rated_torque_nm: 17.0
+        peak_torque_nm: 57.6
+
+    # Equivalent MuJoCo joint-space model used for simulation.
+    mujoco_equivalent_model:
+
+      representation: direct_joint_space_equivalent
+
+      physical_rsu_links_explicitly_modeled: false
+
+      pitch:
+        actuator_joint: left_ankle_pitch_joint
+        rated_command_limit_nm: 40.0
+        peak_force_limit_nm: 145.4
+
+      roll:
+        actuator_joint: left_ankle_roll_joint
+        rated_command_limit_nm: 17.0
+        peak_force_limit_nm: 57.6
+
+
+  right:
+
+    mechanism:
+      type: parallel_rsu
+      name: revolute_spherical_universal_parallel_ankle
+
+      motor_count: 2
+      logical_dof_count: 2
+
+      logical_dofs:
+        - right_ankle_pitch_joint
+        - right_ankle_roll_joint
+
+      coupled_actuation: true
+      motor_a_is_pitch_motor: false
+      motor_b_is_roll_motor: false
+
+      geometry_verified: false
+      jacobian_available: false
+      inverse_transmission_available: false
+
+    physical_motors:
+
+      motor_a:
+        model: EC-A4310-P2-36
+        rated_torque_nm: 12.0
+        peak_torque_nm: 36.0
+
+      motor_b:
+        model: EC-A4310-P2-36
+        rated_torque_nm: 12.0
+        peak_torque_nm: 36.0
+
+    joint_side:
+
+      pitch:
+        joint: right_ankle_pitch_joint
+        range_rad:
+          lower: -0.35
+          upper: 0.35
+
+        reference_velocity_limit_rad_s: 9.32
+
+        rated_torque_nm: 40.0
+        peak_torque_nm: 145.4
+
+      roll:
+        joint: right_ankle_roll_joint
+        range_rad:
+          lower: -0.10
+          upper: 0.10
+
+        reference_velocity_limit_rad_s: 9.32
+
+        rated_torque_nm: 17.0
+        peak_torque_nm: 57.6
+
+    mujoco_equivalent_model:
+
+      representation: direct_joint_space_equivalent
+
+      physical_rsu_links_explicitly_modeled: false
+
+      pitch:
+        actuator_joint: right_ankle_pitch_joint
+        rated_command_limit_nm: 40.0
+        peak_force_limit_nm: 145.4
+
+      roll:
+        actuator_joint: right_ankle_roll_joint
+        rated_command_limit_nm: 17.0
+        peak_force_limit_nm: 57.6
+
+# Kinematic contract describing coordinate mappings and pending geometry validation.
+kinematic_contract:
+
+  motor_coordinates:
+    - theta_a
+    - theta_b
+
+  joint_coordinates:
+    - ankle_pitch
+    - ankle_roll
+
+  forward_mapping:
+    expression: "q_ankle = f(theta_motor)"
+    status: pending_rsu_geometry
+
+  differential_mapping:
+    expression: "dq_ankle = J_ankle(q) * dtheta_motor"
+    status: pending_rsu_geometry
+
+  torque_mapping:
+    expression: "tau_motor = transpose(J_ankle(q)) * tau_ankle"
+    status: pending_rsu_geometry
+
+  inverse_torque_mapping:
+    expression: "tau_ankle = inverse_transpose(J_ankle(q)) * tau_motor"
+    status: pending_rsu_geometry
+
+  singularity_analysis:
+    status: pending_rsu_geometry
+
+# Future real robot requirements for the ENCOS hardware interface.
+future_real_robot_requirement:
+
+  hardware_interface_owner: future_encos_hardware_interface
+
+  required_functions:
+    - ankle_joint_position_to_motor_position
+    - ankle_joint_velocity_to_motor_velocity
+    - ankle_joint_torque_to_motor_torque
+    - motor_state_to_ankle_joint_state
+    - transmission_singularity_check
+    - actuator_limit_projection
+
+  rule: >
+    The physical robot shall not command Motor A as pure pitch and
+    Motor B as pure roll. Joint-space ankle commands shall be
+    transformed through the verified RSU transmission model.
+
+# Safety policy flags for the current control and simulation stack.
+safety:
+
+  layer_05_03_02_nonzero_motion_allowed: false
+
+  modify_impedance_gains: false
+
+  activate_effort_controller: false
+
+  modify_layer04_runtime_behavior: false
+
+  full_rsu_geometry_required_for_current_mujoco_walking: false

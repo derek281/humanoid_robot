@@ -36,7 +36,7 @@ humanoid_state_aggregator:
 
     # One fixed-rate timer performs every aggregation decision.
     # Input callbacks only validate and cache source messages.
-    publish_rate_hz: 100.0
+    publish_rate_hz: 20.0
     startup_grace_period_sec: 2.0
 
     # Structurally complete invalid messages remain visible to downstream

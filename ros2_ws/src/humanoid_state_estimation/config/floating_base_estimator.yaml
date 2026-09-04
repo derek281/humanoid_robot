@@ -1,24 +1,40 @@
 /humanoid_floating_base_estimator:
   ros__parameters:
-    use_sim_time: false
+    use_sim_time: true
 
     synchronized_state_topic: /humanoid/state/synchronized
+    contact_state_topic: /humanoid/state/contact
     floating_base_state_topic: /humanoid/state/floating_base
+    diagnostics_topic: /diagnostics
 
     odom_frame_id: odom
     base_footprint_frame_id: base_footprint
     pelvis_frame_id: pelvis_link
+    # Optional explicit model override.
+    # Empty means resolve the canonical MJCF from the installed
+    # humanoid_mujoco package share directory.
+    model_file: ""
 
     expected_joint_count: 25
 
-    # This is only a finite placeholder in Section 03-03.02.
-    # height_valid remains false.
-    # Model/contact-derived height is implemented later.
-    nominal_pelvis_height_m: 0.0
+    # Structural value only at this stage.
+    # height_valid remains false until support-foot kinematics
+    # establishes the pelvis height.
+    nominal_pelvis_height_m: 0.596347328087
 
     max_joint_state_age_sec: 0.100
     max_imu_age_sec: 0.100
     max_joint_imu_skew_sec: 0.050
 
-    quaternion_minimum_norm: 0.000001
-    max_quaternion_norm_error: 0.200
+    max_contact_state_age_sec: 0.150
+    minimum_support_confidence: 0.50
+    maximum_double_support_position_disagreement_m: 0.010
+    maximum_double_support_velocity_disagreement_mps: 0.050
+    # Layer 05-06 initial-standing support uncertainty contract.
+    #
+    # These are conservative engineering covariance budgets for the qualified
+    # DOUBLE-support kinematic solution. They are not experimentally calibrated
+    # real-hardware sensor-noise estimates.
+    qualified_support_position_variance_m2: 1.0e-4
+    qualified_support_linear_velocity_variance_m2ps2: 2.5e-3
+    enable_contact_aiding: true

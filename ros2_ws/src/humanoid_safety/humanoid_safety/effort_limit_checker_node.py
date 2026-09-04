@@ -24,12 +24,14 @@ from rclpy.qos import qos_profile_sensor_data
 from std_msgs.msg import String
 
 
-STATUS_UNKNOWN = 0
-STATUS_OK = 1
-STATUS_WARNING = 2
-STATUS_VIOLATION = 3
-STATUS_INVALID = 4
+# Status codes for effort limit evaluation outcomes
+STATUS_UNKNOWN = 0      # No state received or qualification incomplete
+STATUS_OK = 1           # All joints within rated torque limits
+STATUS_WARNING = 2      # One or more joints at or above rated torque
+STATUS_VIOLATION = 3    # One or more joints exceeding peak torque limit
+STATUS_INVALID = 4      # Contract or state is malformed/stale
 
+# Mapping of status codes to human-readable names
 STATUS_NAMES = {
     STATUS_UNKNOWN: "UNKNOWN",
     STATUS_OK: "OK",
@@ -40,6 +42,13 @@ STATUS_NAMES = {
 
 
 class EffortLimitCheckerNode(Node):
+    """Passive safety observer node that validates observed joint efforts against a contract.
+    
+    This node loads an effort limit contract from a YAML file, subscribes to synchronized
+    HumanoidState messages, and publishes safety status based on whether observed joint
+    efforts fall within rated and peak torque limits. The node operates in passive mode
+    only (no command output or controller activation).
+    """
 
     def __init__(self) -> None:
         super().__init__("effort_limit_checker_node")
@@ -59,6 +68,10 @@ class EffortLimitCheckerNode(Node):
         self.declare_parameter(
             "contract_path",
             "",
+        )
+        self.declare_parameter(
+            "safety_profile",
+            "production",
         )
         self.declare_parameter(
             "publish_period_sec",
@@ -89,6 +102,21 @@ class EffortLimitCheckerNode(Node):
             ).value
         )
 
+        self._safety_profile = str(
+            self.get_parameter(
+                "safety_profile"
+            ).value
+        ).strip().lower()
+
+        if self._safety_profile not in {
+            "production",
+            "simulation",
+        }:
+            raise ValueError(
+                "safety_profile must be "
+                "'production' or 'simulation'."
+            )
+
         requested_contract_path = str(
             self.get_parameter(
                 "contract_path"
@@ -100,6 +128,12 @@ class EffortLimitCheckerNode(Node):
                 requested_contract_path
             )
         else:
+            contract_filename = (
+                "asimov_v1_effort_limit_contract_simulation.yaml"
+                if self._safety_profile == "simulation"
+                else "asimov_v1_effort_limit_contract.yaml"
+            )
+
             self._contract_path = (
                 Path(
                     get_package_share_directory(
@@ -107,7 +141,7 @@ class EffortLimitCheckerNode(Node):
                     )
                 )
                 / "config"
-                / "asimov_v1_effort_limit_contract.yaml"
+                / contract_filename
             )
 
         self._contract: dict[str, Any] = {}
@@ -120,17 +154,24 @@ class EffortLimitCheckerNode(Node):
             dict[str, Any],
         ] = {}
 
+        # Maximum age (in seconds) of the received state before it's considered stale
         self._state_timeout_sec = 0.15
 
+        # Contract qualification flags - indicate whether the contract has been validated
+        # and approved for the current safety profile (production or simulation)
         self._hardware_specification_complete = False
         self._hardware_torque_limits_validated = False
         self._backend_semantics_approved = False
         self._peak_duration_validated = False
         self._production_enforcement_enabled = False
+        self._simulation_backend_semantics_approved = False
+        self._simulation_enforcement_enabled = False
 
+        # Latest received state message and timestamp for timeout detection
         self._latest_state: HumanoidState | None = None
         self._latest_receipt_steady_ns: int | None = None
 
+        # Message counters for tracking and debugging
         self._state_message_count = 0
         self._output_sequence = 0
 
@@ -169,7 +210,9 @@ class EffortLimitCheckerNode(Node):
         if self._contract_valid:
             self.get_logger().info(
                 "Loaded ASIMOV v1 effort contract for "
-                f"{len(self._canonical_names)} joints."
+                f"{len(self._canonical_names)} joints; "
+                f"safety_profile={self._safety_profile}; "
+                f"contract={self._contract_path}."
             )
         else:
             self.get_logger().error(
@@ -183,6 +226,15 @@ class EffortLimitCheckerNode(Node):
         )
 
     def _load_contract(self) -> None:
+        """Load and validate the effort limit contract from the configured YAML file.
+        
+        Performs comprehensive validation of:
+        - Contract structure and schema version
+        - Robot ID and effort units
+        - Joint count and uniqueness
+        - Rated and peak torque values
+        - Qualification flags for the current safety profile
+        """
         errors: list[str] = []
 
         if not self._contract_path.is_file():
@@ -325,6 +377,20 @@ class EffortLimitCheckerNode(Node):
             )
         )
 
+        self._simulation_backend_semantics_approved = bool(
+            qualification.get(
+                "simulation_backend_semantics_approved",
+                False,
+            )
+        )
+
+        self._simulation_enforcement_enabled = bool(
+            qualification.get(
+                "simulation_enforcement_enabled",
+                False,
+            )
+        )
+
         self._production_enforcement_enabled = bool(
             qualification.get(
                 "production_enforcement_enabled",
@@ -352,6 +418,7 @@ class EffortLimitCheckerNode(Node):
         ] = {}
 
         # Validate each joint entry and collect the canonical joint names.
+        # Ensures all required fields are present and valid (name, torque limits, hardware flag)
         for index, entry in enumerate(joints):
             if not isinstance(entry, dict):
                 errors.append(
@@ -449,6 +516,11 @@ class EffortLimitCheckerNode(Node):
         self,
         message: HumanoidState,
     ) -> None:
+        """ROS2 subscription callback for synchronized HumanoidState messages.
+        
+        Stores the latest state message and records the receipt timestamp for
+        timeout detection during the evaluation phase.
+        """
         self._latest_state = message
 
         self._latest_receipt_steady_ns = (
@@ -460,6 +532,10 @@ class EffortLimitCheckerNode(Node):
     def _receipt_age_sec(
         self,
     ) -> float | None:
+        """Calculate the age of the most recently received state message in seconds.
+        
+        Returns None if no state has been received yet.
+        """
         if self._latest_receipt_steady_ns is None:
             return None
 
@@ -480,6 +556,14 @@ class EffortLimitCheckerNode(Node):
         self,
         state: HumanoidState,
     ) -> dict[str, Any]:
+        """Evaluate observed joint efforts against the loaded contract limits.
+        
+        First validates the state message structure (joint count, names, data validity).
+        Then compares each joint's absolute effort against rated (warning) and peak
+        (violation) torque limits to classify the system status.
+        
+        Returns a dictionary with status, invalid reasons (if any), and per-joint results.
+        """
         invalid_reasons: list[str] = []
 
         incoming_names = list(
@@ -605,8 +689,8 @@ class EffortLimitCheckerNode(Node):
                 "EFFORT_NONFINITE"
             )
 
-        # If the incoming state is malformed or stale, report it as invalid
-        # before attempting any per-joint effort classification.
+        # If the incoming state is malformed, stale, or contains invalid data,
+        # report it as STATUS_INVALID immediately without attempting per-joint evaluation.
         if invalid_reasons:
             return {
                 "status": STATUS_INVALID,
@@ -641,8 +725,11 @@ class EffortLimitCheckerNode(Node):
         worst_joint: str | None = None
         worst_rated_ratio = -1.0
 
-        # Compare each observed effort against the rated and peak torque limits
-        # from the contract and classify the joint as OK, warning, or violation.
+        # Iterate through each joint in canonical order, comparing observed effort
+        # against contract limits:
+        # - effort < rated: STATUS_OK
+        # - rated <= effort <= peak: STATUS_WARNING
+        # - effort > peak: STATUS_VIOLATION
         for name in self._canonical_names:
             index = index_by_name[name]
 
@@ -724,6 +811,11 @@ class EffortLimitCheckerNode(Node):
     def _qualification_reasons(
         self,
     ) -> list[str]:
+        """Check contract qualification status for the current safety profile.
+        
+        Returns a list of reasons why the contract is not fully qualified. An empty
+        list means the contract is ready for enforcement.
+        """
         reasons: list[str] = []
 
         if not self._hardware_specification_complete:
@@ -736,21 +828,65 @@ class EffortLimitCheckerNode(Node):
                 "HARDWARE_TORQUE_LIMITS_UNVALIDATED"
             )
 
-        if not self._backend_semantics_approved:
-            reasons.append(
-                "BACKEND_SEMANTICS_UNAPPROVED"
-            )
+        if self._safety_profile == "simulation":
+            if not self._simulation_backend_semantics_approved:
+                reasons.append(
+                    "SIMULATION_BACKEND_SEMANTICS_UNAPPROVED"
+                )
 
-        if not self._production_enforcement_enabled:
-            reasons.append(
-                "PRODUCTION_ENFORCEMENT_DISABLED"
-            )
+            if not self._simulation_enforcement_enabled:
+                reasons.append(
+                    "SIMULATION_ENFORCEMENT_DISABLED"
+                )
+
+            # Safety invariant: A simulation-qualified contract must never silently
+            # become production-qualified. Production enforcement requires explicit
+            # hardware-level qualification and cannot be inherited from simulation.
+            if self._production_enforcement_enabled:
+                reasons.append(
+                    "SIMULATION_FALSELY_PRODUCTION_ENFORCEMENT_ENABLED"
+                )
+
+        else:
+            if not self._backend_semantics_approved:
+                reasons.append(
+                    "BACKEND_SEMANTICS_UNAPPROVED"
+                )
+
+            if not self._production_enforcement_enabled:
+                reasons.append(
+                    "PRODUCTION_ENFORCEMENT_DISABLED"
+                )
 
         return reasons
+
+    def _simulation_qualification_complete(
+        self,
+    ) -> bool:
+        return (
+            self._safety_profile == "simulation"
+            and self._hardware_specification_complete
+            and self._hardware_torque_limits_validated
+            and self._simulation_backend_semantics_approved
+            and self._simulation_enforcement_enabled
+            and not self._production_enforcement_enabled
+        )
 
     def _build_payload(
         self,
     ) -> dict[str, Any]:
+        """Build a comprehensive safety status payload for publication.
+        
+        Constructs a JSON-serializable dictionary containing:
+        - Contract information and validation status
+        - Node configuration parameters
+        - Latest observed state and effort evaluation results
+        - Qualification flags for the safety profile
+        - Worst-case joint effort ratio
+        
+        Returns STATUS_INVALID if contract is invalid, STATUS_UNKNOWN if no state
+        has been received, otherwise returns the observed effort status.
+        """
         # Increment the output counter so each published payload is traceable.
         self._output_sequence += 1
 
@@ -786,6 +922,8 @@ class EffortLimitCheckerNode(Node):
                 receipt_age_sec,
             "output_sequence":
                 self._output_sequence,
+            "safety_profile":
+                self._safety_profile,
             "hardware_specification_complete":
                 self._hardware_specification_complete,
             "hardware_torque_limits_validated":
@@ -796,6 +934,12 @@ class EffortLimitCheckerNode(Node):
                 self._peak_duration_validated,
             "production_enforcement_enabled":
                 self._production_enforcement_enabled,
+            "simulation_backend_semantics_approved":
+                self._simulation_backend_semantics_approved,
+            "simulation_enforcement_enabled":
+                self._simulation_enforcement_enabled,
+            "simulation_qualification_complete":
+                self._simulation_qualification_complete(),
             "authorization_policy":
                 "ONLY_OK_PASSES",
             "passive_observer":
@@ -987,6 +1131,11 @@ class EffortLimitCheckerNode(Node):
     def _diagnostic_level(
         status: int,
     ) -> int:
+        """Map effort limit status code to ROS2 diagnostic level.
+        
+        Translates internal status codes to DiagnosticStatus levels for integration
+        with the standard ROS2 diagnostics aggregator.
+        """
         if status == STATUS_OK:
             return DiagnosticStatus.OK
 
@@ -1003,6 +1152,10 @@ class EffortLimitCheckerNode(Node):
         key: str,
         value: Any,
     ) -> KeyValue:
+        """Convert a Python value to a ROS2 KeyValue diagnostic item.
+        
+        Handles type conversion for booleans, None, collections (as JSON), and scalars.
+        """
         item = KeyValue()
         item.key = key
 
@@ -1032,6 +1185,11 @@ class EffortLimitCheckerNode(Node):
         self,
         payload: dict[str, Any],
     ) -> None:
+        """Publish a subset of the payload as ROS2 DiagnosticArray.
+        
+        Extracts key safety fields from the payload and publishes them as structured
+        diagnostics for integration with the ROS2 diagnostics aggregator.
+        """
         status = DiagnosticStatus()
 
         status.level = (
@@ -1059,8 +1217,8 @@ class EffortLimitCheckerNode(Node):
             ]
         )
 
-        # These fields are exposed in diagnostics to make the safety outcome
-        # inspectable without decoding the full JSON status payload.
+        # Expose these key fields in diagnostics for quick inspection without
+        # requiring full JSON payload decoding by external monitoring tools.
         diagnostic_keys = (
             "limit_status",
             "limit_status_name",
@@ -1075,9 +1233,13 @@ class EffortLimitCheckerNode(Node):
             "violation_joint_count",
             "worst_joint",
             "worst_rated_ratio",
+            "safety_profile",
             "backend_semantics_approved",
             "hardware_torque_limits_validated",
             "production_enforcement_enabled",
+            "simulation_backend_semantics_approved",
+            "simulation_enforcement_enabled",
+            "simulation_qualification_complete",
             "invalid_reasons",
             "qualification_reasons",
             "command_output_created",
@@ -1107,8 +1269,11 @@ class EffortLimitCheckerNode(Node):
     def _timer_callback(
         self,
     ) -> None:
-        # Build a fresh safety payload on each timer tick and publish it to the
-        # status topic and diagnostics topic.
+        """Periodic timer callback to build and publish safety status.
+        
+        On each timer tick, constructs a fresh payload with current safety evaluation
+        and publishes it as JSON on the status topic and as structured diagnostics.
+        """
         payload = self._build_payload()
 
         message = String()
@@ -1130,6 +1295,11 @@ class EffortLimitCheckerNode(Node):
 
 
 def main(args=None) -> None:
+    """Main entry point for the effort limit checker node.
+    
+    Initializes ROS2, creates the node, and enters the spin loop. Handles graceful
+    shutdown on keyboard interrupt.
+    """
     rclpy.init(args=args)
 
     node = EffortLimitCheckerNode()

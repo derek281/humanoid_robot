@@ -1,6 +1,20 @@
 #!/usr/bin/env python3
 
-"""Canonical humanoid fall-state detector."""
+"""Canonical humanoid fall-state detector.
+
+The classifier consumes FloatingBaseState and ContactState as one logical
+measurement pair. The two upstream ROS topics can arrive a few milliseconds
+apart even when they describe the same physical instant. Newly received
+messages are therefore held in pending slots and are promoted to the
+classifier only when their source timestamps satisfy the existing
+``maximum_input_skew_sec`` contract.
+
+Safety invariant:
+    Pair buffering does not relax the configured skew or stale-data limits.
+    The last accepted coherent pair is retained only while it remains fresh.
+    If a compatible replacement pair does not arrive before either accepted
+    input becomes stale, the existing fail-closed UNKNOWN behavior is used.
+"""
 
 from __future__ import annotations
 
@@ -302,6 +316,33 @@ class FallStateDetectorNode(Node):
 
         self._floating_receive_ns: Optional[int] = None
         self._contact_receive_ns: Optional[int] = None
+
+        # ------------------------------------------------------------------
+        # Coherent input-pair buffering
+        # ------------------------------------------------------------------
+        # ``_floating_message`` and ``_contact_message`` above are the last
+        # accepted classifier pair. Newly arriving messages are held below
+        # until both sides satisfy the existing maximum-input-skew contract.
+        #
+        # This prevents a normal callback-ordering sequence such as
+        #   accepted: floating=100.000, contact=100.000
+        #   new contact arrives at 100.054
+        #   matching floating arrives moments later at 100.054
+        # from exposing the temporary 54 ms "new/old" mismatch to the
+        # classifier.
+        #
+        # The accepted pair is NOT refreshed by unmatched callbacks. If a
+        # matching pair never arrives, its existing receive timestamps age
+        # normally and the original stale-timeout logic still forces UNKNOWN.
+        self._pending_floating_message: Optional[
+            FloatingBaseState
+        ] = None
+        self._pending_contact_message: Optional[
+            ContactState
+        ] = None
+
+        self._pending_floating_receive_ns: Optional[int] = None
+        self._pending_contact_receive_ns: Optional[int] = None
 
         now_ns = self.get_clock().now().nanoseconds
 
@@ -624,19 +665,106 @@ class FallStateDetectorNode(Node):
         self,
         message: FloatingBaseState,
     ) -> None:
-        self._floating_message = message
-        self._floating_receive_ns = (
+        """Queue a floating-base sample and attempt coherent pair promotion."""
+
+        # Do not independently overwrite the accepted floating input. A new
+        # floating sample is used only after a compatible contact sample is
+        # available, preventing transient new/old pairing in _evaluate().
+        self._pending_floating_message = message
+        self._pending_floating_receive_ns = (
             self.get_clock().now().nanoseconds
         )
+
+        self._try_promote_synchronized_pair()
 
     def _contact_callback(
         self,
         message: ContactState,
     ) -> None:
-        self._contact_message = message
-        self._contact_receive_ns = (
+        """Queue a contact sample and attempt coherent pair promotion."""
+
+        # Contact input follows the same rule as floating-base input: it must
+        # form one timestamp-coherent pair before becoming classifier state.
+        self._pending_contact_message = message
+        self._pending_contact_receive_ns = (
             self.get_clock().now().nanoseconds
         )
+
+        self._try_promote_synchronized_pair()
+
+    def _try_promote_synchronized_pair(
+        self,
+    ) -> None:
+        """Atomically promote one valid floating-base/contact input pair.
+
+        Both pending samples must exist, have valid non-zero source stamps,
+        and satisfy ``maximum_input_skew_sec``. The threshold is deliberately
+        not widened here.
+
+        If the current pending pair is too far apart, it remains pending until
+        a newer callback replaces one side and makes a legal pair. Meanwhile,
+        the classifier keeps using the last accepted coherent pair only while
+        that pair remains fresh. Thus genuine missing/stale data still reaches
+        the existing fail-closed UNKNOWN path.
+        """
+
+        if (
+            self._pending_floating_message is None
+            or self._pending_contact_message is None
+        ):
+            return
+
+        try:
+            floating_stamp_ns = stamp_to_nanoseconds(
+                self._pending_floating_message.header.stamp
+            )
+            contact_stamp_ns = stamp_to_nanoseconds(
+                self._pending_contact_message.source_stamp
+            )
+        except ValueError:
+            # Invalid pending data never displaces a previously accepted pair.
+            return
+
+        if (
+            floating_stamp_ns <= 0
+            or contact_stamp_ns <= 0
+        ):
+            return
+
+        input_skew_sec = abs(
+            floating_stamp_ns - contact_stamp_ns
+        ) * 1.0e-9
+
+        if input_skew_sec > self.maximum_input_skew_sec:
+            # Preserve the strict safety threshold. Wait for the companion
+            # stream to catch up rather than publishing an artificial UNKNOWN
+            # caused only by callback arrival order.
+            return
+
+        # Both messages satisfy the existing synchronization contract.
+        # Promote them together so _evaluate() never sees an intermediate
+        # "new floating / old contact" or "old floating / new contact" pair.
+        self._floating_message = (
+            self._pending_floating_message
+        )
+        self._floating_receive_ns = (
+            self._pending_floating_receive_ns
+        )
+
+        self._contact_message = (
+            self._pending_contact_message
+        )
+        self._contact_receive_ns = (
+            self._pending_contact_receive_ns
+        )
+
+        # Require a new sample from both sources before another promotion.
+        # This avoids repeatedly pairing one new stream sample with the same
+        # previously used companion message.
+        self._pending_floating_message = None
+        self._pending_floating_receive_ns = None
+        self._pending_contact_message = None
+        self._pending_contact_receive_ns = None
 
     @staticmethod
     def _age_sec(
@@ -1514,6 +1642,9 @@ class FallStateDetectorNode(Node):
     def _evaluate(self) -> None:
         now_ns = self.get_clock().now().nanoseconds
 
+        # Ages are computed from the accepted coherent pair only. An unmatched
+        # pending callback cannot make old accepted data look artificially
+        # fresh, preserving the original stale-data safety behavior.
         floating_age_sec = self._age_sec(
             now_ns,
             self._floating_receive_ns,
@@ -1602,6 +1733,9 @@ class FallStateDetectorNode(Node):
         input_skew_sec = 0.0
         inputs_synchronized = False
 
+        # Defense in depth: pair promotion already enforces the same skew
+        # limit, but the accepted pair is checked again here. This original
+        # fail-closed guard is intentionally preserved.
         try:
             floating_stamp_ns = stamp_to_nanoseconds(
                 floating.header.stamp
