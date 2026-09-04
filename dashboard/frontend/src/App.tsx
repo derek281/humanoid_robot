@@ -2,10 +2,15 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api, telemetryWebSocket } from './api';
 import type { SafetyStatus } from './api';
-import CameraPanel from './components/CameraPanel';
+import { DashboardSensorRail } from './components/DashboardSensorRail';
 import MujocoViewer from './components/MujocoViewer';
 import type { ActionStep, JointCommand, MotionAction, Pose, Telemetry } from './types';
 import SafetySupervisorPanel from "./components/SafetySupervisorPanel";
+import { WalkingRosControlPanel } from "./components/WalkingRosControlPanel";
+import { LidarScanCard } from "./components/LidarScanCard";
+import { ImuOrientationCard } from "./components/ImuOrientationCard";
+import { RealSenseCameraCard } from "./components/RealSenseCameraCard";
+import { RealSenseDepthCard } from "./components/RealSenseDepthCard";
 
 const joints = ['left_hip_yaw','left_hip_roll','left_hip_pitch','left_knee','left_ankle_pitch','left_ankle_roll','right_hip_yaw','right_hip_roll','right_hip_pitch','right_knee','right_ankle_pitch','right_ankle_roll','left_shoulder_pitch','left_shoulder_roll','left_elbow','right_shoulder_pitch','right_shoulder_roll','right_elbow','neck_yaw','neck_pitch'];
 const emptyTelemetry: Telemetry = {
@@ -29,7 +34,102 @@ export default function App(){
     <header className="topbar"><div><h1>Humanoid Robot</h1><div className="header-badges"><span className={online?'badge good':'badge warn'}>{online?'CONNECTED':'LOCAL SIM'}</span><span className="badge">MODE {telemetry.robot_mode}</span><span className="badge">SOURCE {telemetry.command_source}</span><span className="badge">BAT {Math.round(telemetry.battery.percentage)}%</span></div></div><button className="button danger" onClick={async()=>{try{await api.stop();log('STOP requested')}catch{log('STOP backend unavailable')}}}>STOP MOTION</button></header>
     <nav className="tabs">{tabs.map(t=><button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>)}</nav>
     <main>
-      {tab==='Overview'&&<Overview t={telemetry} preview={preview}/>} {tab==='Motion'&&<Motion t={telemetry} log={log}/>} {tab==='Motions'&&<Motions t={telemetry} poses={poses} actions={actions} refresh={refreshLibraries} log={log} preview={preview} onPreview={setPreview}/>} {tab==='Joints'&&<JointMonitor t={telemetry}/>} {tab==='Calibration'&&<Calibration t={telemetry} log={log}/>} {tab==='Walking'&&<Walking t={telemetry} actions={actions} log={log}/>} {tab==='Sensors'&&<Sensors t={telemetry}/>} {tab==='State'&&<State t={telemetry}/>} {tab==='Safety'&&<Safety t={telemetry}/>} {tab==='Compute'&&<Compute t={telemetry}/>} {tab==='ROS 2'&&<Ros/>} {tab==='Logs'&&<Card title="Runtime logs"><button className="button" onClick={()=>setLogs([])}>Clear</button><pre className="logs">{logs.join('\n')||'No UI events.'}</pre></Card>}
+      {tab==='Overview'&&<Overview t={telemetry} preview={preview}/>} {tab==='Motion'&&<Motion t={telemetry} log={log}/>} {tab==='Motions'&&<Motions t={telemetry} poses={poses} actions={actions} refresh={refreshLibraries} log={log} preview={preview} onPreview={setPreview}/>} {tab==='Joints'&&<JointMonitor t={telemetry}/>} {tab==='Calibration'&&<Calibration t={telemetry} log={log}/>} {
+        tab==='Walking'
+        &&
+        <div className="walking-page-stack">
+
+          <Walking
+            t={telemetry}
+            actions={actions}
+            log={log}
+          />
+
+          <WalkingRosControlPanel />
+
+        </div>
+      } {
+        tab==='Sensors'
+        &&
+        <div className="sensors-page-stack">
+<div className="sensors-visual-grid">
+
+            <LidarScanCard />
+
+            <ImuOrientationCard />
+
+          </div>
+
+
+          <section
+            className="sensors-realsense-section"
+          >
+
+            <div
+              className="sensors-realsense-heading"
+            >
+
+              <div>
+
+                <h3>
+                  Intel RealSense D435i
+                </h3>
+
+                <p>
+                  Virtual ROS 2 image_raw streams
+                </p>
+
+              </div>
+
+
+              <span
+                className="dashboard-status-ok"
+              >
+                VIRTUAL ONLINE
+              </span>
+
+            </div>
+
+
+            <div
+              className="sensors-realsense-grid"
+            >
+
+              <div
+                className="sensors-camera-column"
+              >
+
+                <div
+                  className="sensors-camera-topic"
+                >
+                  COLOR · /dashboard_bridge/virtual/realsense/color/image_raw
+                </div>
+
+                <RealSenseCameraCard />
+
+              </div>
+
+
+              <div
+                className="sensors-camera-column"
+              >
+
+                <div
+                  className="sensors-camera-topic"
+                >
+                  DEPTH · /dashboard_bridge/virtual/realsense/depth/image_raw
+                </div>
+
+                <RealSenseDepthCard />
+
+              </div>
+
+            </div>
+
+          </section>
+
+        </div>
+      } {tab==='State'&&<State t={telemetry}/>} {tab==='Safety'&&<Safety t={telemetry}/>} {tab==='Compute'&&<Compute t={telemetry}/>} {tab==='ROS 2'&&<Ros/>} {tab==='Logs'&&<Card title="Runtime logs"><button className="button" onClick={()=>setLogs([])}>Clear</button><pre className="logs">{logs.join('\n')||'No UI events.'}</pre></Card>}
     </main>
     <footer>NanoPC T6 ● &nbsp; Jetson Orin NX ● &nbsp; Safety MCU ● &nbsp; DDS ● &nbsp; MuJoCo/WASM in browser</footer>
   </div>;
@@ -86,7 +186,122 @@ function SafetyOverviewMetric(){
   return <Metric label="Safety" value={value}/>;
 }
 
-function Overview({t,preview}:{t:Telemetry;preview?:JointCommand[]}){return <><div className="summary-grid"><Metric label="Robot" value={t.robot_mode}/><SafetyOverviewMetric/><Metric label="Battery" value={`${Math.round(t.battery.percentage)}%`}/><Metric label="Action" value={t.action_player.action_name??'IDLE'}/></div><div className="overview-main"><MujocoViewer telemetry={t} previewJoints={preview}/><div className="camera-stack"><CameraPanel kind="RGB" fps={t.sensors.rgb_fps}/><CameraPanel kind="DEPTH" fps={t.sensors.depth_fps}/></div></div><Card title="Subsystem health"><div className="health-grid"><span>GX5-25 <b>{t.sensors.imu_hz.toFixed(1)} Hz</b></span><span>LPX-T1M4 <b>{t.sensors.lidar_hz.toFixed(1)} Hz</b></span><span>RealSense <b>HEALTHY</b></span><span>NanoPC <b>{t.compute.nanopc_cpu.toFixed(0)}% CPU</b></span><span>Jetson <b>{t.compute.jetson_gpu.toFixed(0)}% GPU</b></span><span>BMS <b>{t.battery.bms_ok?'OK':'FAULT'}</b></span></div></Card></>}
+function Overview({
+  t,
+  preview,
+}:{
+  t:Telemetry;
+  preview?:JointCommand[];
+}){
+
+  return (
+    <>
+      <div className="summary-grid">
+        <Metric
+          label="Robot"
+          value={t.robot_mode}
+        />
+
+        <SafetyOverviewMetric />
+
+        <Metric
+          label="Battery"
+          value={`${Math.round(t.battery.percentage)}%`}
+        />
+
+        <Metric
+          label="Action"
+          value={
+            t.action_player.action_name
+            ??
+            'IDLE'
+          }
+        />
+      </div>
+
+
+      <div className="dashboard-section-grid">
+
+        <MujocoViewer
+          telemetry={t}
+          previewJoints={preview}
+        />
+
+
+        <DashboardSensorRail />
+
+      </div>
+
+
+      <Card title="Subsystem health">
+
+        <div className="health-grid">
+
+          <span>
+            GX5-25
+            {' '}
+            <b>
+              {t.sensors.imu_hz.toFixed(1)} Hz
+            </b>
+          </span>
+
+
+          <span>
+            LPX-T1M4
+            {' '}
+            <b>
+              {t.sensors.lidar_hz.toFixed(1)} Hz
+            </b>
+          </span>
+
+
+          <span>
+            RealSense
+            {' '}
+            <b>
+              HEALTHY
+            </b>
+          </span>
+
+
+          <span>
+            NanoPC
+            {' '}
+            <b>
+              {t.compute.nanopc_cpu.toFixed(0)}% CPU
+            </b>
+          </span>
+
+
+          <span>
+            Jetson
+            {' '}
+            <b>
+              {t.compute.jetson_gpu.toFixed(0)}% GPU
+            </b>
+          </span>
+
+
+          <span>
+            BMS
+            {' '}
+            <b>
+              {
+                t.battery.bms_ok
+                ?
+                'OK'
+                :
+                'FAULT'
+              }
+            </b>
+          </span>
+
+        </div>
+
+      </Card>
+    </>
+  );
+}
 
 function Motion({t,log}:{t:Telemetry;log:(s:string)=>void}){const [source,setSource]=useState(t.command_source);const [vx,setVx]=useState(0);const [vy,setVy]=useState(0);const [wz,setWz]=useState(0);const send=async(x=vx,y=vy,z=wz)=>{try{await api.velocity(x,y,z,source);setVx(x);setVy(y);setWz(z);log(`cmd_vel ${source} vx=${x} vy=${y} wz=${z}`)}catch{log('cmd_vel failed')}};return <><div className="grid2"><Card title="Command authority"><label>Active source<select value={source} onChange={e=>setSource(e.target.value)}><option>JOYSTICK</option><option>DASHBOARD</option><option>AUTONOMY</option></select></label><p className="hint">Command manager must arbitrate sources. Do not sum them.</p></Card><Card title="Velocity"><div className="form3"><label>Vx m/s<input type="number" step=".05" value={vx} onChange={e=>setVx(+e.target.value)}/></label><label>Vy m/s<input type="number" step=".05" value={vy} onChange={e=>setVy(+e.target.value)}/></label><label>Wz rad/s<input type="number" step=".05" value={wz} onChange={e=>setWz(+e.target.value)}/></label></div><div className="actions"><button className="button primary" onClick={()=>send()}>Send</button><button className="button" onClick={()=>send(0,0,0)}>Zero</button></div></Card></div><Card title="Dashboard control"><div className="dpad"><button onClick={()=>send(.2,0,0)}>▲ Forward</button><button onClick={()=>send(0,0,.3)}>↺ Turn left</button><button onClick={()=>send(0,0,0)}>■ Stop</button><button onClick={()=>send(0,0,-.3)}>Turn right ↻</button><button onClick={()=>send(-.15,0,0)}>▼ Backward</button></div></Card></>}
 
@@ -208,7 +423,6 @@ return <><Card title="Joint Calibration"><div className="actions"><button
 </button></Card></div></>}
 
 function Walking({t,actions,log}:{t:Telemetry;actions:MotionAction[];log:(s:string)=>void}){const walking=actions.filter(a=>a.category.toLowerCase().includes('walk'));return <><div className="summary-grid"><Metric label="Player" value={t.action_player.state}/><Metric label="Action" value={t.action_player.action_name??'—'}/><Metric label="Step" value={`${t.action_player.step_index}/${t.action_player.step_count}`}/><Metric label="Progress" value={`${Math.round(t.action_player.progress*100)}%`}/></div><Card title="Walking actions"><div className="action-grid">{walking.map(a=><button key={a.id} onClick={async()=>{try{const r=await api.runAction(a.id);log(r.message)}catch{log('Action run failed')}}}><b>{a.name}</b><span>{a.steps.length} poses · {a.loopable?'loopable':'one shot'}</span></button>)}</div></Card></>}
-function Sensors({t}:{t:Telemetry}){return <div className="grid3"><Card title="RealSense D435i"><p>RGB {t.sensors.rgb_fps.toFixed(1)} FPS</p><p>Depth {t.sensors.depth_fps.toFixed(1)} FPS</p></Card><Card title="SLAMTEC LPX-T1M4"><p>/lidar/scan</p><p>{t.sensors.lidar_hz.toFixed(1)} Hz</p></Card><Card title="MicroStrain GX5-25"><p>/pelvis_imu_broadcaster/imu</p><p>{t.sensors.imu_hz.toFixed(1)} Hz</p></Card></div>}
 function State({t}:{t:Telemetry}){return <div className="grid3"><Card><Metric label="Base position" value={t.base.position.map(x=>x.toFixed(2)).join(' / ')}/></Card><Card><Metric label="Command vx" value={`${t.command.vx.toFixed(2)} m/s`}/></Card><Card><Metric label="Joint count" value={`${t.joints.length}`}/></Card></div>}
 function Safety(_props:{t:Telemetry}){
   const [status,setStatus]=useState<SafetyStatus|null>(null);
