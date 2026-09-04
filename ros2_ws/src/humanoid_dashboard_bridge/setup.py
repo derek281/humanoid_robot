@@ -90,6 +90,19 @@ setup(
     entry_points={
 
         "console_scripts": [
+            'dashboard_distributed_health_snapshot_bridge = humanoid_dashboard_bridge.distributed_health_snapshot_bridge:main',
+            'dashboard_distributed_health_aggregator = humanoid_dashboard_bridge.distributed_health_aggregator:main',
+            'dashboard_virtual_network_health_fixture = humanoid_dashboard_bridge.virtual_network_health_fixture:main',
+            'dashboard_jetson_compute_snapshot_bridge = humanoid_dashboard_bridge.jetson_compute_snapshot_bridge:main',
+            'dashboard_virtual_jetson_compute_fixture = humanoid_dashboard_bridge.virtual_jetson_compute_fixture:main',
+            'dashboard_nanopc_compute_snapshot_bridge = humanoid_dashboard_bridge.nanopc_compute_snapshot_bridge:main',
+            'dashboard_virtual_nanopc_compute_fixture = humanoid_dashboard_bridge.virtual_nanopc_compute_fixture:main',
+            'dashboard_bms_snapshot_bridge = humanoid_dashboard_bridge.bms_snapshot_bridge:main',
+            'dashboard_virtual_bms_fixture = humanoid_dashboard_bridge.virtual_bms_fixture:main',
+            'dashboard_speaker_snapshot_bridge = humanoid_dashboard_bridge.speaker_snapshot_bridge:main',
+            'dashboard_virtual_speaker_fixture = humanoid_dashboard_bridge.virtual_speaker_fixture:main',
+            'dashboard_microphone_snapshot_bridge = humanoid_dashboard_bridge.microphone_snapshot_bridge:main',
+            'dashboard_virtual_microphone_fixture = humanoid_dashboard_bridge.virtual_microphone_fixture:main',
             'dashboard_imu_snapshot_bridge = humanoid_dashboard_bridge.imu_snapshot_bridge:main',
             'dashboard_virtual_imu_fixture = humanoid_dashboard_bridge.virtual_imu_fixture:main',
             'dashboard_lidar_snapshot_bridge = humanoid_dashboard_bridge.lidar_snapshot_bridge:main',
