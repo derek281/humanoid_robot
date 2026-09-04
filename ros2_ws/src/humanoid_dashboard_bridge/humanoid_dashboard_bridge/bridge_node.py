@@ -45,6 +45,42 @@ from .joint_state_bridge import (
     DashboardJointStateBridge,
 )
 
+from .ros2_control_state_bridge import (
+    DashboardRos2ControlStateBridge,
+)
+
+from .ros2_control_command_interface import (
+    DashboardRos2ControlCommandInterface,
+)
+
+from .safety_gated_joint_command import (
+    DashboardSafetyGatedJointCommand,
+)
+
+from .motion_arbitrator import (
+    DashboardMotionArbitrator,
+)
+
+from .walking_command_backend import (
+    DashboardWalkingCommandBackend,
+)
+
+from .joystick_backend import (
+    DashboardJoystickBackend,
+)
+
+from .pose_execution_backend import (
+    DashboardPoseExecutionBackend,
+)
+
+from .action_execution_backend import (
+    DashboardActionExecutionBackend,
+)
+
+from .realsense_telemetry_bridge import (
+    DashboardRealSenseTelemetryBridge,
+)
+
 # END_DASHBOARD_BRIDGE_EXTENSION_IMPORTS
 
 
@@ -129,6 +165,64 @@ class DashboardBridgeNode(Node):
         )
 
 
+        self.declare_parameter(
+            "enable_ros2_control_state",
+            False,
+        )
+
+        self.declare_parameter(
+            "ros2_control_state_topic",
+            "/dashboard_bridge/virtual/ros2_control/state",
+        )
+
+
+        self.declare_parameter(
+            "enable_ros2_control_command_interface",
+            False,
+        )
+
+
+        self.declare_parameter(
+            "enable_safety_gated_joint_commands",
+            False,
+        )
+
+
+        self.declare_parameter(
+            "enable_motion_arbitration",
+            False,
+        )
+
+
+        self.declare_parameter(
+            "enable_walking_command_backend",
+            False,
+        )
+
+
+        self.declare_parameter(
+            "enable_joystick_backend",
+            False,
+        )
+
+
+        self.declare_parameter(
+            "enable_pose_execution_backend",
+            False,
+        )
+
+
+        self.declare_parameter(
+            "enable_action_execution_backend",
+            False,
+        )
+
+        self.declare_parameter(
+            "joystick_topic",
+            "/dashboard_bridge/virtual/joystick/joy",
+        )
+
+
         physical_output=bool(
             self.get_parameter(
                 "physical_output"
@@ -164,6 +258,15 @@ class DashboardBridgeNode(Node):
         self._action_client_manager=None
         self._diagnostics_bridge=None
         self._joint_state_bridge=None
+        self._ros2_control_state_bridge=None
+        self._ros2_control_command_interface=None
+        self._safety_gated_joint_command=None
+        self._motion_arbitrator=None
+        self._walking_command_backend=None
+        self._joystick_backend=None
+        self._pose_execution_backend=None
+        self._action_execution_backend=None
+        self._realsense_telemetry_bridge=None
 
 
         # DASHBOARD_BRIDGE_EXTENSION_SETUP
@@ -241,6 +344,172 @@ class DashboardBridgeNode(Node):
 
             self._joint_state_bridge=(
                 DashboardJointStateBridge(
+                    self
+                )
+            )
+
+
+        if bool(
+            self.get_parameter(
+                "enable_ros2_control_state"
+            ).value
+        ):
+
+            self._ros2_control_state_bridge=(
+                DashboardRos2ControlStateBridge(
+                    self
+                )
+            )
+
+
+        if bool(
+            self.get_parameter(
+                "enable_ros2_control_command_interface"
+            ).value
+        ):
+
+            self._ros2_control_command_interface=(
+                DashboardRos2ControlCommandInterface(
+                    self
+                )
+            )
+
+
+        if bool(
+            self.get_parameter(
+                "enable_safety_gated_joint_commands"
+            ).value
+        ):
+
+            if self._ros2_control_command_interface is None:
+
+                raise RuntimeError(
+                    "safety-gated joint commands require "
+                    "ros2_control command interface"
+                )
+
+
+            self._safety_gated_joint_command=(
+                DashboardSafetyGatedJointCommand(
+                    self,
+                    self._ros2_control_command_interface,
+                )
+            )
+
+
+        if bool(
+            self.get_parameter(
+                "enable_motion_arbitration"
+            ).value
+        ):
+
+            self._motion_arbitrator=(
+                DashboardMotionArbitrator(
+                    self
+                )
+            )
+
+
+        if bool(
+            self.get_parameter(
+                "enable_walking_command_backend"
+            ).value
+        ):
+
+            if self._motion_arbitrator is None:
+
+                raise RuntimeError(
+                    "walking backend requires "
+                    "motion arbitration"
+                )
+
+
+            self._walking_command_backend=(
+                DashboardWalkingCommandBackend(
+                    self,
+                    self._motion_arbitrator,
+                )
+            )
+
+
+        if bool(
+            self.get_parameter(
+                "enable_joystick_backend"
+            ).value
+        ):
+
+            if self._motion_arbitrator is None:
+
+                raise RuntimeError(
+                    "joystick backend requires "
+                    "motion arbitration"
+                )
+
+
+            self._joystick_backend=(
+                DashboardJoystickBackend(
+                    self,
+                    self._motion_arbitrator,
+                )
+            )
+
+
+        if bool(
+            self.get_parameter(
+                "enable_pose_execution_backend"
+            ).value
+        ):
+
+            if self._motion_arbitrator is None:
+
+                raise RuntimeError(
+                    "pose execution requires "
+                    "motion arbitration"
+                )
+
+
+            self._pose_execution_backend=(
+                DashboardPoseExecutionBackend(
+                    self,
+                    self._motion_arbitrator,
+                )
+            )
+
+
+        if bool(
+            self.get_parameter(
+                "enable_action_execution_backend"
+            ).value
+        ):
+
+            if self._motion_arbitrator is None:
+
+                raise RuntimeError(
+                    "action execution requires "
+                    "motion arbitration"
+                )
+
+
+            self._action_execution_backend=(
+                DashboardActionExecutionBackend(
+                    self,
+                    self._motion_arbitrator,
+                )
+            )
+
+        self.declare_parameter(
+            "enable_realsense_telemetry_bridge",
+            False,
+        )
+
+        if bool(
+            self.get_parameter(
+                "enable_realsense_telemetry_bridge"
+            ).value
+        ):
+
+            self._realsense_telemetry_bridge=(
+                DashboardRealSenseTelemetryBridge(
                     self
                 )
             )

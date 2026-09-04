@@ -1,6 +1,8 @@
 humanoid_dashboard_bridge:
 
   ros__parameters:
+    enable_realsense_telemetry_bridge: true
+    enable_action_execution_backend: true
 
     deployment_mode: development_wsl2
 
@@ -32,3 +34,28 @@ humanoid_dashboard_bridge:
     enable_joint_state_subscription: true
 
     joint_state_topic: /joint_states
+
+
+    enable_ros2_control_state: true
+
+    ros2_control_state_topic: /dashboard_bridge/virtual/ros2_control/state
+
+
+    enable_ros2_control_command_interface: true
+
+
+    enable_safety_gated_joint_commands: true
+
+
+    enable_motion_arbitration: true
+
+
+    enable_walking_command_backend: true
+
+
+    enable_joystick_backend: true
+
+    joystick_topic: /dashboard_bridge/virtual/joystick/joy
+
+
+    enable_pose_execution_backend: true
