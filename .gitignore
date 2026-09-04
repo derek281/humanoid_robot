@@ -1,24 +1,57 @@
-# ROS 2 build outputs
+# =========================
+
+# ROS 2 / colcon build outputs
+
+# =========================
+
 build/
 install/
 log/
 
-# Python
-__pycache__/
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+
+# =========================
+
+# Python generated files
+
+# =========================
+
+**pycache**/
 *.py[cod]
+*.pyc
+*.pyo
+
+# =========================
+
+# Python virtual environments
+
+# =========================
+
 .venv/
 .venv*/
+.venv_*/
 venv/
+venvs/
+env/
+.venv_mujoco/
 
-# IDE
-.vscode/
-.idea/
+# =========================
 
-# OS
-.DS_Store
-Thumbs.db
+# C / C++ generated files
+
+# =========================
+
+*.o
+*.so
+
+# =========================
 
 # MuJoCo / training outputs
+
+# =========================
+
 checkpoints/
 runs/
 logs/
@@ -27,78 +60,45 @@ videos/
 *.pth
 *.onnx
 
+# =========================
+
 # Isaac Sim generated files
+
+# =========================
+
 .cache/
 .omniverse/
 
-venvs/
-.venv_mujoco/
-*.pyc
-*.pyo
+# =========================
 
-# ROS 2 / colcon outputs
-ros2_ws/build/
-ros2_ws/install/
-ros2_ws/log/
+# Temporary / backup files
 
-# Python virtual environments
-.venv/
-.venv_*/
-venv/
-env/
+# =========================
 
-# Python generated files
-__pycache__/
-*.py[cod]
-
-# C/C++ generated files
-*.o
-*.so
-
-# Temporary files
 *.tmp
 *.temp
+*.bak
+*.backup
+*.before*
 *~
 *.swp
 
-# IDE
-.idea/
-
-# OS metadata
-.DS_Store
-Thumbs.db
-*.before*
 course_backups/
 
-# ROS 2
-ros2_ws/build/
-ros2_ws/install/
-ros2_ws/log/
+# =========================
 
-# Frontend
-dashboard/frontend/node_modules/
-dashboard/frontend/dist/
-dashboard/frontend/.vite/
+# IDE
 
-# Python
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-.pytest_cache/
+# =========================
 
-# Runtime databases / logs
-dashboard/backend/data/*.db
-dashboard/backend/data/*.db-*
-*.log
-
-# Environment
-.env
-.env.local
-
-# IDE / OS
 .vscode/
 .idea/
+
+# =========================
+
+# OS metadata
+
+# =========================
+
 .DS_Store
 Thumbs.db
-

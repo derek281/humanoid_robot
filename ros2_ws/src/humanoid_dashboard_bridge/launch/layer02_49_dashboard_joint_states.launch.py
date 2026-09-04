@@ -1,0 +1,85 @@
+import os
+
+from ament_index_python.packages import (
+    get_package_share_directory,
+)
+
+from launch import LaunchDescription
+
+from launch_ros.actions import Node
+
+
+def virtual_fixture(
+    executable,
+    name,
+):
+
+    return Node(
+        package="humanoid_dashboard_bridge",
+        executable=executable,
+        name=name,
+        output="screen",
+        parameters=[
+            {
+                "physical_output":
+                    False,
+            }
+        ],
+    )
+
+
+def generate_launch_description():
+
+    share=(
+        get_package_share_directory(
+            "humanoid_dashboard_bridge"
+        )
+    )
+
+
+    config=os.path.join(
+        share,
+        "config",
+        "dashboard_bridge.yaml",
+    )
+
+
+    return LaunchDescription(
+        [
+
+            virtual_fixture(
+                "dashboard_virtual_service_fixture",
+                "dashboard_virtual_service_fixture",
+            ),
+
+            virtual_fixture(
+                "dashboard_virtual_topic_fixture",
+                "dashboard_virtual_topic_fixture",
+            ),
+
+            virtual_fixture(
+                "dashboard_virtual_action_fixture",
+                "dashboard_virtual_action_fixture",
+            ),
+
+            virtual_fixture(
+                "dashboard_virtual_diagnostics_fixture",
+                "dashboard_virtual_diagnostics_fixture",
+            ),
+
+            virtual_fixture(
+                "dashboard_virtual_joint_state_fixture",
+                "dashboard_virtual_joint_state_fixture",
+            ),
+
+            Node(
+                package="humanoid_dashboard_bridge",
+                executable="dashboard_bridge",
+                name="humanoid_dashboard_bridge",
+                output="screen",
+                parameters=[
+                    config,
+                ],
+            ),
+        ]
+    )
