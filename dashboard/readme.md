@@ -176,24 +176,24 @@ Dashboard physical E-stop reset      FORBIDDEN
 | **02-43** | ROS 2 Bridge Package Foundation | ✅ passed |
 | **02-44** | ROS Topic Subscription Framework | ✅ passed |
 | **02-45** | ROS Publisher Framework | ✅ passed |
-| **02-46** | ROS Service Client Framework | Planned |
-| **02-47** | ROS Action Client Framework | Planned |
-| **02-48** | ROS Diagnostics Bridge | Planned |
-| **02-49** | Virtual `/joint_states` Integration | Planned |
-| **02-50** | Virtual ros2_control State Integration | Planned |
-| **02-51** | Virtual ros2_control Command Interface | Planned |
-| **02-52** | Safety-Gated Virtual Joint Command Path | Planned |
-| **02-53** | Virtual Motion Command Arbitration | Planned |
-| **02-54** | Walking Command ROS 2 Backend | Planned |
-| **02-55** | Walking Control Frontend Integration | Planned |
-| **02-56** | Virtual Joystick ROS 2 Integration | Planned |
-| **02-57** | Pose Execution Through Virtual ROS 2 Path | Planned |
-| **02-58** | Action Execution Through Virtual ROS 2 Path | Planned |
-| **02-59** | Action Cancellation & STOP Integration | Planned |
-| **02-60** | Virtual RealSense Telemetry Backend | Planned |
-| **02-61** | RealSense RGB Browser View | Planned |
-| **02-62** | RealSense Depth Browser View | Planned |
-| **02-63** | Virtual LiDAR Telemetry & Browser Visualization | Planned |
+| **02-46** | ROS Service Client Framework | ✅ passed |
+| **02-47** | ROS Action Client Framework | ✅ passed |
+| **02-48** | ROS Diagnostics Bridge | ✅ passed |
+| **02-49** | Virtual `/joint_states` Integration | ✅ passed |
+| **02-50** | Virtual ros2_control State Integration | ✅ passed |
+| **02-51** | Virtual ros2_control Command Interface | ✅ passed |
+| **02-52** | Safety-Gated Virtual Joint Command Path | ✅ passed |
+| **02-53** | Virtual Motion Command Arbitration | ✅ passed |
+| **02-54** | Walking Command ROS 2 Backend | ✅ passed |
+| **02-55** | Walking Control Frontend Integration | ✅ passed |
+| **02-56** | Virtual Joystick ROS 2 Integration | ✅ passed |
+| **02-57** | Pose Execution Through Virtual ROS 2 Path | ✅ passed |
+| **02-58** | Action Execution Through Virtual ROS 2 Path | ✅ passed |
+| **02-59** | Action Cancellation & STOP Integration | ✅ passed |
+| **02-60** | Virtual RealSense Telemetry Backend | ✅ passed |
+| **02-61** | RealSense RGB Browser View | ✅ passed |
+| **02-62** | RealSense Depth Browser View | ✅ passed |
+| **02-63** | Virtual LiDAR Telemetry & Browser Visualization | ✅ passed |
 | **02-64** | Virtual GX5-25 IMU Telemetry & Orientation Visualization | Planned |
 | **02-65** | Virtual XVF3800 Microphone / VAD / DOA Visualization | Planned |
 | **02-66** | Virtual Speaker Status & Control | Planned |
@@ -212,13 +212,6 @@ Dashboard physical E-stop reset      FORBIDDEN
 | **02-79** | Performance Profiling / Optimization / Production Build Preparation | Planned |
 | **02-80** | Dashboard Software Acceptance on WinDevPC + WSL2 | Future |
 
-## Current Dashboard 02 position
-
-```text
-02-01 ─────────── 02-39   COMPLETE / VALIDATED
-02-40                     ← CURRENT / NEXT
-02-41 ─────────── 02-80   REMAINING
-```
 
 ---
 

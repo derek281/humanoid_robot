@@ -1,4 +1,12 @@
 from __future__ import annotations
+from app.imu_api import router as imu_router
+from app.lidar_api import router as lidar_router
+from app.realsense_depth_api import router as realsense_depth_router
+from app.realsense_rgb_api import router as realsense_rgb_router
+from app.action_ros_control_api import router as action_ros_control_router
+from app.action_ros_execution_api import router as action_ros_execution_router
+from app.walking_ros_api import router as walking_ros_router
+from app.pose_ros_execution_api import router as pose_ros_execution_router
 import inspect
 
 import asyncio
@@ -60,6 +68,41 @@ app = FastAPI(
     version="0.2.0",
 )
 
+app.include_router(
+    walking_ros_router
+)
+
+
+app.include_router(
+    pose_ros_execution_router
+)
+
+
+
+app.include_router(
+    action_ros_execution_router
+)
+
+
+app.include_router(
+    action_ros_control_router
+)
+
+app.include_router(
+    realsense_rgb_router
+)
+
+app.include_router(
+    realsense_depth_router
+)
+
+app.include_router(
+    lidar_router
+)
+
+app.include_router(
+    imu_router
+)
 
 # ==============================================================
 # CORS
