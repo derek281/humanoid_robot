@@ -10,6 +10,10 @@ def generate_launch_description():
         "use_sim_time"
     )
 
+    safety_profile = LaunchConfiguration(
+        "safety_profile"
+    )
+
     return LaunchDescription(
         [
             # Expose a launch argument so the node can run with either wall time or
@@ -17,6 +21,14 @@ def generate_launch_description():
             DeclareLaunchArgument(
                 "use_sim_time",
                 default_value="true",
+            ),
+            DeclareLaunchArgument(
+                "safety_profile",
+                default_value="production",
+                description=(
+                    "Effort-limit safety qualification profile: "
+                    "production or simulation."
+                ),
             ),
             # Start the passive effort-limit checker as a ROS 2 node.
             Node(
@@ -34,6 +46,7 @@ def generate_launch_description():
                         # requested clock source.
                         "use_sim_time":
                             use_sim_time,
+                        "safety_profile": safety_profile,
                     }
                 ],
             ),

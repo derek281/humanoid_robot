@@ -45,6 +45,8 @@
   <ros2_control name="MujocoSystem" type="system">
     <hardware>
       <plugin>mujoco_ros2_control/MujocoSystemInterface</plugin>
+      
+      <param name="initial_keyframe">standing</param>
 
       <!-- Canonical actuated MuJoCo scene. -->
       <param name="mujoco_model">

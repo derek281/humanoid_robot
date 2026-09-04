@@ -260,7 +260,8 @@
       "range": [
         -2.094395,
         1.0
-      ]
+      ],
+      "reference_position_rad": -0.05
     },
     {
       "sequence_index": 1,
@@ -294,7 +295,8 @@
       "range": [
         -0.785398,
         0.785398
-      ]
+      ],
+      "reference_position_rad": 0.0
     },
     {
       "sequence_index": 2,
@@ -328,7 +330,8 @@
       "range": [
         -0.785398,
         0.785398
-      ]
+      ],
+      "reference_position_rad": 0.0
     },
     {
       "sequence_index": 3,
@@ -362,7 +365,8 @@
       "range": [
         0.0,
         1.5
-      ]
+      ],
+      "reference_position_rad": 0.1
     },
     {
       "sequence_index": 4,
@@ -396,7 +400,8 @@
       "range": [
         -0.35,
         0.35
-      ]
+      ],
+      "reference_position_rad": -0.05
     },
     {
       "sequence_index": 5,
@@ -430,7 +435,8 @@
       "range": [
         -0.1,
         0.1
-      ]
+      ],
+      "reference_position_rad": 0.0
     },
     {
       "sequence_index": 6,
@@ -464,7 +470,8 @@
       "range": [
         -1.0,
         2.094395
-      ]
+      ],
+      "reference_position_rad": 0.05
     },
     {
       "sequence_index": 7,
@@ -498,7 +505,8 @@
       "range": [
         -0.785398,
         0.785398
-      ]
+      ],
+      "reference_position_rad": 0.0
     },
     {
       "sequence_index": 8,
@@ -532,7 +540,8 @@
       "range": [
         -0.785398,
         0.785398
-      ]
+      ],
+      "reference_position_rad": 0.0
     },
     {
       "sequence_index": 9,
@@ -566,7 +575,8 @@
       "range": [
         -1.5,
         0.0
-      ]
+      ],
+      "reference_position_rad": -0.1
     },
     {
       "sequence_index": 10,
@@ -600,7 +610,8 @@
       "range": [
         -0.35,
         0.35
-      ]
+      ],
+      "reference_position_rad": 0.05
     },
     {
       "sequence_index": 11,
@@ -634,7 +645,8 @@
       "range": [
         -0.1,
         0.1
-      ]
+      ],
+      "reference_position_rad": 0.0
     },
     {
       "sequence_index": 12,
@@ -668,7 +680,8 @@
       "range": [
         -1.570796,
         1.570796
-      ]
+      ],
+      "reference_position_rad": 0.0
     },
     {
       "sequence_index": 13,
@@ -702,7 +715,8 @@
       "range": [
         -1.570796,
         1.570796
-      ]
+      ],
+      "reference_position_rad": 0.0
     },
     {
       "sequence_index": 14,
@@ -736,7 +750,8 @@
       "range": [
         -0.785398,
         0.785398
-      ]
+      ],
+      "reference_position_rad": 0.0
     },
     {
       "sequence_index": 15,
@@ -770,7 +785,8 @@
       "range": [
         -0.872665,
         3.141593
-      ]
+      ],
+      "reference_position_rad": 0.0
     },
     {
       "sequence_index": 16,
@@ -804,7 +820,8 @@
       "range": [
         0.0,
         1.570796
-      ]
+      ],
+      "reference_position_rad": 0.1
     },
     {
       "sequence_index": 17,
@@ -838,7 +855,8 @@
       "range": [
         -1.570796,
         1.570796
-      ]
+      ],
+      "reference_position_rad": 0.0
     },
     {
       "sequence_index": 18,
@@ -872,7 +890,8 @@
       "range": [
         -2.443461,
         0.0
-      ]
+      ],
+      "reference_position_rad": -0.785398
     },
     {
       "sequence_index": 19,
@@ -906,7 +925,8 @@
       "range": [
         -3.141593,
         3.141593
-      ]
+      ],
+      "reference_position_rad": 0.0
     },
     {
       "sequence_index": 20,
@@ -940,7 +960,8 @@
       "range": [
         -3.141593,
         0.872665
-      ]
+      ],
+      "reference_position_rad": 0.0
     },
     {
       "sequence_index": 21,
@@ -974,7 +995,8 @@
       "range": [
         -1.570796,
         0.0
-      ]
+      ],
+      "reference_position_rad": -0.1
     },
     {
       "sequence_index": 22,
@@ -1008,7 +1030,8 @@
       "range": [
         -1.570796,
         1.570796
-      ]
+      ],
+      "reference_position_rad": 0.0
     },
     {
       "sequence_index": 23,
@@ -1042,7 +1065,8 @@
       "range": [
         0.0,
         2.443461
-      ]
+      ],
+      "reference_position_rad": 0.785398
     },
     {
       "sequence_index": 24,
@@ -1076,7 +1100,8 @@
       "range": [
         -3.141593,
         3.141593
-      ]
+      ],
+      "reference_position_rad": 0.0
     }
   ],
   "collapsed_bodies": [

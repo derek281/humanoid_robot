@@ -1,0 +1,112 @@
+schema_version: 2
+
+wbc_model_mapping:
+
+  robot: asimov_v1
+
+  layer:
+    chapter: "05-05"
+    section: "05-05.02"
+
+  architecture:
+    canonical_control_state_joint_count: 25
+    raw_mujoco_joint_count: 27
+    commandable_effort_count: 23
+    optional_reserved_joint_count: 2
+    simulation_passive_joint_count: 2
+    production_wbc_uses_simulation_passive_toes: false
+
+  backend:
+    primary_rigid_body_backend: pinocchio
+    floating_base_type: free_flyer
+    simulation_crosscheck_backend: mujoco
+    live_mujoco_state_required: false
+    simulator_ground_truth_allowed_as_production_state: false
+
+    raw_simulation_model:
+      joint_count: 27
+
+      passive_joints:
+        - left_toe_joint
+        - right_toe_joint
+
+    reduced_wbc_model:
+      logical_joint_count: 25
+      floating_base_velocity_dof: 6
+      nq: 32
+      nv: 31
+
+  canonical_body_joint_order:
+    - left_hip_pitch_joint
+    - left_hip_roll_joint
+    - left_hip_yaw_joint
+    - left_knee_joint
+    - left_ankle_pitch_joint
+    - left_ankle_roll_joint
+
+    - right_hip_pitch_joint
+    - right_hip_roll_joint
+    - right_hip_yaw_joint
+    - right_knee_joint
+    - right_ankle_pitch_joint
+    - right_ankle_roll_joint
+
+    - left_shoulder_pitch_joint
+    - left_shoulder_roll_joint
+    - left_shoulder_yaw_joint
+    - left_elbow_joint
+    - left_wrist_yaw_joint
+
+    - right_shoulder_pitch_joint
+    - right_shoulder_roll_joint
+    - right_shoulder_yaw_joint
+    - right_elbow_joint
+    - right_wrist_yaw_joint
+
+    - waist_yaw_joint
+    - neck_yaw_joint
+    - neck_pitch_joint
+
+  noncommandable_control_state_joints:
+    - left_wrist_yaw_joint
+    - right_wrist_yaw_joint
+
+  simulation_only_excluded_joints:
+    - left_toe_joint
+    - right_toe_joint
+
+  generalized_velocity:
+    dimension: 31
+
+    floating_base_columns:
+      first: 0
+      last: 5
+
+    body_joint_column_offset: 6
+
+  actuator_order:
+    source: mujoco_ros_joint_map_hardware_command_index
+    expected_count: 23
+    expected_first_index: 0
+    expected_last_index: 22
+    derive_from_authoritative_map: true
+    derive_by_filtering_canonical_body_order: false
+
+  selection_matrix:
+    symbol: S
+    rows: 23
+    columns: 31
+    actuator_rows_follow_hardware_command_index: true
+    body_columns_follow_canonical_body_joint_order: true
+    floating_base_columns_must_be_zero: true
+    optional_reserved_wrist_columns_must_be_zero: true
+    simulation_passive_toes_have_columns: false
+    one_hot_rows: true
+    duplicate_selected_columns_permitted: false
+    expected_rank: 23
+    expected_s_times_s_transpose: identity_23
+
+  safety:
+    nonzero_effort_generation_enabled: false
+    effort_candidate_publication_enabled: false
+    final_safe_command_publication_enabled: false

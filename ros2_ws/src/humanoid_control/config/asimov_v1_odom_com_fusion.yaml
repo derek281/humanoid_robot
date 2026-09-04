@@ -1,0 +1,15 @@
+odom_com_fusion:
+  ros__parameters:
+    use_sim_time: true
+
+    floating_base_topic: "/humanoid/state/floating_base"
+    local_com_topic: "/humanoid/state/com"
+    output_topic: "/humanoid/state/com_odom"
+
+    max_input_skew_sec: 0.03
+    max_source_age_sec: 0.10
+
+    minimum_com_height_m: 0.05
+    maximum_com_height_m: 2.0
+
+    pair_buffer_depth: 16

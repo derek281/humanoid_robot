@@ -1,0 +1,105 @@
+standing_balance_contract:
+  schema_version: 1
+  robot_name: "ASIMOV_v1"
+
+  architecture:
+    controller_owner: "layer_05_06"
+    whole_body_control_owner: "layer_05_05"
+    final_command_safety_owner: "layer_04"
+
+    direct_effort_output_allowed: false
+    direct_safe_controller_output_allowed: false
+
+  runtime:
+    control_rate_hz: 100.0
+
+  initial_scope:
+    support_mode: "DOUBLE"
+    fixed_left_foot: true
+    fixed_right_foot: true
+
+    single_support_enabled: false
+    swing_foot_enabled: false
+    recovery_step_enabled: false
+    walking_enabled: false
+
+  control_method:
+    com_feedback_enabled: true
+    dcm_feedback_enabled: true
+    centroidal_momentum_enabled: true
+    whole_body_qp_enabled: true
+
+    pure_com_pid_only: false
+    pure_zmp_only: false
+    pure_rl_policy: false
+
+  dcm:
+    definition: "xi = c_xy + c_dot_xy / omega_0"
+    omega_definition: "omega_0 = sqrt(g / z_com)"
+    gravity_mps2: 9.80665
+
+    use_com_position_only_for_recovery_decision: false
+    use_dcm_only_for_recovery_decision: false
+
+  recovery:
+    nominal_standing_enabled: true
+    ankle_recovery_enabled: true
+    momentum_recovery_enabled: true
+
+    step_required_detection_enabled: true
+    actual_step_execution_enabled: false
+
+    fixed_support_feasibility_required: true
+    wbc_feasibility_required: true
+
+  supervisor_modes:
+    not_ready: 0
+    nominal_standing: 1
+    ankle_recovery: 2
+    momentum_recovery: 3
+    step_required: 4
+    fault: 5
+
+  mandatory_inputs:
+    synchronized_state_topic: "/humanoid/state/synchronized"
+    floating_base_topic: "/humanoid/state/floating_base"
+    contact_state_topic: "/humanoid/state/contact"
+    fall_state_topic: "/humanoid/state/fall"
+    power_state_topic: "/humanoid/state/power"
+
+  output_policy:
+    standing_reference_topic: "/humanoid/control/standing_reference"
+
+    publish_actuator_effort: false
+    publish_effort_candidate: false
+    publish_safe_effort_controller_commands: false
+
+  sensors:
+    mandatory_ft_sensor: false
+    mandatory_wrench: false
+    mandatory_force_z: false
+    mandatory_cop_measurement: false
+
+  validity:
+    require_synchronized_state: true
+    require_floating_base_state: true
+    require_contact_state: true
+    require_fall_state: true
+    require_power_state: true
+
+    bypass_invalid_floating_base_state: false
+
+  recovery_policy:
+    static_instability_causes_immediate_step: false
+    dcm_outside_support_causes_immediate_step: false
+
+    sequence:
+      - "NOMINAL_STANDING"
+      - "ANKLE_RECOVERY"
+      - "MOMENTUM_RECOVERY"
+      - "STEP_REQUIRED"
+
+  safety:
+    fail_closed: true
+    stale_command_reuse_allowed: false
+    layer_04_bypass_allowed: false

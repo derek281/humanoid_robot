@@ -1,0 +1,157 @@
+schema_version: 1
+
+hand_joint_contract:
+  robot: asimov_v1
+
+  layer:
+    chapter: "05-04"
+    section: "05-04.02"
+
+  architecture:
+    hand_count: 2
+    fingers_per_hand: 5
+    actuated_dof_per_hand: 6
+    total_hand_actuated_dof: 12
+
+    mechanical_strategy: underactuated
+    distal_phalange_coupling: true
+
+    canonical_body_joint_count: 25
+    hand_joints_added_to_body_contract: false
+
+    hypothetical_combined_logical_joint_count: 37
+
+  conventions:
+    finger_open_position_rad: 0.0
+    positive_finger_motion_means_closing: true
+
+    thumb_abduction_neutral_rad: 0.0
+
+  left_hand:
+    namespace: /humanoid/hand/left
+
+    joints:
+      - name: left_thumb_abduction_joint
+        index: 0
+        actuator: left_hand_actuator_01
+        motion: thumb_abduction
+        min_position_rad: -0.70
+        max_position_rad: 0.70
+        max_velocity_rad_s: 1.50
+        effort_limit_nm: null
+
+      - name: left_thumb_flexion_joint
+        index: 1
+        actuator: left_hand_actuator_02
+        motion: thumb_flexion
+        min_position_rad: 0.00
+        max_position_rad: 1.40
+        max_velocity_rad_s: 2.00
+        effort_limit_nm: null
+
+      - name: left_index_flexion_joint
+        index: 2
+        actuator: left_hand_actuator_03
+        motion: finger_flexion
+        min_position_rad: 0.00
+        max_position_rad: 1.60
+        max_velocity_rad_s: 2.50
+        effort_limit_nm: null
+
+      - name: left_middle_flexion_joint
+        index: 3
+        actuator: left_hand_actuator_04
+        motion: finger_flexion
+        min_position_rad: 0.00
+        max_position_rad: 1.60
+        max_velocity_rad_s: 2.50
+        effort_limit_nm: null
+
+      - name: left_ring_flexion_joint
+        index: 4
+        actuator: left_hand_actuator_05
+        motion: finger_flexion
+        min_position_rad: 0.00
+        max_position_rad: 1.60
+        max_velocity_rad_s: 2.50
+        effort_limit_nm: null
+
+      - name: left_little_flexion_joint
+        index: 5
+        actuator: left_hand_actuator_06
+        motion: finger_flexion
+        min_position_rad: 0.00
+        max_position_rad: 1.60
+        max_velocity_rad_s: 2.50
+        effort_limit_nm: null
+
+  right_hand:
+    namespace: /humanoid/hand/right
+
+    joints:
+      - name: right_thumb_abduction_joint
+        index: 0
+        actuator: right_hand_actuator_01
+        motion: thumb_abduction
+        min_position_rad: -0.70
+        max_position_rad: 0.70
+        max_velocity_rad_s: 1.50
+        effort_limit_nm: null
+
+      - name: right_thumb_flexion_joint
+        index: 1
+        actuator: right_hand_actuator_02
+        motion: thumb_flexion
+        min_position_rad: 0.00
+        max_position_rad: 1.40
+        max_velocity_rad_s: 2.00
+        effort_limit_nm: null
+
+      - name: right_index_flexion_joint
+        index: 2
+        actuator: right_hand_actuator_03
+        motion: finger_flexion
+        min_position_rad: 0.00
+        max_position_rad: 1.60
+        max_velocity_rad_s: 2.50
+        effort_limit_nm: null
+
+      - name: right_middle_flexion_joint
+        index: 3
+        actuator: right_hand_actuator_04
+        motion: finger_flexion
+        min_position_rad: 0.00
+        max_position_rad: 1.60
+        max_velocity_rad_s: 2.50
+        effort_limit_nm: null
+
+      - name: right_ring_flexion_joint
+        index: 4
+        actuator: right_hand_actuator_05
+        motion: finger_flexion
+        min_position_rad: 0.00
+        max_position_rad: 1.60
+        max_velocity_rad_s: 2.50
+        effort_limit_nm: null
+
+      - name: right_little_flexion_joint
+        index: 5
+        actuator: right_hand_actuator_06
+        motion: finger_flexion
+        min_position_rad: 0.00
+        max_position_rad: 1.60
+        max_velocity_rad_s: 2.50
+        effort_limit_nm: null
+
+  actuator_qualification:
+    motor_model_selected: false
+    gear_ratio_qualified: false
+    torque_constant_qualified: false
+    current_limit_qualified: false
+    effort_limit_qualified: false
+    thermal_limit_qualified: false
+
+  control_policy:
+    command_passive_phalange_joints: false
+    expose_only_actuated_coordinates_to_ros2_control: true
+    real_motor_commands_enabled: false
