@@ -1,4 +1,17 @@
 from __future__ import annotations
+from app.speaker_api import router as speaker_router
+from app.api_error_handlers import install_api_error_handlers
+from app.fault_injection_api import router as fault_injection_router
+from app.ops_store import log_command_event
+from app.connection_api import router as connection_router, health_websocket
+from app.runtime_config_api import router as runtime_config_router
+from app.command_history_api import router as command_history_router
+from app.faults_api import router as faults_router
+from app.nanopc_compute_api import router as nanopc_compute_router
+from app.distributed_health_api import router as distributed_health_router
+from app.jetson_compute_api import router as jetson_compute_router
+from app.bms_api import router as bms_router
+from app.microphone_api import router as microphone_router
 from app.imu_api import router as imu_router
 from app.lidar_api import router as lidar_router
 from app.realsense_depth_api import router as realsense_depth_router
@@ -68,6 +81,17 @@ app = FastAPI(
     version="0.2.0",
 )
 
+# Dashboard 02-77 error handlers
+install_api_error_handlers(app)
+
+# Dashboard 02-77 standardized API errors
+install_api_error_handlers(app)
+
+# Dashboard 02-80 Speaker API
+app.include_router(
+    speaker_router
+)
+
 app.include_router(
     walking_ros_router
 )
@@ -123,6 +147,119 @@ app.add_middleware(
 # ==============================================================
 # Startup
 # ==============================================================
+
+app.include_router(
+    microphone_router
+)
+
+app.include_router(
+    bms_router
+)
+
+app.include_router(
+    jetson_compute_router
+)
+
+app.include_router(
+    distributed_health_router
+)
+
+app.include_router(
+    nanopc_compute_router
+)
+
+# Dashboard 02-71~02-74 routers
+app.include_router(
+    faults_router
+)
+
+app.include_router(
+    command_history_router
+)
+
+app.include_router(
+    runtime_config_router
+)
+
+app.include_router(
+    connection_router
+)
+
+
+# Dashboard 02-74 direct WebSocket route
+if not any(
+    getattr(route, "path", None) == "/ws/health"
+    for route in app.routes
+):
+    app.add_api_websocket_route(
+        "/ws/health",
+        health_websocket,
+    )
+
+# Dashboard 02-72 command audit middleware
+app.include_router(
+    fault_injection_router
+)
+
+@app.middleware("http")
+async def dashboard_command_audit_middleware(
+    request,
+    call_next,
+):
+
+    method = request.method.upper()
+
+    should_log = method in {
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+    }
+
+
+    try:
+
+        response = await call_next(
+            request
+        )
+
+    except Exception:
+
+        if should_log:
+
+            try:
+
+                log_command_event(
+                    method=method,
+                    path=request.url.path,
+                    status_code=500,
+                )
+
+            except Exception:
+
+                pass
+
+
+        raise
+
+
+    if should_log:
+
+        try:
+
+            log_command_event(
+                method=method,
+                path=request.url.path,
+                status_code=response.status_code,
+            )
+
+        except Exception:
+
+            pass
+
+
+    return response
+
 
 @app.on_event("startup")
 def startup() -> None:

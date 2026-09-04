@@ -6,7 +6,7 @@ export default function MujocoViewer({ telemetry, previewJoints }:{ telemetry: T
   const host = useRef<HTMLDivElement>(null);
   const runtime = useRef<HumanoidMujocoRuntime | null>(null);
   const [status, setStatus] = useState('Loading MuJoCo WASM…');
-  const modelUrl = (import.meta.env.VITE_MUJOCO_MODEL_URL as string | undefined) ?? '/mujoco/humanoid.xml';
+  const modelUrl = (import.meta.env.VITE_MUJOCO_MODEL_URL as string | undefined) ?? '/mujoco/asimo/xmls/asimov_integration.xml';
 
   useEffect(() => {
     if (!host.current) return;

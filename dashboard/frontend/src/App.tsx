@@ -11,6 +11,14 @@ import { LidarScanCard } from "./components/LidarScanCard";
 import { ImuOrientationCard } from "./components/ImuOrientationCard";
 import { RealSenseCameraCard } from "./components/RealSenseCameraCard";
 import { RealSenseDepthCard } from "./components/RealSenseDepthCard";
+import { MicrophoneArrayCard } from "./components/MicrophoneArrayCard";
+import { NanoPcComputeCard } from "./components/NanoPcComputeCard";
+import { JetsonComputeCard } from "./components/JetsonComputeCard";
+import { DistributedHealthCard } from "./components/DistributedHealthCard";
+import { FaultHistoryPanel, CommandHistoryPanel, RuntimeConfigPanel, BackendConnectionPanel } from "./components/OperationsPanels";
+import { CalibrationJointGraph } from "./components/CalibrationJointGraph";
+import { OverviewPerceptionPanel } from "./components/OverviewPerceptionPanel";
+import { MujocoLauncher } from "./components/MujocoLauncher";
 
 const joints = ['left_hip_yaw','left_hip_roll','left_hip_pitch','left_knee','left_ankle_pitch','left_ankle_roll','right_hip_yaw','right_hip_roll','right_hip_pitch','right_knee','right_ankle_pitch','right_ankle_roll','left_shoulder_pitch','left_shoulder_roll','left_elbow','right_shoulder_pitch','right_shoulder_roll','right_elbow','neck_yaw','neck_pitch'];
 const emptyTelemetry: Telemetry = {
@@ -34,7 +42,19 @@ export default function App(){
     <header className="topbar"><div><h1>Humanoid Robot</h1><div className="header-badges"><span className={online?'badge good':'badge warn'}>{online?'CONNECTED':'LOCAL SIM'}</span><span className="badge">MODE {telemetry.robot_mode}</span><span className="badge">SOURCE {telemetry.command_source}</span><span className="badge">BAT {Math.round(telemetry.battery.percentage)}%</span></div></div><button className="button danger" onClick={async()=>{try{await api.stop();log('STOP requested')}catch{log('STOP backend unavailable')}}}>STOP MOTION</button></header>
     <nav className="tabs">{tabs.map(t=><button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>)}</nav>
     <main>
-      {tab==='Overview'&&<Overview t={telemetry} preview={preview}/>} {tab==='Motion'&&<Motion t={telemetry} log={log}/>} {tab==='Motions'&&<Motions t={telemetry} poses={poses} actions={actions} refresh={refreshLibraries} log={log} preview={preview} onPreview={setPreview}/>} {tab==='Joints'&&<JointMonitor t={telemetry}/>} {tab==='Calibration'&&<Calibration t={telemetry} log={log}/>} {
+      {tab==='Overview'&&<Overview t={telemetry} preview={preview}/>} {tab==='Motion'&&<Motion t={telemetry} log={log}/>} {tab==='Motions'&&<Motions t={telemetry} poses={poses} actions={actions} refresh={refreshLibraries} log={log} preview={preview} onPreview={setPreview}/>} {tab==='Joints'&&<JointMonitor t={telemetry}/>} {
+        tab==='Calibration'
+        &&
+        <div className="calibration-page-stack">
+
+          <Calibration t={telemetry} log={log}/>
+
+          <CalibrationJointGraph
+            telemetry={telemetry}
+          />
+
+        </div>
+      } {
         tab==='Walking'
         &&
         <div className="walking-page-stack">
@@ -128,8 +148,54 @@ export default function App(){
 
           </section>
 
+          <MicrophoneArrayCard />
+
         </div>
-      } {tab==='State'&&<State t={telemetry}/>} {tab==='Safety'&&<Safety t={telemetry}/>} {tab==='Compute'&&<Compute t={telemetry}/>} {tab==='ROS 2'&&<Ros/>} {tab==='Logs'&&<Card title="Runtime logs"><button className="button" onClick={()=>setLogs([])}>Clear</button><pre className="logs">{logs.join('\n')||'No UI events.'}</pre></Card>}
+      } {tab==='State'&&<State t={telemetry}/>} {
+        tab==='Safety'
+        &&
+        <div className="safety-page-stack">
+
+          <Safety t={telemetry}/>
+
+          <FaultHistoryPanel />
+
+        </div>
+      } {
+        tab==='Compute'
+        &&
+        <div className="compute-page-stack">
+
+          <Compute
+            t={telemetry}
+          />
+
+          <div className="compute-platform-grid">
+
+            <NanoPcComputeCard />
+
+            <JetsonComputeCard />
+
+          </div>
+
+          <DistributedHealthCard />
+
+        </div>
+      } {tab==='ROS 2'&&<Ros/>} {
+        tab==='Logs'
+        &&
+        <div className="logs-page-stack">
+
+          <Card title="Runtime logs"><button className="button" onClick={()=>setLogs([])}>Clear</button><pre className="logs">{logs.join('\n')||'No UI events.'}</pre></Card>
+
+          <CommandHistoryPanel />
+
+          <RuntimeConfigPanel />
+
+          <BackendConnectionPanel />
+
+        </div>
+      }
     </main>
     <footer>NanoPC T6 ● &nbsp; Jetson Orin NX ● &nbsp; Safety MCU ● &nbsp; DDS ● &nbsp; MuJoCo/WASM in browser</footer>
   </div>;
@@ -222,13 +288,16 @@ function Overview({
 
       <div className="dashboard-section-grid">
 
-        <MujocoViewer
+        {/* Dashboard 02-80.3 MuJoCo hidden: model is not the physical humanoid */}
+{false && (
+  <MujocoViewer
           telemetry={t}
           previewJoints={preview}
         />
+)}
 
 
-        <DashboardSensorRail />
+        <OverviewPerceptionPanel />
 
       </div>
 
@@ -305,7 +374,7 @@ function Overview({
 
 function Motion({t,log}:{t:Telemetry;log:(s:string)=>void}){const [source,setSource]=useState(t.command_source);const [vx,setVx]=useState(0);const [vy,setVy]=useState(0);const [wz,setWz]=useState(0);const send=async(x=vx,y=vy,z=wz)=>{try{await api.velocity(x,y,z,source);setVx(x);setVy(y);setWz(z);log(`cmd_vel ${source} vx=${x} vy=${y} wz=${z}`)}catch{log('cmd_vel failed')}};return <><div className="grid2"><Card title="Command authority"><label>Active source<select value={source} onChange={e=>setSource(e.target.value)}><option>JOYSTICK</option><option>DASHBOARD</option><option>AUTONOMY</option></select></label><p className="hint">Command manager must arbitrate sources. Do not sum them.</p></Card><Card title="Velocity"><div className="form3"><label>Vx m/s<input type="number" step=".05" value={vx} onChange={e=>setVx(+e.target.value)}/></label><label>Vy m/s<input type="number" step=".05" value={vy} onChange={e=>setVy(+e.target.value)}/></label><label>Wz rad/s<input type="number" step=".05" value={wz} onChange={e=>setWz(+e.target.value)}/></label></div><div className="actions"><button className="button primary" onClick={()=>send()}>Send</button><button className="button" onClick={()=>send(0,0,0)}>Zero</button></div></Card></div><Card title="Dashboard control"><div className="dpad"><button onClick={()=>send(.2,0,0)}>▲ Forward</button><button onClick={()=>send(0,0,.3)}>↺ Turn left</button><button onClick={()=>send(0,0,0)}>■ Stop</button><button onClick={()=>send(0,0,-.3)}>Turn right ↻</button><button onClick={()=>send(-.15,0,0)}>▼ Backward</button></div></Card></>}
 
-function Motions({t,poses,actions,refresh,log,preview,onPreview}:{t:Telemetry;poses:Pose[];actions:MotionAction[];refresh:()=>Promise<void>;log:(s:string)=>void;preview?:JointCommand[];onPreview:(j?:JointCommand[])=>void}){const [mode,setMode]=useState<'pose'|'action'>('pose');return <><MujocoViewer telemetry={t} previewJoints={preview}/><div className="subtabs"><button className={mode==='pose'?'active':''} onClick={()=>setMode('pose')}>Pose Library / Editor</button><button className={mode==='action'?'active':''} onClick={()=>setMode('action')}>Action Library / Editor</button></div>{mode==='pose'?<PoseEditor t={t} poses={poses} refresh={refresh} log={log} onPreview={onPreview}/>:<ActionEditor poses={poses} actions={actions} refresh={refresh} log={log} onPreview={onPreview}/>}</>}
+function Motions({t,poses,actions,refresh,log,preview,onPreview}:{t:Telemetry;poses:Pose[];actions:MotionAction[];refresh:()=>Promise<void>;log:(s:string)=>void;preview?:JointCommand[];onPreview:(j?:JointCommand[])=>void}){const [mode,setMode]=useState<'pose'|'action'>('pose');return <><MujocoLauncher telemetry={t} previewJoints={preview}/><div className="subtabs"><button className={mode==='pose'?'active':''} onClick={()=>setMode('pose')}>Pose Library / Editor</button><button className={mode==='action'?'active':''} onClick={()=>setMode('action')}>Action Library / Editor</button></div>{mode==='pose'?<PoseEditor t={t} poses={poses} refresh={refresh} log={log} onPreview={onPreview}/>:<ActionEditor poses={poses} actions={actions} refresh={refresh} log={log} onPreview={onPreview}/>}</>}
 
 function PoseEditor({t,poses,refresh,log,onPreview}:{t:Telemetry;poses:Pose[];refresh:()=>Promise<void>;log:(s:string)=>void;onPreview:(j?:JointCommand[])=>void}){
   const [id,setId]=useState<number|undefined>(poses[0]?.id);const source=poses.find(p=>p.id===id)??poses[0];const [draft,setDraft]=useState<Pose|undefined>();
