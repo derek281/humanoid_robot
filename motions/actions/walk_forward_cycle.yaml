@@ -1,0 +1,14 @@
+name: walk_forward_cycle
+version: 1
+category: walking
+action_type: gait_cycle
+loopable: true
+steps:
+  - {pose: walk_right_lift, duration: 0.20, interpolation: cubic, support: LEFT}
+  - {pose: walk_right_forward, duration: 0.30, interpolation: cubic, support: LEFT}
+  - {pose: walk_right_land, duration: 0.20, interpolation: cubic, support: LEFT}
+  - {pose: walk_shift_right, duration: 0.25, interpolation: cubic, support: RIGHT}
+  - {pose: walk_left_lift, duration: 0.20, interpolation: cubic, support: RIGHT}
+  - {pose: walk_left_forward, duration: 0.30, interpolation: cubic, support: RIGHT}
+  - {pose: walk_left_land, duration: 0.20, interpolation: cubic, support: RIGHT}
+  - {pose: walk_shift_left, duration: 0.25, interpolation: cubic, support: LEFT}

@@ -1,0 +1,23 @@
+api:
+  port: 8000
+  telemetry_ws_hz: 20
+
+ros:
+  joint_states: /joint_states
+  battery_state: /battery_state
+  imu: /pelvis_imu_broadcaster/imu
+  diagnostics: /diagnostics
+  dashboard_telemetry_json: /humanoid/dashboard/telemetry_json
+  dashboard_cmd_vel: /humanoid/input/dashboard/cmd_vel
+  joystick_cmd_vel: /humanoid/input/joystick/cmd_vel
+  autonomy_cmd_vel: /humanoid/input/autonomy/cmd_vel
+  selected_cmd_vel: /humanoid/cmd_vel
+
+camera:
+  rgb_topic: /camera/color/image_raw
+  depth_topic: /camera/depth/image_raw
+  # Prefer direct Jetson -> browser compressed/WebRTC/MJPEG streams in production.
+
+safety:
+  physical_output_enabled: false
+  calibration_physical_output_enabled: false
