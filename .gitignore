@@ -99,3 +99,5 @@ course_backups/
 
 vendor/
 .vite/
+dashboard/backend/data/
+dashboard/frontend/node_modules/
