@@ -98,3 +98,4 @@ course_backups/
 # =========================
 
 vendor/
+.vite/
