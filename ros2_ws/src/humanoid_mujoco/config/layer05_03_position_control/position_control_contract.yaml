@@ -1,0 +1,43 @@
+layer: "05-03"
+
+control_method: "position"
+
+status: "development"
+
+command:
+  type: "synchronized_joint_position_trajectory"
+
+  joint_count: 23
+
+  position_unit: "rad"
+
+  transition_duration:
+    unit: "s"
+    source: "dashboard_user_defined"
+    default_sec: 1.0
+
+  synchronized_arrival: true
+
+  dashboard_position_fields:
+    - q_des
+
+simulation:
+  actuator_mode: "mujoco_native_position"
+
+  ros_pid_controller: false
+
+physical:
+  actuator_mode: "encos_internal_position_control"
+
+  assumption:
+    internal_motor_position_servo: true
+
+impedance:
+  status: "PENDING"
+
+  dashboard_fields:
+    - q_des
+    - qdot_des
+    - Kp
+    - Kd
+    - tau_ff
