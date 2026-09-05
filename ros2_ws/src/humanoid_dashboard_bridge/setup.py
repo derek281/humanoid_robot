@@ -120,6 +120,10 @@ setup(
             "humanoid_dashboard_bridge."
             "joint_state_http_forwarder:main",
 
+            "dashboard_position_trajectory_client = "
+            "humanoid_dashboard_bridge."
+            "position_trajectory_client:main",
+
             (
                 "dashboard_bridge = "
                 "humanoid_dashboard_bridge."
