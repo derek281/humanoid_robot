@@ -116,6 +116,9 @@ setup(
             "dashboard_virtual_walking_sink = "
             "humanoid_dashboard_bridge."
             "virtual_walking_sink:main",
+            "dashboard_joint_state_http_forwarder = "
+            "humanoid_dashboard_bridge."
+            "joint_state_http_forwarder:main",
 
             (
                 "dashboard_bridge = "

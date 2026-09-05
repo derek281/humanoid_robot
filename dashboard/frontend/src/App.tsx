@@ -20,7 +20,38 @@ import { CalibrationJointGraph } from "./components/CalibrationJointGraph";
 import { OverviewPerceptionPanel } from "./components/OverviewPerceptionPanel";
 import { MujocoLauncher } from "./components/MujocoLauncher";
 
-const joints = ['left_hip_yaw','left_hip_roll','left_hip_pitch','left_knee','left_ankle_pitch','left_ankle_roll','right_hip_yaw','right_hip_roll','right_hip_pitch','right_knee','right_ankle_pitch','right_ankle_roll','left_shoulder_pitch','left_shoulder_roll','left_elbow','right_shoulder_pitch','right_shoulder_roll','right_elbow','neck_yaw','neck_pitch'];
+const joints = [
+  'left_hip_yaw',
+  'left_hip_roll',
+  'left_hip_pitch',
+  'left_knee',
+  'left_ankle_pitch',
+  'left_ankle_roll',
+
+  'right_hip_yaw',
+  'right_hip_roll',
+  'right_hip_pitch',
+  'right_knee',
+  'right_ankle_pitch',
+  'right_ankle_roll',
+
+  'waist_yaw',
+
+  'left_shoulder_pitch',
+  'left_shoulder_roll',
+  'left_shoulder_yaw',
+  'left_elbow',
+  'left_wrist_yaw',
+
+  'right_shoulder_pitch',
+  'right_shoulder_roll',
+  'right_shoulder_yaw',
+  'right_elbow',
+  'right_wrist_yaw',
+
+  'neck_yaw',
+  'neck_pitch',
+];
 const emptyTelemetry: Telemetry = {
   connected:false,timestamp:0,robot_mode:'STANDING',command_source:'JOYSTICK',command:{vx:0,vy:0,wz:0},base:{position:[0,0,.92],quaternion:[1,0,0,0]},
   battery:{percentage:78,voltage:47.6,current:8.2,temperature:34,state:'DISCHARGING',bms_ok:true},safety:{safe:true,estop_ok:true,watchdog_ok:true,fall_detector_ok:true},
@@ -30,7 +61,30 @@ const emptyTelemetry: Telemetry = {
 
 type Tab='Overview'|'Motion'|'Motions'|'Joints'|'Calibration'|'Walking'|'Sensors'|'State'|'Safety'|'Compute'|'ROS 2'|'Logs';
 const tabs:Tab[]=['Overview','Motion','Motions','Joints','Calibration','Walking','Sensors','State','Safety','Compute','ROS 2','Logs'];
-const Card=({title,children}:{title?:string;children:ReactNode})=><section className="card">{title&&<h3>{title}</h3>}{children}</section>;
+const Card=({
+  title,
+  children,
+}:{
+  title?: string;
+  children: ReactNode;
+}) => (
+  <section className="card">
+    {title && (
+      <div className="card-header">
+        <div className="card-title-row">
+          <span className="card-accent" />
+          <h3 className="card-title">
+            {title}
+          </h3>
+        </div>
+      </div>
+    )}
+
+    <div className="card-content">
+      {children}
+    </div>
+  </section>
+);
 const Metric=({label,value}:{label:string;value:string})=><div className="metric-box"><span>{label}</span><strong>{value}</strong></div>;
 
 export default function App(){
@@ -392,7 +446,591 @@ function ActionEditor({poses,actions,refresh,log,onPreview}:{poses:Pose[];action
   const create=async()=>{try{const created=await api.createAction({name:`custom_action_${Date.now()}`,description:'',category:'custom',action_type:'sequence',loopable:false,version:1,steps:[]});await refresh();setId(created.id);log(`Created action ${created.name}`)}catch{log('New action creation failed')}};
   return <div className="editor-layout"><Card title="Action Library"><button className="button primary" onClick={create}>+ New Action</button><div className="library topgap-sm">{actions.map(a=><button key={a.id} className={a.id===source?.id?'selected':''} onClick={()=>setId(a.id)}><b>{a.name}</b><span>{a.steps.length} steps · v{a.version}</span></button>)}</div></Card><Card title="Action Editor">{draft&&<><div className="form3"><label>Name<input value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label><label>Type<input value={draft.action_type} onChange={e=>setDraft({...draft,action_type:e.target.value})}/></label><label>Category<input value={draft.category} onChange={e=>setDraft({...draft,category:e.target.value})}/></label></div><label className="checkline"><input type="checkbox" checked={draft.loopable} onChange={e=>setDraft({...draft,loopable:e.target.checked})}/> Loopable action</label><div className="timeline">{draft.steps.map((s,i)=><div key={`${s.sequence}-${i}`}><b>{i+1}</b><span>{poseName(s.pose_id)}</span><small>{s.duration.toFixed(2)}s · {s.interpolation}</small></div>)}</div><div className="table-wrap"><table><thead><tr><th>#</th><th>Pose</th><th>Duration</th><th>Interpolation</th><th>Support</th><th>Order</th></tr></thead><tbody>{draft.steps.map((s,i)=><tr key={i}><td>{i+1}</td><td><select value={s.pose_id} onChange={e=>{const pid=+e.target.value;const pose=poses.find(p=>p.id===pid);patchStep(i,{pose_id:pid,duration:pose?.default_duration??s.duration})}}>{poses.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></td><td><input type="number" min=".05" step=".05" value={s.duration} onChange={e=>patchStep(i,{duration:+e.target.value})}/></td><td><select value={s.interpolation} onChange={e=>patchStep(i,{interpolation:e.target.value as ActionStep['interpolation']})}><option>linear</option><option>cubic</option><option>quintic</option><option>minimum_jerk</option></select></td><td><select value={s.support_state??'DOUBLE'} onChange={e=>patchStep(i,{support_state:e.target.value})}><option>DOUBLE</option><option>LEFT</option><option>RIGHT</option><option>FLIGHT</option></select></td><td><div className="row-actions"><button onClick={()=>move(i,-1)}>↑</button><button onClick={()=>move(i,1)}>↓</button><button onClick={()=>setDraft({...draft,steps:normalize(draft.steps.filter((_,k)=>k!==i))})}>×</button></div></td></tr>)}</tbody></table></div><div className="actions"><button className="button" onClick={()=>{const pose=poses[0];if(!pose)return;const step:ActionStep={sequence:draft.steps.length+1,pose_id:pose.id,duration:pose.default_duration,interpolation:'cubic',support_state:'DOUBLE'};setDraft({...draft,steps:[...draft.steps,step]})}}>+ Add Pose Step</button><button className="button" onClick={async()=>{try{const r=await api.validateAction(draft.id);log(r.valid?'Action validation PASS':`Action validation FAIL: ${r.errors.join(', ')}`)}catch{log('Validation failed')}}}>Validate</button><button className="button" onClick={async()=>{try{onPreview(undefined);const r=await api.runAction(draft.id);log(r.message)}catch{log('Simulation preview failed')}}}>Run Sim Preview</button><button className="button primary" onClick={async()=>{try{const saved=await api.updateAction(draft.id,draft);setDraft(saved);log(`Saved action ${draft.name}`);await refresh()}catch{log('Action save failed')}}}>Save Action</button></div></>}</Card></div>}
 
-function JointMonitor({t}:{t:Telemetry}){return <Card title="Joint Monitor"><div className="table-wrap"><table><thead><tr><th>Joint</th><th>q</th><th>q_des</th><th>error</th><th>dq</th><th>Kp</th><th>Kd</th><th>tau_ff</th><th>tau_cmd</th><th>Temp</th></tr></thead><tbody>{t.joints.map(j=><tr key={j.name}><td>{j.name}</td><td>{j.q.toFixed(3)}</td><td>{j.q_des.toFixed(3)}</td><td>{(j.q_des-j.q).toFixed(3)}</td><td>{j.dq.toFixed(3)}</td><td>{j.kp.toFixed(1)}</td><td>{j.kd.toFixed(1)}</td><td>{j.tau_ff.toFixed(2)}</td><td>{j.tau_cmd.toFixed(2)}</td><td>{j.temperature.toFixed(1)}°C</td></tr>)}</tbody></table></div></Card>}
+type JointGraphSample = {
+  q: number;
+  q_des: number;
+};
+
+type JointGraphHistory = Record<
+  string,
+  JointGraphSample[]
+>;
+
+function JointMonitor({t}:{t:Telemetry}) {
+  const [
+    selected,
+    setSelected,
+  ] = useState<Record<string, boolean>>({});
+
+  const [
+    history,
+    setHistory,
+  ] = useState<JointGraphHistory>({});
+
+  /*
+   * Keep approximately 10 seconds of history.
+   *
+   * Telemetry WebSocket rate is approximately 20 Hz:
+   *
+   *   20 samples/sec * 10 sec = 200 samples
+   */
+  const MAX_HISTORY = 200;
+
+  useEffect(() => {
+    setHistory(previous => {
+      const next: JointGraphHistory = {
+        ...previous,
+      };
+
+      for (const joint of t.joints) {
+        const samples = [
+          ...(next[joint.name] ?? []),
+          {
+            q: joint.q,
+            q_des: joint.q_des,
+          },
+        ];
+
+        next[joint.name] =
+          samples.slice(-MAX_HISTORY);
+      }
+
+      return next;
+    });
+  }, [t]);
+
+  const selectedJoints =
+    t.joints.filter(
+      joint => selected[joint.name],
+    );
+
+  const toggleJoint = (
+    name: string,
+  ) => {
+    setSelected(previous => ({
+      ...previous,
+      [name]: !previous[name],
+    }));
+  };
+
+  const selectAll = () => {
+    const next: Record<string, boolean> = {};
+
+    for (const joint of t.joints) {
+      next[joint.name] = true;
+    }
+
+    setSelected(next);
+  };
+
+  const clearAll = () => {
+    setSelected({});
+  };
+
+  const graphWidth = 1000;
+  const graphHeight = 340;
+
+  const buildPath = (
+    values: number[],
+    minValue: number,
+    maxValue: number,
+  ) => {
+    if (values.length === 0) {
+      return '';
+    }
+
+    const left = 58;
+    const right = 20;
+    const top = 24;
+    const bottom = 42;
+
+    const usableWidth =
+      graphWidth - left - right;
+
+    const usableHeight =
+      graphHeight - top - bottom;
+
+    const range =
+      Math.max(
+        maxValue - minValue,
+        0.000001,
+      );
+
+    return values
+      .map((value, index) => {
+        const x =
+          values.length === 1
+            ? left
+            : left
+              + (
+                  index
+                  / (values.length - 1)
+                )
+                * usableWidth;
+
+        const y =
+          top
+          + (
+              1
+              - (
+                  value - minValue
+                )
+                / range
+            )
+            * usableHeight;
+
+        return (
+          `${index === 0 ? 'M' : 'L'}`
+          + ` ${x.toFixed(2)}`
+          + ` ${y.toFixed(2)}`
+        );
+      })
+      .join(' ');
+  };
+
+  return (
+    <>
+      <Card title="Joint Position Graph">
+        <div
+          style={{
+            display: 'flex',
+            gap: '10px',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            marginBottom: '12px',
+          }}
+        >
+          <button
+            className="button"
+            onClick={selectAll}
+          >
+            Check All
+          </button>
+
+          <button
+            className="button"
+            onClick={clearAll}
+          >
+            Clear All
+          </button>
+
+          <span>
+            Selected:
+            {' '}
+            <b>{selectedJoints.length}</b>
+            {' / '}
+            {t.joints.length}
+          </span>
+
+          <span
+            style={{
+              marginLeft: 'auto',
+              fontSize: '12px',
+              opacity: 0.8,
+            }}
+          >
+            q = actual position
+            {' · '}
+            q_des = desired position
+          </span>
+        </div>
+
+        {selectedJoints.length === 0 && (
+          <div
+            style={{
+              minHeight: '120px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              border:
+                '1px solid rgba(255,255,255,0.10)',
+              borderRadius: '8px',
+              opacity: 0.7,
+            }}
+          >
+            Check a joint in the table below
+            to display q and q_des.
+          </div>
+        )}
+
+        <div
+          style={{
+            display: 'grid',
+            gap: '14px',
+          }}
+        >
+          {selectedJoints.map(joint => {
+            const samples =
+              history[joint.name] ?? [];
+
+            const allValues =
+              samples.flatMap(sample => [
+                sample.q,
+                sample.q_des,
+              ]);
+
+            let minValue =
+              allValues.length > 0
+                ? Math.min(...allValues)
+                : -1.0;
+
+            let maxValue =
+              allValues.length > 0
+                ? Math.max(...allValues)
+                : 1.0;
+
+            if (
+              Math.abs(
+                maxValue - minValue,
+              ) < 0.01
+            ) {
+              const center =
+                (
+                  maxValue
+                  + minValue
+                )
+                / 2.0;
+
+              minValue = center - 0.1;
+              maxValue = center + 0.1;
+            } else {
+              const padding =
+                (
+                  maxValue - minValue
+                )
+                * 0.10;
+
+              minValue -= padding;
+              maxValue += padding;
+            }
+
+            const qPath =
+              buildPath(
+                samples.map(
+                  sample => sample.q,
+                ),
+                minValue,
+                maxValue,
+              );
+
+            const qDesPath =
+              buildPath(
+                samples.map(
+                  sample => sample.q_des,
+                ),
+                minValue,
+                maxValue,
+              );
+
+            const latest =
+              samples[
+                samples.length - 1
+              ];
+
+            return (
+              <div
+                key={joint.name}
+                style={{
+                  border:
+                    '1px solid rgba(255,255,255,0.10)',
+                  borderRadius: '8px',
+                  padding: '10px',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent:
+                      'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '8px',
+                    marginBottom: '6px',
+                  }}
+                >
+                  <strong>
+                    {joint.name}
+                  </strong>
+
+                  <div
+                    style={{
+                      display: 'flex',
+                      gap: '16px',
+                      fontSize: '12px',
+                    }}
+                  >
+                    <span
+                      style={{
+                        color: '#4fc3f7',
+                      }}
+                    >
+                      ━ q
+                      {' '}
+                      {latest
+                        ? latest.q.toFixed(3)
+                        : '---'}
+                    </span>
+
+                    <span
+                      style={{
+                        color: '#ffb74d',
+                      }}
+                    >
+                      ┅ q_des
+                      {' '}
+                      {latest
+                        ? latest.q_des.toFixed(3)
+                        : '---'}
+                    </span>
+                  </div>
+                </div>
+
+                <svg
+                  viewBox={
+                    `0 0 `
+                    + `${graphWidth} `
+                    + `${graphHeight}`
+                  }
+                  style={{
+                    width: '100%',
+                    height: '340px',
+                    display: 'block',
+                    background:
+                      'rgba(0,0,0,0.18)',
+                    borderRadius: '6px',
+                  }}
+                >
+                  {/* Horizontal engineering grid */}
+                  {Array.from({ length: 11 }).map(
+                    (_, gridIndex) => {
+                      const top = 24;
+                      const bottom = 42;
+
+                      const plotHeight =
+                        graphHeight - top - bottom;
+
+                      const y =
+                        top
+                        + (gridIndex / 10)
+                        * plotHeight;
+
+                      return (
+                        <line
+                          key={`h-grid-${gridIndex}`}
+                          x1="58"
+                          x2={graphWidth - 20}
+                          y1={y}
+                          y2={y}
+                          stroke={
+                            gridIndex === 5
+                              ? 'rgba(80,190,255,0.24)'
+                              : 'rgba(100,170,230,0.09)'
+                          }
+                          strokeWidth={
+                            gridIndex === 5 ? 1.2 : 1
+                          }
+                        />
+                      );
+                    },
+                  )}
+
+                  {/* Vertical engineering grid */}
+                  {Array.from({ length: 11 }).map(
+                    (_, gridIndex) => {
+                      const left = 58;
+                      const right = 20;
+
+                      const plotWidth =
+                        graphWidth - left - right;
+
+                      const x =
+                        left
+                        + (gridIndex / 10)
+                        * plotWidth;
+
+                      return (
+                        <line
+                          key={`v-grid-${gridIndex}`}
+                          x1={x}
+                          x2={x}
+                          y1="24"
+                          y2={graphHeight - 42}
+                          stroke={
+                            gridIndex === 5
+                              ? 'rgba(80,190,255,0.20)'
+                              : 'rgba(100,170,230,0.065)'
+                          }
+                          strokeWidth="1"
+                        />
+                      );
+                    },
+                  )}
+
+                  <path
+                    d={qPath}
+                    fill="none"
+                    stroke="#4fc3f7"
+                    strokeWidth="2.5"
+                  />
+
+                  <path
+                    d={qDesPath}
+                    fill="none"
+                    stroke="#ffb74d"
+                    strokeWidth="2.5"
+                    strokeDasharray="8 5"
+                  />
+                </svg>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      <Card title="Joint Monitor">
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th
+                  style={{
+                    width: '52px',
+                    minWidth: '52px',
+                    maxWidth: '52px',
+                    textAlign: 'center',
+                  }}
+                >
+                  No.
+                </th>
+
+                <th
+                  style={{
+                    width: '64px',
+                    minWidth: '64px',
+                    maxWidth: '64px',
+                    textAlign: 'center',
+                  }}
+                >
+                  Graph
+                </th>
+
+                <th
+                  style={{
+                    minWidth: '160px',
+                  }}
+                >
+                  Joint
+                </th>
+                <th>q</th>
+                <th>q_des</th>
+                <th>error</th>
+                <th>dq</th>
+                <th>Kp</th>
+                <th>Kd</th>
+                <th>tau_ff</th>
+                <th>tau_cmd</th>
+                <th>Temp</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {t.joints.map(
+                (j, index) => (
+                  <tr key={j.name}>
+                    <td
+                      style={{
+                        width: '52px',
+                        minWidth: '52px',
+                        maxWidth: '52px',
+                        textAlign: 'center',
+                      }}
+                    >
+                      {index + 1}
+                    </td>
+
+                    <td
+                      style={{
+                        width: '64px',
+                        minWidth: '64px',
+                        maxWidth: '64px',
+                        textAlign: 'center',
+                        paddingLeft: '6px',
+                        paddingRight: '6px',
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={
+                          Boolean(
+                            selected[j.name],
+                          )
+                        }
+                        onChange={() =>
+                          toggleJoint(
+                            j.name,
+                          )
+                        }
+                        aria-label={
+                          `Show graph for ${j.name}`
+                        }
+                      />
+                    </td>
+
+                    <td>
+                      {j.name}
+                    </td>
+
+                    <td>
+                      {j.q.toFixed(3)}
+                    </td>
+
+                    <td>
+                      {j.q_des.toFixed(3)}
+                    </td>
+
+                    <td>
+                      {
+                        (
+                          j.q_des
+                          - j.q
+                        ).toFixed(3)
+                      }
+                    </td>
+
+                    <td>
+                      {j.dq.toFixed(3)}
+                    </td>
+
+                    <td>
+                      {j.kp.toFixed(1)}
+                    </td>
+
+                    <td>
+                      {j.kd.toFixed(1)}
+                    </td>
+
+                    <td>
+                      {j.tau_ff.toFixed(2)}
+                    </td>
+
+                    <td>
+                      {j.tau_cmd.toFixed(2)}
+                    </td>
+
+                    <td>
+                      {j.temperature.toFixed(1)}
+                      °C
+                    </td>
+                  </tr>
+                ),
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </>
+  );
+}
 
 function Calibration({t,log}:{t:Telemetry;log:(s:string)=>void}){const [backendState,setBackendState]=useState<Awaited<ReturnType<typeof api.calibrationStatus>>|null>(null);const [calibrationBusy,setCalibrationBusy]=useState(false);const [joint,setJoint]=useState(t.joints[0]?.name??'left_knee');const current=t.joints.find(j=>j.name===joint);const [q,setQ]=useState(0);const [kp,setKp]=useState(10);const [kd,setKd]=useState(1);const [ff,setFf]=useState(0);
 

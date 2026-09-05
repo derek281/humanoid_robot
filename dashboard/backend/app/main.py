@@ -20,6 +20,8 @@ from app.action_ros_control_api import router as action_ros_control_router
 from app.action_ros_execution_api import router as action_ros_execution_router
 from app.walking_ros_api import router as walking_ros_router
 from app.pose_ros_execution_api import router as pose_ros_execution_router
+from pydantic import BaseModel, Field
+
 import inspect
 
 import asyncio
@@ -185,6 +187,16 @@ app.include_router(
     connection_router
 )
 
+class RosJointStatesIn(BaseModel):
+    name: list[str]
+    position: list[float]
+    velocity: list[float] = Field(
+        default_factory=list
+    )
+    effort: list[float] = Field(
+        default_factory=list
+    )
+
 
 # Dashboard 02-74 direct WebSocket route
 if not any(
@@ -201,6 +213,23 @@ app.include_router(
     fault_injection_router
 )
 
+@app.post("/api/ros/joint_states")
+def ros_joint_states(
+    msg: RosJointStatesIn,
+):
+    accepted = runtime.update_joint_states(
+        names=msg.name,
+        positions=msg.position,
+        velocities=msg.velocity,
+        efforts=msg.effort,
+    )
+
+    return {
+        "accepted": True,
+        "joint_count": accepted,
+        "source": "/joint_states",
+    }
+
 @app.middleware("http")
 async def dashboard_command_audit_middleware(
     request,
@@ -208,13 +237,23 @@ async def dashboard_command_audit_middleware(
 ):
 
     method = request.method.upper()
+    path = request.url.path
 
-    should_log = method in {
-        "POST",
-        "PUT",
-        "PATCH",
-        "DELETE",
+    # High-rate telemetry ingestion is not a dashboard command.
+    # Never write these samples into the command-audit database.
+    audit_exempt_paths = {
+        "/api/ros/joint_states",
     }
+
+    should_log = (
+        method in {
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE",
+        }
+        and path not in audit_exempt_paths
+    )
 
 
     try:
@@ -1312,7 +1351,7 @@ async def safety_event_audit_middleware(
 ):
     """Record software safety state changes after HTTP requests."""
 
-    response=await call_next(
+    response = await call_next(
         request
     )
 
@@ -1324,6 +1363,7 @@ async def safety_event_audit_middleware(
                 + request.url.path
             )
         )
+
     except Exception:
         # Audit collection must not break the request path.
         pass
