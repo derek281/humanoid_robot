@@ -77,11 +77,11 @@
     -->
     <joint name="left_hip_pitch_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
+        <param name="min">-2.094395</param>
         <param name="max">1.0</param>
       </command_interface>
 
@@ -103,12 +103,12 @@
     -->
     <joint name="left_hip_roll_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">-0.785398</param>
+        <param name="max">0.785398</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -129,12 +129,12 @@
     -->
     <joint name="left_hip_yaw_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">-0.785398</param>
+        <param name="max">0.785398</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -155,12 +155,12 @@
     -->
     <joint name="left_knee_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">0.0</param>
+        <param name="max">1.5</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -181,12 +181,12 @@
     -->
     <joint name="left_ankle_pitch_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">-0.35</param>
+        <param name="max">0.35</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -207,12 +207,12 @@
     -->
     <joint name="left_ankle_roll_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">-0.1</param>
+        <param name="max">0.1</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -233,12 +233,12 @@
     -->
     <joint name="right_hip_pitch_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
         <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="max">2.094395</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -259,12 +259,12 @@
     -->
     <joint name="right_hip_roll_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">-0.785398</param>
+        <param name="max">0.785398</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -285,12 +285,12 @@
     -->
     <joint name="right_hip_yaw_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">-0.785398</param>
+        <param name="max">0.785398</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -311,12 +311,12 @@
     -->
     <joint name="right_knee_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">-1.5</param>
+        <param name="max">0.0</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -337,12 +337,12 @@
     -->
     <joint name="right_ankle_pitch_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">-0.35</param>
+        <param name="max">0.35</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -363,12 +363,12 @@
     -->
     <joint name="right_ankle_roll_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">-0.1</param>
+        <param name="max">0.1</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -389,12 +389,12 @@
     -->
     <joint name="waist_yaw_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">-1.570796</param>
+        <param name="max">1.570796</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -415,12 +415,12 @@
     -->
     <joint name="neck_yaw_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">-1.570796</param>
+        <param name="max">1.570796</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -441,12 +441,12 @@
     -->
     <joint name="neck_pitch_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">-0.785398</param>
+        <param name="max">0.785398</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -467,12 +467,12 @@
     -->
     <joint name="right_shoulder_pitch_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">-0.872665</param>
+        <param name="max">3.141593</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -493,12 +493,12 @@
     -->
     <joint name="right_shoulder_roll_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">0.0</param>
+        <param name="max">1.570796</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -519,12 +519,12 @@
     -->
     <joint name="right_shoulder_yaw_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">-1.570796</param>
+        <param name="max">1.570796</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -545,12 +545,12 @@
     -->
     <joint name="right_elbow_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">-2.443461</param>
+        <param name="max">0.0</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -571,12 +571,12 @@
     -->
     <joint name="left_shoulder_pitch_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">-3.141593</param>
+        <param name="max">0.872665</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -597,12 +597,12 @@
     -->
     <joint name="left_shoulder_roll_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">-1.570796</param>
+        <param name="max">0.0</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -623,12 +623,12 @@
     -->
     <joint name="left_shoulder_yaw_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">-1.570796</param>
+        <param name="max">1.570796</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
@@ -649,12 +649,12 @@
     -->
     <joint name="left_elbow_joint">
       <!--
-        Native MuJoCo motor command.
-        Current provisional unit: joint torque in N*m.
+        Native MuJoCo position command.
+        Unit: joint position in radians.
       -->
       <command_interface name="position">
-        <param name="min">-1.0</param>
-        <param name="max">1.0</param>
+        <param name="min">0.0</param>
+        <param name="max">2.443461</param>
       </command_interface>
 
       <!-- Joint angle in radians. -->
