@@ -1,0 +1,141 @@
+LAYER 05-03.05 — NATIVE POSITION ACTUATOR INVENTORY
+============================================================================
+
+Canonical model: src/humanoid_mujoco/models/asimo/xmls/asimov_integration.xml
+
+Command joints : 23
+State-only     : 2
+Motor actuators: 25
+
+00 left_hip_pitch_joint
+    joint_range_rad   : -2.094395 1
+    old_motor_ctrl    : -120 120
+    torque_forcerange : -120 120
+
+01 left_hip_roll_joint
+    joint_range_rad   : -0.785398 0.785398
+    old_motor_ctrl    : -90 90
+    torque_forcerange : -90 90
+
+02 left_hip_yaw_joint
+    joint_range_rad   : -0.785398 0.785398
+    old_motor_ctrl    : -60 60
+    torque_forcerange : -60 60
+
+03 left_knee_joint
+    joint_range_rad   : 0 1.5
+    old_motor_ctrl    : -75 75
+    torque_forcerange : -75 75
+
+04 left_ankle_pitch_joint
+    joint_range_rad   : -0.35 0.35
+    old_motor_ctrl    : -145.4 145.4
+    torque_forcerange : -145.4 145.4
+
+05 left_ankle_roll_joint
+    joint_range_rad   : -0.1 0.1
+    old_motor_ctrl    : -57.6 57.6
+    torque_forcerange : -57.6 57.6
+
+06 right_hip_pitch_joint
+    joint_range_rad   : -1 2.094395
+    old_motor_ctrl    : -120 120
+    torque_forcerange : -120 120
+
+07 right_hip_roll_joint
+    joint_range_rad   : -0.785398 0.785398
+    old_motor_ctrl    : -90 90
+    torque_forcerange : -90 90
+
+08 right_hip_yaw_joint
+    joint_range_rad   : -0.785398 0.785398
+    old_motor_ctrl    : -60 60
+    torque_forcerange : -60 60
+
+09 right_knee_joint
+    joint_range_rad   : -1.5 0
+    old_motor_ctrl    : -75 75
+    torque_forcerange : -75 75
+
+10 right_ankle_pitch_joint
+    joint_range_rad   : -0.35 0.35
+    old_motor_ctrl    : -145.4 145.4
+    torque_forcerange : -145.4 145.4
+
+11 right_ankle_roll_joint
+    joint_range_rad   : -0.1 0.1
+    old_motor_ctrl    : -57.6 57.6
+    torque_forcerange : -57.6 57.6
+
+12 waist_yaw_joint
+    joint_range_rad   : -1.570796 1.570796
+    old_motor_ctrl    : -120 120
+    torque_forcerange : -120 120
+
+13 neck_yaw_joint
+    joint_range_rad   : -1.570796 1.570796
+    old_motor_ctrl    : -36 36
+    torque_forcerange : -36 36
+
+14 neck_pitch_joint
+    joint_range_rad   : -0.785398 0.785398
+    old_motor_ctrl    : -36 36
+    torque_forcerange : -36 36
+
+15 right_shoulder_pitch_joint
+    joint_range_rad   : -0.872665 3.141593
+    old_motor_ctrl    : -90 90
+    torque_forcerange : -90 90
+
+16 right_shoulder_roll_joint
+    joint_range_rad   : 0.000000 1.570796
+    old_motor_ctrl    : -75 75
+    torque_forcerange : -75 75
+
+17 right_shoulder_yaw_joint
+    joint_range_rad   : -1.570796 1.570796
+    old_motor_ctrl    : -60 60
+    torque_forcerange : -60 60
+
+18 right_elbow_joint
+    joint_range_rad   : -2.443461 0.000000
+    old_motor_ctrl    : -36 36
+    torque_forcerange : -36 36
+
+19 left_shoulder_pitch_joint
+    joint_range_rad   : -3.141593 0.872665
+    old_motor_ctrl    : -90 90
+    torque_forcerange : -90 90
+
+20 left_shoulder_roll_joint
+    joint_range_rad   : -1.570796 0.000000
+    old_motor_ctrl    : -75 75
+    torque_forcerange : -75 75
+
+21 left_shoulder_yaw_joint
+    joint_range_rad   : -1.570796 1.570796
+    old_motor_ctrl    : -60 60
+    torque_forcerange : -60 60
+
+22 left_elbow_joint
+    joint_range_rad   : 0.000000 2.443461
+    old_motor_ctrl    : -36 36
+    torque_forcerange : -36 36
+
+STATE-ONLY JOINTS
+----------------------------------------------------------------------------
+left_wrist_yaw_joint
+    joint_range_rad   : -3.141593 3.141593
+    actuator          : motor present
+
+right_wrist_yaw_joint
+    joint_range_rad   : -3.141593 3.141593
+    actuator          : motor present
+
+VALIDATION
+----------------------------------------------------------------------------
+RESULT: PASS
+All 23 command joints have:
+- valid joint angle range
+- existing MuJoCo actuator
+- valid torque forcerange
