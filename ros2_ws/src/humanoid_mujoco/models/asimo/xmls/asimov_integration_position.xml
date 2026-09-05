@@ -420,30 +420,30 @@
     - Peak operation remains disabled until a qualified duration/cooldown/thermal policy exists.
   -->
   <actuator>
-    <position name="motor_left_hip_pitch_joint" joint="left_hip_pitch_joint" ctrllimited="true" ctrlrange="-2.094395 1" forcelimited="true" forcerange="-120 120"  kp="100" dampratio="1.0" />
-    <position name="motor_left_hip_roll_joint" joint="left_hip_roll_joint" ctrllimited="true" ctrlrange="-0.785398 0.785398" forcelimited="true" forcerange="-90 90"  kp="100" dampratio="1.0" />
-    <position name="motor_left_hip_yaw_joint" joint="left_hip_yaw_joint" ctrllimited="true" ctrlrange="-0.785398 0.785398" forcelimited="true" forcerange="-60 60"  kp="100" dampratio="1.0" />
-    <position name="motor_left_knee_joint" joint="left_knee_joint" ctrllimited="true" ctrlrange="0 1.5" forcelimited="true" forcerange="-75 75"  kp="100" dampratio="1.0" />
-    <position name="motor_left_ankle_pitch_joint" joint="left_ankle_pitch_joint" ctrllimited="true" ctrlrange="-0.35 0.35" forcelimited="true" forcerange="-145.4 145.4"  kp="100" dampratio="1.0" />
-    <position name="motor_left_ankle_roll_joint" joint="left_ankle_roll_joint" ctrllimited="true" ctrlrange="-0.1 0.1" forcelimited="true" forcerange="-57.6 57.6"  kp="100" dampratio="1.0" />
-    <position name="motor_right_hip_pitch_joint" joint="right_hip_pitch_joint" ctrllimited="true" ctrlrange="-1 2.094395" forcelimited="true" forcerange="-120 120"  kp="100" dampratio="1.0" />
-    <position name="motor_right_hip_roll_joint" joint="right_hip_roll_joint" ctrllimited="true" ctrlrange="-0.785398 0.785398" forcelimited="true" forcerange="-90 90"  kp="100" dampratio="1.0" />
-    <position name="motor_right_hip_yaw_joint" joint="right_hip_yaw_joint" ctrllimited="true" ctrlrange="-0.785398 0.785398" forcelimited="true" forcerange="-60 60"  kp="100" dampratio="1.0" />
-    <position name="motor_right_knee_joint" joint="right_knee_joint" ctrllimited="true" ctrlrange="-1.5 0" forcelimited="true" forcerange="-75 75"  kp="100" dampratio="1.0" />
-    <position name="motor_right_ankle_pitch_joint" joint="right_ankle_pitch_joint" ctrllimited="true" ctrlrange="-0.35 0.35" forcelimited="true" forcerange="-145.4 145.4"  kp="100" dampratio="1.0" />
-    <position name="motor_right_ankle_roll_joint" joint="right_ankle_roll_joint" ctrllimited="true" ctrlrange="-0.1 0.1" forcelimited="true" forcerange="-57.6 57.6"  kp="100" dampratio="1.0" />
-    <position name="motor_waist_yaw_joint" joint="waist_yaw_joint" ctrllimited="true" ctrlrange="-1.570796 1.570796" forcelimited="true" forcerange="-120 120"  kp="100" dampratio="1.0" />
-    <position name="motor_neck_yaw_joint" joint="neck_yaw_joint" ctrllimited="true" ctrlrange="-1.570796 1.570796" forcelimited="true" forcerange="-36 36"  kp="100" dampratio="1.0" />
-    <position name="motor_neck_pitch_joint" joint="neck_pitch_joint" ctrllimited="true" ctrlrange="-0.785398 0.785398" forcelimited="true" forcerange="-36 36"  kp="100" dampratio="1.0" />
-    <position name="motor_right_shoulder_pitch_joint" joint="right_shoulder_pitch_joint" ctrllimited="true" ctrlrange="-0.872665 3.141593" forcelimited="true" forcerange="-90 90"  kp="100" dampratio="1.0" />
-    <position name="motor_right_shoulder_roll_joint" joint="right_shoulder_roll_joint" ctrllimited="true" ctrlrange="0.000000 1.570796" forcelimited="true" forcerange="-75 75"  kp="100" dampratio="1.0" />
-    <position name="motor_right_shoulder_yaw_joint" joint="right_shoulder_yaw_joint" ctrllimited="true" ctrlrange="-1.570796 1.570796" forcelimited="true" forcerange="-60 60"  kp="100" dampratio="1.0" />
-    <position name="motor_right_elbow_joint" joint="right_elbow_joint" ctrllimited="true" ctrlrange="-2.443461 0.000000" forcelimited="true" forcerange="-36 36"  kp="100" dampratio="1.0" />
+    <position name="motor_left_hip_pitch_joint" joint="left_hip_pitch_joint" ctrllimited="true" ctrlrange="-2.094395 1" forcelimited="true" forcerange="-120 120"  kp="1000" dampratio="1.0" />
+    <position name="motor_left_hip_roll_joint" joint="left_hip_roll_joint" ctrllimited="true" ctrlrange="-0.785398 0.785398" forcelimited="true" forcerange="-90 90"  kp="1000" dampratio="1.0" />
+    <position name="motor_left_hip_yaw_joint" joint="left_hip_yaw_joint" ctrllimited="true" ctrlrange="-0.785398 0.785398" forcelimited="true" forcerange="-60 60"  kp="1000" dampratio="1.0" />
+    <position name="motor_left_knee_joint" joint="left_knee_joint" ctrllimited="true" ctrlrange="0 1.5" forcelimited="true" forcerange="-75 75"  kp="1000" dampratio="1.0" />
+    <position name="motor_left_ankle_pitch_joint" joint="left_ankle_pitch_joint" ctrllimited="true" ctrlrange="-0.35 0.35" forcelimited="true" forcerange="-145.4 145.4"  kp="1000" dampratio="1.0" />
+    <position name="motor_left_ankle_roll_joint" joint="left_ankle_roll_joint" ctrllimited="true" ctrlrange="-0.1 0.1" forcelimited="true" forcerange="-57.6 57.6"  kp="1000" dampratio="1.0" />
+    <position name="motor_right_hip_pitch_joint" joint="right_hip_pitch_joint" ctrllimited="true" ctrlrange="-1 2.094395" forcelimited="true" forcerange="-120 120"  kp="1000" dampratio="1.0" />
+    <position name="motor_right_hip_roll_joint" joint="right_hip_roll_joint" ctrllimited="true" ctrlrange="-0.785398 0.785398" forcelimited="true" forcerange="-90 90"  kp="1000" dampratio="1.0" />
+    <position name="motor_right_hip_yaw_joint" joint="right_hip_yaw_joint" ctrllimited="true" ctrlrange="-0.785398 0.785398" forcelimited="true" forcerange="-60 60"  kp="1000" dampratio="1.0" />
+    <position name="motor_right_knee_joint" joint="right_knee_joint" ctrllimited="true" ctrlrange="-1.5 0" forcelimited="true" forcerange="-75 75"  kp="1000" dampratio="1.0" />
+    <position name="motor_right_ankle_pitch_joint" joint="right_ankle_pitch_joint" ctrllimited="true" ctrlrange="-0.35 0.35" forcelimited="true" forcerange="-145.4 145.4"  kp="1000" dampratio="1.0" />
+    <position name="motor_right_ankle_roll_joint" joint="right_ankle_roll_joint" ctrllimited="true" ctrlrange="-0.1 0.1" forcelimited="true" forcerange="-57.6 57.6"  kp="1000" dampratio="1.0" />
+    <position name="motor_waist_yaw_joint" joint="waist_yaw_joint" ctrllimited="true" ctrlrange="-1.570796 1.570796" forcelimited="true" forcerange="-120 120"  kp="1000" dampratio="1.0" />
+    <position name="motor_neck_yaw_joint" joint="neck_yaw_joint" ctrllimited="true" ctrlrange="-1.570796 1.570796" forcelimited="true" forcerange="-36 36"  kp="1000" dampratio="1.0" />
+    <position name="motor_neck_pitch_joint" joint="neck_pitch_joint" ctrllimited="true" ctrlrange="-0.785398 0.785398" forcelimited="true" forcerange="-36 36"  kp="1000" dampratio="1.0" />
+    <position name="motor_right_shoulder_pitch_joint" joint="right_shoulder_pitch_joint" ctrllimited="true" ctrlrange="-0.872665 3.141593" forcelimited="true" forcerange="-90 90"  kp="1000" dampratio="1.0" />
+    <position name="motor_right_shoulder_roll_joint" joint="right_shoulder_roll_joint" ctrllimited="true" ctrlrange="0.000000 1.570796" forcelimited="true" forcerange="-75 75"  kp="1000" dampratio="1.0" />
+    <position name="motor_right_shoulder_yaw_joint" joint="right_shoulder_yaw_joint" ctrllimited="true" ctrlrange="-1.570796 1.570796" forcelimited="true" forcerange="-60 60"  kp="1000" dampratio="1.0" />
+    <position name="motor_right_elbow_joint" joint="right_elbow_joint" ctrllimited="true" ctrlrange="-2.443461 0.000000" forcelimited="true" forcerange="-36 36"  kp="1000" dampratio="1.0" />
     <motor name="motor_right_wrist_yaw_joint" joint="right_wrist_yaw_joint" gear="1" ctrllimited="true" ctrlrange="-36 36" forcelimited="true" forcerange="-36 36" />
-    <position name="motor_left_shoulder_pitch_joint" joint="left_shoulder_pitch_joint" ctrllimited="true" ctrlrange="-3.141593 0.872665" forcelimited="true" forcerange="-90 90"  kp="100" dampratio="1.0" />
-    <position name="motor_left_shoulder_roll_joint" joint="left_shoulder_roll_joint" ctrllimited="true" ctrlrange="-1.570796 0.000000" forcelimited="true" forcerange="-75 75"  kp="100" dampratio="1.0" />
-    <position name="motor_left_shoulder_yaw_joint" joint="left_shoulder_yaw_joint" ctrllimited="true" ctrlrange="-1.570796 1.570796" forcelimited="true" forcerange="-60 60"  kp="100" dampratio="1.0" />
-    <position name="motor_left_elbow_joint" joint="left_elbow_joint" ctrllimited="true" ctrlrange="0.000000 2.443461" forcelimited="true" forcerange="-36 36"  kp="100" dampratio="1.0" />
+    <position name="motor_left_shoulder_pitch_joint" joint="left_shoulder_pitch_joint" ctrllimited="true" ctrlrange="-3.141593 0.872665" forcelimited="true" forcerange="-90 90"  kp="1000" dampratio="1.0" />
+    <position name="motor_left_shoulder_roll_joint" joint="left_shoulder_roll_joint" ctrllimited="true" ctrlrange="-1.570796 0.000000" forcelimited="true" forcerange="-75 75"  kp="1000" dampratio="1.0" />
+    <position name="motor_left_shoulder_yaw_joint" joint="left_shoulder_yaw_joint" ctrllimited="true" ctrlrange="-1.570796 1.570796" forcelimited="true" forcerange="-60 60"  kp="1000" dampratio="1.0" />
+    <position name="motor_left_elbow_joint" joint="left_elbow_joint" ctrllimited="true" ctrlrange="0.000000 2.443461" forcelimited="true" forcerange="-36 36"  kp="1000" dampratio="1.0" />
     <motor name="motor_left_wrist_yaw_joint" joint="left_wrist_yaw_joint" gear="1" ctrllimited="true" ctrlrange="-36 36" forcelimited="true" forcerange="-36 36" />
   </actuator>
   <!-- END GENERATED ACTUATORS: COMPONENT 00-06.11 -->
