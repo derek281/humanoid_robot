@@ -4,7 +4,7 @@ import asyncio
 import math
 import time
 
-from .database import JOINTS, list_poses
+from .database import JOINTS, STATE_JOINTS, list_poses
 
 
 from .joint_limits import validate_joint_command
@@ -58,13 +58,28 @@ class Runtime:
         # ------------------------------------------------------------
         self.q = {
             name: 0.0
-            for name in JOINTS
+            for name in STATE_JOINTS
+        }
+
+        self.dq = {
+            name: 0.0
+            for name in STATE_JOINTS
+        }
+
+        self.effort = {
+            name: 0.0
+            for name in STATE_JOINTS
         }
 
         self.q_des = {
             name: 0.0
             for name in JOINTS
         }
+
+        # Latest ROS /joint_states reception status.
+        self.ros_joint_stamp = 0.0
+        self.ros_joint_active = False
+        self.ros_joint_timeout_sec = 0.50
 
         # ------------------------------------------------------------
         # Simulated joint-control parameters
@@ -260,6 +275,123 @@ class Runtime:
             self.command_source = "NONE"
 
     # ==============================================================
+    # ROS joint-state input
+    # ==============================================================
+
+    def update_joint_states(
+        self,
+        names,
+        positions,
+        velocities=None,
+        efforts=None,
+    ):
+        """Update measured state from ROS /joint_states.
+
+        ROS canonical joint names use the '_joint' suffix, for example:
+
+            left_hip_yaw_joint
+
+        The current dashboard contract uses:
+
+            left_hip_yaw
+
+        Therefore canonical ROS names are translated before storing them.
+        Unknown joints are intentionally ignored.
+        """
+
+        velocities = velocities or []
+        efforts = efforts or []
+
+        accepted = 0
+
+        for i, ros_name in enumerate(names):
+
+            # ------------------------------------------------------------
+            # ROS canonical name -> dashboard name
+            #
+            # left_hip_yaw_joint -> left_hip_yaw
+            # left_knee_joint    -> left_knee
+            # ------------------------------------------------------------
+            if ros_name.endswith("_joint"):
+                name = ros_name[:-6]
+            else:
+                name = ros_name
+
+            if name not in self.q:
+                continue
+
+            if i < len(positions):
+                self.q[name] = float(
+                    positions[i]
+                )
+
+            if i < len(velocities):
+                self.dq[name] = float(
+                    velocities[i]
+                )
+
+            if i < len(efforts):
+                self.effort[name] = float(
+                    efforts[i]
+                )
+
+            accepted += 1
+
+        if accepted > 0:
+            self.ros_joint_stamp = (
+                time.monotonic()
+            )
+
+            self.ros_joint_active = True
+
+        return accepted
+        """Update measured joint state from ROS /joint_states."""
+
+        velocities = velocities or []
+        efforts = efforts or []
+
+        accepted = 0
+
+        for i, name in enumerate(names):
+            if name not in self.q:
+                continue
+
+            if i < len(positions):
+                self.q[name] = float(
+                    positions[i]
+                )
+
+            if i < len(velocities):
+                self.dq[name] = float(
+                    velocities[i]
+                )
+
+            if i < len(efforts):
+                self.effort[name] = float(
+                    efforts[i]
+                )
+
+            accepted += 1
+
+        if accepted > 0:
+            self.ros_joint_stamp = (
+                time.monotonic()
+            )
+            self.ros_joint_active = True
+
+        return accepted
+
+    def ros_joint_state_is_fresh(self) -> bool:
+        if not self.ros_joint_active:
+            return False
+
+        return (
+            time.monotonic()
+            - self.ros_joint_stamp
+            <= self.ros_joint_timeout_sec
+        )
+
+    # ==============================================================
     # Telemetry
     # ==============================================================
 
@@ -285,52 +417,80 @@ class Runtime:
 
         rows = []
 
-        for i, name in enumerate(JOINTS):
-            # --------------------------------------------------------
-            # Simple simulated measured-position tracking.
-            #
-            # Every telemetry cycle q moves 15% of the remaining
-            # distance toward q_des.
-            # --------------------------------------------------------
-            self.q[name] += (
-                0.15
-                * (
-                    self.q_des[name]
-                    - self.q[name]
+        ros_joint_fresh = (
+            self.ros_joint_state_is_fresh()
+        )
+
+        for i, name in enumerate(STATE_JOINTS):
+            if ros_joint_fresh:
+                # Measured state comes from ROS /joint_states.
+                q = self.q[name]
+                dq = self.dq[name]
+            else:
+                if name in self.q_des:
+                    self.q[name] += (
+                        0.15
+                        * (
+                            self.q_des[name]
+                            - self.q[name]
+                        )
+                    )
+
+                    q = self.q[name]
+
+                    dq = (
+                        self.q_des[name]
+                        - q
+                    ) * 2.0
+
+                else:
+                    # Monitor-only joint:
+                    # hold last received measured state.
+                    q = self.q[name]
+                    dq = self.dq[name]
+
+            commandable = name in self.q_des
+
+            if commandable:
+                q_des = self.q_des[name]
+                kp = self.kp[name]
+                kd = self.kd[name]
+                ff = self.tau_ff[name]
+
+                tau = (
+                    kp
+                    * (
+                        q_des
+                        - q
+                    )
+                    - kd * dq
+                    + ff
                 )
-            )
 
-            dq = (
-                self.q_des[name]
-                - self.q[name]
-            ) * 2.0
-
-            kp = self.kp[name]
-            kd = self.kd[name]
-            ff = self.tau_ff[name]
-
-            tau = (
-                kp
-                * (
-                    self.q_des[name]
-                    - self.q[name]
-                )
-                - kd * dq
-                + ff
-            )
+            else:
+                q_des = q
+                kp = 0.0
+                kd = 0.0
+                ff = 0.0
+                tau = 0.0
 
             rows.append(
                 {
                     "name": name,
-                    "q": self.q[name],
-                    "q_des": self.q_des[name],
+                    "q": q,
+                    "q_des": q_des,
+                    "commandable": commandable,
                     "dq": dq,
                     "dq_des": 0.0,
                     "kp": kp,
                     "kd": kd,
                     "tau_ff": ff,
                     "tau_cmd": tau,
-                    "tau_measured": tau * 0.96,
+                    "tau_measured": (
+                        self.effort[name]
+                        if ros_joint_fresh
+                        else tau * 0.96
+                    ),
                     "temperature": 39 + (i % 5),
                 }
             )
@@ -338,6 +498,11 @@ class Runtime:
         return {
             "connected": True,
             "timestamp": time.time(),
+            "joint_state_source": (
+                "ROS"
+                if ros_joint_fresh
+                else "INTERNAL_FALLBACK"
+            ),
             "robot_mode": self.robot_mode,
             "command_source": self.command_source,
             "command": {
