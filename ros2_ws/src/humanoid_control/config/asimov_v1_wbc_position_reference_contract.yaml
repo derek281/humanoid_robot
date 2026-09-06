@@ -1,0 +1,191 @@
+schema_version: 1
+
+wbc_position_reference_contract:
+
+  robot: asimov_v1
+
+  layer:
+    chapter: "05-05"
+    section: "05-05.08"
+
+  purpose:
+    description: >
+      Defines extraction of the 23 command-joint acceleration
+      reference from the accepted 31-D WBC generalized-acceleration
+      solution, and defines the canonical joint-motion reference
+      representation used by later limiting, integration and
+      position-trajectory adaptation.
+
+  input:
+
+    source:
+      type: accepted_wbc_supervisor_result
+
+    generalized_acceleration:
+      dimension: 31
+      units: rad_per_sec2_for_joint_coordinates
+      finite_required: true
+
+    accepted_solution_required: true
+
+    stale_nonzero_solution_reuse_permitted: false
+
+    internal_actuator_effort_used_as_position_reference: false
+    contact_wrench_used_as_position_reference: false
+
+  extraction:
+
+    source_dimension: 31
+    output_dimension: 23
+
+    mapping_source:
+      contract: asimov_v1_wbc_joint_contract.yaml
+      key: >
+        wbc_joint_contract.generalized_coordinates.command_to_v_index
+
+    output_order_source:
+      contract: asimov_v1_wbc_joint_contract.yaml
+      key: wbc_joint_contract.command_joint_order
+
+    floating_base_coordinates_excluded: true
+
+    state_only_joints_excluded:
+      - left_wrist_yaw_joint
+      - right_wrist_yaw_joint
+
+    command_to_v_index:
+      - 6
+      - 7
+      - 8
+      - 9
+      - 10
+      - 11
+      - 12
+      - 13
+      - 14
+      - 15
+      - 16
+      - 17
+      - 28
+      - 29
+      - 30
+      - 23
+      - 24
+      - 25
+      - 26
+      - 18
+      - 19
+      - 20
+      - 21
+
+  canonical_joint_motion_reference:
+
+    joint_count: 23
+
+    order:
+      source: wbc_joint_contract.command_joint_order
+
+    position:
+      name: q_ref
+      dimension: 23
+      units: rad
+      finite_required: true
+
+    velocity:
+      name: qdot_ref
+      dimension: 23
+      units: rad_per_sec
+      finite_required: true
+
+    acceleration:
+      name: qddot_ref
+      dimension: 23
+      units: rad_per_sec2
+      finite_required: true
+
+    all_three_vectors_share_identical_joint_order: true
+
+  simulation_semantics:
+
+    mujoco:
+
+      normal_actuator_mode: position
+
+      primary_actuator_reference:
+        source: q_ref
+        units: rad
+
+      qdot_ref_direct_actuator_command: false
+      qddot_ref_direct_actuator_command: false
+
+  physical_semantics:
+
+    encos:
+
+      intended_mode: servo_position
+
+      future_target_position_source: q_ref
+
+      future_target_speed_source: qdot_ref
+
+      target_speed_uses_magnitude: true
+
+      final_protocol_conversion:
+        implemented_in_this_section: false
+
+      physical_velocity_limits_qualified: false
+      physical_acceleration_limits_qualified: false
+
+  section_boundary:
+
+    generalized_acceleration_to_command_acceleration_extraction:
+      implemented_in_05_05_08: true
+
+    canonical_reference_container:
+      implemented_in_05_05_08: true
+
+    acceleration_limiting:
+      implemented_in_05_05_08: false
+      deferred_to: "05-05.09"
+
+    velocity_integration:
+      implemented_in_05_05_08: false
+      deferred_to: "05-05.09"
+
+    velocity_limiting:
+      implemented_in_05_05_08: false
+      deferred_to: "05-05.09"
+
+    position_integration:
+      implemented_in_05_05_08: false
+      deferred_to: "05-05.09"
+
+    position_limiting:
+      implemented_in_05_05_08: false
+      deferred_to: "05-05.09"
+
+    trajectory_transport:
+      implemented_in_05_05_08: false
+      deferred_to: "05-05.10"
+
+  runtime:
+
+    position_reference_runtime_enabled: false
+    position_reference_publication_enabled: false
+    direct_controller_action_enabled: false
+
+  control_authority:
+
+    direct_ros2_control_claim: false
+
+    direct_follow_joint_trajectory_goal: false
+
+    direct_effort_controller_command: false
+
+    layer05_03_position_controller_remains_target: true
+
+    layer04_retains_final_command_authority: true
+
+    partial_joint_reference_permitted: false
+
+    state_only_wrist_reference_permitted: false
