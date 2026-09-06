@@ -182,6 +182,8 @@ whole_body_control:
       type: joint_position_reference
       command_joint_count: 23
       joint_order_source: layer_05_03_authoritative_command_joint_contract
+      joint_contract_file: asimov_v1_wbc_joint_contract.yaml
+      joint_contract_key: wbc_joint_contract.command_joint_order
       transport_owner: layer_05_05_position_reference_adapter
       target_controller: position_trajectory_controller
       target_action: /position_trajectory_controller/follow_joint_trajectory
