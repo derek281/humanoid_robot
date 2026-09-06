@@ -227,6 +227,29 @@ def generate_launch_description() -> LaunchDescription:
 
     return LaunchDescription(
         [
+
+        Node(
+            package='humanoid_dashboard_bridge',
+            executable='dashboard_position_action_state_http_forwarder',
+            name='dashboard_position_action_state_http_forwarder',
+            output='screen',
+        ),
+
+
+        Node(
+            package='humanoid_dashboard_bridge',
+            executable='dashboard_position_trajectory_client',
+            name='dashboard_position_trajectory_client',
+            output='screen',
+        ),
+
+        Node(
+            package='humanoid_dashboard_bridge',
+            executable='dashboard_position_action_client',
+            name='dashboard_position_action_client',
+            output='screen',
+        ),
+
             description_publisher,
             mujoco_control_node,
             joint_state_spawner,

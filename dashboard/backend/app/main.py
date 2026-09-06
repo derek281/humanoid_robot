@@ -19,7 +19,10 @@ from app.realsense_rgb_api import router as realsense_rgb_router
 from app.action_ros_control_api import router as action_ros_control_router
 from app.action_ros_execution_api import router as action_ros_execution_router
 from app.walking_ros_api import router as walking_ros_router
-from app.pose_ros_execution_api import router as pose_ros_execution_router
+from app.pose_ros_execution_api import (
+    pose_execution_status,
+    execute_saved_pose,
+)
 from pydantic import BaseModel, Field
 
 import inspect
@@ -78,6 +81,11 @@ from .distributed_data_policy import distributed_data_policy
 # FastAPI application
 # ==============================================================
 
+from app.position_action_state_api import (
+    get_position_action_execution_state,
+    receive_position_action_state,
+)
+
 app = FastAPI(
     title="Humanoid Dashboard API",
     version="0.2.0",
@@ -90,6 +98,79 @@ install_api_error_handlers(app)
 install_api_error_handlers(app)
 
 # Dashboard 02-80 Speaker API
+from app.motion_delete_api import (
+    delete_motion_action,
+    delete_motion_pose,
+)
+
+from .position_action_execution_api import (
+    position_action_execution_status,
+    execute_position_action,
+)
+
+from .position_pose_execution_api import (
+    position_execution_status,
+    execute_position_pose,
+)
+
+# Layer 05-03 position-pose execution.
+#
+# NOTE:
+# In the current local FastAPI/Starlette environment,
+# include_router() does not register every route from a
+# multi-route APIRouter. Direct add_api_route() registration
+# has been validated to preserve both routes.
+app.add_api_route(
+    "/api/motions/position-execution/status",
+    position_execution_status,
+    methods=["GET"],
+)
+
+app.add_api_route(
+    "/api/motions/position/execute-pose",
+    execute_position_pose,
+    methods=["POST"],
+)
+
+# Layer 05-03 sequential multi-pose position action.
+app.add_api_route(
+    "/api/motions/position-action-execution/status",
+    position_action_execution_status,
+    methods=["GET"],
+)
+
+app.add_api_route(
+    "/api/motions/position/execute-action",
+    execute_position_action,
+    methods=["POST"],
+)
+
+# Layer 05-03.17I — persistent latest position-action state.
+app.add_api_route(
+    "/api/ros/position_action_state",
+    receive_position_action_state,
+    methods=["POST"],
+)
+
+app.add_api_route(
+    "/api/motions/position-action-execution/state",
+    get_position_action_execution_state,
+    methods=["GET"],
+)
+
+# Layer 05-03.17B3 — motion library delete operations.
+app.add_api_route(
+    "/api/motions/actions/{action_id}",
+    delete_motion_action,
+    methods=["DELETE"],
+)
+
+app.add_api_route(
+    "/api/motions/poses/{pose_id}",
+    delete_motion_pose,
+    methods=["DELETE"],
+)
+
 app.include_router(
     speaker_router
 )
@@ -99,8 +180,21 @@ app.include_router(
 )
 
 
-app.include_router(
-    pose_ros_execution_router
+# Historical Dashboard 02 saved-pose execution.
+#
+# Explicit registration is required in the current local
+# FastAPI/Starlette environment because include_router()
+# does not reliably preserve every APIRouter route.
+app.add_api_route(
+    "/api/motions/pose-execution/status",
+    pose_execution_status,
+    methods=["GET"],
+)
+
+app.add_api_route(
+    "/api/motions/poses/{pose_id}/execute-ros",
+    execute_saved_pose,
+    methods=["POST"],
 )
 
 
