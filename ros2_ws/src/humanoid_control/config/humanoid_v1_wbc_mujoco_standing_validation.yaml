@@ -1,0 +1,96 @@
+wbc_mujoco_standing_validation_node:
+  ros__parameters:
+
+    # ================================================================
+    # Humanoid Layer 05-05.12
+    # MuJoCo standing WBC computation-only validation.
+    #
+    # IMPORTANT:
+    # - simulation only;
+    # - no JointTrajectory publisher exists in this runtime;
+    # - no effort publisher exists;
+    # - production WBC streaming remains disabled;
+    # - Layer-04 / E-stop / controller authorization is intentionally
+    #   unbound in this first live-computation phase.
+    # ================================================================
+
+    use_sim_time: true
+
+    simulation_only: true
+    computation_only: true
+
+    production_streaming_enabled: false
+    joint_trajectory_publication_enabled: false
+
+    evaluation_rate_hz: 100.0
+
+    synchronized_state_topic: /humanoid/state/synchronized
+    floating_base_state_topic: /humanoid/state/floating_base
+    contact_state_topic: /humanoid/state/contact
+
+    maximum_source_age_sec: 0.10
+    maximum_state_skew_sec: 0.05
+
+    # --------------------------------------------------------------
+    # Validation-only internal QP parameters.
+    #
+    # These are NOT qualified physical ENCOS limits.
+    # Internal tau is never published to an actuator.
+    # --------------------------------------------------------------
+
+    validation_internal_torque_limit_nm: 40.0
+
+    validation_friction_coefficient: 0.60
+    validation_torsional_friction_coefficient: 0.02
+    validation_foot_half_length_m: 0.10
+    validation_foot_half_width_m: 0.05
+    validation_minimum_normal_force_n: 0.0
+
+    # --------------------------------------------------------------
+    # Computation-only reference bounds.
+    #
+    # Position bounds are formed as:
+    #
+    #     measured q +/- reference_position_window_rad
+    #
+    # when the integrator initializes.
+    #
+    # These bounds are NOT physical joint-limit qualification.
+    # --------------------------------------------------------------
+
+    reference_position_window_rad: 0.25
+    reference_velocity_max_rad_s: 2.0
+    reference_acceleration_max_rad_s2: 4.0
+
+    maximum_integrator_dt_sec: 0.05
+    trajectory_horizon_sec: 0.02
+
+    # --------------------------------------------------------------
+    # 05-05.11 common transport gates.
+    #
+    # These deliberately remain FALSE in computation-only validation.
+    # No real Layer-04/E-stop/controller interface is fabricated here.
+    # --------------------------------------------------------------
+
+    # Developed humanoid_safety live authority.
+    # These replace static WBC safety permission during MuJoCo
+    # validation. Missing/stale/invalid messages fail closed.
+    live_safety_authority_enabled: true
+    command_gate_status_topic: "/humanoid/safety/command_gate_status"
+    estop_status_topic: "/humanoid/safety/estop_status"
+    command_gate_status_timeout_sec: 1.0
+    estop_status_timeout_sec: 1.0
+
+    layer04_motion_permitted: false
+    estop_clear: false
+    # Live ros2_control readiness authority.
+    # Controller must be present and ACTIVE in a fresh
+    # /controller_manager/list_controllers response.
+    live_controller_readiness_enabled: true
+    controller_manager_list_service: "/controller_manager/list_controllers"
+    position_controller_name: "position_trajectory_controller"
+    controller_status_timeout_sec: 1.0
+    controller_poll_period_sec: 0.20
+
+    controller_ready: false
+    pose_action_active: false

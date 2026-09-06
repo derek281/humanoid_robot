@@ -1,0 +1,200 @@
+schema_version: 1
+
+wbc_qp_contract:
+
+  robot: asimov_v1
+
+  layer:
+    chapter: "05-05"
+    section: "05-05.07"
+
+  purpose:
+    description: >
+      Defines the solver-independent whole-body quadratic-program
+      structure. Generalized acceleration is the motion quantity
+      consumed by later position-reference extraction. Internal
+      actuator effort and contact wrench remain optimization/dynamics
+      quantities and are not actuator commands.
+
+  decision_vector:
+
+    ordering:
+      - generalized_acceleration
+      - internal_actuator_effort
+      - contact_wrench
+
+    generalized_acceleration:
+      dimension: 31
+      symbol: vdot
+
+    internal_actuator_effort:
+      dimension: 23
+      symbol: tau
+      actuator_command_semantics: false
+
+    contact_wrench:
+      variable_dimension_by_contact_mode:
+        FLIGHT: 0
+        LEFT: 6
+        RIGHT: 6
+        DOUBLE: 12
+
+    total_dimension_by_contact_mode:
+      FLIGHT: 54
+      LEFT: 60
+      RIGHT: 60
+      DOUBLE: 66
+
+  objective:
+
+    standard_form: "0.5 * x^T H x + g^T x"
+
+    hessian:
+      finite_required: true
+      symmetric_required: true
+      positive_semidefinite_required: true
+
+    gradient:
+      finite_required: true
+
+    allowed_soft_objectives:
+      - posture_tracking
+      - com_tracking
+      - pelvis_orientation_tracking
+      - swing_foot_tracking
+      - generalized_acceleration_regularization
+      - internal_actuator_effort_regularization
+      - contact_wrench_regularization
+
+    production_numeric_task_weights_qualified: false
+
+  equalities:
+
+    rigid_body_dynamics:
+      required: true
+      semantic_equation: >
+        M(q) * vdot + h(q,v)
+        = S^T * tau + Jc(q)^T * lambda
+
+      row_count: 31
+
+    rigid_support_contact:
+      required_for_active_support_contacts: true
+      semantic_equation: >
+        Jc(q) * vdot + Jdot(q,v) * v = 0
+
+      row_count_by_contact_mode:
+        FLIGHT: 0
+        LEFT: 6
+        RIGHT: 6
+        DOUBLE: 12
+
+    total_equality_rows:
+      FLIGHT: 31
+      LEFT: 37
+      RIGHT: 37
+      DOUBLE: 43
+
+  inequalities:
+
+    internal_actuator_effort_bounds:
+      required: true
+      row_count: 23
+      actuator_command_semantics: false
+
+    each_active_contact:
+      wrench_order:
+        - Fx
+        - Fy
+        - Fz
+        - Mx
+        - My
+        - Mz
+
+      constraints:
+        - minimum_normal_force
+        - positive_fx_friction
+        - negative_fx_friction
+        - positive_fy_friction
+        - negative_fy_friction
+        - positive_my_cop
+        - negative_my_cop
+        - positive_mx_cop
+        - negative_mx_cop
+        - positive_mz_torsion
+        - negative_mz_torsion
+
+      row_count_per_contact: 11
+
+    total_inequality_rows:
+      FLIGHT: 23
+      LEFT: 34
+      RIGHT: 34
+      DOUBLE: 45
+
+  assembled_problem:
+
+    equality_conversion:
+      lower_equals_upper: true
+
+    stacked_constraint_order:
+      - equalities
+      - inequalities
+
+    total_constraint_rows:
+      FLIGHT: 54
+      LEFT: 71
+      RIGHT: 71
+      DOUBLE: 88
+
+  solver:
+
+    backend: OSQP
+
+    exact_solved_status_required: true
+    solved_inaccurate_accepted: false
+
+    fail_closed_on:
+      - backend_unavailable
+      - invalid_problem
+      - infeasible_problem
+      - non_exact_solved_status
+      - missing_primal_solution
+      - non_finite_primal_solution
+      - incompatible_workspace_dimension
+
+    persistent_workspace_by_contact_wrench_dimension: true
+
+    persistent_workspace_dimensions:
+      - 0
+      - 6
+      - 12
+
+    left_and_right_share_single_support_workspace: true
+
+  output_semantics:
+
+    generalized_acceleration:
+      later_position_reference_input: true
+
+    internal_actuator_effort:
+      diagnostic_or_internal_dynamics_only: true
+      may_publish_as_actuator_command: false
+
+    contact_wrench:
+      internal_qp_quantity: true
+      may_publish_as_actuator_command: false
+
+  control_authority:
+
+    direct_ros2_control_claim: false
+
+    direct_follow_joint_trajectory_goal: false
+
+    direct_effort_controller_command: false
+
+    layer05_03_position_control_remains_actuator_path: true
+
+    layer04_retains_final_command_authority: true
+
+    stale_nonzero_solution_reuse_permitted: false
