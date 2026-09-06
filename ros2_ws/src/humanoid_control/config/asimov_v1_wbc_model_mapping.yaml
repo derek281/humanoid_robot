@@ -84,6 +84,14 @@ wbc_model_mapping:
 
     body_joint_column_offset: 6
 
+  joint_contract:
+    file: asimov_v1_wbc_joint_contract.yaml
+    state_order_key: wbc_joint_contract.state_joint_order
+    command_order_key: wbc_joint_contract.command_joint_order
+    state_to_command_mapping_key: wbc_joint_contract.mapping.state_to_command_index
+    command_to_state_mapping_key: wbc_joint_contract.mapping.command_to_state_index
+    must_match_layer_05_03_position_controller: true
+
   actuator_order:
     source: mujoco_ros_joint_map_hardware_command_index
     expected_count: 23

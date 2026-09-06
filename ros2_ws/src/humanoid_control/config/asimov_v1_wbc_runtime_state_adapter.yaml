@@ -1,33 +1,21 @@
 wbc_runtime_state_adapter:
   ros__parameters:
-
     use_sim_time: true
-
-    synchronized_state_topic:
-      /humanoid/state/synchronized
-
-    floating_base_state_topic:
-      /humanoid/state/floating_base
-
-    contact_state_topic:
-      /humanoid/state/contact
-
-    diagnostics_topic:
-      /humanoid/control/wbc/model_diagnostics
-
+    synchronized_state_topic: /humanoid/state/synchronized
+    floating_base_state_topic: /humanoid/state/floating_base
+    contact_state_topic: /humanoid/state/contact
+    diagnostics_topic: /diagnostics
     publish_standard_diagnostics: true
-
-    # This section performs model diagnostics only.
-    # It is intentionally slower than the future
-    # real WBC control loop.
-    update_rate_hz: 50.0
-
     diagnostic_rate_hz: 10.0
-
-    maximum_joint_state_age_sec: 0.10
-
-    maximum_floating_base_age_sec: 0.10
-
-    maximum_contact_state_age_sec: 0.10
-
     maximum_state_skew_sec: 0.05
+    evaluation_rate_hz: 50.0
+    humanoid_state_stale_timeout_sec: 0.1
+    floating_base_stale_timeout_sec: 0.1
+    contact_state_stale_timeout_sec: 0.1
+    model_diagnostics_topic: /humanoid/control/wbc/model_diagnostics
+    maximum_contact_skew_sec: 0.05
+    future_tolerance_sec: 0.05
+    expected_joint_count: 25
+    expected_nq: 32
+    expected_nv: 31
+    command_output_enabled: false

@@ -1,0 +1,281 @@
+schema_version: 1
+
+wbc_joint_contract:
+
+  robot: asimov_v1
+
+  layer:
+    chapter: "05-05"
+    section: "05-05.02"
+
+  purpose:
+    description: >
+      Authoritative mapping between the 25-joint WBC/Pinocchio
+      logical state representation and the 23-joint synchronized
+      Layer 05-03 position-command representation.
+
+  dimensions:
+    floating_base_configuration_dof: 7
+    floating_base_velocity_dof: 6
+
+    logical_state_joint_count: 25
+    command_joint_count: 23
+    state_only_joint_count: 2
+
+    pinocchio_nq: 32
+    pinocchio_nv: 31
+
+  # ================================================================
+  # WBC / Pinocchio logical body-joint order
+  #
+  # This order MUST NOT be silently replaced with controller order.
+  # It is the body-joint portion of q/v used by the WBC model.
+  # ================================================================
+
+  state_joint_order:
+
+    # Left leg: state indices 0-5
+    - left_hip_pitch_joint
+    - left_hip_roll_joint
+    - left_hip_yaw_joint
+    - left_knee_joint
+    - left_ankle_pitch_joint
+    - left_ankle_roll_joint
+
+    # Right leg: state indices 6-11
+    - right_hip_pitch_joint
+    - right_hip_roll_joint
+    - right_hip_yaw_joint
+    - right_knee_joint
+    - right_ankle_pitch_joint
+    - right_ankle_roll_joint
+
+    # Left arm: state indices 12-16
+    - left_shoulder_pitch_joint
+    - left_shoulder_roll_joint
+    - left_shoulder_yaw_joint
+    - left_elbow_joint
+    - left_wrist_yaw_joint
+
+    # Right arm: state indices 17-21
+    - right_shoulder_pitch_joint
+    - right_shoulder_roll_joint
+    - right_shoulder_yaw_joint
+    - right_elbow_joint
+    - right_wrist_yaw_joint
+
+    # Waist / neck: state indices 22-24
+    - waist_yaw_joint
+    - neck_yaw_joint
+    - neck_pitch_joint
+
+  # ================================================================
+  # Layer 05-03 synchronized position-command order
+  #
+  # This list MUST exactly match position_trajectory_controller.yaml.
+  # ================================================================
+
+  command_joint_order:
+
+    # Left leg: command indices 0-5
+    - left_hip_pitch_joint
+    - left_hip_roll_joint
+    - left_hip_yaw_joint
+    - left_knee_joint
+    - left_ankle_pitch_joint
+    - left_ankle_roll_joint
+
+    # Right leg: command indices 6-11
+    - right_hip_pitch_joint
+    - right_hip_roll_joint
+    - right_hip_yaw_joint
+    - right_knee_joint
+    - right_ankle_pitch_joint
+    - right_ankle_roll_joint
+
+    # Waist / neck: command indices 12-14
+    - waist_yaw_joint
+    - neck_yaw_joint
+    - neck_pitch_joint
+
+    # Right arm: command indices 15-18
+    - right_shoulder_pitch_joint
+    - right_shoulder_roll_joint
+    - right_shoulder_yaw_joint
+    - right_elbow_joint
+
+    # Left arm: command indices 19-22
+    - left_shoulder_pitch_joint
+    - left_shoulder_roll_joint
+    - left_shoulder_yaw_joint
+    - left_elbow_joint
+
+  # These joints remain valid WBC state variables but have no
+  # Layer 05-03 actuator position command.
+  state_only_joints:
+    - left_wrist_yaw_joint
+    - right_wrist_yaw_joint
+
+  simulation_only_excluded_joints:
+    - left_toe_joint
+    - right_toe_joint
+
+  # ================================================================
+  # Explicit index transformations
+  # ================================================================
+
+  mapping:
+
+    # command[i] = state[command_to_state_index[i]]
+    command_to_state_index:
+      - 0
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      - 6
+      - 7
+      - 8
+      - 9
+      - 10
+      - 11
+      - 22
+      - 23
+      - 24
+      - 17
+      - 18
+      - 19
+      - 20
+      - 12
+      - 13
+      - 14
+      - 15
+
+    # state index -> command index.
+    #
+    # null means state-only / non-commandable.
+    state_to_command_index:
+      - 0
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      - 6
+      - 7
+      - 8
+      - 9
+      - 10
+      - 11
+      - 19
+      - 20
+      - 21
+      - 22
+      - null
+      - 15
+      - 16
+      - 17
+      - 18
+      - null
+      - 12
+      - 13
+      - 14
+
+  # ================================================================
+  # Pinocchio generalized-coordinate mapping
+  #
+  # q:
+  #   floating base = indices 0-6
+  #   body joints   = indices 7-31
+  #
+  # v:
+  #   floating base = indices 0-5
+  #   body joints   = indices 6-30
+  # ================================================================
+
+  generalized_coordinates:
+
+    q_body_offset: 7
+    v_body_offset: 6
+
+    # q indices corresponding to command_joint_order.
+    command_to_q_index:
+      - 7
+      - 8
+      - 9
+      - 10
+      - 11
+      - 12
+      - 13
+      - 14
+      - 15
+      - 16
+      - 17
+      - 18
+      - 29
+      - 30
+      - 31
+      - 24
+      - 25
+      - 26
+      - 27
+      - 19
+      - 20
+      - 21
+      - 22
+
+    # v columns corresponding to command_joint_order.
+    command_to_v_index:
+      - 6
+      - 7
+      - 8
+      - 9
+      - 10
+      - 11
+      - 12
+      - 13
+      - 14
+      - 15
+      - 16
+      - 17
+      - 28
+      - 29
+      - 30
+      - 23
+      - 24
+      - 25
+      - 26
+      - 18
+      - 19
+      - 20
+      - 21
+
+    state_only_q_indices:
+      left_wrist_yaw_joint: 23
+      right_wrist_yaw_joint: 28
+
+    state_only_v_indices:
+      left_wrist_yaw_joint: 22
+      right_wrist_yaw_joint: 27
+
+  invariants:
+
+    state_joint_names_unique: true
+    command_joint_names_unique: true
+
+    command_joint_set_is_subset_of_state_joint_set: true
+
+    command_joint_set_equals_state_set_minus_state_only_set: true
+
+    state_only_joints_must_not_appear_in_command_order: true
+
+    command_order_must_match_layer_05_03_position_controller: true
+
+    state_order_must_match_wbc_model_mapping: true
+
+    pinocchio_state_order_must_not_be_reordered_to_controller_order: true
+
+    partial_position_commands_permitted: false
+
+    direct_wrist_yaw_position_commands_permitted: false
