@@ -38,4 +38,5 @@
     <build_type>ament_python</build_type>
   </export>
 
+  <depend>trajectory_msgs</depend>
 </package>
