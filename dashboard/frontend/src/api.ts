@@ -99,8 +99,128 @@ export const api = {
   createAction: (action: Omit<MotionAction, 'id'>) => request<MotionAction>('/api/motions/actions', { method: 'POST', body: JSON.stringify(action) }),
   updatePose: (id: number, pose: Pose) => request<Pose>(`/api/motions/poses/${id}`, { method: 'PUT', body: JSON.stringify(pose) }),
   updateAction: (id: number, action: MotionAction) => request<MotionAction>(`/api/motions/actions/${id}`, { method: 'PUT', body: JSON.stringify(action) }),
+  deleteAction: (id: number) =>
+    request<{
+      ok: boolean;
+      deleted_action_id: number;
+      deleted_action_name: string;
+      poses_deleted: boolean;
+    }>(
+      `/api/motions/actions/${id}`,
+      {
+        method: 'DELETE',
+      },
+    ),
+
+  deletePose: (id: number) =>
+    request<{
+      ok: boolean;
+      deleted_pose_id: number;
+      deleted_pose_name: string;
+      affected_action_ids: number[];
+    }>(
+      `/api/motions/poses/${id}`,
+      {
+        method: 'DELETE',
+      },
+    ),
+
   validateAction: (id: number) => request<{ valid: boolean; errors: string[] }>(`/api/motions/actions/${id}/validate`, { method: 'POST' }),
   runAction: (id: number) => request<{ accepted: boolean; message: string; physical_output: boolean }>(`/api/motions/actions/${id}/run`, { method: 'POST' }),
+
+  executePositionPose: (payload: {
+    request_id?: string;
+    pose_id?: number;
+    pose_name?: string;
+    joint_names: string[];
+    positions: number[];
+    transition_duration_sec: number;
+  }) =>
+    request<{
+      ok: boolean;
+      submitted: boolean;
+      request_id: string;
+      pose_id: number | null;
+      pose_name: string | null;
+      joint_count: number;
+      transition_duration_sec: number;
+      ros_topic: string;
+      safety_gate: string;
+      controller: string;
+      simulation_only: boolean;
+      physical_output: boolean;
+    }>(
+      '/api/motions/position/execute-pose',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    ),
+  executePositionAction: (payload: {
+    request_id?: string;
+    action_id?: number;
+    action_name: string;
+    loopable: boolean;
+    steps: Array<{
+      sequence: number;
+      pose_id?: number;
+      pose_name: string;
+      joint_names: string[];
+      positions: number[];
+      transition_duration_sec: number;
+    }>;
+  }) =>
+    request<{
+      ok: boolean;
+      submitted: boolean;
+      request_id: string;
+      action_id: number | null;
+      action_name: string;
+      step_count: number;
+      joint_count_per_pose: number;
+      execution_policy: string;
+      ros_topic: string;
+      action_executor: string;
+      single_pose_safety_gate: string;
+      controller: string;
+      simulation_only: boolean;
+      physical_output: boolean;
+    }>(
+      '/api/motions/position/execute-action',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    ),
+
+  positionActionExecutionState: () =>
+    request<{
+      ok: boolean;
+      available: boolean;
+      state: {
+        schema_version: string;
+        sequence: number;
+        request_id: string;
+        action_name: string | null;
+        stage: string;
+        accepted: boolean;
+        reason: string;
+        step_index: number | null;
+        step_count: number | null;
+        pose_id: number | null;
+        pose_name: string | null;
+        step_request_id: string | null;
+        command_joint_count: number;
+        execution_policy: string;
+        controller: string;
+        simulation_only: boolean;
+      } | null;
+      received_at_unix: number | null;
+      age_sec: number | null;
+    }>(
+      '/api/motions/position-action-execution/state',
+    ),
+
   velocity: (vx: number, vy: number, wz: number, source: string) => request('/api/commands/velocity', { method: 'POST', body: JSON.stringify({ vx, vy, wz, source }) }),
   stop: () => request('/api/commands/stop', { method: 'POST' }),
   calibrationStatus: () =>

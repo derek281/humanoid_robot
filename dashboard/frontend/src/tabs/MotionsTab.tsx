@@ -1,0 +1,3550 @@
+import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+
+import { api } from '../api';
+import { MujocoLauncher } from '../components/MujocoLauncher';
+
+import type {
+  ActionStep,
+  JointCommand,
+  MotionAction,
+  Pose,
+  Telemetry,
+} from '../types';
+
+
+const Card = ({
+  title,
+  children,
+}: {
+  title?: string;
+  children: ReactNode;
+}) => (
+  <section className="card">
+    {title && (
+      <div className="card-header">
+        <div className="card-title-row">
+          <span className="card-accent" />
+          <h3 className="card-title">
+            {title}
+          </h3>
+        </div>
+      </div>
+    )}
+
+    <div className="card-content">
+      {children}
+    </div>
+  </section>
+);
+
+
+function formatFixed5(
+  value: number,
+): string {
+  return Number.isFinite(
+    value,
+  )
+    ? value.toFixed(
+        5,
+      )
+    : '0.00000';
+}
+
+
+function Fixed5NumberInput({
+  value,
+  onValueChange,
+  min,
+  max,
+  style,
+}: {
+  value: number;
+  onValueChange: (value: number) => void;
+  min?: number;
+  max?: number;
+  style?: React.CSSProperties;
+}) {
+  const [
+    text,
+    setText,
+  ] = useState(
+    formatFixed5(
+      value,
+    ),
+  );
+
+
+  const [
+    editing,
+    setEditing,
+  ] = useState(
+    false,
+  );
+
+
+  useEffect(
+    () => {
+
+      if (!editing) {
+
+        setText(
+          formatFixed5(
+            value,
+          ),
+        );
+      }
+
+    },
+    [
+      value,
+      editing,
+    ],
+  );
+
+
+  const commit = () => {
+
+    const parsed =
+      Number(
+        text,
+      );
+
+
+    if (
+      !Number.isFinite(
+        parsed,
+      )
+    ) {
+
+      setText(
+        formatFixed5(
+          value,
+        ),
+      );
+
+      return;
+    }
+
+
+    let next =
+      parsed;
+
+
+    if (
+      min !== undefined
+      &&
+      next < min
+    ) {
+
+      next = min;
+    }
+
+
+    if (
+      max !== undefined
+      &&
+      next > max
+    ) {
+
+      next = max;
+    }
+
+
+    onValueChange(
+      next,
+    );
+
+
+    setText(
+      formatFixed5(
+        next,
+      ),
+    );
+  };
+
+
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      value={
+        text
+      }
+      onFocus={() =>
+        setEditing(
+          true,
+        )
+      }
+      onChange={
+        event =>
+          setText(
+            event.target.value,
+          )
+      }
+      onBlur={() => {
+
+        commit();
+
+        setEditing(
+          false,
+        );
+      }}
+      onKeyDown={
+        event => {
+
+          if (
+            event.key
+            ===
+            'Enter'
+          ) {
+
+            event.currentTarget.blur();
+          }
+
+
+          if (
+            event.key
+            ===
+            'Escape'
+          ) {
+
+            setText(
+              formatFixed5(
+                value,
+              ),
+            );
+
+            event.currentTarget.blur();
+          }
+        }
+      }
+      style={
+        style
+      }
+    />
+  );
+}
+
+
+function fixed5(
+  value: number,
+): string {
+  return Number.isFinite(value)
+    ? value.toFixed(5)
+    : '0.00000';
+}
+
+
+function Fixed5Input({
+  value,
+  onValueChange,
+  width = 110,
+}: {
+  value: number;
+  onValueChange: (value: number) => void;
+  width?: number;
+}) {
+  const [
+    localValue,
+    setLocalValue,
+  ] = useState(
+    fixed5(value),
+  );
+
+
+  useEffect(
+    () => {
+      setLocalValue(
+        fixed5(value),
+      );
+    },
+    [
+      value,
+    ],
+  );
+
+
+  const commit = () => {
+
+    const parsed =
+      Number(localValue);
+
+
+    if (
+      Number.isFinite(parsed)
+    ) {
+
+      onValueChange(
+        parsed,
+      );
+
+      setLocalValue(
+        fixed5(parsed),
+      );
+
+    } else {
+
+      setLocalValue(
+        fixed5(value),
+      );
+    }
+  };
+
+
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      value={
+        localValue
+      }
+      onChange={
+        event =>
+          setLocalValue(
+            event.target.value,
+          )
+      }
+      onBlur={
+        commit
+      }
+      onKeyDown={
+        event => {
+
+          if (
+            event.key === 'Enter'
+          ) {
+            event.currentTarget.blur();
+          }
+
+          if (
+            event.key === 'Escape'
+          ) {
+
+            setLocalValue(
+              fixed5(value),
+            );
+
+            event.currentTarget.blur();
+          }
+        }
+      }
+      style={{
+        width,
+        textAlign:
+          'right',
+      }}
+    />
+  );
+}
+
+
+const POSITION_COMMAND_JOINTS = [
+  'left_hip_pitch_joint',
+  'left_hip_roll_joint',
+  'left_hip_yaw_joint',
+  'left_knee_joint',
+  'left_ankle_pitch_joint',
+  'left_ankle_roll_joint',
+
+  'right_hip_pitch_joint',
+  'right_hip_roll_joint',
+  'right_hip_yaw_joint',
+  'right_knee_joint',
+  'right_ankle_pitch_joint',
+  'right_ankle_roll_joint',
+
+  'waist_yaw_joint',
+
+  'neck_yaw_joint',
+  'neck_pitch_joint',
+
+  'right_shoulder_pitch_joint',
+  'right_shoulder_roll_joint',
+  'right_shoulder_yaw_joint',
+  'right_elbow_joint',
+
+  'left_shoulder_pitch_joint',
+  'left_shoulder_roll_joint',
+  'left_shoulder_yaw_joint',
+  'left_elbow_joint',
+] as const;
+
+
+const POSITION_COMMAND_JOINT_COUNT =
+  POSITION_COMMAND_JOINTS.length;
+
+
+const DEFAULT_POSITION_TRANSITION_SEC = 1.0;
+
+
+function normalizePositionJointName(
+  name: string,
+) {
+  return name.endsWith('_joint')
+    ? name
+    : `${name}_joint`;
+}
+
+
+function telemetryJointForCommand(
+  t: Telemetry,
+  commandName: string,
+) {
+  const withoutSuffix =
+    commandName.replace(
+      /_joint$/,
+      '',
+    );
+
+  return t.joints.find(
+    joint =>
+      joint.name === commandName
+      ||
+      joint.name === withoutSuffix,
+  );
+}
+
+
+function normalizePoseForPositionControl(
+  pose: Pose,
+  t: Telemetry,
+): Pose {
+  const byName = new Map(
+    pose.joints.map(
+      joint => [
+        normalizePositionJointName(
+          joint.joint_name,
+        ),
+        joint,
+      ],
+    ),
+  );
+
+  return {
+    ...structuredClone(pose),
+
+    joints:
+      POSITION_COMMAND_JOINTS.map(
+        jointName => {
+          const existing =
+            byName.get(
+              jointName,
+            );
+
+          const measured =
+            telemetryJointForCommand(
+              t,
+              jointName,
+            );
+
+          return {
+            joint_name:
+              jointName,
+
+            position:
+              existing?.position
+              ??
+              measured?.q
+              ??
+              0,
+
+            /*
+             * These fields remain in the persisted Pose schema
+             * for backward compatibility.
+             *
+             * They are NOT active Position Control inputs.
+             */
+            velocity:
+              null,
+
+            kp:
+              null,
+
+            kd:
+              null,
+
+            tau_ff:
+              0,
+          };
+        },
+      ),
+  };
+}
+
+
+function positionPoseFromMeasuredState(
+  t: Telemetry,
+) {
+  return POSITION_COMMAND_JOINTS.map(
+    jointName => {
+      const measured =
+        telemetryJointForCommand(
+          t,
+          jointName,
+        );
+
+      return {
+        joint_name:
+          jointName,
+
+        position:
+          measured?.q
+          ??
+          0,
+
+        velocity:
+          null,
+
+        kp:
+          null,
+
+        kd:
+          null,
+
+        tau_ff:
+          0,
+      };
+    },
+  );
+}
+
+
+function previewPositionPose(
+  joints: JointCommand[],
+) {
+  /*
+   * Current browser MuJoCo preview still uses the historical
+   * unsuffixed joint naming convention.
+   *
+   * This conversion is preview-only.
+   * The saved Layer 05-03 command contract keeps full *_joint names.
+   */
+  return joints.map(
+    joint => ({
+      ...joint,
+
+      joint_name:
+        joint.joint_name.replace(
+          /_joint$/,
+          '',
+        ),
+    }),
+  );
+}
+
+
+export function MotionsTab({
+  t,
+  poses,
+  actions,
+  refresh,
+  log,
+  preview,
+  onPreview,
+}: {
+  t: Telemetry;
+  poses: Pose[];
+  actions: MotionAction[];
+  refresh: () => Promise<void>;
+  log: (s: string) => void;
+  preview?: JointCommand[];
+  onPreview: (j?: JointCommand[]) => void;
+}) {
+  return (
+    <PositionActionWorkspace
+      t={t}
+      poses={poses}
+      actions={actions}
+      refresh={refresh}
+      log={log}
+      preview={preview}
+      onPreview={onPreview}
+    />
+  );
+}
+
+
+function PositionActionWorkspace({
+  t,
+  poses,
+  actions,
+  refresh,
+  log,
+  preview,
+  onPreview,
+}: {
+  t: Telemetry;
+  poses: Pose[];
+  actions: MotionAction[];
+  refresh: () => Promise<void>;
+  log: (s: string) => void;
+  preview?: JointCommand[];
+  onPreview: (j?: JointCommand[]) => void;
+}) {
+  const [
+    actionId,
+    setActionId,
+  ] = useState<number | undefined>(
+    actions[0]?.id,
+  );
+
+
+  const sourceAction =
+    actions.find(
+      action =>
+        action.id === actionId,
+    )
+    ??
+    actions[0];
+
+
+  const [
+    draftAction,
+    setDraftAction,
+  ] = useState<MotionAction | undefined>();
+
+
+  const [
+    poseDrafts,
+    setPoseDrafts,
+  ] = useState<Record<number, Pose>>({});
+
+
+  /*
+    Layer 05-03.17I
+
+    Latest action execution state is cached by FastAPI.
+    Poll only while MotionsTab is mounted.
+
+    100 ms gives useful pose-progress feedback without
+    subscribing the browser directly to the volatile ROS topic.
+  */
+  const [
+    positionActionSnapshot,
+    setPositionActionSnapshot,
+  ] = useState<
+    Awaited<
+      ReturnType<
+        typeof api.positionActionExecutionState
+      >
+    >
+    |
+    null
+  >(
+    null,
+  );
+
+
+  const [
+    positionActionStatusOnline,
+    setPositionActionStatusOnline,
+  ] = useState(
+    true,
+  );
+
+
+  const [
+    submittedActionRequestId,
+    setSubmittedActionRequestId,
+  ] = useState<string | undefined>(
+    undefined,
+  );
+
+
+  useEffect(
+    () => {
+
+      let cancelled =
+        false;
+
+
+      const poll =
+        async () => {
+
+          try {
+
+            const next =
+              await api.positionActionExecutionState();
+
+
+            if (!cancelled) {
+
+              setPositionActionSnapshot(
+                next,
+              );
+
+              setPositionActionStatusOnline(
+                true,
+              );
+            }
+
+          }
+          catch {
+
+            if (!cancelled) {
+
+              setPositionActionStatusOnline(
+                false,
+              );
+            }
+          }
+        };
+
+
+      void poll();
+
+
+      const timer =
+        window.setInterval(
+          () => {
+            void poll();
+          },
+          100,
+        );
+
+
+      return () => {
+
+        cancelled =
+          true;
+
+        window.clearInterval(
+          timer,
+        );
+      };
+
+    },
+    [],
+  );
+
+
+  /*
+    A newly-selected action must not inherit the request id
+    from the previously selected action.
+  */
+  useEffect(
+    () => {
+
+      setSubmittedActionRequestId(
+        undefined,
+      );
+
+    },
+    [
+      sourceAction?.id,
+    ],
+  );
+
+
+  /*
+    Load a workspace draft only when the selected action
+    identity changes.
+
+    IMPORTANT:
+    refreshLibraries() replaces the parent actions/poses
+    arrays after Save/Delete/Create operations.
+
+    Those refreshes must NOT overwrite an unsaved local
+    pose name, matrix value, duration, or newly-created
+    pose column.
+  */
+  useEffect(
+    () => {
+
+      if (!sourceAction) {
+
+        setDraftAction(
+          undefined,
+        );
+
+        setPoseDrafts(
+          {},
+        );
+
+        return;
+      }
+
+
+      const nextAction =
+        structuredClone(
+          sourceAction,
+        );
+
+
+      const nextPoses:
+        Record<number, Pose> = {};
+
+
+      for (
+        const step
+        of nextAction.steps
+      ) {
+
+        const pose =
+          poses.find(
+            item =>
+              item.id
+              ===
+              step.pose_id,
+          );
+
+
+        if (!pose) {
+          continue;
+        }
+
+
+        nextPoses[
+          pose.id
+        ] =
+          normalizePoseForPositionControl(
+            pose,
+            t,
+          );
+      }
+
+
+      setDraftAction(
+        nextAction,
+      );
+
+
+      setPoseDrafts(
+        nextPoses,
+      );
+
+    },
+    [
+      /*
+        Deliberately keyed only by selected action identity.
+
+        Do not add actions/poses here: doing so causes a
+        refresh to replace unsaved editor state.
+      */
+      sourceAction?.id,
+    ],
+  );
+
+
+  const normalizeSteps = (
+    steps: ActionStep[],
+  ) =>
+    steps.map(
+      (
+        step,
+        index,
+      ) => ({
+        ...step,
+
+        sequence:
+          index + 1,
+      }),
+    );
+
+
+  const patchStep = (
+    index: number,
+    patch: Partial<ActionStep>,
+  ) => {
+    if (!draftAction) {
+      return;
+    }
+
+
+    const steps =
+      structuredClone(
+        draftAction.steps,
+      );
+
+
+    steps[index] = {
+      ...steps[index],
+      ...patch,
+    };
+
+
+    setDraftAction({
+      ...draftAction,
+
+      steps:
+        normalizeSteps(
+          steps,
+        ),
+    });
+  };
+
+
+  const moveStep = (
+    index: number,
+    delta: number,
+  ) => {
+    if (!draftAction) {
+      return;
+    }
+
+
+    const target =
+      index + delta;
+
+
+    if (
+      target < 0
+      ||
+      target >= draftAction.steps.length
+    ) {
+      return;
+    }
+
+
+    const steps =
+      structuredClone(
+        draftAction.steps,
+      );
+
+
+    [
+      steps[index],
+      steps[target],
+    ] = [
+      steps[target],
+      steps[index],
+    ];
+
+
+    setDraftAction({
+      ...draftAction,
+
+      steps:
+        normalizeSteps(
+          steps,
+        ),
+    });
+  };
+
+
+  const removeStep = (
+    index: number,
+  ) => {
+    if (!draftAction) {
+      return;
+    }
+
+
+    setDraftAction({
+      ...draftAction,
+
+      steps:
+        normalizeSteps(
+          draftAction.steps.filter(
+            (
+              _,
+              itemIndex,
+            ) =>
+              itemIndex !== index,
+          ),
+        ),
+    });
+  };
+
+
+  const createAction =
+    async () => {
+
+      try {
+
+        const created =
+          await api.createAction({
+            name:
+              `position_action_${Date.now()}`,
+
+            description:
+              'Layer 05-03 synchronized position action',
+
+            category:
+              'position',
+
+            action_type:
+              'sequence',
+
+            loopable:
+              false,
+
+            version:
+              1,
+
+            steps:
+              [],
+          });
+
+
+        await refresh();
+
+
+        setActionId(
+          created.id,
+        );
+
+
+        log(
+          `Created action ${created.name}`,
+        );
+
+      }
+      catch {
+
+        log(
+          'New action creation failed',
+        );
+      }
+    };
+
+
+  const createPoseColumn =
+    async () => {
+
+      if (!draftAction) {
+        return;
+      }
+
+
+      try {
+
+        const created =
+          await api.createPose({
+            name:
+              `pose_${Date.now()}`,
+
+            description:
+              'Layer 05-03 synchronized position pose',
+
+            category:
+              'position',
+
+            default_duration:
+              DEFAULT_POSITION_TRANSITION_SEC,
+
+            version:
+              1,
+
+            joints:
+              positionPoseFromMeasuredState(
+                t,
+              ),
+          });
+
+
+        const normalized =
+          normalizePoseForPositionControl(
+            created,
+            t,
+          );
+
+
+        setPoseDrafts(
+          previous => ({
+            ...previous,
+
+            [created.id]:
+              normalized,
+          }),
+        );
+
+
+        const step: ActionStep = {
+
+          sequence:
+            draftAction.steps.length + 1,
+
+          pose_id:
+            created.id,
+
+          duration:
+            DEFAULT_POSITION_TRANSITION_SEC,
+
+          interpolation:
+            'cubic',
+
+          support_state:
+            'DOUBLE',
+        };
+
+
+        setDraftAction(
+          previous => {
+
+            if (!previous) {
+              return previous;
+            }
+
+
+            const nextStep = {
+              ...step,
+
+              sequence:
+                previous.steps.length
+                +
+                1,
+            };
+
+
+            return {
+              ...previous,
+
+              steps: [
+                ...previous.steps,
+                nextStep,
+              ],
+            };
+          },
+        );
+
+
+        log(
+          `Created pose column ${created.name}`,
+        );
+
+      }
+      catch {
+
+        log(
+          'New pose column creation failed',
+        );
+      }
+    };
+
+
+  const renamePose = (
+    poseId: number,
+    name: string,
+  ) => {
+
+    /*
+      Always derive the pose from the latest React state.
+
+      This prevents a fast rename/edit sequence from writing
+      an older captured Pose object back over newer changes.
+    */
+    setPoseDrafts(
+      previous => {
+
+        const current =
+          previous[
+            poseId
+          ];
+
+
+        if (!current) {
+          return previous;
+        }
+
+
+        return {
+          ...previous,
+
+          [poseId]: {
+            ...current,
+
+            name,
+          },
+        };
+      },
+    );
+  };
+
+
+  const changePoseForStep = (
+    index: number,
+    poseId: number,
+  ) => {
+
+    const pose =
+      poses.find(
+        item =>
+          item.id === poseId,
+      )
+      ??
+      poseDrafts[
+        poseId
+      ];
+
+
+    if (!pose) {
+      return;
+    }
+
+
+    const normalized =
+      normalizePoseForPositionControl(
+        pose,
+        t,
+      );
+
+
+    setPoseDrafts(
+      previous => ({
+        ...previous,
+
+        [pose.id]:
+          normalized,
+      }),
+    );
+
+
+    patchStep(
+      index,
+      {
+        pose_id:
+          pose.id,
+
+        duration:
+          pose.default_duration > 0
+            ? pose.default_duration
+            : DEFAULT_POSITION_TRANSITION_SEC,
+      },
+    );
+
+
+    log(
+      `Selected pose: ${pose.name}`,
+    );
+  };
+
+
+  const handlePoseComboChange = (
+    index: number,
+    currentPoseId: number,
+    value: string,
+  ) => {
+
+    /*
+      TRUE EDITABLE COMBO BOX
+
+      Every saved pose is available.
+
+      Exact existing pose name:
+          switch this action column to that saved pose.
+
+      Other text:
+          rename the current pose draft.
+    */
+
+    const allPoses = [
+      ...poses,
+
+      ...Object.values(
+        poseDrafts,
+      ).filter(
+        draftPose =>
+          !poses.some(
+            savedPose =>
+              savedPose.id
+              ===
+              draftPose.id,
+          ),
+      ),
+    ];
+
+
+    const selectedPose =
+      allPoses.find(
+        item =>
+          item.name
+          ===
+          value,
+      );
+
+
+    if (
+      selectedPose
+      &&
+      selectedPose.id
+      !==
+      currentPoseId
+    ) {
+
+      changePoseForStep(
+        index,
+        selectedPose.id,
+      );
+
+      return;
+    }
+
+
+    renamePose(
+      currentPoseId,
+      value,
+    );
+  };
+
+
+  const updateMatrixCell = (
+    poseId: number,
+    jointIndex: number,
+    position: number,
+  ) => {
+
+    const pose =
+      poseDrafts[
+        poseId
+      ];
+
+
+    if (!pose) {
+      return;
+    }
+
+
+    const updated =
+      structuredClone(
+        pose,
+      );
+
+
+    updated.joints[
+      jointIndex
+    ] = {
+      ...updated.joints[
+        jointIndex
+      ],
+
+      position,
+    };
+
+
+    setPoseDrafts(
+      previous => ({
+        ...previous,
+
+        [poseId]:
+          updated,
+      }),
+    );
+  };
+
+
+  const capturePose = (
+    poseId: number,
+  ) => {
+
+    const pose =
+      poseDrafts[
+        poseId
+      ];
+
+
+    if (!pose) {
+      return;
+    }
+
+
+    setPoseDrafts(
+      previous => ({
+        ...previous,
+
+        [poseId]: {
+          ...pose,
+
+          joints:
+            positionPoseFromMeasuredState(
+              t,
+            ),
+        },
+      }),
+    );
+
+
+    log(
+      `Captured current robot state into ${pose.name}`,
+    );
+  };
+
+
+  const previewPose = (
+    poseId: number,
+  ) => {
+
+    const pose =
+      poseDrafts[
+        poseId
+      ];
+
+
+    if (!pose) {
+      return;
+    }
+
+
+    onPreview(
+      previewPositionPose(
+        pose.joints,
+      ),
+    );
+
+
+    log(
+      `Previewing ${pose.name}`,
+    );
+  };
+
+
+  const executePose =
+    async (
+      stepIndex: number,
+    ) => {
+
+      if (!draftAction) {
+        return;
+      }
+
+
+      const step =
+        draftAction.steps[
+          stepIndex
+        ];
+
+
+      const pose =
+        poseDrafts[
+          step.pose_id
+        ];
+
+
+      if (!pose) {
+        return;
+      }
+
+
+      try {
+
+        const result =
+          await api.executePositionPose({
+            pose_id:
+              pose.id,
+
+            pose_name:
+              pose.name,
+
+            joint_names:
+              [
+                ...POSITION_COMMAND_JOINTS,
+              ],
+
+            positions:
+              pose.joints.map(
+                joint =>
+                  joint.position,
+              ),
+
+            transition_duration_sec:
+              step.duration,
+          });
+
+
+        log(
+          `Executed ${pose.name} · ${result.transition_duration_sec.toFixed(2)} s`,
+        );
+
+      }
+      catch {
+
+        log(
+          `Pose execution failed: ${pose.name}`,
+        );
+      }
+    };
+
+
+  const deleteCurrentAction =
+    async () => {
+
+      if (!draftAction) {
+
+        log(
+          'Delete Action: no action selected',
+        );
+
+        return;
+      }
+
+
+      /*
+        Sidebar selection is authoritative.
+
+        draftAction is the editable copy and may contain
+        unsaved changes, so do not rely on it alone for the
+        database identity.
+      */
+      const deletingActionId =
+        actionId
+        ??
+        draftAction.id;
+
+
+      const deletingAction =
+        actions.find(
+          action =>
+            action.id
+            ===
+            deletingActionId,
+        );
+
+
+      const deletingActionName =
+        deletingAction?.name
+        ??
+        draftAction.name;
+
+
+      const confirmed =
+        window.confirm(
+          `Delete action "${deletingActionName}"?\n\n`
+          +
+          'The action will be deleted. Saved poses will NOT be deleted.',
+        );
+
+
+      if (!confirmed) {
+
+        log(
+          'Delete Action cancelled',
+        );
+
+        return;
+      }
+
+
+      try {
+
+        const result =
+          await api.deleteAction(
+            deletingActionId,
+          );
+
+
+        if (
+          !result.ok
+          ||
+          result.deleted_action_id
+          !==
+          deletingActionId
+        ) {
+
+          throw new Error(
+            'backend did not confirm action deletion',
+          );
+        }
+
+
+        /*
+          Verify against the backend before changing the
+          browser selection. This makes a false UI-only
+          deletion impossible.
+        */
+        const serverActions =
+          await api.actions();
+
+
+        if (
+          serverActions.some(
+            action =>
+              action.id
+              ===
+              deletingActionId,
+          )
+        ) {
+
+          throw new Error(
+            `action ${deletingActionId} still exists after DELETE`,
+          );
+        }
+
+
+        const nextAction =
+          serverActions[
+            0
+          ];
+
+
+        setDraftAction(
+          undefined,
+        );
+
+
+        setPoseDrafts(
+          {},
+        );
+
+
+        setActionId(
+          nextAction?.id,
+        );
+
+
+        await refresh();
+
+
+        log(
+          `Deleted action: ${deletingActionName}`,
+        );
+
+      }
+      catch (
+        error
+      ) {
+
+        log(
+          `Delete Action failed: ${
+            error instanceof Error
+              ? error.message
+              : 'unknown error'
+          }`,
+        );
+      }
+    };
+
+
+  const deletePoseFromDatabase =
+    async (
+      poseId: number,
+    ) => {
+
+      const pose =
+        poseDrafts[
+          poseId
+        ]
+        ??
+        poses.find(
+          item =>
+            item.id
+            ===
+            poseId,
+        );
+
+
+      if (!pose) {
+
+        log(
+          `Delete Pose failed: pose ${poseId} not found`,
+        );
+
+        return;
+      }
+
+
+      const confirmed =
+        window.confirm(
+          `PERMANENTLY delete pose "${pose.name}"?\n\n`
+          +
+          'This deletes the pose from the pose database and '
+          +
+          'removes it from EVERY action that uses it.\n\n'
+          +
+          'This is different from ×, which only removes the '
+          +
+          'pose from the current action.',
+        );
+
+
+      if (!confirmed) {
+
+        log(
+          `Permanent pose deletion cancelled: ${pose.name}`,
+        );
+
+        return;
+      }
+
+
+      try {
+
+        const result =
+          await api.deletePose(
+            poseId,
+          );
+
+
+        if (
+          !result.ok
+          ||
+          result.deleted_pose_id
+          !==
+          poseId
+        ) {
+
+          throw new Error(
+            'backend did not confirm permanent pose deletion',
+          );
+        }
+
+
+        /*
+          Immediately remove it from local pose drafts.
+        */
+
+        setPoseDrafts(
+          previous => {
+
+            const next = {
+              ...previous,
+            };
+
+
+            delete next[
+              poseId
+            ];
+
+
+            return next;
+          },
+        );
+
+
+        /*
+          Remove every occurrence from the currently open
+          action as well.
+        */
+
+        setDraftAction(
+          previous => {
+
+            if (!previous) {
+              return previous;
+            }
+
+
+            return {
+              ...previous,
+
+              steps:
+                normalizeSteps(
+                  previous.steps.filter(
+                    step =>
+                      step.pose_id
+                      !==
+                      poseId,
+                  ),
+                ),
+            };
+          },
+        );
+
+
+        /*
+          Reload pose/action libraries from the database.
+          Therefore the deleted pose also disappears from
+          every combo-box suggestion list.
+        */
+
+        await refresh();
+
+
+        log(
+          `Permanently deleted pose: ${pose.name}`
+          +
+          (
+            result.affected_action_ids.length
+            > 0
+              ?
+                ` · removed from actions: ${
+                  result.affected_action_ids.join(
+                    ', ',
+                  )
+                }`
+              :
+                ''
+          ),
+        );
+
+      }
+      catch (
+        error
+      ) {
+
+        log(
+          `Permanent Delete Pose failed: ${
+            error instanceof Error
+              ? error.message
+              : 'unknown error'
+          }`,
+        );
+      }
+    };
+
+
+  const saveWorkspace =
+    async () => {
+
+      if (!draftAction) {
+        return;
+      }
+
+
+      try {
+
+        if (
+          draftAction.name.trim()
+          ===
+          ''
+        ) {
+          throw new Error(
+            'Action name cannot be empty',
+          );
+        }
+
+
+        for (
+          const step
+          of draftAction.steps
+        ) {
+
+          if (
+            !Number.isFinite(
+              step.duration,
+            )
+            ||
+            step.duration <= 0
+          ) {
+
+            throw new Error(
+              'Every transition duration must be finite and > 0',
+            );
+          }
+        }
+
+
+        const uniquePoseIds = [
+          ...new Set(
+            draftAction.steps.map(
+              step =>
+                step.pose_id,
+            ),
+          ),
+        ];
+
+
+        for (
+          const poseId
+          of uniquePoseIds
+        ) {
+
+          const pose =
+            poseDrafts[
+              poseId
+            ];
+
+
+          if (!pose) {
+
+            throw new Error(
+              `Pose ${poseId} is unavailable`,
+            );
+          }
+
+
+          if (
+            pose.name.trim()
+            ===
+            ''
+          ) {
+
+            throw new Error(
+              'Pose name cannot be empty',
+            );
+          }
+
+
+          if (
+            pose.joints.length
+            !==
+            POSITION_COMMAND_JOINT_COUNT
+          ) {
+
+            throw new Error(
+              `${pose.name} does not contain 23 command joints`,
+            );
+          }
+
+
+          await api.updatePose(
+            pose.id,
+            pose,
+          );
+        }
+
+
+        const saved =
+          await api.updateAction(
+            draftAction.id,
+            draftAction,
+          );
+
+
+        setDraftAction(
+          saved,
+        );
+
+
+        await refresh();
+
+
+        log(
+          `Saved action and pose matrix: ${saved.name}`,
+        );
+
+      }
+      catch (
+        error
+      ) {
+
+        log(
+          `Save failed: ${
+            error instanceof Error
+              ? error.message
+              : 'unknown error'
+          }`,
+        );
+      }
+    };
+
+
+  const executeAction =
+    async () => {
+
+      if (!draftAction) {
+        return;
+      }
+
+
+      if (
+        draftAction.steps.length
+        ===
+        0
+      ) {
+
+        log(
+          'Run Action rejected: action contains no poses',
+        );
+
+        return;
+      }
+
+
+      const actionSteps = [];
+
+
+      for (
+        let index = 0;
+        index < draftAction.steps.length;
+        index += 1
+      ) {
+
+        const step =
+          draftAction.steps[
+            index
+          ];
+
+
+        const pose =
+          poseDrafts[
+            step.pose_id
+          ];
+
+
+        if (!pose) {
+
+          log(
+            `Run Action rejected: pose ${index + 1} is unavailable`,
+          );
+
+          return;
+        }
+
+
+        const names =
+          pose.joints.map(
+            joint =>
+              joint.joint_name,
+          );
+
+
+        const jointContractOk =
+          pose.joints.length
+          ===
+          POSITION_COMMAND_JOINT_COUNT
+          &&
+          POSITION_COMMAND_JOINTS.every(
+            (
+              name,
+              jointIndex,
+            ) =>
+              names[
+                jointIndex
+              ]
+              ===
+              name,
+          );
+
+
+        if (!jointContractOk) {
+
+          log(
+            `Run Action rejected: ${pose.name} does not satisfy the 23-joint controller order`,
+          );
+
+          return;
+        }
+
+
+        if (
+          !Number.isFinite(
+            step.duration,
+          )
+          ||
+          step.duration <= 0
+        ) {
+
+          log(
+            `Run Action rejected: ${pose.name} has invalid transition duration`,
+          );
+
+          return;
+        }
+
+
+        actionSteps.push({
+          sequence:
+            index + 1,
+
+          pose_id:
+            pose.id,
+
+          pose_name:
+            pose.name,
+
+          joint_names:
+            [
+              ...POSITION_COMMAND_JOINTS,
+            ],
+
+          positions:
+            pose.joints.map(
+              joint =>
+                joint.position,
+            ),
+
+          transition_duration_sec:
+            step.duration,
+        });
+      }
+
+
+      try {
+
+        const result =
+          await api.executePositionAction({
+            action_id:
+              draftAction.id,
+
+            action_name:
+              draftAction.name,
+
+            loopable:
+              draftAction.loopable,
+
+            steps:
+              actionSteps,
+          });
+
+
+        setSubmittedActionRequestId(
+          result.request_id,
+        );
+
+
+        log(
+          `Position action submitted: ${draftAction.name} · ${result.step_count} poses · request ${result.request_id}`,
+        );
+
+      }
+      catch {
+
+        log(
+          `Position action execution failed: ${draftAction.name}`,
+        );
+      }
+    };
+
+
+  const latestPositionActionState =
+    positionActionSnapshot?.available
+      ?
+        positionActionSnapshot.state
+      :
+        null;
+
+
+  /*
+    Prefer the exact request id after this browser submitted
+    an action.
+
+    After a browser reload there is no local request id, so
+    the selected action name is used to recover the cached
+    final/latest state.
+  */
+  const positionActionStateMatchesSelection =
+    Boolean(
+      latestPositionActionState
+      &&
+      draftAction
+      &&
+      (
+        submittedActionRequestId
+          ?
+            latestPositionActionState.request_id
+            ===
+            submittedActionRequestId
+          :
+            latestPositionActionState.action_name
+            ===
+            draftAction.name
+      )
+    );
+
+
+  const visiblePositionActionState =
+    positionActionStateMatchesSelection
+      ?
+        latestPositionActionState
+      :
+        null;
+
+
+  const rawPositionActionStage =
+    visiblePositionActionState?.stage
+    ??
+    'IDLE';
+
+
+  const positionActionDisplayStage =
+    rawPositionActionStage
+    ===
+    'VALIDATED'
+      ?
+        'VALIDATING'
+      :
+        [
+          'STEP_SENT',
+          'STEP_VALIDATED',
+          'STEP_ACTIVE',
+          'STEP_SUCCEEDED',
+        ].includes(
+          rawPositionActionStage,
+        )
+          ?
+            'RUNNING'
+          :
+            rawPositionActionStage;
+
+
+  const positionActionRunning =
+    positionActionDisplayStage
+    ===
+    'VALIDATING'
+    ||
+    positionActionDisplayStage
+    ===
+    'RUNNING';
+
+
+  /*
+    Resolve the executing table column safely.
+
+    The action-state payload includes both step_index and
+    pose_id. Accept either 1-based or 0-based step_index by
+    checking that its pose_id agrees with the table step.
+  */
+  const activePoseIndex =
+    (() => {
+
+      if (
+        !positionActionRunning
+        ||
+        !visiblePositionActionState
+        ||
+        !draftAction
+      ) {
+
+        return -1;
+      }
+
+
+      const reportedIndex =
+        visiblePositionActionState.step_index;
+
+
+      const reportedPoseId =
+        visiblePositionActionState.pose_id;
+
+
+      if (
+        typeof reportedIndex
+        ===
+        'number'
+      ) {
+
+        const oneBasedIndex =
+          reportedIndex
+          -
+          1;
+
+
+        if (
+          oneBasedIndex
+          >=
+          0
+          &&
+          oneBasedIndex
+          <
+          draftAction.steps.length
+          &&
+          (
+            reportedPoseId
+            ===
+            null
+            ||
+            draftAction.steps[
+              oneBasedIndex
+            ].pose_id
+            ===
+            reportedPoseId
+          )
+        ) {
+
+          return oneBasedIndex;
+        }
+
+
+        if (
+          reportedIndex
+          >=
+          0
+          &&
+          reportedIndex
+          <
+          draftAction.steps.length
+          &&
+          (
+            reportedPoseId
+            ===
+            null
+            ||
+            draftAction.steps[
+              reportedIndex
+            ].pose_id
+            ===
+            reportedPoseId
+          )
+        ) {
+
+          return reportedIndex;
+        }
+      }
+
+
+      if (
+        reportedPoseId
+        !==
+        null
+      ) {
+
+        return draftAction.steps.findIndex(
+          step =>
+            step.pose_id
+            ===
+            reportedPoseId,
+        );
+      }
+
+
+      return -1;
+
+    })();
+
+
+  const actionProgressPoseNumber =
+    activePoseIndex
+    >=
+    0
+      ?
+        activePoseIndex
+        +
+        1
+      :
+        null;
+
+
+  const actionProgressPoseCount =
+    visiblePositionActionState?.step_count
+    ??
+    draftAction?.steps.length
+    ??
+    0;
+
+
+  const actionProgressText =
+    positionActionDisplayStage
+    ===
+    'SUCCEEDED'
+      ?
+        `${actionProgressPoseCount} / ${actionProgressPoseCount} poses complete`
+      :
+        actionProgressPoseNumber
+        !==
+        null
+          ?
+            `Pose ${actionProgressPoseNumber} / ${actionProgressPoseCount}`
+          :
+            actionProgressPoseCount
+            >
+            0
+              ?
+                `${actionProgressPoseCount} poses`
+              :
+                'No poses';
+
+
+  const workspaceBorder =
+    '1px solid rgba(130, 145, 170, 0.18)';
+
+
+  return (
+    <Card title="Motions">
+
+      <div
+        style={{
+          display:
+            'flex',
+
+          alignItems:
+            'center',
+
+          justifyContent:
+            'space-between',
+
+          gap:
+            16,
+
+          marginBottom:
+            14,
+        }}
+      >
+
+        <div>
+
+          <strong>
+            Synchronized Position Motion Editor
+          </strong>
+
+          <div
+            className="hint"
+            style={{
+              marginTop:
+                4,
+            }}
+          >
+            23 command joints · pose columns · common arrival timing
+          </div>
+
+        </div>
+
+
+        <div
+          style={{
+            display:
+              'flex',
+
+            gap:
+              8,
+
+            alignItems:
+              'center',
+          }}
+        >
+
+          <button
+            className="button primary"
+          >
+            Position Control
+          </button>
+
+          <button
+            className="button"
+            disabled
+          >
+            Impedance — Pending
+          </button>
+
+        </div>
+
+      </div>
+
+
+      <div
+        style={{
+          display:
+            'grid',
+
+          gridTemplateColumns:
+            '230px minmax(0, 1fr)',
+
+          minHeight:
+            650,
+
+          border:
+            workspaceBorder,
+
+          borderRadius:
+            12,
+
+          overflow:
+            'hidden',
+        }}
+      >
+
+        {/* ==================================================
+            LEFT ACTION SIDEBAR
+           ================================================== */}
+
+        <aside
+          style={{
+            borderRight:
+              workspaceBorder,
+
+            padding:
+              12,
+
+            minWidth:
+              0,
+          }}
+        >
+
+          <div
+            style={{
+              display:
+                'flex',
+
+              alignItems:
+                'center',
+
+              justifyContent:
+                'space-between',
+
+              marginBottom:
+                12,
+            }}
+          >
+
+            <strong>
+              Actions
+            </strong>
+
+            <button
+              className="button"
+              onClick={
+                createAction
+              }
+              title="Create action"
+            >
+              +
+            </button>
+
+          </div>
+
+
+          <div
+            style={{
+              display:
+                'flex',
+
+              flexDirection:
+                'column',
+
+              gap:
+                5,
+
+              maxHeight:
+                720,
+
+              overflowY:
+                'auto',
+            }}
+          >
+
+            {actions.map(
+              action => (
+
+                <button
+                  key={
+                    action.id
+                  }
+                  className={
+                    action.id === sourceAction?.id
+                      ? 'selected'
+                      : ''
+                  }
+                  onClick={() =>
+                    setActionId(
+                      action.id,
+                    )
+                  }
+                  style={{
+                    textAlign:
+                      'left',
+
+                    padding:
+                      '10px 11px',
+
+                    borderRadius:
+                      8,
+                  }}
+                >
+
+                  <div>
+                    <b>
+                      {action.name}
+                    </b>
+                  </div>
+
+                  <small>
+                    {action.steps.length}
+                    {' poses'}
+                  </small>
+
+                </button>
+              ),
+            )}
+
+          </div>
+
+        </aside>
+
+
+        {/* ==================================================
+            MAIN ACTION WORKSPACE
+           ================================================== */}
+
+        <main
+          style={{
+            minWidth:
+              0,
+
+            padding:
+              14,
+          }}
+        >
+
+          {!draftAction && (
+
+            <div className="hint">
+              Select an action from the Action Bar,
+              or create a new action.
+            </div>
+
+          )}
+
+
+          {draftAction && (
+            <>
+
+              {/* --------------------------------------------
+                  ACTION HEADER
+                 -------------------------------------------- */}
+
+              <div
+                style={{
+                  display:
+                    'grid',
+
+                  gridTemplateColumns:
+                    'minmax(220px, 1fr) 180px auto',
+
+                  gap:
+                    10,
+
+                  alignItems:
+                    'end',
+
+                  paddingBottom:
+                    12,
+
+                  borderBottom:
+                    workspaceBorder,
+                }}
+              >
+
+                <label>
+                  Action name
+
+                  <input
+                    value={
+                      draftAction.name
+                    }
+                    onChange={
+                      event =>
+                        setDraftAction({
+                          ...draftAction,
+
+                          name:
+                            event.target.value,
+                        })
+                    }
+                  />
+                </label>
+
+
+                <label>
+                  Category
+
+                  <input
+                    value={
+                      draftAction.category
+                    }
+                    onChange={
+                      event =>
+                        setDraftAction({
+                          ...draftAction,
+
+                          category:
+                            event.target.value,
+                        })
+                    }
+                  />
+                </label>
+
+
+                <div
+                  style={{
+                    display:
+                      'flex',
+
+                    gap:
+                      7,
+
+                    justifyContent:
+                      'flex-end',
+
+                    flexWrap:
+                      'wrap',
+                  }}
+                >
+
+                  <button
+                    className="button"
+                    onClick={
+                      createPoseColumn
+                    }
+                  >
+                    + Pose
+                  </button>
+
+
+                  <button
+                    className="button primary"
+                    onClick={
+                      saveWorkspace
+                    }
+                  >
+                    Save
+                  </button>
+
+
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={
+                      deleteCurrentAction
+                    }
+                    title="Delete selected action. Saved poses are kept."
+                  >
+                    Delete Action
+                  </button>
+
+
+                  <button
+                    className="button"
+                    onClick={
+                      executeAction
+                    }
+                  >
+                    ▶ Run Action
+                  </button>
+
+                </div>
+
+              </div>
+
+
+              {/* --------------------------------------------
+                  ACTION EXECUTION STATUS
+                 -------------------------------------------- */}
+
+              <div
+                style={{
+                  display:
+                    'flex',
+
+                  justifyContent:
+                    'space-between',
+
+                  alignItems:
+                    'center',
+
+                  gap:
+                    14,
+
+                  marginTop:
+                    12,
+
+                  marginBottom:
+                    12,
+
+                  padding:
+                    '10px 12px',
+
+                  border:
+                    workspaceBorder,
+
+                  borderRadius:
+                    9,
+                }}
+              >
+
+                <div
+                  style={{
+                    minWidth:
+                      0,
+                  }}
+                >
+
+                  <div
+                    style={{
+                      display:
+                        'flex',
+
+                      alignItems:
+                        'center',
+
+                      gap:
+                        8,
+
+                      flexWrap:
+                        'wrap',
+                    }}
+                  >
+
+                    <strong>
+                      Action Status:
+                      {' '}
+                      {
+                        positionActionStatusOnline
+                          ?
+                            positionActionDisplayStage
+                          :
+                            'STATUS BRIDGE OFFLINE'
+                      }
+                    </strong>
+
+
+                    {positionActionRunning && (
+                      <span className="badge">
+                        ACTIVE
+                      </span>
+                    )}
+
+                  </div>
+
+
+                  <div
+                    className="hint"
+                    style={{
+                      marginTop:
+                        4,
+                    }}
+                  >
+
+                    {
+                      visiblePositionActionState?.pose_name
+                      ??
+                      (
+                        positionActionDisplayStage
+                        ===
+                        'IDLE'
+                          ?
+                            'No action currently selected for execution status'
+                          :
+                            draftAction.name
+                      )
+                    }
+
+                    {
+                      visiblePositionActionState?.reason
+                      &&
+                      positionActionDisplayStage
+                      !==
+                      'RUNNING'
+                      &&
+                      positionActionDisplayStage
+                      !==
+                      'VALIDATING'
+                        ?
+                          ` · ${visiblePositionActionState.reason}`
+                        :
+                          ''
+                    }
+
+                  </div>
+
+                </div>
+
+
+                <div
+                  style={{
+                    textAlign:
+                      'right',
+
+                    whiteSpace:
+                      'nowrap',
+                  }}
+                >
+
+                  <strong>
+                    {actionProgressText}
+                  </strong>
+
+
+                  <div
+                    className="hint"
+                    style={{
+                      marginTop:
+                        4,
+                    }}
+                  >
+
+                    {
+                      positionActionSnapshot?.available
+                      &&
+                      positionActionSnapshot.age_sec
+                      !==
+                      null
+                        ?
+                          `state age ${positionActionSnapshot.age_sec.toFixed(2)} s`
+                        :
+                          'no cached execution state'
+                    }
+
+                  </div>
+
+                </div>
+
+              </div>
+
+
+              {/* --------------------------------------------
+                  23 x N POSE MATRIX
+                 -------------------------------------------- */}
+
+              <div
+                style={{
+                  overflowX:
+                    'auto',
+
+                  marginTop:
+                    12,
+
+                  border:
+                    workspaceBorder,
+
+                  borderRadius:
+                    10,
+                }}
+              >
+
+                <table
+                  style={{
+                    minWidth:
+                      '100%',
+
+                    borderCollapse:
+                      'separate',
+
+                    borderSpacing:
+                      0,
+                  }}
+                >
+
+                  {/*
+                    ACTIVE POSE COLUMN BACKGROUND
+                  */}
+                  <colgroup>
+
+                    <col />
+
+                    {draftAction.steps.map(
+                      (
+                        step,
+                        index,
+                      ) => (
+
+                        <col
+                          key={
+                            `progress-col-${step.sequence}-${step.pose_id}-${index}`
+                          }
+                          style={{
+                            backgroundColor:
+                              activePoseIndex
+                              ===
+                              index
+                                ?
+                                  'color-mix(in srgb, currentColor 8%, transparent)'
+                                :
+                                  undefined,
+                          }}
+                        />
+
+                      ),
+                    )}
+
+                  </colgroup>
+
+
+                  <thead>
+
+                    <tr>
+
+                      <th
+                        style={{
+                          minWidth:
+                            225,
+
+                          width:
+                            225,
+
+                          position:
+                            'sticky',
+
+                          left:
+                            0,
+
+                          zIndex:
+                            5,
+
+                          verticalAlign:
+                            'bottom',
+                        }}
+                      >
+
+                        <div>
+                          Joint
+                        </div>
+
+                        <small>
+                          q_des [rad]
+                        </small>
+
+                      </th>
+
+
+                      {draftAction.steps.map(
+                        (
+                          step,
+                          index,
+                        ) => {
+
+                          const pose =
+                            poseDrafts[
+                              step.pose_id
+                            ];
+
+
+                          return (
+
+                            <th
+                              key={
+                                `${step.sequence}-${step.pose_id}-${index}`
+                              }
+                              style={{
+                                minWidth:
+                                  170,
+
+                                width:
+                                  170,
+
+                                verticalAlign:
+                                  'top',
+
+                                padding:
+                                  10,
+
+                                outline:
+                                  activePoseIndex
+                                  ===
+                                  index
+                                    ?
+                                      '2px solid currentColor'
+                                    :
+                                      undefined,
+
+                                outlineOffset:
+                                  activePoseIndex
+                                  ===
+                                  index
+                                    ?
+                                      -2
+                                    :
+                                      undefined,
+                              }}
+                            >
+
+                              <div
+                                style={{
+                                  fontSize:
+                                    12,
+
+                                  opacity:
+                                    0.7,
+
+                                  marginBottom:
+                                    5,
+                                }}
+                              >
+                                Pose {index + 1}
+                                {
+                                  activePoseIndex
+                                  ===
+                                  index
+                                    ?
+                                      ' · ACTIVE'
+                                    :
+                                      ''
+                                }
+                              </div>
+
+
+                              {/*
+                                EDITABLE POSE COMBO BOX
+
+                                One visible control only:
+
+                                - type text -> rename current pose
+                                - choose suggestion -> switch to saved pose
+                              */}
+
+                              <input
+                                type="text"
+                                list={
+                                  `pose-combo-${draftAction.id}-${index}`
+                                }
+                                value={
+                                  pose?.name
+                                  ??
+                                  ''
+                                }
+                                placeholder="Select or type pose"
+                                title="Select saved pose or type a new pose name"
+                                autoComplete="off"
+                                onChange={
+                                  event =>
+                                    handlePoseComboChange(
+                                      index,
+                                      step.pose_id,
+                                      event.target.value,
+                                    )
+                                }
+                                style={{
+                                  width:
+                                    '100%',
+
+                                  minWidth:
+                                    0,
+
+                                  fontWeight:
+                                    600,
+
+                                  marginBottom:
+                                    7,
+                                }}
+                              />
+
+
+                              <datalist
+                                id={
+                                  `pose-combo-${draftAction.id}-${index}`
+                                }
+                              >
+
+                                {[
+                                  ...poses,
+
+                                  ...Object.values(
+                                    poseDrafts,
+                                  ).filter(
+                                    draftPose =>
+                                      !poses.some(
+                                        savedPose =>
+                                          savedPose.id
+                                          ===
+                                          draftPose.id,
+                                      ),
+                                  ),
+                                ]
+                                  .sort(
+                                    (
+                                      a,
+                                      b,
+                                    ) =>
+                                      a.name.localeCompare(
+                                        b.name,
+                                      ),
+                                  )
+                                  .map(
+                                    item => (
+
+                                      <option
+                                        key={
+                                          item.id
+                                        }
+                                        value={
+                                          item.name
+                                        }
+                                        label={
+                                          item.category
+                                        }
+                                      />
+
+                                    ),
+                                  )}
+
+                              </datalist>
+
+
+                              <div
+                                style={{
+                                  display:
+                                    'flex',
+
+                                  alignItems:
+                                    'center',
+
+                                  gap:
+                                    5,
+
+                                  marginBottom:
+                                    7,
+                                }}
+                              >
+
+                                <span>
+                                  T
+                                </span>
+
+                                <Fixed5NumberInput
+                                  value={
+                                    step.duration
+                                  }
+                                  min={
+                                    0.00001
+                                  }
+                                  onValueChange={
+                                    value =>
+                                      patchStep(
+                                        index,
+                                        {
+                                          duration:
+                                            value,
+                                        },
+                                      )
+                                  }
+                                  style={{
+                                    width:
+                                      96,
+
+                                    textAlign:
+                                      'right',
+                                  }}
+                                />
+
+                                <span>
+                                  s
+                                </span>
+
+                              </div>
+
+
+                              <div
+                                style={{
+                                  display:
+                                    'flex',
+
+                                  gap:
+                                    4,
+
+                                  alignItems:
+                                    'center',
+
+                                  flexWrap:
+                                    'wrap',
+                                }}
+                              >
+
+                                <button
+                                  title="Move pose left"
+                                  onClick={() =>
+                                    moveStep(
+                                      index,
+                                      -1,
+                                    )
+                                  }
+                                >
+                                  ←
+                                </button>
+
+
+                                <button
+                                  title="Move pose right"
+                                  onClick={() =>
+                                    moveStep(
+                                      index,
+                                      1,
+                                    )
+                                  }
+                                >
+                                  →
+                                </button>
+
+
+                                <button
+                                  title="Capture current robot state into this pose"
+                                  onClick={() =>
+                                    capturePose(
+                                      step.pose_id,
+                                    )
+                                  }
+                                >
+                                  ●
+                                </button>
+
+
+                                <button
+                                  title="Preview this pose in MuJoCo"
+                                  onClick={() =>
+                                    previewPose(
+                                      step.pose_id,
+                                    )
+                                  }
+                                >
+                                  ◇
+                                </button>
+
+
+                                <button
+                                  title="Execute this pose"
+                                  onClick={() =>
+                                    executePose(
+                                      index,
+                                    )
+                                  }
+                                >
+                                  ▶
+                                </button>
+
+
+                                <button
+                                  title="Remove pose from this action"
+                                  onClick={() =>
+                                    removeStep(
+                                      index,
+                                    )
+                                  }
+                                >
+                                  ×
+                                </button>
+
+
+                                <button
+                                  title="Permanently delete this pose from the database"
+                                  onClick={() =>
+                                    deletePoseFromDatabase(
+                                      step.pose_id,
+                                    )
+                                  }
+                                >
+                                  Delete
+                                </button>
+
+                              </div>
+
+                            </th>
+                          );
+                        },
+                      )}
+
+
+                      <th
+                        style={{
+                          minWidth:
+                            90,
+
+                          verticalAlign:
+                            'top',
+
+                          padding:
+                            10,
+                        }}
+                      >
+
+                        <button
+                          className="button"
+                          onClick={
+                            createPoseColumn
+                          }
+                        >
+                          + Pose
+                        </button>
+
+                      </th>
+
+                    </tr>
+
+                  </thead>
+
+
+                  <tbody>
+
+                    {POSITION_COMMAND_JOINTS.map(
+                      (
+                        jointName,
+                        jointIndex,
+                      ) => (
+
+                        <tr
+                          key={
+                            jointName
+                          }
+                        >
+
+                          <td
+                            style={{
+                              minWidth:
+                                225,
+
+                              position:
+                                'sticky',
+
+                              left:
+                                0,
+
+                              zIndex:
+                                4,
+
+                              whiteSpace:
+                                'nowrap',
+
+                              fontWeight:
+                                600,
+                            }}
+                          >
+
+                            {jointName}
+
+                          </td>
+
+
+                          {draftAction.steps.map(
+                            (
+                              step,
+                              stepIndex,
+                            ) => {
+
+                              const pose =
+                                poseDrafts[
+                                  step.pose_id
+                                ];
+
+
+                              const joint =
+                                pose
+                                  ?.joints[
+                                    jointIndex
+                                  ];
+
+
+                              return (
+
+                                <td
+                                  key={
+                                    `${jointName}-${step.pose_id}-${stepIndex}`
+                                  }
+                                  style={{
+                                    textAlign:
+                                      'center',
+                                  }}
+                                >
+
+                                  {joint
+                                    ? (
+
+                                      <Fixed5Input
+                                        value={
+                                          joint.position
+                                        }
+                                        onValueChange={
+                                          value =>
+                                            updateMatrixCell(
+                                              step.pose_id,
+                                              jointIndex,
+                                              value,
+                                            )
+                                        }
+                                        width={
+                                          110
+                                        }
+                                      />
+
+                                    )
+                                    :
+                                      '—'
+                                  }
+
+                                </td>
+                              );
+                            },
+                          )}
+
+
+                          <td />
+
+                        </tr>
+                      ),
+                    )}
+
+                  </tbody>
+
+                </table>
+
+              </div>
+
+
+              <div
+                style={{
+                  display:
+                    'flex',
+
+                  justifyContent:
+                    'space-between',
+
+                  gap:
+                    12,
+
+                  alignItems:
+                    'center',
+
+                  marginTop:
+                    10,
+                }}
+              >
+
+                <span className="hint">
+                  {
+                    POSITION_COMMAND_JOINT_COUNT
+                  }
+                  {' joint rows · '}
+                  {
+                    draftAction.steps.length
+                  }
+                  {' pose columns'}
+                </span>
+
+
+                <label className="checkline">
+
+                  <input
+                    type="checkbox"
+                    checked={
+                      draftAction.loopable
+                    }
+                    onChange={
+                      event =>
+                        setDraftAction({
+                          ...draftAction,
+
+                          loopable:
+                            event.target.checked,
+                        })
+                    }
+                  />
+
+                  Loop action
+
+                </label>
+
+              </div>
+
+
+              <details
+                style={{
+                  marginTop:
+                    14,
+
+                  borderTop:
+                    workspaceBorder,
+
+                  paddingTop:
+                    10,
+                }}
+              >
+
+                <summary
+                  style={{
+                    cursor:
+                      'pointer',
+
+                    fontWeight:
+                      600,
+                  }}
+                >
+                  3D Preview
+                </summary>
+
+
+                <div
+                  style={{
+                    marginTop:
+                      10,
+                  }}
+                >
+
+                  <MujocoLauncher
+                    telemetry={
+                      t
+                    }
+                    previewJoints={
+                      preview
+                    }
+                  />
+
+                </div>
+
+              </details>
+
+            </>
+          )}
+
+        </main>
+
+      </div>
+
+    </Card>
+  );
+}
