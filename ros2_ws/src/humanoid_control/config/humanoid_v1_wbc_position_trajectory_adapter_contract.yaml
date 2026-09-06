@@ -1,0 +1,248 @@
+schema_version: 1
+
+humanoid_wbc_position_trajectory_adapter_contract:
+
+  robot: Humanoid
+
+  layer:
+    chapter: "05-05"
+    section: "05-05.10"
+
+  purpose:
+    description: >
+      Defines conversion of the canonical 23-joint WBC
+      q/qdot/qddot reference into a ROS JointTrajectory
+      representation suitable for the accepted Layer 05-03
+      JointTrajectoryController path.
+
+  input:
+
+    canonical_reference:
+
+      position:
+        name: q_ref
+        dimension: 23
+        units: rad
+        finite_required: true
+
+      velocity:
+        name: qdot_ref
+        dimension: 23
+        units: rad_per_sec
+        finite_required: true
+
+      acceleration:
+        name: qddot_ref
+        dimension: 23
+        units: rad_per_sec2
+        finite_required: true
+
+    joint_order:
+
+      source_contract:
+        file: asimov_v1_wbc_joint_contract.yaml
+        key: wbc_joint_contract.command_joint_order
+
+      command_joint_count: 23
+
+      exact_authoritative_order_required: true
+
+      duplicate_joint_names_permitted: false
+      partial_joint_set_permitted: false
+
+      state_only_joints_permitted: false
+
+      state_only_joints:
+        - left_wrist_yaw_joint
+        - right_wrist_yaw_joint
+
+  output:
+
+    ros_message_type:
+      package: trajectory_msgs
+      message: JointTrajectory
+
+    controller_topic:
+      value: /position_trajectory_controller/joint_trajectory
+
+    point_count_per_adapter_update:
+      value: 1
+
+    point:
+
+      positions:
+        source: q_ref
+        dimension: 23
+
+      velocities:
+        source: qdot_ref
+        dimension: 23
+
+      accelerations:
+        source: qddot_ref
+        dimension: 23
+
+      effort:
+        populated: false
+
+      time_from_start:
+        positive_required: true
+        finite_required: true
+
+        production_value_qualified: false
+
+    header:
+
+      explicit_future_absolute_start_time_required:
+        value: false
+
+      zero_stamp_permitted:
+        value: true
+
+  streaming_semantics:
+
+    motion_type:
+      value: continuously_updated_wbc_reference
+
+    transport_style:
+      value: receding_horizon_joint_trajectory_topic
+
+    intended_update_topic:
+      value: /position_trajectory_controller/joint_trajectory
+
+    follow_joint_trajectory_action_used_for_every_wbc_cycle:
+      value: false
+
+    dashboard_pose_action_path_remains_unchanged:
+      value: true
+
+    latest_trajectory_replaces_previous_wbc_segment:
+      value: true
+
+  controller_semantics:
+
+    controller:
+      name: position_trajectory_controller
+      type: joint_trajectory_controller/JointTrajectoryController
+
+    ros2_control_command_interfaces:
+      - position
+
+    ros2_control_state_interfaces:
+      - position
+      - velocity
+
+    qdot_ref_is_direct_hardware_velocity_command:
+      value: false
+
+    qddot_ref_is_direct_hardware_acceleration_command:
+      value: false
+
+    internal_qp_tau_is_actuator_command:
+      value: false
+
+  simulation:
+
+    mujoco:
+
+      final_hardware_command:
+        value: position
+
+      q_ref_reaches_position_command_path:
+        value: true
+
+      direct_qdot_actuator_command:
+        value: false
+
+      direct_qddot_actuator_command:
+        value: false
+
+  physical:
+
+    encos:
+
+      future_control_mode:
+        value: servo_position
+
+      future_position_reference:
+        value: q_ref
+
+      future_speed_reference_semantics:
+        value: trajectory_motion_rate
+
+      protocol_packet_generation_implemented_here:
+        value: false
+
+      physical_validation_status:
+        value: pending
+
+  source_arbitration:
+
+    dashboard_pose_action_source_exists:
+      value: true
+
+    wbc_streaming_source_exists:
+      value: true
+
+    simultaneous_unarbitrated_commanding_permitted:
+      value: false
+
+    arbitration_implemented_in_this_section:
+      value: false
+
+    deferred_to:
+      value: "05-05.11"
+
+  runtime:
+
+    adapter_message_construction_enabled:
+      value: true
+
+    wbc_trajectory_publication_enabled:
+      value: false
+
+    production_streaming_enabled:
+      value: false
+
+    controller_activation_owned_here:
+      value: false
+
+  control_authority:
+
+    direct_ros2_control_claim:
+      value: false
+
+    direct_controller_activation:
+      value: false
+
+    direct_controller_switching:
+      value: false
+
+    direct_follow_joint_trajectory_action_goal:
+      value: false
+
+    direct_effort_command:
+      value: false
+
+    estop_reset_authority:
+      value: false
+
+    fault_reset_authority:
+      value: false
+
+    layer04_retains_final_command_authority:
+      value: true
+
+  fail_closed:
+
+    malformed_reference_must_not_produce_trajectory:
+      value: true
+
+    malformed_joint_order_must_not_produce_trajectory:
+      value: true
+
+    invalid_horizon_must_not_produce_trajectory:
+      value: true
+
+    stale_nonzero_reference_reuse_permitted:
+      value: false

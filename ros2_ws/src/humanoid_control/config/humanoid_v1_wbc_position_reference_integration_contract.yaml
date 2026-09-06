@@ -1,0 +1,177 @@
+schema_version: 1
+
+humanoid_wbc_position_reference_integration_contract:
+
+  robot: Humanoid
+
+  layer:
+    chapter: "05-05"
+    section: "05-05.09"
+
+  purpose:
+    description: >
+      Defines the stateful conversion from the accepted 23-joint
+      WBC acceleration reference into a bounded and internally
+      consistent joint position, velocity and acceleration
+      reference for the Layer 05-03 joint-position-control path.
+
+  dimensions:
+    command_joint_count: 23
+
+  input:
+
+    desired_joint_acceleration:
+      name: qddot_command
+      dimension: 23
+      finite_required: true
+
+    accepted_wbc_solution_required: true
+
+    stale_nonzero_acceleration_reuse_permitted: false
+
+  initialization:
+
+    measured_position_required: true
+    measured_velocity_required: true
+
+    initial_position_source:
+      value: measured_command_joint_position
+
+    initial_velocity_source:
+      value: measured_command_joint_velocity
+
+    zero_position_initialization_permitted: false
+
+    finite_state_required: true
+
+    position_within_limits_required: true
+    velocity_within_limits_required: true
+
+  limiting:
+
+    position:
+      dimension: 23
+      authoritative_limits_required: true
+      lower_less_than_upper_required: true
+
+    velocity:
+      dimension: 23
+      positive_finite_limits_required: true
+      production_encos_limits_qualified: false
+
+    acceleration:
+      dimension: 23
+      positive_finite_limits_required: true
+      production_encos_limits_qualified: false
+
+    physical_unqualified_values_must_not_enable_runtime: true
+
+  integration:
+
+    velocity:
+      equation: "qdot_next = qdot_previous + qddot_limited * dt"
+
+    position:
+      method: trapezoidal_velocity
+      equation: >
+        q_next = q_previous
+        + 0.5 * (qdot_previous + qdot_next) * dt
+
+    realized_acceleration:
+      equation: >
+        qddot_ref =
+        (qdot_next - qdot_previous) / dt
+
+    positive_finite_dt_required: true
+    configured_maximum_dt_required: true
+
+  position_boundary_behavior:
+
+    clamp_to_position_limits: true
+
+    zero_velocity_when_upper_limit_hit_while_moving_outward: true
+
+    zero_velocity_when_lower_limit_hit_while_moving_outward: true
+
+    position_limit_windup_permitted: false
+
+  fail_closed_behavior:
+
+    rejected_solution:
+      position: hold_last_safe_position
+      velocity: zero
+      acceleration: zero
+
+    malformed_cycle:
+      hold_before_rejection: true
+
+    invalid_dt:
+      hold_before_rejection: true
+
+    stale_reference_advance_permitted: false
+
+  canonical_output:
+
+    position:
+      name: q_ref
+      dimension: 23
+      units: rad
+
+    velocity:
+      name: qdot_ref
+      dimension: 23
+      units: rad_per_sec
+
+    acceleration:
+      name: qddot_ref
+      dimension: 23
+      units: rad_per_sec2
+
+    output_joint_order:
+      value: layer_05_03_command_joint_order
+
+  simulation_semantics:
+
+    mujoco:
+      direct_position_source: q_ref
+      direct_velocity_actuator_command: false
+      direct_acceleration_actuator_command: false
+
+  physical_semantics:
+
+    encos:
+      future_servo_position_source: q_ref
+      future_servo_speed_source: qdot_ref
+      protocol_conversion_implemented_here: false
+
+  runtime:
+
+    production_runtime_enabled: false
+
+    enable_requires:
+      - qualified_position_limits
+      - qualified_velocity_limits
+      - qualified_acceleration_limits
+      - qualified_cycle_dt_limit
+      - valid_runtime_state
+      - accepted_wbc_supervisor_state
+
+  control_authority:
+
+    direct_ros2_control_claim: false
+    direct_follow_joint_trajectory_goal: false
+    direct_effort_command: false
+
+    layer05_03_position_path_remains_actuator_path: true
+    layer04_retains_final_command_authority: true
+
+  deferred:
+
+    trajectory_transport:
+      section: "05-05.10"
+
+    production_encos_dynamic_limits:
+      status: pending_authoritative_hardware_data
+
+    encos_protocol_conversion:
+      status: future_physical_driver_integration

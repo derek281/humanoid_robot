@@ -1,0 +1,154 @@
+schema_version: 1
+
+wbc_input_state_contract:
+
+  robot: asimov_v1
+
+  layer:
+    chapter: "05-05"
+    section: "05-05.03"
+
+  purpose:
+    description: >
+      Defines the validated, synchronized and fail-closed robot-state
+      boundary consumed by whole-body control.
+
+  joint_contract:
+    file: asimov_v1_wbc_joint_contract.yaml
+    state_order_key: wbc_joint_contract.state_joint_order
+
+  required_inputs:
+
+    synchronized_state:
+      topic: /humanoid/state/synchronized
+      message_type: humanoid_control_msgs/msg/HumanoidState
+      required: true
+
+      expected_joint_count: 25
+
+      require_joint_state_valid: true
+      require_imu_valid: true
+      require_synchronized: true
+
+      exact_canonical_joint_order_required: true
+      duplicate_joint_names_permitted: false
+
+      position_count: 25
+      velocity_count: 25
+
+      finite_positions_required: true
+      finite_velocities_required: true
+
+    floating_base_state:
+      topic: /humanoid/state/floating_base
+      message_type: humanoid_control_msgs/msg/FloatingBaseState
+      required: true
+
+      finite_position_required: true
+      finite_orientation_required: true
+      normalizable_quaternion_required: true
+
+      finite_linear_velocity_required: true
+      finite_angular_velocity_required: true
+
+      adapter_validity_checks_required: true
+
+    contact_state:
+      topic: /humanoid/state/contact
+      message_type: humanoid_control_msgs/msg/ContactState
+      required: true
+
+      require_estimate_valid: true
+      require_synchronized_inputs: true
+
+      support_mode_contact_flag_consistency_required: true
+      finite_contact_confidence_required: true
+
+      permitted_wbc_modes:
+        - FLIGHT
+        - LEFT
+        - RIGHT
+        - DOUBLE
+
+  pinocchio_input:
+
+    q:
+      dimension: 32
+
+      composition:
+        floating_base_position: 3
+        floating_base_quaternion: 4
+        logical_joint_positions: 25
+
+    v:
+      dimension: 31
+
+      composition:
+        floating_base_linear_velocity: 3
+        floating_base_angular_velocity: 3
+        logical_joint_velocities: 25
+
+  freshness:
+
+    humanoid_state_stale_timeout_sec: 0.10
+    floating_base_stale_timeout_sec: 0.10
+    contact_state_stale_timeout_sec: 0.10
+
+    maximum_state_skew_sec: 0.05
+    maximum_contact_skew_sec: 0.05
+
+    validate_source_timestamp: true
+    validate_receipt_age: true
+    reject_excessive_future_timestamp: true
+
+  readiness:
+
+    all_required_inputs_must_be_valid: true
+    all_required_inputs_must_be_fresh: true
+    state_stream_skew_must_be_valid: true
+
+    invalid_input_sets_wbc_ready_false: true
+    stale_input_sets_wbc_ready_false: true
+
+    stale_state_reuse_for_motion_permitted: false
+
+    position_reference_generation_on_invalid_state_permitted: false
+    actuator_command_generation_on_invalid_state_permitted: false
+
+  control_authority:
+
+    state_adapter_may_command_actuators: false
+    state_adapter_may_send_follow_joint_trajectory: false
+    state_adapter_may_activate_controller: false
+
+    command_output_enabled_during_section_05_05_03: false
+
+  state_source_policy:
+
+    direct_joint_states_subscription_by_wbc_adapter:
+      permitted: false
+
+    simulation:
+      normal_joint_state_origin: mujoco
+      simulator_state_may_be_used_for_validation: true
+
+    physical_robot:
+      normal_joint_state_origin: real_motor_controller_stack
+      floating_base_origin: estimator
+      contact_origin: validated_contact_pipeline
+
+    simulator_ground_truth_as_production_physical_state:
+      permitted: false
+
+  invariants:
+
+    logical_joint_count: 25
+    command_joint_count: 23
+
+    left_wrist_yaw_remains_state_only: true
+    right_wrist_yaw_remains_state_only: true
+
+    simulation_passive_toes_excluded: true
+
+    pinocchio_nq: 32
+    pinocchio_nv: 31

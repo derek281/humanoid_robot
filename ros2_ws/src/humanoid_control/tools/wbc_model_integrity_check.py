@@ -81,62 +81,64 @@ def load_json(
 def find_controller_joints(
     document: Any,
 ) -> list[str]:
+    """
+    Return the first ROS 2 controller joint list.
 
-    if isinstance(
-        document,
-        dict,
-    ):
+    Supports ordinary controller keys and wildcard keys such as:
 
-        if (
-            "safe_effort_controller"
-            in document
-        ):
+        /**/position_trajectory_controller
+        /**/safe_effort_controller
 
-            block = document[
-                "safe_effort_controller"
-            ]
+    Layer 05-05 does not depend on the textual controller key name.
+    The authoritative command order is validated against whichever
+    controller configuration is explicitly supplied through
+    --controller-config.
+    """
 
-            if isinstance(
-                block,
-                dict,
-            ):
+    if isinstance(document, dict):
 
-                params = block.get(
-                    "ros__parameters",
-                    {},
+        params = document.get(
+            "ros__parameters"
+        )
+
+        if isinstance(params, dict):
+
+            joints = params.get(
+                "joints"
+            )
+
+            if (
+                isinstance(joints, list)
+                and all(
+                    isinstance(name, str)
+                    for name in joints
                 )
-
-                if isinstance(
-                    params,
-                    dict,
-                ):
-
-                    joints = params.get(
-                        "joints"
-                    )
-
-                    if isinstance(
-                        joints,
-                        list,
-                    ):
-
-                        return [
-                            str(name)
-                            for name in joints
-                        ]
+            ):
+                return list(joints)
 
         for value in document.values():
 
-            result = (
-                find_controller_joints(
-                    value
-                )
+            result = find_controller_joints(
+                value
+            )
+
+            if result:
+                return result
+
+    elif isinstance(document, list):
+
+        for value in document:
+
+            result = find_controller_joints(
+                value
             )
 
             if result:
                 return result
 
     return []
+
+
 
 
 def collect_mjcf_joint_names(
@@ -822,7 +824,7 @@ def main() -> None:
 
         print()
         print(
-            "safe_effort_controller order:"
+            "controller config order:"
         )
 
         for index, name in enumerate(

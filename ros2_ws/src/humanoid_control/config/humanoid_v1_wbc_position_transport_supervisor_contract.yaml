@@ -1,0 +1,221 @@
+schema_version: 1
+
+humanoid_wbc_position_transport_supervisor_contract:
+
+  robot: Humanoid
+
+  layer:
+    chapter: "05-05"
+    section: "05-05.11"
+
+  purpose:
+    description: >
+      Fail-closed command-source arbitration and WBC trajectory
+      transport authorization between the validated WBC position
+      reference path and the Layer 05-03 position controller.
+
+  architecture:
+
+    upstream_wbc_runtime_supervisor_reused: true
+
+    duplicate_qp_fault_state_machine_permitted: false
+
+    upstream_reference_pipeline:
+      - "05-05.08 generalized-acceleration extraction"
+      - "05-05.09 bounded q/qdot/qddot integration"
+      - "05-05.10 JointTrajectory construction"
+
+    final_target_controller:
+      value: position_trajectory_controller
+
+    layer04_retains_final_command_authority:
+      value: true
+
+  sources:
+
+    states:
+      - NONE
+      - HOLD
+      - POSE_ACTION
+      - WBC
+
+    default_state:
+      value: NONE
+
+    direct_wbc_to_pose_action_transition_permitted:
+      value: false
+
+    direct_pose_action_to_wbc_transition_permitted:
+      value: false
+
+    hold_required_between_motion_sources:
+      value: true
+
+  common_transport_gates:
+
+    layer04_motion_permitted:
+      required: true
+
+    estop_clear:
+      required: true
+
+    controller_ready:
+      required: true
+
+    missing_or_false_gate_fails_closed:
+      value: true
+
+  wbc_transport_gates:
+
+    synchronized_state_ready:
+      required: true
+
+    wbc_supervisor_accepted:
+      required: true
+
+    wbc_fault_latched:
+      required_value: false
+
+    position_reference_integrator_initialized:
+      required: true
+
+    canonical_reference_valid:
+      required: true
+
+    trajectory_adapter_output_valid:
+      required: true
+
+    competing_pose_action_active:
+      required_value: false
+
+  wbc_entry:
+
+    direct_entry_from_none_permitted:
+      value: false
+
+    hold_state_required_before_entry:
+      value: true
+
+    fresh_integrator_reinitialization_required:
+      value: true
+
+    reinitialization_position_source:
+      value: fresh_measured_command_joint_position
+
+    reinitialization_velocity_source:
+      value: fresh_measured_command_joint_velocity
+
+    stale_previous_wbc_reference_as_entry_state_permitted:
+      value: false
+
+  wbc_exit:
+
+    loss_of_required_gate:
+      target_state: HOLD
+
+    source_change:
+      target_state: HOLD
+
+    competing_pose_action:
+      target_state: HOLD
+
+    stale_reference_advance_permitted:
+      value: false
+
+    stale_nonzero_velocity_reuse_permitted:
+      value: false
+
+  hold_semantics:
+
+    wbc_transport_allowed:
+      value: false
+
+    reference_behavior:
+      position: last_safe_position
+      velocity: zero
+      acceleration: zero
+
+    controller_deactivation_required_by_this_supervisor:
+      value: false
+
+  fault_semantics:
+
+    upstream_wbc_fault_latch_is_authoritative:
+      value: true
+
+    automatic_wbc_fault_reset_permitted:
+      value: false
+
+    estop_reset_permitted:
+      value: false
+
+    safety_fault_reset_permitted:
+      value: false
+
+    automatic_wbc_restart_after_fault_clear_permitted:
+      value: false
+
+  pose_action_semantics:
+
+    dashboard_follow_joint_trajectory_path_remains_external:
+      value: true
+
+    this_supervisor_sends_pose_action_goals:
+      value: false
+
+    pose_action_source_blocks_wbc_transport:
+      value: true
+
+  runtime:
+
+    pure_transport_authorization_logic_enabled:
+      value: true
+
+    wbc_trajectory_publication_enabled:
+      value: false
+
+    production_wbc_streaming_enabled:
+      value: false
+
+    ros_publisher_implemented_in_this_section:
+      value: false
+
+  control_authority:
+
+    may_publish_effort:
+      value: false
+
+    may_claim_ros2_control:
+      value: false
+
+    may_activate_controller:
+      value: false
+
+    may_switch_controller:
+      value: false
+
+    may_clear_estop:
+      value: false
+
+    may_reset_upstream_wbc_fault:
+      value: false
+
+    may_bypass_layer04:
+      value: false
+
+  acceptance:
+
+    valid_reference_does_not_imply_transport_authority:
+      value: true
+
+    all_wbc_transport_gates_required:
+      value: true
+
+    source_conflict_fails_closed:
+      value: true
+
+    direct_motion_source_switch_fails_to_hold:
+      value: true
+
+    explicit_hold_transition_required:
+      value: true

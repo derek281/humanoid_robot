@@ -1,0 +1,247 @@
+schema_version: 1
+
+wbc_task_reference_contract:
+
+  robot: asimov_v1
+
+  layer:
+    chapter: "05-05"
+    section: "05-05.05"
+
+  purpose:
+    description: >
+      Defines solver-independent motion references consumed by the
+      WBC QP objective layer. References describe desired motion and
+      desired task accelerations. They are not actuator commands.
+
+  coordinate_contracts:
+
+    joint_state_order:
+      source: asimov_v1_wbc_joint_contract.yaml
+      key: wbc_joint_contract.state_joint_order
+      dimension: 25
+
+    generalized_acceleration:
+      dimension: 31
+
+    final_position_command:
+      source: asimov_v1_wbc_joint_contract.yaml
+      key: wbc_joint_contract.command_joint_order
+      dimension: 23
+
+  reference_domain:
+    output_quantity: desired_task_acceleration
+
+    direct_torque_command: false
+    direct_effort_command: false
+    direct_position_controller_command: false
+    direct_follow_joint_trajectory_goal: false
+
+    qp_internal_effort_solution_permitted: true
+
+  tasks:
+
+    posture:
+      enabled_by_contract: true
+      dimension: 25
+      coordinates: canonical_wbc_joint_state_order
+
+      law:
+        type: pd_plus_feedforward
+        expression: >
+          qddot_des = qddot_ff
+          + Kp * (q_ref - q)
+          + Kd * (qdot_ref - qdot)
+
+      qp_builder:
+        function: build_posture_objective
+
+      wrist_yaw_state_components_included: true
+      wrist_yaw_actuator_command_generated: false
+
+    com_translation:
+      enabled_by_contract: true
+      dimension: 3
+      frame: odom_or_explicit_reference_frame
+
+      law:
+        type: pd_plus_feedforward
+        expression: >
+          a_des = a_ff
+          + Kp * (p_ref - p)
+          + Kd * (v_ref - v)
+
+      qp_builder:
+        function: build_acceleration_task_objective
+
+      standing_planar_reference:
+        topic: /humanoid/control/standing_reference
+        message_type: humanoid_control_msgs/msg/StandingReferenceState
+        reference_valid_required: true
+
+        supplied_components:
+          - x
+          - y
+
+        z_reference_must_come_from_separate_qualified_source: true
+
+    pelvis_orientation:
+      enabled_by_contract: true
+      dimension: 3
+      coordinates: tangent_space_orientation_error
+
+      law:
+        type: pd_plus_feedforward
+        expression: >
+          alpha_des = alpha_ff
+          + Kp * orientation_error
+          + Kd * (omega_ref - omega)
+
+      qp_builder:
+        function: build_acceleration_task_objective
+
+      quaternion_difference_must_be_converted_to_3d_error_upstream: true
+
+    swing_foot_translation:
+      enabled_by_contract: true
+      dimension: 3
+
+      law:
+        type: pd_plus_feedforward
+
+      qp_builder:
+        function: build_acceleration_task_objective
+
+      active_only_for_non_support_foot: true
+
+    swing_foot_orientation:
+      enabled_by_contract: true
+      dimension: 3
+      coordinates: tangent_space_orientation_error
+
+      law:
+        type: pd_plus_feedforward
+
+      qp_builder:
+        function: build_acceleration_task_objective
+
+      active_only_for_non_support_foot: true
+
+  contact_mode_task_policy:
+
+    DOUBLE:
+      support_feet:
+        - left_foot
+        - right_foot
+
+      permitted_single_swing_feet: []
+
+    LEFT:
+      support_feet:
+        - left_foot
+
+      permitted_single_swing_feet:
+        - right_foot
+
+    RIGHT:
+      support_feet:
+        - right_foot
+
+      permitted_single_swing_feet:
+        - left_foot
+
+    FLIGHT:
+      support_feet: []
+
+      permitted_single_swing_feet:
+        - left_foot
+        - right_foot
+
+    support_foot_and_swing_task_may_conflict: false
+
+  hard_vs_soft_policy:
+
+    rigid_support_contact:
+      qp_role: hard_constraint
+      not_soft_tracking_task: true
+
+    posture:
+      qp_role: soft_objective
+
+    com_translation:
+      qp_role: soft_objective
+
+    pelvis_orientation:
+      qp_role: soft_objective
+
+    swing_foot:
+      qp_role: soft_objective
+
+    physical_dynamics:
+      qp_role: hard_constraint
+
+  regularization:
+
+    generalized_acceleration:
+      permitted: true
+
+    internal_actuator_effort:
+      permitted: true
+      actuator_command_semantics: false
+
+    contact_wrench:
+      permitted: true
+
+  numeric_parameter_policy:
+
+    production_task_gains_qualified: false
+    production_task_weights_qualified: false
+
+    reason: >
+      Numerical WBC task gains and relative objective weights require
+      later simulation and physical qualification. Section 05-05.05
+      defines semantics, dimensions, safety and reference ownership.
+
+    every_runtime_gain_must_be:
+      finite: true
+      non_negative: true
+
+    every_runtime_weight_must_be:
+      finite: true
+      non_negative: true
+
+  reference_validity:
+
+    valid_wbc_input_state_required: true
+    finite_reference_values_required: true
+
+    stale_reference_reuse_for_motion_permitted: false
+    invalid_reference_may_generate_motion: false
+
+  ownership:
+
+    standing_reference:
+      existing_interface: true
+      topic: /humanoid/control/standing_reference
+      planar_com_reference_only: true
+
+    walking_reference:
+      interface_qualified: false
+      runtime_enabled: false
+
+    task_reference_layer_may_claim_ros2_control: false
+    task_reference_layer_may_activate_controller: false
+
+  invariants:
+
+    task_reference_is_not_actuator_command: true
+
+    posture_dimension: 25
+
+    qp_generalized_acceleration_dimension: 31
+
+    final_position_command_dimension: 23
+
+    support_contact_overrides_incompatible_swing_task: true
+
+    torque_remains_internal_qp_quantity: true
