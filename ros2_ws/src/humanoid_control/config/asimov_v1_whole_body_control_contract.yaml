@@ -178,9 +178,26 @@ whole_body_control:
       owner: higher_level_manipulation
 
   output_contract:
-    candidate_topic:
+    primary_motion_output:
+      type: joint_position_reference
+      command_joint_count: 23
+      joint_order_source: layer_05_03_authoritative_command_joint_contract
+      transport_owner: layer_05_05_position_reference_adapter
+      target_controller: position_trajectory_controller
+      target_action: /position_trajectory_controller/follow_joint_trajectory
+      direct_controller_action_permitted: false
+
+    legacy_effort_candidate:
       name: /humanoid/control/effort_candidate
       element_count: 23
+      publication_enabled: false
+      actuator_command_use_permitted: false
+
+    internal_dynamics_outputs:
+      generalized_acceleration_solution_permitted: true
+      actuator_effort_solution_permitted: true
+      contact_force_solution_permitted: true
+      actuator_effort_is_actuator_command: false
 
     direct_safe_effort_output:
       permitted: false
@@ -193,11 +210,13 @@ whole_body_control:
 
   safety_ownership:
     layer_04_retains_final_command_authority: true
+    layer_05_03_position_contract_must_be_satisfied: true
 
     wbc_may_authorize_command_gate: false
     wbc_may_reset_safety_faults: false
     wbc_may_clear_estop: false
     wbc_may_activate_effort_controller: false
+    wbc_may_activate_position_controller: false
 
     solver_failure_may_reuse_stale_nonzero_command: false
 
@@ -208,10 +227,20 @@ whole_body_control:
       layer_05_03_controller_may_own_qualified_interfaces: true
 
     whole_body_mode:
-      candidate_flows_through_layer_04: true
+      wbc_direct_controller_claim_permitted: false
+      position_reference_adapter_required: true
+      legacy_effort_candidate_path_enabled: false
 
   runtime:
     wbc_node_created: false
     solver_selected: false
     rigid_body_backend_selected: false
+
+    # Torque/effort remains an internal WBC dynamics quantity only.
     nonzero_runtime_effort_enabled: false
+
+    # Position-reference runtime is intentionally disabled until the
+    # later Layer 05-05 position-reference generation sections.
+    position_reference_runtime_enabled: false
+
+    legacy_effort_output_enabled: false
