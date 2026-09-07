@@ -1,0 +1,518 @@
+# syntax=docker/dockerfile:1.7
+
+# ============================================================
+# Humanoid Robot
+# Virtual Jetson Orin NX — Full Jetson Software Role
+#
+# Build host:
+#   WinDev PC / WSL2 / AMD64
+#
+# Current runtime target:
+#   Ubuntu 22.04 VirtualBox VM / AMD64
+#
+# Future physical target:
+#   Jetson Orin NX / ARM64 / JetPack-compatible base image
+#
+# Jetson-owned software scope:
+#
+#   Layer 02 device interfaces connected to Jetson
+#     02-03 Intel RealSense D435i
+#     02-04 SLAMTEC LPX-T1M4 LiDAR   [latest project ownership override]
+#     02-06 ReSpeaker XVF3800 microphone array
+#     02-07 Speaker output
+#
+#   Layer 06
+#     perception / YOLO / segmentation
+#     depth and pose estimation
+#     plane/table processing
+#     human detection / scene state
+#     SLAM / localization / navigation
+#     MoveIt manipulation planning
+#
+#   Layer 07
+#     skill manager / reusable robot skills
+#     task sequencing / lifecycle
+#
+#   Layer 08
+#     speech interface plumbing
+#     STT/TTS application dependencies from offline wheels
+#     AI / multimodal / VLA application dependencies from offline wheels
+#
+# IMPORTANT:
+#   - This image does NOT own actuator command authority or safety authority.
+#   - /joint_states must come from MuJoCo in simulation or the real
+#     motor/controller stack on physical hardware.
+#   - No virtual joint-state publisher is installed as the normal source.
+#   - Virtual hardware fixtures remain validation sources only.
+#   - Layer 08 STT/TTS/LLM/VLA engines are intentionally not invented here;
+#     their selected Python/model runtimes must be pinned in
+#     docker/jetson/requirements.txt and supplied in the offline wheel/model
+#     libraries.
+#
+# Offline-first policy:
+#   - Base image must already exist locally.
+#   - APT packages come only from offline_apt.
+#   - Python wheels come only from offline_wheels.
+#   - Vendor source comes only from vendor_source.
+#   - No git clone, apt Internet repository, or pip Internet index is used.
+# ============================================================
+
+ARG BASE_IMAGE=ros:humble-ros-base-jammy
+FROM ${BASE_IMAGE}
+
+ARG TARGETARCH
+ARG ROS_DISTRO=humble
+ARG HUMANOID_COMPUTER_ROLE=jetson_orin_nx
+ARG HUMANOID_HARDWARE_MODE=virtual
+ARG COLCON_PACKAGES_SELECT=""
+ARG HUMANOID_JETSON_ROOT_PACKAGES="humanoid_lidar humanoid_audio_msgs humanoid_microphone humanoid_speaker humanoid_perception humanoid_slam humanoid_navigation humanoid_audio humanoid_skills humanoid_ai"
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV ROS_DISTRO=${ROS_DISTRO}
+ENV HUMANOID_COMPUTER_ROLE=${HUMANOID_COMPUTER_ROLE}
+ENV HUMANOID_HARDWARE_MODE=${HUMANOID_HARDWARE_MODE}
+ENV HUMANOID_ROOT=/opt/humanoid
+ENV HUMANOID_WS=/opt/humanoid/ros2_ws
+ENV HUMANOID_VENDOR=/opt/humanoid/vendor
+ENV HUMANOID_MODELS=/opt/humanoid/models
+ENV LANG=C.UTF-8
+ENV LC_ALL=C.UTF-8
+ENV PYTHONUNBUFFERED=1
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1
+ENV PIP_NO_CACHE_DIR=1
+ENV ROS_DOMAIN_ID=0
+ENV RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+ENV HUMANOID_AI_ACCELERATOR=cpu
+ENV HUMANOID_TENSORRT_AVAILABLE=0
+ENV CUDA_VISIBLE_DEVICES=""
+ENV HUMANOID_LAYER_06_ENABLED=1
+ENV HUMANOID_LAYER_07_ENABLED=1
+ENV HUMANOID_LAYER_08_ENABLED=1
+ENV HUMANOID_REALSENSE_DEVICE=d435i
+ENV HUMANOID_LIDAR_DEVICE=lpx_t1m4
+ENV HUMANOID_MICROPHONE_DEVICE=respeaker_xvf3800
+ENV HUMANOID_SPEAKER_BACKEND=alsa
+ENV HUMANOID_LPX_T1_IP=192.168.11.2
+ENV HUMANOID_LPX_T1_UDP_PORT=8089
+ENV HUMANOID_REALSENSE_BACKEND=virtual
+ENV HUMANOID_LIDAR_BACKEND=virtual
+ENV HUMANOID_MICROPHONE_BACKEND=virtual
+ENV HUMANOID_SPEAKER_MODE=virtual
+
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+RUN set -eux; \
+    echo "TARGETARCH=${TARGETARCH}"; \
+    echo "ROS_DISTRO=${ROS_DISTRO}"; \
+    echo "HUMANOID_COMPUTER_ROLE=${HUMANOID_COMPUTER_ROLE}"; \
+    echo "HUMANOID_HARDWARE_MODE=${HUMANOID_HARDWARE_MODE}"; \
+    test "${HUMANOID_COMPUTER_ROLE}" = "jetson_orin_nx"; \
+    test "${HUMANOID_HARDWARE_MODE}" = "virtual"
+
+# ============================================================
+# OFFLINE APT REPOSITORY
+# Build context must provide Packages/Packages.gz + all required .deb files.
+# ============================================================
+
+COPY --from=offline_apt / /opt/offline/apt/
+
+RUN set -eux; \
+    rm -f /etc/apt/sources.list.d/*.list || true; \
+    rm -f /etc/apt/sources.list.d/*.sources || true; \
+    printf '%s\n' 'deb [trusted=yes] file:/opt/offline/apt ./' > /etc/apt/sources.list
+
+# ============================================================
+# SYSTEM / DEVELOPMENT / DEVICE DEPENDENCIES
+# ============================================================
+
+RUN set -eux; \
+    apt-get -o Acquire::Languages=none update; \
+    apt-get install -y --no-install-recommends \
+        build-essential \
+        cmake \
+        ninja-build \
+        pkg-config \
+        git \
+        curl \
+        wget \
+        ca-certificates \
+        gnupg \
+        lsb-release \
+        iproute2 \
+        iputils-ping \
+        net-tools \
+        netcat-openbsd \
+        dnsutils \
+        ethtool \
+        procps \
+        psmisc \
+        usbutils \
+        libusb-1.0-0 \
+        libusb-1.0-0-dev \
+        dfu-util \
+        udev \
+        alsa-utils \
+        libasound2 \
+        libasound2-dev \
+        pulseaudio-utils \
+        libsndfile1 \
+        libsndfile1-dev \
+        libsamplerate0 \
+        libsamplerate0-dev \
+        libportaudio2 \
+        portaudio19-dev \
+        sox \
+        libsox-fmt-all \
+        ffmpeg \
+        v4l-utils \
+        python3 \
+        python3-dev \
+        python3-pip \
+        python3-setuptools \
+        python3-wheel \
+        python3-yaml \
+        python3-numpy \
+        python3-scipy \
+        python3-opencv \
+        python3-pil \
+        python3-usb \
+        python3-pyaudio \
+        python3-rosdep \
+        python3-colcon-common-extensions \
+        python3-vcstool \
+        libopencv-dev \
+        libeigen3-dev \
+        libpcl-dev \
+        libyaml-cpp-dev \
+        libsqlite3-dev \
+        libopenblas-dev \
+        liblapack-dev; \
+    apt-get clean; \
+    rm -rf /var/lib/apt/lists/*
+
+# ============================================================
+# ROS 2 COMMON / DISTRIBUTED RUNTIME
+# ============================================================
+
+RUN set -eux; \
+    apt-get -o Acquire::Languages=none update; \
+    apt-get install -y --no-install-recommends \
+        ros-humble-rmw-cyclonedds-cpp \
+        ros-humble-rmw-fastrtps-cpp \
+        ros-humble-action-msgs \
+        ros-humble-lifecycle-msgs \
+        ros-humble-sensor-msgs \
+        ros-humble-std-msgs \
+        ros-humble-std-srvs \
+        ros-humble-geometry-msgs \
+        ros-humble-nav-msgs \
+        ros-humble-map-msgs \
+        ros-humble-trajectory-msgs \
+        ros-humble-control-msgs \
+        ros-humble-diagnostic-msgs \
+        ros-humble-diagnostic-updater \
+        ros-humble-message-filters \
+        ros-humble-tf2 \
+        ros-humble-tf2-ros \
+        ros-humble-tf2-geometry-msgs \
+        ros-humble-tf2-sensor-msgs \
+        ros-humble-robot-state-publisher \
+        ros-humble-rosbag2 \
+        ros-humble-rosbag2-storage-default-plugins; \
+    apt-get clean; \
+    rm -rf /var/lib/apt/lists/*
+
+# ============================================================
+# LAYER 02 — JETSON-CONNECTED DEVICE INTERFACES
+#   02-03 RealSense D435i
+#   02-04 LPX-T1M4 LiDAR — latest ownership override: Jetson
+#   02-06 ReSpeaker XVF3800
+#   02-07 Speaker
+# ============================================================
+
+RUN set -eux; \
+    apt-get -o Acquire::Languages=none update; \
+    apt-get install -y --no-install-recommends \
+        ros-humble-image-transport \
+        ros-humble-image-proc \
+        ros-humble-depth-image-proc \
+        ros-humble-image-geometry \
+        ros-humble-camera-info-manager \
+        ros-humble-cv-bridge \
+        ros-humble-vision-opencv \
+        ros-humble-realsense2-camera \
+        ros-humble-realsense2-description \
+        ros-humble-audio-common \
+        ros-humble-audio-common-msgs \
+        ros-humble-audio-capture \
+        ros-humble-audio-play; \
+    apt-get clean; \
+    rm -rf /var/lib/apt/lists/*
+
+# ============================================================
+# LAYER 06 — PERCEPTION / SLAM / LOCALIZATION / NAV / MANIPULATION
+# Project registry:
+#   06-01 YOLO object detection
+#   06-02 YOLO segmentation
+#   06-03 Depth and pose estimation
+#   06-04 Table/plane detection
+#   06-05 Object-relation processing
+#   06-06 Human detection
+#   06-07 Scene-state builder
+#   06-08 SLAM
+#   06-09 Localization
+#   06-10 Navigation planner
+#   06-11 Manipulation / MoveIt move-group integration
+# ============================================================
+
+RUN set -eux; \
+    apt-get -o Acquire::Languages=none update; \
+    apt-get install -y --no-install-recommends \
+        ros-humble-vision-msgs \
+        ros-humble-pcl-ros \
+        ros-humble-pcl-conversions \
+        ros-humble-pointcloud-to-laserscan \
+        ros-humble-robot-localization \
+        ros-humble-slam-toolbox \
+        ros-humble-rtabmap-ros \
+        ros-humble-navigation2 \
+        ros-humble-nav2-bringup \
+        ros-humble-moveit \
+        ros-humble-moveit-setup-assistant; \
+    apt-get clean; \
+    rm -rf /var/lib/apt/lists/*
+
+# ============================================================
+# LAYER 07 — SKILL MANAGER / REUSABLE SKILLS
+# Layer 07 exact component IDs are not yet frozen. The custom humanoid_skills
+# package remains authoritative; BehaviorTree.CPP is orchestration support.
+# ============================================================
+
+RUN set -eux; \
+    apt-get -o Acquire::Languages=none update; \
+    apt-get install -y --no-install-recommends \
+        ros-humble-behaviortree-cpp-v3; \
+    apt-get clean; \
+    rm -rf /var/lib/apt/lists/*
+
+# ============================================================
+# LAYER 08 — VOICE / AI / VLA / HUMAN INTERACTION
+# 08-01 speech interface = microphone input + STT + TTS + speaker output.
+# Exact STT/TTS/LLM/VLA engines are not yet selected in the authoritative
+# project documents, so this Dockerfile does not silently choose one.
+# Application runtimes are pinned in docker/jetson/requirements.txt.
+# ============================================================
+
+# ============================================================
+# OFFLINE PYTHON WHEELHOUSE
+# ============================================================
+
+COPY --from=offline_wheels / /opt/offline/wheels/
+COPY docker/jetson/requirements.txt /tmp/humanoid_jetson_requirements.txt
+
+RUN set -eux; \
+    if grep -qEv '^[[:space:]]*(#|$)' /tmp/humanoid_jetson_requirements.txt; then \
+        python3 -m pip install \
+            --no-index \
+            --find-links=/opt/offline/wheels \
+            -r /tmp/humanoid_jetson_requirements.txt; \
+    else \
+        echo "INFO: requirements.txt is empty; no project-specific AI/STT/TTS runtime has been selected yet."; \
+    fi
+
+# ============================================================
+# DIRECTORY LAYOUT
+# ============================================================
+
+RUN set -eux; \
+    mkdir -p \
+        ${HUMANOID_ROOT} \
+        ${HUMANOID_WS}/src \
+        ${HUMANOID_VENDOR} \
+        ${HUMANOID_MODELS} \
+        /etc/humanoid \
+        /var/log/humanoid
+
+# ============================================================
+# VENDOR SOURCE — SLAMTEC / RESPEAKER
+# vendor_source must contain:
+#   /sllidar_ros2
+#   /reSpeaker_XVF3800_USB_4MIC_ARRAY
+# ============================================================
+
+COPY --from=vendor_source /sllidar_ros2 ${HUMANOID_WS}/src/vendor/sllidar_ros2
+COPY --from=vendor_source /reSpeaker_XVF3800_USB_4MIC_ARRAY ${HUMANOID_VENDOR}/reSpeaker_XVF3800_USB_4MIC_ARRAY
+
+RUN set -eux; \
+    find ${HUMANOID_VENDOR}/reSpeaker_XVF3800_USB_4MIC_ARRAY \
+        -type f -name 'xvf_host' -exec chmod +x {} \; || true
+
+# ============================================================
+# HUMANOID ROBOT SOURCE
+# .dockerignore should exclude build/install/log/node_modules/__pycache__.
+# ============================================================
+
+COPY ros2_ws/src/ ${HUMANOID_WS}/src/
+
+# ============================================================
+# VERIFY IMPORTANT FRAMEWORKS
+# ============================================================
+
+RUN set -eux; \
+    source /opt/ros/${ROS_DISTRO}/setup.bash; \
+    echo "=== Layer 02 frameworks ==="; \
+    ros2 pkg prefix realsense2_camera; \
+    ros2 pkg prefix image_transport; \
+    echo "=== Layer 06 frameworks ==="; \
+    ros2 pkg prefix vision_msgs; \
+    ros2 pkg prefix slam_toolbox; \
+    ros2 pkg prefix robot_localization; \
+    ros2 pkg prefix nav2_bringup; \
+    ros2 pkg prefix moveit_ros_move_group; \
+    echo "=== Layer 07 framework ==="; \
+    ros2 pkg prefix behaviortree_cpp_v3
+
+# ============================================================
+# BUILD JETSON-OWNED PROJECT ROOTS + THEIR WORKSPACE DEPENDENCIES
+# ============================================================
+
+WORKDIR ${HUMANOID_WS}
+
+RUN set -eux; \
+    source /opt/ros/${ROS_DISTRO}/setup.bash; \
+    rm -rf build install log; \
+    mapfile -t WORKSPACE_PACKAGES < <(colcon list --names-only); \
+    printf '%s\n' "${WORKSPACE_PACKAGES[@]}" > /tmp/humanoid_workspace_packages.txt; \
+    if [[ -n "${COLCON_PACKAGES_SELECT}" ]]; then \
+        echo "Explicit Jetson package selection: ${COLCON_PACKAGES_SELECT}"; \
+        colcon build \
+            --merge-install \
+            --packages-select ${COLCON_PACKAGES_SELECT} \
+            --cmake-args -DCMAKE_BUILD_TYPE=Release; \
+    else \
+        JETSON_ROOTS=(); \
+        for pkg in ${HUMANOID_JETSON_ROOT_PACKAGES}; do \
+            if grep -qx "${pkg}" /tmp/humanoid_workspace_packages.txt; then \
+                JETSON_ROOTS+=("${pkg}"); \
+            else \
+                echo "INFO: Jetson root package not implemented/present yet: ${pkg}"; \
+            fi; \
+        done; \
+        if (( ${#JETSON_ROOTS[@]} > 0 )); then \
+            echo "Building Jetson roots and dependencies: ${JETSON_ROOTS[*]}"; \
+            colcon build \
+                --merge-install \
+                --packages-up-to "${JETSON_ROOTS[@]}" \
+                --cmake-args -DCMAKE_BUILD_TYPE=Release; \
+        else \
+            echo "ERROR: no Jetson-owned Humanoid root package was found in ros2_ws/src."; \
+            exit 2; \
+        fi; \
+    fi
+
+# ============================================================
+# JETSON ROLE / LAYER CONTRACT
+# ============================================================
+
+RUN printf '%s\n' \
+    '# Humanoid Robot — Virtual Jetson Orin NX ownership contract' \
+    'COMPUTER_ROLE=jetson_orin_nx' \
+    'HARDWARE_MODE=virtual' \
+    '' \
+    'LAYER_02_03_REALSENSE=enabled' \
+    'LAYER_02_04_LPX_T1M4=enabled' \
+    'LAYER_02_06_RESPEAKER_XVF3800=enabled' \
+    'LAYER_02_07_SPEAKER=enabled' \
+    '' \
+    'LAYER_06_PERCEPTION_SLAM_LOCALIZATION_NAVIGATION_MANIPULATION=enabled' \
+    'LAYER_07_SKILLS=enabled' \
+    'LAYER_08_VOICE_AI_VLA_HRI=enabled' \
+    '' \
+    'ACTUATOR_COMMAND_AUTHORITY=disabled' \
+    'FINAL_SAFETY_AUTHORITY=disabled' \
+    'JOINT_STATE_SOURCE=external_mujoco_or_real_motor_stack' \
+    > /etc/humanoid/jetson_layers.conf
+
+# ============================================================
+# DEVICE CONTRACT
+# ============================================================
+
+RUN printf '%s\n' \
+    '# Humanoid Robot — Jetson Orin NX device ownership' \
+    'REALSENSE_MODEL=D435i' \
+    'REALSENSE_INTERFACE=USB3' \
+    'REALSENSE_BACKEND_DEFAULT=virtual' \
+    '' \
+    'LIDAR_MODEL=SLAMTEC_LPX_T1M4' \
+    'LIDAR_INTERFACE=ETHERNET_UDP' \
+    'LIDAR_DEFAULT_IP=192.168.11.2' \
+    'LIDAR_DEFAULT_UDP_PORT=8089' \
+    'LIDAR_BACKEND_DEFAULT=virtual' \
+    '' \
+    'MICROPHONE_MODEL=RESPEAKER_XVF3800' \
+    'MICROPHONE_INTERFACE=USB_AUDIO_LIBUSB' \
+    'MICROPHONE_BACKEND_DEFAULT=virtual' \
+    '' \
+    'SPEAKER_INTERFACE=ALSA' \
+    'SPEAKER_BACKEND_DEFAULT=virtual' \
+    > /etc/humanoid/jetson_devices.conf
+
+# ============================================================
+# CONTAINER ENTRYPOINT
+# ============================================================
+
+RUN printf '%s\n' \
+    '#!/usr/bin/env bash' \
+    'set -e' \
+    '' \
+    'source "/opt/ros/${ROS_DISTRO}/setup.bash"' \
+    '' \
+    'if [ -f "/opt/humanoid/ros2_ws/install/setup.bash" ]; then' \
+    '    source "/opt/humanoid/ros2_ws/install/setup.bash"' \
+    'fi' \
+    '' \
+    'echo "============================================================"' \
+    'echo " HUMANOID ROBOT — VIRTUAL JETSON ORIN NX"' \
+    'echo "============================================================"' \
+    'echo " Computer role      : ${HUMANOID_COMPUTER_ROLE}"' \
+    'echo " Hardware mode      : ${HUMANOID_HARDWARE_MODE}"' \
+    'echo " ROS distribution   : ${ROS_DISTRO}"' \
+    'echo " ROS_DOMAIN_ID      : ${ROS_DOMAIN_ID}"' \
+    'echo " RMW                 : ${RMW_IMPLEMENTATION}"' \
+    'echo " AI accelerator      : ${HUMANOID_AI_ACCELERATOR}"' \
+    'echo " Layer 06            : ${HUMANOID_LAYER_06_ENABLED}"' \
+    'echo " Layer 07            : ${HUMANOID_LAYER_07_ENABLED}"' \
+    'echo " Layer 08            : ${HUMANOID_LAYER_08_ENABLED}"' \
+    'echo " RealSense backend   : ${HUMANOID_REALSENSE_BACKEND}"' \
+    'echo " LiDAR backend       : ${HUMANOID_LIDAR_BACKEND}"' \
+    'echo " Microphone backend  : ${HUMANOID_MICROPHONE_BACKEND}"' \
+    'echo " Speaker backend     : ${HUMANOID_SPEAKER_MODE}"' \
+    'echo "============================================================"' \
+    '' \
+    'exec "$@"' \
+    > /usr/local/bin/humanoid_jetson_entrypoint.sh
+
+RUN chmod +x /usr/local/bin/humanoid_jetson_entrypoint.sh
+
+# ============================================================
+# INTERACTIVE SHELL ENVIRONMENT
+# ============================================================
+
+RUN printf '%s\n' \
+    '' \
+    '# Humanoid Robot ROS 2 environment' \
+    'source /opt/ros/humble/setup.bash' \
+    'if [ -f /opt/humanoid/ros2_ws/install/setup.bash ]; then' \
+    '    source /opt/humanoid/ros2_ws/install/setup.bash' \
+    'fi' \
+    >> /etc/bash.bashrc
+
+LABEL org.humanoid.role="jetson_orin_nx" \
+      org.humanoid.hardware_mode="virtual" \
+      org.humanoid.layers="02-03,02-04,02-06,02-07,06,07,08" \
+      org.humanoid.os="ubuntu22.04" \
+      org.humanoid.ros="humble"
+
+WORKDIR ${HUMANOID_ROOT}
+ENTRYPOINT ["/usr/local/bin/humanoid_jetson_entrypoint.sh"]
+CMD ["sleep", "infinity"]
