@@ -86,6 +86,8 @@ setup(
             "support_polygon_estimator = humanoid_control.support_polygon_estimator:main",
             'stand_pose_node = humanoid_control.stand_pose_node:main',
             'standing_ankle_balance_node = humanoid_control.standing_ankle_balance_node:main',
+            'standing_position_balance_node = humanoid_control.standing_position_balance_node:main',
+            'humanoid_position_reference_coordinator = humanoid_control.position_reference_coordinator:main',
             "single_joint_impedance_test_node = humanoid_control.single_joint_impedance_test_node:main",
             "dual_elbow_impedance_test_node = humanoid_control.dual_elbow_impedance_test_node:main",
             'joint_impedance_tuner_node = humanoid_control.joint_impedance_tuner_node:main',

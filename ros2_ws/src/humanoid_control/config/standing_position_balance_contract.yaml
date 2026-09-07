@@ -1,0 +1,81 @@
+standing_position_balance_contract:
+
+  schema_version: 1
+  robot_name: "Humanoid"
+
+  architecture:
+    controller_owner: "layer_05_06"
+
+    actuator_command_type: "joint_position"
+    command_joint_count: 23
+
+    whole_body_control_enabled: false
+    whole_body_qp_enabled: false
+    impedance_control_enabled: false
+    direct_effort_output_allowed: false
+
+    final_controller:
+      type: "JointTrajectoryController"
+      name: "/position_trajectory_controller"
+
+  initial_scope:
+    standing_only: true
+    required_support: "DOUBLE"
+
+    walking_enabled: false
+    single_support_enabled: false
+    swing_foot_enabled: false
+    stepping_recovery_enabled: false
+
+  nominal_reference:
+    source: "current_measured_joint_configuration"
+    capture_on_authorization: true
+    bumpless_takeover_required: true
+
+  command_contract:
+    exactly_23_joints: true
+    partial_joint_commands_allowed: false
+
+    state_only_joints:
+      - left_wrist_yaw_joint
+      - right_wrist_yaw_joint
+
+  balance_correction:
+    ankle_enabled: true
+
+    hip_enabled_initially: false
+    knee_enabled_initially: false
+
+    target_pelvis_roll_rad: 0.0
+    target_pelvis_pitch_rad: 0.0
+
+  mandatory_inputs:
+    synchronized_state_topic: "/humanoid/state/synchronized"
+    floating_base_topic: "/humanoid/state/floating_base"
+    contact_state_topic: "/humanoid/state/contact"
+    fall_state_topic: "/humanoid/state/fall"
+
+    power_state_topic: "/humanoid/state/power"
+    joint_limit_status_topic: "/humanoid/safety/joint_limit_status"
+    thermal_status_topic: "/humanoid/safety/thermal_status"
+    estop_status_topic: "/humanoid/safety/estop_status"
+
+  shadow_output:
+    candidate_topic: "/humanoid/control/standing_position_reference_candidate"
+    correction_topic: "/humanoid/control/standing_position_correction"
+    status_topic: "/humanoid/control/standing_position_balance_status"
+
+    direct_jtc_connection_allowed: false
+
+  safety:
+    fail_closed: true
+
+    require_power_valid: true
+    require_joint_limit_ok: true
+    require_thermal_ok: true
+    require_estop_clear: true
+    require_upright: true
+    require_double_support: true
+
+    stale_command_reuse_allowed: false
+    automatic_rearm_allowed: false

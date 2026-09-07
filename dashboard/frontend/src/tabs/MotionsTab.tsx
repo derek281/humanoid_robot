@@ -1394,7 +1394,17 @@ function PositionActionWorkspace({
       stepIndex: number,
     ) => {
 
+      log(
+        `Execute pose clicked · step=${stepIndex}`,
+      );
+
+
       if (!draftAction) {
+
+        log(
+          'Execute pose blocked · no draft action',
+        );
+
         return;
       }
 
@@ -1405,6 +1415,16 @@ function PositionActionWorkspace({
         ];
 
 
+      if (!step) {
+
+        log(
+          `Execute pose blocked · step ${stepIndex} not found`,
+        );
+
+        return;
+      }
+
+
       const pose =
         poseDrafts[
           step.pose_id
@@ -1412,8 +1432,18 @@ function PositionActionWorkspace({
 
 
       if (!pose) {
+
+        log(
+          `Execute pose blocked · pose ${step.pose_id} not found`,
+        );
+
         return;
       }
+
+
+      log(
+        `Submitting ${pose.name} · ${step.duration.toFixed(2)} s`,
+      );
 
 
       try {
@@ -1443,14 +1473,30 @@ function PositionActionWorkspace({
 
 
         log(
-          `Executed ${pose.name} · ${result.transition_duration_sec.toFixed(2)} s`,
+          `Executed ${pose.name} · ${result.transition_duration_sec.toFixed(2)} s · request=${result.request_id}`,
         );
 
       }
-      catch {
+      catch (error) {
+
+        const message =
+          error instanceof Error
+          ?
+          error.message
+          :
+          String(
+            error,
+          );
+
+
+        console.error(
+          'Execute pose failed',
+          error,
+        );
+
 
         log(
-          `Pose execution failed: ${pose.name}`,
+          `Pose execution failed · ${pose.name} · ${message}`,
         );
       }
     };

@@ -959,6 +959,11 @@ class EstopSupervisorNode(Node):
     def _build_payload(
         self,
     ) -> dict[str, Any]:
+
+        # Layer 04-05:
+        # Fail closed unless simulation qualification is
+        # explicitly established below.
+        simulation_qualification_complete = False
         self._output_sequence += 1
 
         receipt_age = (
