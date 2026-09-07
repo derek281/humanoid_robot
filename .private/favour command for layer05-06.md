@@ -132,6 +132,76 @@ ros2 launch \
   use_sim_time:=true
 ```
 
+# terminal 9
+
+```bash
+cd /home/member1/robot_project/humanoid_robot/ros2_ws
+
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+
+ros2 run \
+  humanoid_control \
+  humanoid_position_reference_coordinator \
+  --ros-args \
+  -p use_sim_time:=true \
+  -p command_mode:=shadow \
+  -p active_command_output_enabled:=false \
+  > /tmp/humanoid_position_reference_coordinator_shadow.log \
+  2>&1 &
+```
+# terminal 10
+
+```bash
+source /opt/ros/humble/setup.bash
+source /home/member1/robot_project/humanoid_robot/ros2_ws/install/setup.bash
+
+ros2 launch \
+  humanoid_control \
+  standing_position_balance.launch.py \
+  > /tmp/standing_position_balance.log \
+  2>&1 &
+```
+
+# terminal 11
+
+```bash
+cd /home/member1/robot_project/humanoid_robot/dashboard/backend
+
+uvicorn app.main:app \
+  --reload \
+  --host 0.0.0.0 \
+  --port 8000
+```
+
+# terminal 12
+
+```bash
+cd /home/member1/robot_project/humanoid_robot/dashboard/frontend
+
+export PATH="$HOME/.local/opt/node/bin:$PATH"
+
+npm run dev \
+  -- \
+  --host 0.0.0.0 \
+  --port 4173 \
+  --strictPort
+```
+
+# terminal 13
+
+```bash
+cd /home/member1/robot_project/humanoid_robot/ros2_ws
+
+source /opt/ros/humble/setup.bash
+
+source install/setup.bash
+
+ros2 launch \
+  humanoid_dashboard_bridge \
+  layer02_70_distributed_health.launch.py
+```
+
 
 
 

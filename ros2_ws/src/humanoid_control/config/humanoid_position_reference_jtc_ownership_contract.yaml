@@ -1,0 +1,186 @@
+schema_version: humanoid.position-reference-jtc-ownership.v1
+
+section:
+  id: "05-06.03.17"
+  title: "Position-Reference Coordinator JTC Ownership Handoff"
+
+architecture:
+  control_method: synchronized_joint_position_control
+  command_joint_count: 23
+
+  whole_body_control_enabled: false
+  qp_control_enabled: false
+  torque_control_enabled: false
+
+  final_position_relationship: "q_final = q_nominal + delta_q_balance"
+
+interfaces:
+
+  dashboard_nominal:
+    topic: "/humanoid/control/dashboard_position_nominal_candidate"
+    type: "trajectory_msgs/msg/JointTrajectory"
+    role: "upstream nominal intention"
+
+  balance_correction:
+    topic: "/humanoid/control/standing_position_correction"
+    type: "humanoid_control_msgs/msg/JointPositionCorrection"
+    role: "bounded additive balance correction"
+
+  coordinator_candidate:
+    topic: "/humanoid/control/position_reference_coordinator_candidate"
+    type: "trajectory_msgs/msg/JointTrajectory"
+    role: "composed position reference"
+
+  jtc_feedback:
+    topic: "/position_trajectory_controller/controller_state"
+    role: "feedback and validation only"
+
+  jtc_action:
+    name: "/position_trajectory_controller/follow_joint_trajectory"
+    type: "control_msgs/action/FollowJointTrajectory"
+
+  jtc_topic:
+    topic: "/position_trajectory_controller/joint_trajectory"
+    type: "trajectory_msgs/msg/JointTrajectory"
+
+ownership:
+
+  simultaneous_jtc_command_owners_allowed: false
+
+  shadow_mode:
+
+    dashboard_direct_jtc_owner: true
+    coordinator_jtc_owner: false
+
+    coordinator_candidate_actuator_connected: false
+
+    description: >
+      Existing validated architecture. Dashboard remains the
+      FollowJointTrajectory client while the coordinator performs
+      nominal-plus-balance composition only in shadow mode.
+
+  active_mode:
+
+    dashboard_direct_jtc_owner: false
+    coordinator_jtc_owner: true
+
+    coordinator_candidate_actuator_connected: true
+
+    allowed_coordinator_transports:
+      - "action_once"
+      - "continuous_topic"
+
+    coordinator_transports_mutually_exclusive: true
+
+    description: >
+      Dashboard supplies only the validated nominal intention.
+      The coordinator is the sole downstream
+      JointTrajectoryController command owner. The coordinator
+      uses exactly one startup-selected transport: action_once
+      or continuous_topic, never both simultaneously.
+
+coordinator:
+
+  default_mode: "shadow"
+
+  default_active_transport: "action_once"
+
+  allowed_active_transports:
+    - "action_once"
+    - "continuous_topic"
+
+  allowed_modes:
+    - "shadow"
+    - "active"
+
+  invalid_mode_behavior: "fail_closed"
+
+  nominal_source:
+    topic: "/humanoid/control/dashboard_position_nominal_candidate"
+
+  correction_source:
+    topic: "/humanoid/control/standing_position_correction"
+
+  feedback_source:
+    topic: "/position_trajectory_controller/controller_state"
+
+  final_reference:
+    relationship: "q_final = q_nominal + delta_q_balance"
+    command_joint_count: 23
+
+dashboard:
+
+  role_after_active_handoff: "nominal_source_only"
+
+  responsibilities:
+    - "receive Dashboard position-action requests"
+    - "validate request schema"
+    - "validate canonical 23-joint command"
+    - "validate requested positions"
+    - "validate requested duration"
+    - "publish validated nominal candidate"
+    - "publish request/state metadata"
+
+  prohibited_in_active_mode:
+    - "direct FollowJointTrajectory goal to JTC"
+    - "direct publication to JTC joint_trajectory topic"
+
+safety:
+
+  fail_closed: true
+
+  require_canonical_23_joint_order: true
+  require_finite_nominal: true
+  require_finite_balance_correction: true
+  require_fresh_nominal: true
+  require_fresh_balance_correction: true
+
+  prohibit_multiple_jtc_owners: true
+
+  active_mode_requires:
+    - "dashboard direct JTC command path disabled"
+    - "coordinator JTC command path enabled"
+    - "exactly one JTC command owner"
+    - "exactly one coordinator JTC transport when ACTIVE"
+    - "valid Dashboard nominal"
+    - "valid balance correction"
+    - "canonical 23-joint contract"
+    - "finite composed reference"
+
+  invalid_input_behavior:
+    issue_new_motion_command: false
+
+transition:
+
+  shadow_to_active:
+
+    requirements:
+      - "Dashboard direct JTC ownership disabled"
+      - "Selected coordinator JTC transport available"
+      - "No second JTC command owner detected"
+      - "Required nominal and correction inputs valid"
+      - "23-joint composition valid"
+
+    simultaneous_owner_window_allowed: false
+
+  active_to_shadow:
+
+    requirements:
+      - "Coordinator stops issuing JTC commands"
+      - "No overlapping JTC owner activation"
+
+validation:
+
+  dashboard_jtc_equivalence_tolerance_rad: 0.025
+
+  shadow_candidate_requires_actuator_subscriber: false
+
+  active_acceptance_requires:
+    - "exactly one JTC command owner"
+    - "bounded nonzero balance correction test"
+    - "zero-correction active test"
+    - "stale-input fail-closed test"
+    - "safety-gate fail-closed test"
+    - "bumpless handoff test"
+    - "continuous balance-correction refresh test"
+    - "no simultaneous action/topic coordinator transport"

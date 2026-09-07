@@ -39,6 +39,7 @@
   </export>
 
   <depend>trajectory_msgs</depend>
+  <depend>control_msgs</depend>
   <depend>std_msgs</depend>
   <depend>controller_manager_msgs</depend>
 </package>

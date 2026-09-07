@@ -30,6 +30,7 @@ from rclpy.node import Node
 
 from std_msgs.msg import String
 
+from trajectory_msgs.msg import JointTrajectory
 from trajectory_msgs.msg import (
     JointTrajectoryPoint,
 )
@@ -57,6 +58,13 @@ class PositionTrajectoryClient(Node):
     )
 
 
+    NOMINAL_CANDIDATE_TOPIC = (
+        "/humanoid/control/"
+        "dashboard_position_nominal_candidate"
+    )
+
+
+
     def __init__(
         self,
     ):
@@ -64,6 +72,38 @@ class PositionTrajectoryClient(Node):
         super().__init__(
             "dashboard_position_trajectory_client"
         )
+
+
+        # Layer 05-06.03.17:
+        #
+        # Startup-exclusive command ownership mode.
+        #
+        # direct_jtc:
+        #     existing validated behavior; this node owns
+        #     the JTC FollowJointTrajectory ActionClient.
+        #
+        # nominal_only:
+        #     this node publishes only the validated Dashboard
+        #     nominal candidate and creates NO JTC ActionClient.
+        self.declare_parameter(
+            "ownership_mode",
+            "direct_jtc",
+        )
+
+        self._ownership_mode = str(
+            self.get_parameter(
+                "ownership_mode"
+            ).value
+        ).strip().lower()
+
+        if self._ownership_mode not in (
+            "direct_jtc",
+            "nominal_only",
+        ):
+            raise ValueError(
+                "ownership_mode must be "
+                "direct_jtc or nominal_only"
+            )
 
 
         self._state_publisher = (
@@ -85,16 +125,33 @@ class PositionTrajectoryClient(Node):
         )
 
 
-        self._action_client = ActionClient(
-            self,
-            FollowJointTrajectory,
-            self.ACTION_NAME,
+        self._nominal_candidate_publisher = (
+            self.create_publisher(
+                JointTrajectory,
+                self.NOMINAL_CANDIDATE_TOPIC,
+                10,
+            )
         )
+
+        self._action_client = None
+
+        if self._ownership_mode == "direct_jtc":
+
+            self._action_client = ActionClient(
+                self,
+                FollowJointTrajectory,
+                self.ACTION_NAME,
+            )
 
 
         self._active = False
 
         self._active_request_id = None
+
+        # Layer 05-06:
+        # A validated nominal trajectory is retained here until
+        # the JTC action server explicitly accepts its goal.
+        self._pending_nominal_candidate = None
 
         self._sequence = 0
 
@@ -115,9 +172,23 @@ class PositionTrajectoryClient(Node):
         )
 
         self.get_logger().info(
-            "action="
-            + self.ACTION_NAME
+            "ownership_mode="
+            + self._ownership_mode
         )
+
+        if self._action_client is None:
+
+            self.get_logger().info(
+                "No direct JTC ActionClient created; "
+                "Dashboard nominal-only mode."
+            )
+
+        else:
+
+            self.get_logger().info(
+                "action="
+                + self.ACTION_NAME
+            )
 
 
     # =========================================================
@@ -268,6 +339,35 @@ class PositionTrajectoryClient(Node):
 
 
         # -----------------------------------------------------
+        # Ownership mode is startup-exclusive.
+        #
+        # Changing the parameter at runtime does NOT create or
+        # destroy an ActionClient. Reject requests until restart
+        # if the visible parameter differs from the startup mode.
+        # -----------------------------------------------------
+
+        configured_ownership_mode = str(
+            self.get_parameter(
+                "ownership_mode"
+            ).value
+        ).strip().lower()
+
+        if configured_ownership_mode != self._ownership_mode:
+
+            self._publish_state(
+                request_id=request_id,
+                stage="REJECTED",
+                accepted=False,
+                reason=(
+                    "ownership_mode is startup-only; "
+                    "restart node to change ownership"
+                ),
+            )
+
+            return
+
+
+        # -----------------------------------------------------
         # Do not allow overlapping pose transitions yet.
         # -----------------------------------------------------
 
@@ -337,19 +437,25 @@ class PositionTrajectoryClient(Node):
         # Controller/action availability
         # -----------------------------------------------------
 
-        if not self._action_client.server_is_ready():
+        if self._ownership_mode == "direct_jtc":
 
-            self._publish_state(
-                request_id=request_id,
-                stage="REJECTED",
-                accepted=False,
-                reason=(
-                    "FollowJointTrajectory "
-                    "action server is unavailable"
-                ),
-            )
+            if (
+                self._action_client is None
+                or
+                not self._action_client.server_is_ready()
+            ):
 
-            return
+                self._publish_state(
+                    request_id=request_id,
+                    stage="REJECTED",
+                    accepted=False,
+                    reason=(
+                        "FollowJointTrajectory "
+                        "action server is unavailable"
+                    ),
+                )
+
+                return
 
 
         # -----------------------------------------------------
@@ -425,6 +531,81 @@ class PositionTrajectoryClient(Node):
             point
         ]
 
+
+        # -----------------------------------------------------
+        # Layer 05-06 shadow nominal handoff.
+        #
+        # This is NOT an actuator command and has no JTC
+        # connection. It mirrors the fully validated Dashboard
+        # trajectory for position-reference coordination
+        # development.
+        # -----------------------------------------------------
+
+        nominal_candidate = JointTrajectory()
+
+        nominal_candidate.header.stamp = (
+            self.get_clock().now().to_msg()
+        )
+
+        nominal_candidate.joint_names = list(
+            goal.trajectory.joint_names
+        )
+
+        nominal_point = JointTrajectoryPoint()
+
+        nominal_point.positions = list(
+            point.positions
+        )
+
+        nominal_point.time_from_start.sec = (
+            point.time_from_start.sec
+        )
+
+        nominal_point.time_from_start.nanosec = (
+            point.time_from_start.nanosec
+        )
+
+        nominal_candidate.points = [
+            nominal_point
+        ]
+
+        # -----------------------------------------------------
+        # Ownership-mode split.
+        # -----------------------------------------------------
+
+        if self._ownership_mode == "nominal_only":
+
+            # The Dashboard's responsibility ends after local
+            # 23-joint validation and nominal publication.
+            #
+            # Do NOT publish SUCCEEDED here. Execution completion
+            # must eventually come from the coordinator/JTC path.
+            nominal_candidate.header.stamp = (
+                self.get_clock().now().to_msg()
+            )
+
+            self._nominal_candidate_publisher.publish(
+                nominal_candidate
+            )
+
+            self._publish_state(
+                request_id=request_id,
+                stage="NOMINAL_PUBLISHED",
+                accepted=True,
+                reason=(
+                    "validated Dashboard nominal published; "
+                    "no direct JTC goal sent"
+                ),
+            )
+
+            return
+
+
+        # direct_jtc keeps the previously validated semantics:
+        # publish the nominal only after JTC accepts the goal.
+        self._pending_nominal_candidate = (
+            nominal_candidate
+        )
 
         self._active = True
 
@@ -510,6 +691,47 @@ class PositionTrajectoryClient(Node):
             self._clear_active()
 
             return
+
+
+        # -----------------------------------------------------
+        # Layer 05-06 accepted nominal handoff.
+        #
+        # Reaching this point means:
+        #
+        #   goal_handle.accepted == True
+        #
+        # Therefore the shadow nominal now represents a
+        # trajectory accepted by the active JTC command path.
+        # -----------------------------------------------------
+
+        if self._pending_nominal_candidate is None:
+
+            self._publish_state(
+                request_id=request_id,
+                stage="FAILED",
+                accepted=False,
+                reason=(
+                    "JTC accepted the goal but no pending "
+                    "Dashboard nominal candidate exists"
+                ),
+            )
+
+            self._clear_active()
+
+            return
+
+
+        self._pending_nominal_candidate.header.stamp = (
+            self.get_clock().now().to_msg()
+        )
+
+
+        self._nominal_candidate_publisher.publish(
+            self._pending_nominal_candidate
+        )
+
+
+        self._pending_nominal_candidate = None
 
 
         self._publish_state(
@@ -629,6 +851,8 @@ class PositionTrajectoryClient(Node):
         self._active = False
 
         self._active_request_id = None
+
+        self._pending_nominal_candidate = None
 
 
 def main(
