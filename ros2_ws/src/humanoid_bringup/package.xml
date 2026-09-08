@@ -47,6 +47,18 @@
     humanoid_perception
   </exec_depend>
 
+  <exec_depend>
+    humanoid_audio_msgs
+  </exec_depend>
+
+  <exec_depend>
+    humanoid_microphone
+  </exec_depend>
+
+  <exec_depend>
+    humanoid_speaker
+  </exec_depend>
+
 
   <export>
 
