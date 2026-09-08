@@ -74,6 +74,8 @@ from .distributed_system_contract import distributed_system_contract
 from .distributed_ros2_contract import distributed_ros2_contract
 from .distributed_health import distributed_health
 from .virtual_jetson_perception import virtual_jetson_perception
+from .perception_api import perception_status
+from .perception_api import perception_debug_frame, perception_debug_status
 from .distributed_data_policy import distributed_data_policy
 
 
@@ -411,10 +413,10 @@ def dashboard_distributed_data_readiness():
 
 
 @app.get("/api/distributed/perception")
-def dashboard_virtual_jetson_perception():
-    """Read-only virtual Jetson perception status."""
+def dashboard_perception():
+    """Read-only ROS 2 YOLO perception status."""
 
-    return virtual_jetson_perception.status()
+    return perception_status()
 
 
 @app.post(
@@ -2219,7 +2221,26 @@ FRONTEND = (
 )
 
 
+
+@app.get("/api/perception/debug/status")
+def dashboard_perception_debug_status():
+    """Status of the real ROS 2 YOLO debug-image feed."""
+
+    return perception_debug_status()
+
+
+@app.get("/api/perception/debug/frame")
+def dashboard_perception_debug_frame():
+    """Latest image received from /perception/debug_image."""
+
+    return perception_debug_frame()
+
+
 if FRONTEND.exists():
+    
+
+
+
     app.mount(
         "/assets",
         StaticFiles(
@@ -2250,3 +2271,7 @@ if FRONTEND.exists():
             FRONTEND
             / "index.html"
         )
+
+
+
+

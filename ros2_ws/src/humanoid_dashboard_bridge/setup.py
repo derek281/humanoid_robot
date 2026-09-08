@@ -109,6 +109,8 @@ setup(
             'dashboard_virtual_lidar_fixture = humanoid_dashboard_bridge.virtual_lidar_fixture:main',
             'dashboard_realsense_depth_snapshot = humanoid_dashboard_bridge.realsense_depth_snapshot:main',
             'dashboard_realsense_rgb_snapshot = humanoid_dashboard_bridge.realsense_rgb_snapshot:main',
+            'dashboard_perception_snapshot_bridge = humanoid_dashboard_bridge.perception_snapshot_bridge:main',
+            'dashboard_perception_debug_snapshot_bridge = humanoid_dashboard_bridge.perception_debug_snapshot_bridge:main',
             'dashboard_virtual_realsense_fixture = humanoid_dashboard_bridge.virtual_realsense_fixture:main',
             "dashboard_virtual_joystick_sink = "
             "humanoid_dashboard_bridge."

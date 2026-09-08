@@ -1,6 +1,12 @@
 fake_camera_node:
   ros__parameters:
-    image_path: "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_perception/offline_pkg/06_TEST_IMAGES/bus.jpg"
-    output_topic: "/camera/color/image_raw"
-    frame_id: "camera_color_optical_frame"
+
+    image_directory: "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_perception/offline_pkg/06_TEST_IMAGES"
+
+    image_hold_sec: 3.0
+
     publish_rate_hz: 10.0
+
+    output_topic: "/camera/color/image_raw"
+
+    frame_id: "camera_color_optical_frame"

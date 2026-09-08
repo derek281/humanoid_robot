@@ -21,6 +21,8 @@ setup(
                 "launch/image_debug.launch.py",
                 "launch/fake_camera.launch.py",
                 "launch/fake_camera_debug.launch.py",
+                "launch/object_detection.launch.py",
+                "launch/fake_camera_object_detection.launch.py",
             ],
         ),
         (
@@ -28,6 +30,7 @@ setup(
             [
                 "config/image_debug.yaml",
                 "config/fake_camera.yaml",
+                "config/object_detection.yaml",
             ],
         ),
     ],

@@ -1,166 +1,387 @@
 #!/usr/bin/env python3
 
-import os
+from __future__ import annotations
+
+from pathlib import Path
 import time
 
 import cv2
 import rclpy
+
+from cv_bridge import CvBridge
 from rclpy.node import Node
 from sensor_msgs.msg import Image
-from cv_bridge import CvBridge
+
+
+DEFAULT_IMAGE_DIRECTORY = (
+    "/home/member1/robot_project/"
+    "humanoid_robot/ros2_ws/src/"
+    "humanoid_perception/offline_pkg/"
+    "06_TEST_IMAGES"
+)
+
+DEFAULT_TOPIC = (
+    "/camera/color/image_raw"
+)
+
+DEFAULT_FRAME_ID = (
+    "camera_color_optical_frame"
+)
 
 
 class FakeCameraNode(Node):
-    """
-    Phase 14 Step 06 - Step 2
-
-    Purpose:
-        Publish a saved image repeatedly as a ROS 2 camera image.
-
-    Publish:
-        /camera/color/image_raw
-
-    This allows YOLO object_detection_node.py development
-    before the real robot and real camera are ready.
-    """
 
     def __init__(self):
-        super().__init__("fake_camera_node")
+
+        super().__init__(
+            "fake_camera_node"
+        )
 
         self.declare_parameter(
-            "image_path",
-            "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_perception/offline_pkg/06_TEST_IMAGES/bus.jpg",
-        )
-        self.declare_parameter("output_topic", "/camera/color/image_raw")
-        self.declare_parameter("frame_id", "camera_color_optical_frame")
-        self.declare_parameter("publish_rate_hz", 10.0)
-
-        self.image_path = (
-            self.get_parameter("image_path")
-            .get_parameter_value()
-            .string_value
+            "image_directory",
+            DEFAULT_IMAGE_DIRECTORY,
         )
 
-        self.output_topic = (
-            self.get_parameter("output_topic")
-            .get_parameter_value()
-            .string_value
+        self.declare_parameter(
+            "image_hold_sec",
+            3.0,
         )
 
-        self.frame_id = (
-            self.get_parameter("frame_id")
-            .get_parameter_value()
-            .string_value
+        self.declare_parameter(
+            "publish_rate_hz",
+            10.0,
         )
 
-        self.publish_rate_hz = (
-            self.get_parameter("publish_rate_hz")
-            .get_parameter_value()
-            .double_value
+        self.declare_parameter(
+            "output_topic",
+            DEFAULT_TOPIC,
         )
+
+        self.declare_parameter(
+            "frame_id",
+            DEFAULT_FRAME_ID,
+        )
+
+
+        self.image_directory = Path(
+            str(
+                self.get_parameter(
+                    "image_directory"
+                ).value
+            )
+        )
+
+        self.image_hold_sec = float(
+            self.get_parameter(
+                "image_hold_sec"
+            ).value
+        )
+
+        self.publish_rate_hz = float(
+            self.get_parameter(
+                "publish_rate_hz"
+            ).value
+        )
+
+        self.output_topic = str(
+            self.get_parameter(
+                "output_topic"
+            ).value
+        )
+
+        self.frame_id = str(
+            self.get_parameter(
+                "frame_id"
+            ).value
+        )
+
+
+        if self.image_hold_sec <= 0.0:
+
+            self.image_hold_sec = 3.0
+
 
         if self.publish_rate_hz <= 0.0:
+
             self.publish_rate_hz = 10.0
+
 
         self.bridge = CvBridge()
 
-        self.image_pub = self.create_publisher(
-            Image,
-            self.output_topic,
-            10,
+
+        self.image_paths = (
+            self._discover_images()
         )
 
-        self.cv_image = self.load_image(self.image_path)
 
-        timer_period = 1.0 / self.publish_rate_hz
+        if not self.image_paths:
 
-        self.timer = self.create_timer(
-            timer_period,
-            self.timer_callback,
+            raise RuntimeError(
+                "No JPG/JPEG/PNG test images found in "
+                f"{self.image_directory}"
+            )
+
+
+        self.images = []
+
+        for image_path in self.image_paths:
+
+            image = cv2.imread(
+                str(
+                    image_path
+                ),
+                cv2.IMREAD_COLOR,
+            )
+
+            if image is None:
+
+                self.get_logger().warning(
+                    "Skipping unreadable image: "
+                    f"{image_path}"
+                )
+
+                continue
+
+
+            self.images.append(
+                (
+                    image_path,
+                    image,
+                )
+            )
+
+
+        if not self.images:
+
+            raise RuntimeError(
+                "Test image files were found, "
+                "but none could be decoded"
+            )
+
+
+        self.current_index = 0
+
+        self.last_switch_monotonic = (
+            time.monotonic()
         )
 
-        self.frame_count = 0
-        self.start_time = time.time()
 
-        self.get_logger().info("======================================")
-        self.get_logger().info("Fake Camera Node started")
-        self.get_logger().info(f"Image path:     {self.image_path}")
-        self.get_logger().info(f"Publishing to:  {self.output_topic}")
-        self.get_logger().info(f"Frame ID:       {self.frame_id}")
-        self.get_logger().info(f"Rate:           {self.publish_rate_hz} Hz")
-        self.get_logger().info("======================================")
-
-    def load_image(self, image_path: str):
-        if not os.path.exists(image_path):
-            self.get_logger().warn(
-                f"Image file not found: {image_path}. Creating fallback image."
+        self.publisher = (
+            self.create_publisher(
+                Image,
+                self.output_topic,
+                10,
             )
-            return self.create_fallback_image()
+        )
 
-        image = cv2.imread(image_path)
 
-        if image is None:
-            self.get_logger().warn(
-                f"Failed to read image: {image_path}. Creating fallback image."
+        self.timer = (
+            self.create_timer(
+                1.0
+                /
+                self.publish_rate_hz,
+                self.publish_frame,
             )
-            return self.create_fallback_image()
+        )
 
-        return image
 
-    def create_fallback_image(self):
-        image = 255 * self.zeros_image(480, 640)
+        self.get_logger().info(
+            "Fake camera image-sequence mode started"
+        )
 
-        cv2.putText(
+        self.get_logger().info(
+            f"topic={self.output_topic}"
+        )
+
+        self.get_logger().info(
+            f"image_directory={self.image_directory}"
+        )
+
+        self.get_logger().info(
+            f"image_count={len(self.images)}"
+        )
+
+        self.get_logger().info(
+            f"image_hold_sec={self.image_hold_sec:.2f}"
+        )
+
+        self.get_logger().info(
+            f"publish_rate_hz={self.publish_rate_hz:.2f}"
+        )
+
+
+        for index, (
+            image_path,
             image,
-            "Fallback Fake Camera",
-            (80, 240),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            1.0,
-            (0, 0, 255),
-            2,
-        )
+        ) in enumerate(
+            self.images
+        ):
 
-        return image
-
-    def zeros_image(self, height: int, width: int):
-        import numpy as np
-        return np.zeros((height, width, 3), dtype=np.uint8)
-
-    def timer_callback(self):
-        msg = self.bridge.cv2_to_imgmsg(
-            self.cv_image,
-            encoding="bgr8",
-        )
-
-        msg.header.stamp = self.get_clock().now().to_msg()
-        msg.header.frame_id = self.frame_id
-
-        self.image_pub.publish(msg)
-
-        self.frame_count += 1
-
-        if self.frame_count % int(self.publish_rate_hz * 5) == 0:
-            elapsed = time.time() - self.start_time
-            fps = self.frame_count / elapsed if elapsed > 0 else 0.0
+            height, width = (
+                image.shape[:2]
+            )
 
             self.get_logger().info(
-                f"Published frames: {self.frame_count}, average FPS: {fps:.1f}"
+                f"[{index + 1}] "
+                f"{image_path.name} "
+                f"{width}x{height}"
             )
+
+
+        self._log_current_image()
+
+
+    def _discover_images(self):
+
+        if not self.image_directory.exists():
+
+            raise RuntimeError(
+                "Image directory does not exist: "
+                f"{self.image_directory}"
+            )
+
+
+        supported_extensions = {
+            ".jpg",
+            ".jpeg",
+            ".png",
+        }
+
+
+        paths = sorted(
+            path
+            for path
+            in self.image_directory.iterdir()
+            if (
+                path.is_file()
+                and
+                path.suffix.lower()
+                in supported_extensions
+            )
+        )
+
+
+        return paths
+
+
+    def _log_current_image(self):
+
+        image_path, image = (
+            self.images[
+                self.current_index
+            ]
+        )
+
+        height, width = (
+            image.shape[:2]
+        )
+
+        self.get_logger().info(
+            "Showing test image "
+            f"{self.current_index + 1}/"
+            f"{len(self.images)}: "
+            f"{image_path.name} "
+            f"({width}x{height}) "
+            f"for {self.image_hold_sec:.1f} s"
+        )
+
+
+    def _switch_image_if_needed(self):
+
+        now = (
+            time.monotonic()
+        )
+
+
+        if (
+            now
+            -
+            self.last_switch_monotonic
+            <
+            self.image_hold_sec
+        ):
+
+            return
+
+
+        self.current_index = (
+            self.current_index
+            +
+            1
+        ) % len(
+            self.images
+        )
+
+
+        self.last_switch_monotonic = (
+            now
+        )
+
+
+        self._log_current_image()
+
+
+    def publish_frame(self):
+
+        self._switch_image_if_needed()
+
+
+        _, image = (
+            self.images[
+                self.current_index
+            ]
+        )
+
+
+        message = (
+            self.bridge.cv2_to_imgmsg(
+                image,
+                encoding="bgr8",
+            )
+        )
+
+
+        message.header.stamp = (
+            self.get_clock()
+            .now()
+            .to_msg()
+        )
+
+        message.header.frame_id = (
+            self.frame_id
+        )
+
+
+        self.publisher.publish(
+            message
+        )
 
 
 def main(args=None):
-    rclpy.init(args=args)
+
+    rclpy.init(
+        args=args
+    )
 
     node = FakeCameraNode()
 
     try:
-        rclpy.spin(node)
-    except KeyboardInterrupt:
-        node.get_logger().info("Keyboard interrupt. Shutting down.")
 
-    node.destroy_node()
-    rclpy.shutdown()
+        rclpy.spin(
+            node
+        )
+
+    except KeyboardInterrupt:
+
+        pass
+
+    finally:
+
+        node.destroy_node()
+
+        rclpy.shutdown()
 
 
 if __name__ == "__main__":
+
     main()

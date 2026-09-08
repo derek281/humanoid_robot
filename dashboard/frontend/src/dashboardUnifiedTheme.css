@@ -5413,3 +5413,91 @@ button[class*="stop"]:hover,
 
 }
 
+
+
+/*
+ * Layer 06-01:
+ * /perception/debug_image already contains YOLO annotations.
+ * Do not draw a second browser-side bounding-box overlay.
+ */
+.object-detection-overlay-disabled {
+  display: none !important;
+}
+
+
+/*
+ * Layer 06-01 Dashboard YOLO image.
+ * Stretch /perception/debug_image to the complete
+ * Object Detection Results viewport.
+ */
+.overview-object-detection .object-detection-image {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: fill !important;
+  display: block;
+}
+
+/*
+ * Layer 06-01 YOLO debug image final geometry.
+ *
+ * Keep original /perception/debug_image aspect ratio.
+ * Scale image so its HEIGHT exactly matches the
+ * Object Detection Results image viewport height.
+ * Width is calculated automatically.
+ */
+
+.overview-object-detection .object-detection-image-wrap {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+}
+
+.overview-object-detection .object-detection-image {
+  height: 100% !important;
+  width: auto !important;
+
+  max-width: none !important;
+  max-height: none !important;
+
+  object-fit: contain !important;
+
+  flex: 0 0 auto !important;
+
+  display: block !important;
+}
+
+
+/*
+ * Layer 06-01 YOLO image geometry
+ *
+ * - preserve original aspect ratio
+ * - image height = dashboard box height
+ * - center image horizontally and vertically
+ * - crop only if the resulting width exceeds the box
+ */
+
+.overview-object-detection .object-detection-image-wrap {
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.overview-object-detection .object-detection-image {
+  position: absolute !important;
+
+  top: 50% !important;
+  left: 50% !important;
+
+  height: 100% !important;
+  width: auto !important;
+
+  max-width: none !important;
+  max-height: none !important;
+
+  transform: translate(-50%, -50%) !important;
+
+  object-fit: contain !important;
+
+  display: block !important;
+}
+

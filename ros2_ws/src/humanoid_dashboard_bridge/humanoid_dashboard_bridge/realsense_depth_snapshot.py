@@ -1,7 +1,7 @@
 """Dashboard 02-62 virtual RealSense depth PNG snapshot bridge.
 
 Input:
-  /dashboard_bridge/virtual/realsense/depth/image_raw
+  /camera/depth/image_raw
 
 Source format:
   sensor_msgs/Image
@@ -35,7 +35,7 @@ from sensor_msgs.msg import Image
 
 
 DEPTH_TOPIC=(
-    "/dashboard_bridge/virtual/realsense/depth/image_raw"
+    "/camera/depth/image_raw"
 )
 
 
