@@ -2236,6 +2236,16 @@ def dashboard_perception_debug_frame():
     return perception_debug_frame()
 
 
+
+# Dashboard observed ROS publish-rate API
+from app.publish_rate_api import publish_rate_status
+
+
+@app.get("/api/publish-rates")
+def dashboard_publish_rate_status():
+    return publish_rate_status()
+
+
 if FRONTEND.exists():
     
 

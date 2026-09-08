@@ -119,7 +119,7 @@ function verifyVirtualSafety(
   ) {
 
     throw new Error(
-      "Unsafe virtual LiDAR API contract",
+      "Unsafe LiDAR API contract",
     );
   }
 }

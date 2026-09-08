@@ -1,17 +1,9 @@
+import { PublishRateCorner } from "./PublishRateCorner";
 import {
   useEffect,
   useRef,
   useState,
 } from "react";
-
-import {
-  getRealSenseRgbFrameUrl,
-} from "../realsenseRgbApi";
-
-import {
-  getRealSenseDepthFrameUrl,
-} from "../realsenseDepthApi";
-
 
 const API_BASE =
   import.meta.env.VITE_API_BASE ??
@@ -359,6 +351,41 @@ function ObjectDetectionView() {
   );
 
 
+
+  /*
+   * The displayed YOLO image refreshes independently from
+   * the perception metadata API.
+   *
+   * 200 ms = 5 Hz dashboard image update.
+   */
+  useEffect(
+    () => {
+
+      const imageTimer =
+        window.setInterval(
+          () => {
+
+            setFrameNonce(
+              Date.now()
+            );
+
+          },
+          200,
+        );
+
+
+      return () => {
+
+        window.clearInterval(
+          imageTimer
+        );
+      };
+
+    },
+    []
+  );
+
+
   return (
     <section
       className="
@@ -554,224 +581,17 @@ function ObjectDetectionView() {
 }
 
 
-function DepthView() {
-
-  const [
-    frameNonce,
-    setFrameNonce,
-  ] =
-    useState(
-      Date.now()
-    );
-
-
-  useEffect(
-    () => {
-
-      const timer =
-        window.setInterval(
-          () => {
-
-            setFrameNonce(
-              Date.now()
-            );
-
-          },
-          500,
-        );
-
-
-      return () => {
-
-        window.clearInterval(
-          timer
-        );
-      };
-
-    },
-    []
-  );
-
-
-  return (
-    <section
-      className="
-        dashboard-card
-        overview-depth-card
-      "
-    >
-
-      <header
-        className="overview-perception-header"
-      >
-
-        <div>
-
-          <div className="dashboard-card-title">
-            Depth Image Raw
-          </div>
-
-          <div className="dashboard-muted">
-            RealSense D435i depth
-          </div>
-
-        </div>
-
-        <span className="dashboard-status-ok">
-          VIRTUAL ONLINE
-        </span>
-
-      </header>
-
-
-      <div
-        className="overview-half-image-wrap"
-      >
-
-        <img
-          src={
-            `${
-              getRealSenseDepthFrameUrl()
-            }?t=${frameNonce}`
-          }
-          alt="RealSense depth frame"
-        />
-
-      </div>
-
-    </section>
-  );
-}
-
-
-function RgbdMapView() {
-
-  const [
-    rgbNonce,
-    setRgbNonce,
-  ] =
-    useState(
-      Date.now()
-    );
-
-
-  useEffect(
-    () => {
-
-      const timer =
-        window.setInterval(
-          () => {
-
-            setRgbNonce(
-              Date.now()
-            );
-
-          },
-          500,
-        );
-
-
-      return () => {
-
-        window.clearInterval(
-          timer
-        );
-      };
-
-    },
-    []
-  );
-
-
-  return (
-    <section
-      className="
-        dashboard-card
-        overview-rgbd-card
-      "
-    >
-
-      <header
-        className="overview-perception-header"
-      >
-
-        <div>
-
-          <div className="dashboard-card-title">
-            RGB-D Map
-          </div>
-
-          <div className="dashboard-muted">
-            RGB-D perception visualization
-          </div>
-
-        </div>
-
-        <span className="dashboard-status-ok">
-          VIRTUAL
-        </span>
-
-      </header>
-
-
-      <div
-        className="rgbd-map-wrap"
-      >
-
-        <img
-          src={
-            `${
-              getRealSenseRgbFrameUrl()
-            }?t=${rgbNonce}`
-          }
-          alt="RGB-D visualization source"
-          className="rgbd-map-rgb"
-        />
-
-
-        <img
-          src={
-            `${
-              getRealSenseDepthFrameUrl()
-            }?t=${rgbNonce}`
-          }
-          alt=""
-          className="rgbd-map-depth"
-        />
-
-
-        <div
-          className="rgbd-map-label"
-        >
-          RGB + DEPTH
-        </div>
-
-      </div>
-
-    </section>
-  );
-}
-
-
 export function OverviewPerceptionPanel() {
 
   return (
     <div
-      className="overview-perception-grid"
+      className="
+        overview-perception-grid
+        overview-perception-grid-single
+      "
     >
 
       <ObjectDetectionView />
-
-
-      <div
-        className="overview-perception-side"
-      >
-
-        <DepthView />
-
-        <RgbdMapView />
-
-      </div>
 
     </div>
   );

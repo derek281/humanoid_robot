@@ -19,7 +19,6 @@ import { FaultHistoryPanel, CommandHistoryPanel, RuntimeConfigPanel, BackendConn
 import { CalibrationJointGraph } from "./components/CalibrationJointGraph";
 import { OverviewPerceptionPanel } from "./components/OverviewPerceptionPanel";
 import { MotionsTab } from './tabs/MotionsTab';
-
 const joints = [
   'left_hip_yaw',
   'left_hip_roll',
@@ -338,9 +337,7 @@ function Overview({
           }
         />
       </div>
-
-
-      <div className="dashboard-section-grid">
+<div className="dashboard-section-grid">
 
         {/* Dashboard 02-80.3 MuJoCo hidden: model is not the physical humanoid */}
 {false && (
@@ -356,72 +353,7 @@ function Overview({
       </div>
 
 
-      <Card title="Subsystem health">
-
-        <div className="health-grid">
-
-          <span>
-            GX5-25
-            {' '}
-            <b>
-              {t.sensors.imu_hz.toFixed(1)} Hz
-            </b>
-          </span>
-
-
-          <span>
-            LPX-T1M4
-            {' '}
-            <b>
-              {t.sensors.lidar_hz.toFixed(1)} Hz
-            </b>
-          </span>
-
-
-          <span>
-            RealSense
-            {' '}
-            <b>
-              HEALTHY
-            </b>
-          </span>
-
-
-          <span>
-            NanoPC
-            {' '}
-            <b>
-              {t.compute.nanopc_cpu.toFixed(0)}% CPU
-            </b>
-          </span>
-
-
-          <span>
-            Jetson
-            {' '}
-            <b>
-              {t.compute.jetson_gpu.toFixed(0)}% GPU
-            </b>
-          </span>
-
-
-          <span>
-            BMS
-            {' '}
-            <b>
-              {
-                t.battery.bms_ok
-                ?
-                'OK'
-                :
-                'FAULT'
-              }
-            </b>
-          </span>
-
-        </div>
-
-      </Card>
+      
     </>
   );
 }
