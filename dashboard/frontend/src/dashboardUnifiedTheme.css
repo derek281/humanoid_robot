@@ -5501,3 +5501,201 @@ button[class*="stop"]:hover,
   display: block !important;
 }
 
+
+
+/* ==========================================================
+ * Overview — ROS publish-rate corner
+ * ========================================================== */
+
+.overview-publish-rate-row {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin: 0 0 10px 0;
+}
+
+.publish-rate-corner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.publish-rate-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px;
+  border: 1px solid var(--dashboard-border);
+  border-radius: 7px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.publish-rate-label {
+  opacity: 0.78;
+}
+
+.publish-rate-online strong {
+  color: var(--dashboard-ok);
+}
+
+.publish-rate-offline strong {
+  color: #e06a6a;
+}
+
+
+/* ==========================================================
+ * Overview — object detection now occupies full width
+ * formerly used by Object Detection + Depth column.
+ * ========================================================== */
+
+.dashboard-section-grid > .overview-perception-grid {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  max-width: none !important;
+}
+
+.overview-perception-grid-single {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100% !important;
+  max-width: none !important;
+}
+
+.overview-perception-grid-single .overview-object-detection {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  max-width: none !important;
+}
+
+
+/*
+ * Keep the YOLO image centered.
+ * Keep original aspect ratio.
+ * Fit image height to the available image box.
+ */
+
+.overview-object-detection .object-detection-image-wrap {
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.overview-object-detection .object-detection-image {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+
+  height: 100% !important;
+  width: auto !important;
+
+  max-width: none !important;
+  max-height: none !important;
+
+  transform: translate(-50%, -50%) !important;
+
+  display: block !important;
+}
+
+
+@media (max-width: 900px) {
+
+  .overview-publish-rate-row {
+    justify-content: flex-start;
+  }
+
+  .publish-rate-corner {
+    justify-content: flex-start;
+  }
+}
+
+
+
+/* ==========================================================
+ * Object Detection header — ROS publish status upper-right
+ * ========================================================== */
+
+.overview-object-detection .overview-perception-header {
+  position: relative !important;
+  align-items: flex-start !important;
+}
+
+.object-detection-header-right {
+  margin-left: auto !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+
+  align-items: flex-end !important;
+  justify-content: flex-start !important;
+
+  gap: 6px !important;
+}
+
+
+.object-detection-header-right .publish-rate-corner {
+  display: grid !important;
+
+  grid-template-columns:
+    repeat(
+      2,
+      max-content
+    ) !important;
+
+  justify-content: end !important;
+
+  gap: 4px 8px !important;
+}
+
+
+.object-detection-header-right .publish-rate-chip {
+  min-width: 145px !important;
+
+  justify-content: space-between !important;
+
+  padding: 4px 7px !important;
+
+  font-size: 10px !important;
+}
+
+
+/*
+ * The standalone Overview rate row is no longer used.
+ */
+.overview-publish-rate-row {
+  display: none !important;
+}
+
+
+@media (max-width: 900px) {
+
+  .overview-object-detection .overview-perception-header {
+    flex-direction: column !important;
+  }
+
+
+  .object-detection-header-right {
+    width: 100% !important;
+
+    margin-left: 0 !important;
+
+    align-items: flex-start !important;
+  }
+
+
+  .object-detection-header-right .publish-rate-corner {
+    justify-content: start !important;
+
+    grid-template-columns:
+      repeat(
+        2,
+        minmax(
+          130px,
+          max-content
+        )
+      ) !important;
+  }
+}
+

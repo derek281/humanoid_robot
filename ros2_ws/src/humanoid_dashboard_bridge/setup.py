@@ -90,6 +90,7 @@ setup(
     entry_points={
 
         "console_scripts": [
+            'dashboard_publish_rate_snapshot_bridge = humanoid_dashboard_bridge.publish_rate_snapshot_bridge:main',
             'dashboard_distributed_health_snapshot_bridge = humanoid_dashboard_bridge.distributed_health_snapshot_bridge:main',
             'dashboard_distributed_health_aggregator = humanoid_dashboard_bridge.distributed_health_aggregator:main',
             'dashboard_virtual_network_health_fixture = humanoid_dashboard_bridge.virtual_network_health_fixture:main',

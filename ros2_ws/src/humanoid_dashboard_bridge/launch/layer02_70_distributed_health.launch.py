@@ -118,12 +118,6 @@ def generate_launch_description():
                 output="screen",
             ),
 
-            Node(
-                package="humanoid_dashboard_bridge",
-                executable="dashboard_virtual_lidar_fixture",
-                name="dashboard_virtual_lidar_fixture",
-                output="screen",
-            ),
 
             Node(
                 package="humanoid_dashboard_bridge",

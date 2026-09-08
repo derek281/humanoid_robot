@@ -1,4 +1,4 @@
-"""Dashboard 02-63 virtual LiDAR browser API."""
+"""Dashboard LiDAR browser API."""
 
 from __future__ import annotations
 
