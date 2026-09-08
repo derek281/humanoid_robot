@@ -396,7 +396,7 @@ function ObjectDetectionView() {
           {
             perception.online
               ?
-              "VIRTUAL ONLINE"
+              "YOLO ONLINE"
               :
               "OFFLINE"
           }
@@ -413,16 +413,16 @@ function ObjectDetectionView() {
           ref={imageRef}
           src={
             `${
-              getRealSenseRgbFrameUrl()
+              (API_BASE + "/api/perception/debug/frame")
             }?t=${frameNonce}`
           }
           className="object-detection-image"
-          alt="Object detection RGB frame"
+          alt="YOLO annotated debug frame"
         />
 
 
         <div
-          className="object-detection-overlay"
+          className="object-detection-overlay object-detection-overlay-disabled"
         >
 
           {
@@ -433,7 +433,7 @@ function ObjectDetectionView() {
               ) => {
 
                 /*
-                 * The virtual perception contract may report
+                 * The perception contract may report
                  * normalized coordinates or pixel coordinates.
                  *
                  * Normalize values <=1 as fractions.
@@ -544,7 +544,7 @@ function ObjectDetectionView() {
         </span>
 
         <span>
-          source=virtual-perception
+          image=/perception/debug_image | metadata=/perception/objects
         </span>
 
       </footer>

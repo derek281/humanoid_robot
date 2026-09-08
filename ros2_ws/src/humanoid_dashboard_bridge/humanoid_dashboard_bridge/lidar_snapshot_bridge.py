@@ -16,7 +16,7 @@ from sensor_msgs.msg import LaserScan
 
 
 SCAN_TOPIC=(
-    "/dashboard_bridge/virtual/lidar/scan"
+    "/lidar/scan"
 )
 
 

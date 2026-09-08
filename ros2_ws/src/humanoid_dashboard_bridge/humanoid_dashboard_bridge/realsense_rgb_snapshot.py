@@ -1,7 +1,7 @@
 """Dashboard 02-61 virtual RealSense RGB PNG snapshot bridge.
 
 Input:
-  /dashboard_bridge/virtual/realsense/color/image_raw
+  /camera/color/image_raw
 
 Output files:
   /tmp/humanoid_dashboard/realsense_rgb.png
@@ -28,7 +28,7 @@ from sensor_msgs.msg import Image
 
 
 RGB_TOPIC=(
-    "/dashboard_bridge/virtual/realsense/color/image_raw"
+    "/camera/color/image_raw"
 )
 
 

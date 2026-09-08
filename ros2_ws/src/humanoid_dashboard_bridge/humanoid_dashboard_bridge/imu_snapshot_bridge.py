@@ -16,7 +16,7 @@ from sensor_msgs.msg import Imu
 
 
 IMU_TOPIC = (
-    "/dashboard_bridge/virtual/imu/data"
+    "/pelvis_imu_broadcaster/imu"
 )
 
 
