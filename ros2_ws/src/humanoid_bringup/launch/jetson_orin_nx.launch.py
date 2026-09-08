@@ -31,11 +31,14 @@ from launch.substitutions import (
     LaunchConfiguration,
 )
 
+from launch_ros.actions import (
+    Node,
+)
 
-def _include_launch(
+
+def include_launch(
     package_name: str,
     launch_filename: str,
-    condition,
 ):
 
     package_share = (
@@ -53,13 +56,15 @@ def _include_launch(
     return IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             launch_path
-        ),
-
-        condition=condition,
+        )
     )
 
 
 def generate_launch_description():
+
+    # ========================================================
+    # Enable switches
+    # ========================================================
 
     enable_realsense = (
         LaunchConfiguration(
@@ -73,6 +78,18 @@ def generate_launch_description():
         )
     )
 
+    enable_respeaker = (
+        LaunchConfiguration(
+            "enable_respeaker"
+        )
+    )
+
+    enable_speaker = (
+        LaunchConfiguration(
+            "enable_speaker"
+        )
+    )
+
     enable_object_detection = (
         LaunchConfiguration(
             "enable_object_detection"
@@ -80,7 +97,49 @@ def generate_launch_description():
     )
 
 
+    # ========================================================
+    # Speaker physical ALSA configuration
+    # ========================================================
+
+    speaker_alsa_device = (
+        LaunchConfiguration(
+            "speaker_alsa_device"
+        )
+    )
+
+
+    speaker_share = (
+        get_package_share_directory(
+            "humanoid_speaker"
+        )
+    )
+
+
+    speaker_config = os.path.join(
+        speaker_share,
+        "config",
+        "speaker.yaml",
+    )
+
+
+    speaker_supervisor_config = (
+        os.path.join(
+            speaker_share,
+            "config",
+            "speaker_supervisor.yaml",
+        )
+    )
+
+
+    # ========================================================
+    # Physical Intel RealSense
+    # ========================================================
+
     realsense_group = GroupAction(
+        condition=IfCondition(
+            enable_realsense
+        ),
+
         actions=[
 
             LogInfo(
@@ -90,28 +149,23 @@ def generate_launch_description():
                 )
             ),
 
-            _include_launch(
-                package_name=(
-                    "humanoid_realsense"
-                ),
-
-                launch_filename=(
-                    "layer02_03_realsense.launch.py"
-                ),
-
-                condition=IfCondition(
-                    enable_realsense
-                ),
+            include_launch(
+                "humanoid_realsense",
+                "layer02_03_realsense.launch.py",
             ),
         ],
-
-        condition=IfCondition(
-            enable_realsense
-        ),
     )
 
 
+    # ========================================================
+    # Physical SLAMTEC LPX-T1M4
+    # ========================================================
+
     lidar_group = GroupAction(
+        condition=IfCondition(
+            enable_lidar
+        ),
+
         actions=[
 
             LogInfo(
@@ -121,29 +175,154 @@ def generate_launch_description():
                 )
             ),
 
-            _include_launch(
-                package_name=(
-                    "humanoid_lidar"
-                ),
-
-                launch_filename=(
-                    "layer02_04_lpx_t1.launch.py"
-                ),
-
-                condition=IfCondition(
-                    enable_lidar
-                ),
+            include_launch(
+                "humanoid_lidar",
+                "layer02_04_lpx_t1.launch.py",
             ),
         ],
-
-        condition=IfCondition(
-            enable_lidar
-        ),
     )
 
 
+    # ========================================================
+    # Physical ReSpeaker XVF3800
+    #
+    # AUDIO:
+    #   microphone_array_broadcaster
+    #   microphone_array_supervisor
+    #
+    # CONTROL:
+    #   XVF3800 USB control interface
+    #
+    # No virtual microphone fixture.
+    # ========================================================
+
+    respeaker_group = GroupAction(
+        condition=IfCondition(
+            enable_respeaker
+        ),
+
+        actions=[
+
+            LogInfo(
+                msg=(
+                    "[JETSON] Starting physical "
+                    "ReSpeaker XVF3800 audio"
+                )
+            ),
+
+            include_launch(
+                "humanoid_microphone",
+                "microphone_physical_audio.launch.py",
+            ),
+
+            LogInfo(
+                msg=(
+                    "[JETSON] Starting physical "
+                    "ReSpeaker XVF3800 USB control"
+                )
+            ),
+
+            include_launch(
+                "humanoid_microphone",
+                "microphone_physical_control.launch.py",
+            ),
+        ],
+    )
+
+
+    # ========================================================
+    # Physical speaker
+    #
+    # IMPORTANT:
+    # speaker.yaml has historically been usable with the
+    # virtual backend.  Jetson physical bringup explicitly
+    # overrides:
+    #
+    #   backend = alsa
+    #
+    # Therefore this bringup never silently selects the
+    # virtual speaker backend.
+    # ========================================================
+
+    speaker_group = GroupAction(
+        condition=IfCondition(
+            enable_speaker
+        ),
+
+        actions=[
+
+            LogInfo(
+                msg=(
+                    "[JETSON] Starting physical "
+                    "speaker using ALSA backend"
+                )
+            ),
+
+            Node(
+                package=(
+                    "humanoid_speaker"
+                ),
+
+                executable=(
+                    "speaker_output"
+                ),
+
+                name=(
+                    "speaker_output"
+                ),
+
+                output=(
+                    "screen"
+                ),
+
+                parameters=[
+                    speaker_config,
+
+                    {
+                        "backend":
+                            "alsa",
+
+                        "device":
+                            speaker_alsa_device,
+                    },
+                ],
+            ),
+
+            Node(
+                package=(
+                    "humanoid_speaker"
+                ),
+
+                executable=(
+                    "speaker_supervisor"
+                ),
+
+                name=(
+                    "speaker_supervisor"
+                ),
+
+                output=(
+                    "screen"
+                ),
+
+                parameters=[
+                    speaker_supervisor_config,
+                ],
+            ),
+        ],
+    )
+
+
+    # ========================================================
+    # YOLO object detection
+    # ========================================================
+
     object_detection_group = (
         GroupAction(
+            condition=IfCondition(
+                enable_object_detection
+            ),
+
             actions=[
 
                 LogInfo(
@@ -153,27 +332,18 @@ def generate_launch_description():
                     )
                 ),
 
-                _include_launch(
-                    package_name=(
-                        "humanoid_perception"
-                    ),
-
-                    launch_filename=(
-                        "object_detection.launch.py"
-                    ),
-
-                    condition=IfCondition(
-                        enable_object_detection
-                    ),
+                include_launch(
+                    "humanoid_perception",
+                    "object_detection.launch.py",
                 ),
             ],
-
-            condition=IfCondition(
-                enable_object_detection
-            ),
         )
     )
 
+
+    # ========================================================
+    # Complete Jetson bringup
+    # ========================================================
 
     return LaunchDescription(
         [
@@ -201,12 +371,45 @@ def generate_launch_description():
             ),
 
             DeclareLaunchArgument(
+                "enable_respeaker",
+
+                default_value="true",
+
+                description=(
+                    "Start physical ReSpeaker "
+                    "XVF3800 microphone array"
+                ),
+            ),
+
+            DeclareLaunchArgument(
+                "enable_speaker",
+
+                default_value="true",
+
+                description=(
+                    "Start physical ALSA "
+                    "speaker output"
+                ),
+            ),
+
+            DeclareLaunchArgument(
                 "enable_object_detection",
 
                 default_value="true",
 
                 description=(
                     "Start YOLO object detection"
+                ),
+            ),
+
+            DeclareLaunchArgument(
+                "speaker_alsa_device",
+
+                default_value="default",
+
+                description=(
+                    "Linux ALSA playback device "
+                    "for the physical speaker"
                 ),
             ),
 
@@ -219,25 +422,49 @@ def generate_launch_description():
 
             LogInfo(
                 msg=(
-                    " HUMANOID ROBOT - JETSON ORIN NX BRINGUP"
+                    " HUMANOID ROBOT - JETSON ORIN NX"
                 )
             ),
 
             LogInfo(
                 msg=(
-                    " Role: PERCEPTION / AI / HIGH LOAD COMPUTE"
+                    " PHYSICAL DEVICE BRINGUP"
                 )
             ),
 
             LogInfo(
                 msg=(
-                    " Physical sensor runtime"
+                    " RealSense D435i"
                 )
             ),
 
             LogInfo(
                 msg=(
-                    " No fake/virtual sensor fixtures"
+                    " SLAMTEC LPX-T1M4"
+                )
+            ),
+
+            LogInfo(
+                msg=(
+                    " ReSpeaker XVF3800"
+                )
+            ),
+
+            LogInfo(
+                msg=(
+                    " Physical ALSA speaker"
+                )
+            ),
+
+            LogInfo(
+                msg=(
+                    " YOLO perception"
+                )
+            ),
+
+            LogInfo(
+                msg=(
+                    " No fake/virtual fixtures"
                 )
             ),
 
@@ -251,6 +478,10 @@ def generate_launch_description():
             realsense_group,
 
             lidar_group,
+
+            respeaker_group,
+
+            speaker_group,
 
             object_detection_group,
         ]
