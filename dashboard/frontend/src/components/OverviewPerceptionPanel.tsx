@@ -226,7 +226,7 @@ function normalizePerception(
 }
 
 
-function ObjectDetectionView() {
+export function ObjectDetectionView() {
 
   const [
     perception,
