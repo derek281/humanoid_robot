@@ -1,5 +1,40 @@
 #!/usr/bin/env python3
 
+"""
+Humanoid Robot - Jetson Orin NX physical-device bringup.
+
+Runtime ownership
+-----------------
+Jetson Orin NX:
+    - Intel RealSense D435i
+    - SLAMTEC LPX-T1M4
+    - ReSpeaker XVF3800
+    - Physical speaker output
+    - YOLO object detection / perception
+
+NanoPC T6:
+    - Final motor/control authority
+    - Safety authority
+    - ros2_control / joint control
+    - Balance / motion execution
+    - E-stop / BMS / low-level robot state
+
+Dashboard architecture
+----------------------
+The Jetson may host the high-bandwidth dashboard backend/bridges
+(camera, depth, YOLO, LiDAR, microphone, speaker).
+
+The NanoPC may host the control/safety backend.
+
+ROS 2 DDS over Ethernet is used for Jetson <-> NanoPC telemetry.
+This launch file intentionally does NOT start NanoPC control/safety nodes.
+
+Important:
+    - No fake/virtual fixtures are launched here.
+    - Physical device drivers are independently switchable.
+    - The speaker is forced to the ALSA backend.
+"""
+
 from __future__ import annotations
 
 import os
@@ -36,6 +71,9 @@ from launch_ros.actions import (
 )
 
 
+# Reusable helper for including launch files from other installed ROS 2 packages.
+# Keeping this centralized avoids hard-coded package share paths throughout
+# the bringup file.
 def include_launch(
     package_name: str,
     launch_filename: str,
@@ -62,9 +100,15 @@ def include_launch(
 
 def generate_launch_description():
 
+    # This function only composes the Jetson-owned physical-device stack.
+    # It does not create control authority or launch dashboard test fixtures.
+
     # ========================================================
     # Enable switches
     # ========================================================
+    # Each physical subsystem can be disabled independently. This is useful
+    # for software validation and hardware bringup when only a subset of
+    # physical devices is connected.
 
     enable_realsense = (
         LaunchConfiguration(
@@ -316,6 +360,9 @@ def generate_launch_description():
     # ========================================================
     # YOLO object detection
     # ========================================================
+    # The detector consumes the RealSense color stream and publishes
+    # perception metadata/debug imagery. The YOLO model is a deployment
+    # asset and is not supplied by this launch file.
 
     object_detection_group = (
         GroupAction(
@@ -344,6 +391,8 @@ def generate_launch_description():
     # ========================================================
     # Complete Jetson bringup
     # ========================================================
+    # The returned launch description starts only the enabled Jetson-owned
+    # subsystems. NanoPC control/safety nodes remain outside this bringup.
 
     return LaunchDescription(
         [
