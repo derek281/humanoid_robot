@@ -67,19 +67,19 @@
 /* RESTORE CARD HEIGHTS */
 
 .overview-top-row {
-  height: 228px !important;
+  height: 300px !important;
 }
 
 .overview-middle-row {
-  height: 168px !important;
+  height: 700px !important;
 }
 
 .overview-bottom-row {
-  height: 188px !important;
+  height: 500px !important;
 }
 
 .overview-log-row {
-  height: 118px !important;
+  height: 116px !important;
 }
 
 
