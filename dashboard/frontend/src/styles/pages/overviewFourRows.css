@@ -48,7 +48,7 @@
 
 .overview-row-3 {
   grid-template-columns:
-    minmax(0, 1.6fr)
+    minmax(0, 1fr)
     minmax(0, 1fr);
 
   height: 600px;
@@ -457,4 +457,222 @@
 
 .overview-xvf {
   min-height: 180px;
+}
+
+
+/* LAYER09_03_BMS_HARMONIC_V2
+   Harmonize the Battery/BMS card using spacing and alignment,
+   not reduced typography.
+*/
+
+.overview-bms-harmonic {
+  display: flex;
+  flex-direction: column;
+}
+
+.overview-bms-header {
+  flex: 0 0 44px;
+  min-height: 44px !important;
+  padding: 0 12px !important;
+}
+
+.overview-bms-title {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.overview-bms-title > strong {
+  color: #eef7fd;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.overview-bms-title > span {
+  color: #71899d;
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.overview-bms-health {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 9px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.overview-bms-health > i {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.overview-bms-health.is-good {
+  color: #58e6a7;
+  border: 1px solid rgba(53, 220, 160, .14);
+  background: rgba(53, 220, 160, .10);
+}
+
+.overview-bms-health.is-good > i {
+  background: #35dca0;
+  box-shadow: 0 0 7px rgba(53, 220, 160, .55);
+}
+
+.overview-bms-health.is-fault {
+  color: #ff7d90;
+  border: 1px solid rgba(255, 82, 107, .18);
+  background: rgba(255, 82, 107, .10);
+}
+
+.overview-bms-health.is-fault > i {
+  background: #ff526b;
+}
+
+.overview-bms-harmonic-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns:
+    minmax(120px, 1.2fr)
+    minmax(120px, 0.8fr);
+  align-items: stretch;
+  gap: 12px;
+  padding: 13px 14px 14px;
+  box-sizing: border-box;
+}
+
+.overview-bms-gauge-column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.overview-bms-gauge {
+  width: 120px;
+  height: 120px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.015);
+}
+
+.overview-bms-gauge-center {
+  width: 82px;
+  height: 82px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 50% 42%,
+      #112438 0%,
+      #0a1827 66%,
+      #081420 100%
+    );
+  box-shadow: inset 0 0 0 1px rgba(124, 171, 207, .07);
+}
+
+.overview-bms-gauge-center > strong {
+  color: #ffffff;
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 750;
+}
+
+.overview-bms-gauge-center > span {
+  max-width: 70px;
+  margin-top: 7px;
+  overflow: hidden;
+  color: #55e2b2;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overview-bms-soc-label {
+  color: #607a8f;
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: .75px;
+}
+
+.overview-bms-metric-list {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: repeat(4, minmax(32px, 1fr));
+  align-content: stretch;
+  border-left: 1px solid rgba(116, 169, 216, .10);
+  padding-left: 14px;
+}
+
+.overview-bms-metric-row {
+  min-width: 0;
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(72px, auto);
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid rgba(116, 169, 216, .075);
+}
+
+.overview-bms-metric-row:last-child {
+  border-bottom: 0;
+}
+
+.overview-bms-metric-row > span {
+  color: #87a1b5;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.overview-bms-metric-row > strong {
+  color: #edf7fe;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.overview-bms-state-value {
+  color: #58e6a7 !important;
+}
+
+@media (max-width: 1250px) {
+  .overview-bms-harmonic-body {
+    grid-template-columns:
+      minmax(108px, .88fr)
+      minmax(140px, 1.12fr);
+    gap: 10px;
+    padding: 11px 12px 12px;
+  }
+
+  .overview-bms-gauge {
+    width: 102px;
+    height: 102px;
+  }
+
+  .overview-bms-gauge-center {
+    width: 74px;
+    height: 74px;
+  }
+
+  .overview-bms-gauge-center > strong {
+    font-size: 20px;
+  }
 }
