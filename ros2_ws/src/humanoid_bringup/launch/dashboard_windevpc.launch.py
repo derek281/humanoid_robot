@@ -1,28 +1,33 @@
 #!/usr/bin/env python3
-
 """
-Humanoid Robot - WinDevPC Dashboard bringup.
+Layer 09-03.01 — WinDevPC Dashboard bringup.
 
-Purpose
--------
-Start the Dashboard development/runtime stack on WinDevPC WSL2:
+Role:
+    Windows Development PC / WSL2 dashboard computer.
 
-    ROS 2 DDS telemetry
-        -> humanoid_dashboard_bridge nodes
-        -> FastAPI backend
-        -> Vite frontend
-        -> Windows browser
+Starts:
+    - FastAPI backend
+    - Vite frontend
+    - humanoid_dashboard_bridge
+    - ROS 2 -> dashboard telemetry/snapshot receivers
 
-This is a WinDevPC dashboard bringup, not a physical robot authority bringup.
+Does NOT start:
+    - RealSense / LiDAR / microphone / speaker hardware drivers
+    - motor / ENCOS drivers
+    - JointTrajectoryController
+    - safety authority
+    - balance / walking controller authority
+    - dashboard_position_trajectory_client
+    - dashboard_position_action_client
+    - distributed-health aggregator
+    - virtual/fake hardware fixtures
 
-Important safety/architecture rules
------------------------------------
-- No fake/virtual ROS fixtures are started by this launch file.
-- /joint_states is subscriber-only from the dashboard side.
-- Real/simulation sensor and robot-state publishers remain external.
-- NanoPC T6 remains final control/safety authority on the physical robot.
-- Legacy dashboard motion/action clients are disabled by default.
-- Ctrl+C on ros2 launch stops the child backend/frontend processes launched here.
+Distributed architecture:
+    Jetson Orin NX  -- ROS 2 DDS --> WinDevPC dashboard receivers
+    NanoPC T6       -- ROS 2 DDS --> WinDevPC dashboard receivers
+    WinDevPC        -- ROS 2 DDS --> NanoPC high-level dashboard requests
+
+NanoPC T6 remains the physical control/safety authority.
 """
 
 from __future__ import annotations
@@ -32,616 +37,302 @@ import os
 from ament_index_python.packages import get_package_share_directory
 
 from launch import LaunchDescription
-from launch.actions import (
-    DeclareLaunchArgument,
-    ExecuteProcess,
-    GroupAction,
-    LogInfo,
-    SetEnvironmentVariable,
-    TimerAction,
-)
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, LogInfo, TimerAction
 from launch.conditions import IfCondition
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import FindExecutable, LaunchConfiguration, PathJoinSubstitution
+
 from launch_ros.actions import Node
 
 
-def dashboard_node(
-    executable: str,
-    *,
-    name: str | None = None,
-    parameters=None,
-):
-    """Create a humanoid_dashboard_bridge ROS 2 node."""
-
+def dashboard_receiver(executable: str, name: str) -> Node:
+    """Create one WinDevPC dashboard-side ROS receiver/forwarder."""
     return Node(
         package="humanoid_dashboard_bridge",
         executable=executable,
-        name=name or executable,
+        name=name,
         output="screen",
-        parameters=parameters or [],
     )
 
 
-def generate_launch_description():
-
-    # ========================================================
+def generate_launch_description() -> LaunchDescription:
+    # ------------------------------------------------------------------
     # Launch arguments
-    # ========================================================
-
+    # ------------------------------------------------------------------
     project_root = LaunchConfiguration("project_root")
-
-    ros_domain_id = LaunchConfiguration("ros_domain_id")
-    rmw_implementation = LaunchConfiguration("rmw_implementation")
-    use_sim_time = LaunchConfiguration("use_sim_time")
-
-    enable_backend = LaunchConfiguration("enable_backend")
-    enable_frontend = LaunchConfiguration("enable_frontend")
-
-    enable_main_bridge = LaunchConfiguration("enable_main_bridge")
-    enable_sensor_bridges = LaunchConfiguration("enable_sensor_bridges")
-    enable_perception_bridges = LaunchConfiguration(
-        "enable_perception_bridges"
-    )
-    enable_robot_state_bridges = LaunchConfiguration(
-        "enable_robot_state_bridges"
-    )
-    enable_health_bridges = LaunchConfiguration(
-        "enable_health_bridges"
-    )
-
-    # Disabled by default because physical control authority belongs on NanoPC T6.
-    enable_legacy_control_clients = LaunchConfiguration(
-        "enable_legacy_control_clients"
-    )
 
     backend_host = LaunchConfiguration("backend_host")
     backend_port = LaunchConfiguration("backend_port")
 
     frontend_host = LaunchConfiguration("frontend_host")
     frontend_port = LaunchConfiguration("frontend_port")
-    frontend_mode = LaunchConfiguration("frontend_mode")
 
+    enable_backend = LaunchConfiguration("enable_backend")
+    enable_frontend = LaunchConfiguration("enable_frontend")
+    enable_ros_bridge = LaunchConfiguration("enable_ros_bridge")
+    enable_telemetry_receivers = LaunchConfiguration("enable_telemetry_receivers")
 
-    # ========================================================
-    # Installed dashboard bridge configuration
-    # ========================================================
+    backend_dir = PathJoinSubstitution(
+        [project_root, "dashboard", "backend"]
+    )
 
-    dashboard_share = get_package_share_directory(
+    frontend_dir = PathJoinSubstitution(
+        [project_root, "dashboard", "frontend"]
+    )
+
+    bridge_share = get_package_share_directory(
         "humanoid_dashboard_bridge"
     )
 
-    dashboard_config = os.path.join(
-        dashboard_share,
+    bridge_config = os.path.join(
+        bridge_share,
         "config",
         "dashboard_bridge.yaml",
     )
 
-    common_parameters = [
-        {
-            "use_sim_time": use_sim_time,
+    # ------------------------------------------------------------------
+    # Dashboard web application
+    # ------------------------------------------------------------------
+    backend = ExecuteProcess(
+        condition=IfCondition(enable_backend),
+        cmd=[
+            FindExecutable(name="python3"),
+            "-m",
+            "uvicorn",
+            "app.main:app",
+            "--host",
+            backend_host,
+            "--port",
+            backend_port,
+        ],
+        cwd=backend_dir,
+        output="screen",
+        additional_env={
+            "PYTHONUNBUFFERED": "1",
         },
+    )
+
+    frontend = ExecuteProcess(
+        condition=IfCondition(enable_frontend),
+        cmd=[
+            FindExecutable(name="npm"),
+            "run",
+            "dev",
+            "--",
+            "--host",
+            frontend_host,
+            "--port",
+            frontend_port,
+            "--strictPort",
+        ],
+        cwd=frontend_dir,
+        output="screen",
+    )
+
+    # ------------------------------------------------------------------
+    # Main dashboard ROS 2 bridge
+    #
+    # It can subscribe to robot data and publish high-level dashboard
+    # request topics.
+    #
+    # It must NOT directly own physical actuator transport/control.
+    # ------------------------------------------------------------------
+    dashboard_bridge = Node(
+        condition=IfCondition(enable_ros_bridge),
+        package="humanoid_dashboard_bridge",
+        executable="dashboard_bridge",
+        name="humanoid_dashboard_bridge",
+        output="screen",
+        parameters=[
+            bridge_config,
+            {
+                "deployment_mode": "distributed_windevpc_dashboard",
+                "target_control_computer": "NANOPC_T6",
+                "target_perception_computer": "JETSON_ORIN_NX",
+
+                # Hard WinDevPC authority boundary.
+                "physical_output": False,
+                "enable_physical_transport": False,
+
+                # DDS subscriptions / high-level Dashboard requests are OK.
+                "enable_topic_subscriptions": True,
+                "enable_command_publishers": True,
+                "enable_service_clients": True,
+
+                # No direct ROS action/controller authority on WinDevPC.
+                "enable_action_clients": False,
+                "enable_ros2_control_command_interface": False,
+                "enable_safety_gated_joint_commands": False,
+
+                # Dashboard-side request generation remains available.
+                "enable_motion_arbitration": True,
+                "enable_walking_command_backend": True,
+                "enable_joystick_backend": True,
+                "enable_pose_execution_backend": True,
+                "enable_action_execution_backend": True,
+
+                # Read-only robot state is allowed.
+                "enable_joint_state_subscription": True,
+                "joint_state_topic": "/joint_states",
+            },
+        ],
+    )
+
+    # ------------------------------------------------------------------
+    # ROS 2 DDS -> Dashboard receivers/forwarders
+    #
+    # These do NOT create the physical data.
+    #
+    # Jetson/NanoPC publish the source ROS topics.
+    # DDS carries them to WinDevPC.
+    # These nodes adapt/cache/forward them for FastAPI + React.
+    # ------------------------------------------------------------------
+    telemetry_receivers = [
+        dashboard_receiver(
+            "dashboard_joint_state_http_forwarder",
+            "dashboard_joint_state_http_forwarder",
+        ),
+        dashboard_receiver(
+            "dashboard_position_action_state_http_forwarder",
+            "dashboard_position_action_state_http_forwarder",
+        ),
+        dashboard_receiver(
+            "dashboard_realsense_rgb_snapshot",
+            "dashboard_realsense_rgb_snapshot",
+        ),
+        dashboard_receiver(
+            "dashboard_realsense_depth_snapshot",
+            "dashboard_realsense_depth_snapshot",
+        ),
+        dashboard_receiver(
+            "dashboard_lidar_snapshot_bridge",
+            "dashboard_lidar_snapshot_bridge",
+        ),
+        dashboard_receiver(
+            "dashboard_imu_snapshot_bridge",
+            "dashboard_imu_snapshot_bridge",
+        ),
+        dashboard_receiver(
+            "dashboard_microphone_snapshot_bridge",
+            "dashboard_microphone_snapshot_bridge",
+        ),
+        dashboard_receiver(
+            "dashboard_speaker_snapshot_bridge",
+            "dashboard_speaker_snapshot_bridge",
+        ),
+        dashboard_receiver(
+            "dashboard_bms_snapshot_bridge",
+            "dashboard_bms_snapshot_bridge",
+        ),
+        dashboard_receiver(
+            "dashboard_nanopc_compute_snapshot_bridge",
+            "dashboard_nanopc_compute_snapshot_bridge",
+        ),
+        dashboard_receiver(
+            "dashboard_jetson_compute_snapshot_bridge",
+            "dashboard_jetson_compute_snapshot_bridge",
+        ),
+        dashboard_receiver(
+            "dashboard_distributed_health_snapshot_bridge",
+            "dashboard_distributed_health_snapshot_bridge",
+        ),
     ]
 
-
-    # ========================================================
-    # Main dashboard bridge
-    # ========================================================
-
-    main_bridge_group = GroupAction(
-        condition=IfCondition(enable_main_bridge),
-        actions=[
-            LogInfo(
-                msg="[WINDEVPC] Starting main humanoid dashboard bridge"
-            ),
-
-            dashboard_node(
-                "dashboard_bridge",
-                name="humanoid_dashboard_bridge",
-                parameters=[
-                    dashboard_config,
-                    {
-                        "use_sim_time": use_sim_time,
-                    },
-                ],
-            ),
-        ],
-    )
-
-
-    # ========================================================
-    # Sensor/audio snapshot bridges
-    #
-    # Subscriber-only dashboard consumers.
-    # No fake publishers are launched here.
-    # ========================================================
-
-    sensor_bridge_group = GroupAction(
-        condition=IfCondition(enable_sensor_bridges),
-        actions=[
-            LogInfo(
-                msg=(
-                    "[WINDEVPC] Starting real-topic sensor/audio "
-                    "dashboard bridges"
-                )
-            ),
-
-            dashboard_node(
-                "dashboard_realsense_rgb_snapshot",
-                parameters=common_parameters,
-            ),
-
-            dashboard_node(
-                "dashboard_realsense_depth_snapshot",
-                parameters=common_parameters,
-            ),
-
-            dashboard_node(
-                "dashboard_lidar_snapshot_bridge",
-                parameters=common_parameters,
-            ),
-
-            dashboard_node(
-                "dashboard_microphone_snapshot_bridge",
-                parameters=common_parameters,
-            ),
-
-            dashboard_node(
-                "dashboard_speaker_snapshot_bridge",
-                parameters=common_parameters,
-            ),
-        ],
-    )
-
-
-    # ========================================================
-    # Perception bridges
-    # ========================================================
-
-    perception_bridge_group = GroupAction(
-        condition=IfCondition(enable_perception_bridges),
-        actions=[
-            LogInfo(
-                msg="[WINDEVPC] Starting YOLO/perception dashboard bridges"
-            ),
-
-            dashboard_node(
-                "dashboard_perception_snapshot_bridge",
-                parameters=common_parameters,
-            ),
-
-            dashboard_node(
-                "dashboard_perception_debug_snapshot_bridge",
-                parameters=common_parameters,
-            ),
-        ],
-    )
-
-
-    # ========================================================
-    # Robot-state bridges
-    #
-    # /joint_states remains externally published by MuJoCo
-    # during simulation or the real controller stack on hardware.
-    # ========================================================
-
-    robot_state_bridge_group = GroupAction(
-        condition=IfCondition(enable_robot_state_bridges),
-        actions=[
-            LogInfo(
-                msg="[WINDEVPC] Starting robot-state dashboard bridges"
-            ),
-
-            dashboard_node(
-                "dashboard_imu_snapshot_bridge",
-                parameters=common_parameters,
-            ),
-
-            dashboard_node(
-                "dashboard_bms_snapshot_bridge",
-                parameters=common_parameters,
-            ),
-
-            dashboard_node(
-                "dashboard_joint_state_http_forwarder",
-                parameters=common_parameters,
-            ),
-        ],
-    )
-
-
-    # ========================================================
-    # Distributed health / rate / compute bridges
-    # ========================================================
-
-    health_bridge_group = GroupAction(
-        condition=IfCondition(enable_health_bridges),
-        actions=[
-            LogInfo(
-                msg="[WINDEVPC] Starting distributed health/rate bridges"
-            ),
-
-            dashboard_node(
-                "dashboard_jetson_compute_snapshot_bridge",
-                parameters=common_parameters,
-            ),
-
-            dashboard_node(
-                "dashboard_nanopc_compute_snapshot_bridge",
-                parameters=common_parameters,
-            ),
-
-            dashboard_node(
-                "dashboard_publish_rate_snapshot_bridge",
-                parameters=common_parameters,
-            ),
-
-            dashboard_node(
-                "dashboard_distributed_health_aggregator",
-                parameters=common_parameters,
-            ),
-
-            dashboard_node(
-                "dashboard_distributed_health_snapshot_bridge",
-                parameters=common_parameters,
-            ),
-        ],
-    )
-
-
-    # ========================================================
-    # Legacy WinDevPC development control clients
-    #
-    # OFF by default.
-    #
-    # These existed in the Dashboard 02 development path.
-    # Do not enable them for the final physical deployment unless
-    # the command-authority design explicitly requires them.
-    # ========================================================
-
-    legacy_control_group = GroupAction(
-        condition=IfCondition(enable_legacy_control_clients),
-        actions=[
-            LogInfo(
-                msg=(
-                    "[WINDEVPC][WARNING] Starting legacy dashboard "
-                    "position-control clients"
-                )
-            ),
-
-            dashboard_node(
-                "dashboard_position_trajectory_client",
-                parameters=common_parameters,
-            ),
-
-            dashboard_node(
-                "dashboard_position_action_client",
-                parameters=common_parameters,
-            ),
-
-            dashboard_node(
-                "dashboard_position_action_state_http_forwarder",
-                parameters=common_parameters,
-            ),
-        ],
-    )
-
-
-    # ========================================================
-    # FastAPI backend
-    #
-    # Equivalent manual command:
-    #
-    # cd dashboard/backend
-    # python3 -m uvicorn app.main:app \
-    #   --host 0.0.0.0 --port 8000
-    # ========================================================
-
-    backend_process = ExecuteProcess(
-        condition=IfCondition(enable_backend),
-
-        cmd=[
-            "bash",
-            "-lc",
-            [
-                'cd "$HUMANOID_PROJECT_ROOT/dashboard/backend" '
-                "&& exec python3 -m uvicorn app.main:app "
-                "--host ",
-                backend_host,
-                " --port ",
-                backend_port,
-            ],
-        ],
-
-        output="screen",
-    )
-
-
-    # ========================================================
-    # Vite frontend
-    #
-    # frontend_mode:
-    #   auto    -> preview if dist/ exists, otherwise dev
-    #   preview -> npm run preview
-    #   dev     -> npm run dev
-    #
-    # The local Node installation used by this project is added
-    # to PATH before npm is executed.
-    # ========================================================
-
-    frontend_process = ExecuteProcess(
-        condition=IfCondition(enable_frontend),
-
-        cmd=[
-            "bash",
-            "-lc",
-            [
-                'cd "$HUMANOID_PROJECT_ROOT/dashboard/frontend" '
-                '&& export PATH="$HOME/.local/opt/node/bin:$PATH" '
-                '&& MODE="',
-                frontend_mode,
-                '" '
-                '&& if [ "$MODE" = "preview" ]; then '
-                "exec npm run preview -- "
-                "--host ",
-                frontend_host,
-                " --port ",
-                frontend_port,
-                " --strictPort; "
-                'elif [ "$MODE" = "dev" ]; then '
-                "exec npm run dev -- "
-                "--host ",
-                frontend_host,
-                " --port ",
-                frontend_port,
-                " --strictPort; "
-                "else "
-                'if [ -d dist ] '
-                "&& node -e "
-                '\'const p=require("./package.json"); '
-                "process.exit(p.scripts && p.scripts.preview ? 0 : 1)'"
-                "; then "
-                "exec npm run preview -- "
-                "--host ",
-                frontend_host,
-                " --port ",
-                frontend_port,
-                " --strictPort; "
-                "else "
-                "exec npm run dev -- "
-                "--host ",
-                frontend_host,
-                " --port ",
-                frontend_port,
-                " --strictPort; "
-                "fi; "
-                "fi",
-            ],
-        ],
-
-        output="screen",
-    )
-
-
-    # Give FastAPI a short startup head-start before Vite starts.
-    delayed_frontend = TimerAction(
+    # Start telemetry receivers shortly after FastAPI so HTTP-forwarder
+    # processes have a local backend available.
+    delayed_telemetry = TimerAction(
         period=2.0,
-        actions=[
-            frontend_process,
-        ],
+        condition=IfCondition(enable_telemetry_receivers),
+        actions=telemetry_receivers,
     )
 
-
-    # ========================================================
-    # Launch description
-    # ========================================================
+    # Start frontend after the backend has begun initialization.
+    delayed_frontend = TimerAction(
+        period=1.0,
+        actions=[frontend],
+    )
 
     return LaunchDescription(
         [
-            # ------------------------------------------------
-            # Arguments
-            # ------------------------------------------------
-
             DeclareLaunchArgument(
                 "project_root",
-                default_value=(
-                    "/home/member1/robot_project/humanoid_robot"
-                ),
-                description=(
-                    "Humanoid Robot repository root on WinDevPC WSL2"
-                ),
+                default_value="/home/member1/robot_project/humanoid_robot",
+                description="Humanoid Robot repository root on WinDevPC WSL2.",
             ),
-
-            DeclareLaunchArgument(
-                "ros_domain_id",
-                default_value="42",
-                description=(
-                    "ROS 2 DDS domain. Use the same value on "
-                    "WinDevPC, Jetson and NanoPC."
-                ),
-            ),
-
-            DeclareLaunchArgument(
-                "rmw_implementation",
-                default_value="rmw_cyclonedds_cpp",
-                description="ROS 2 DDS RMW implementation",
-            ),
-
-            DeclareLaunchArgument(
-                "use_sim_time",
-                default_value="false",
-                description=(
-                    "Use /clock. Set true for MuJoCo/simulation runtime."
-                ),
-            ),
-
-            DeclareLaunchArgument(
-                "enable_backend",
-                default_value="true",
-                description="Start Dashboard FastAPI backend",
-            ),
-
-            DeclareLaunchArgument(
-                "enable_frontend",
-                default_value="true",
-                description="Start Dashboard Vite frontend",
-            ),
-
-            DeclareLaunchArgument(
-                "enable_main_bridge",
-                default_value="true",
-                description="Start main humanoid_dashboard_bridge node",
-            ),
-
-            DeclareLaunchArgument(
-                "enable_sensor_bridges",
-                default_value="true",
-                description=(
-                    "Start RGB/depth/LiDAR/microphone/speaker snapshot bridges"
-                ),
-            ),
-
-            DeclareLaunchArgument(
-                "enable_perception_bridges",
-                default_value="true",
-                description=(
-                    "Start YOLO metadata/debug-image snapshot bridges"
-                ),
-            ),
-
-            DeclareLaunchArgument(
-                "enable_robot_state_bridges",
-                default_value="true",
-                description="Start IMU/BMS/joint-state dashboard bridges",
-            ),
-
-            DeclareLaunchArgument(
-                "enable_health_bridges",
-                default_value="true",
-                description=(
-                    "Start rate/compute/distributed-health dashboard bridges"
-                ),
-            ),
-
-            DeclareLaunchArgument(
-                "enable_legacy_control_clients",
-                default_value="false",
-                description=(
-                    "Start legacy Dashboard 02 position-action/trajectory "
-                    "clients. Keep false for physical robot deployment."
-                ),
-            ),
-
             DeclareLaunchArgument(
                 "backend_host",
                 default_value="0.0.0.0",
-                description="FastAPI bind address",
+                description="FastAPI bind address.",
             ),
-
             DeclareLaunchArgument(
                 "backend_port",
                 default_value="8000",
-                description="FastAPI TCP port",
+                description="FastAPI port.",
             ),
-
             DeclareLaunchArgument(
                 "frontend_host",
                 default_value="0.0.0.0",
-                description="Vite bind address",
+                description="Vite bind address.",
             ),
-
             DeclareLaunchArgument(
                 "frontend_port",
                 default_value="4173",
-                description="Vite TCP port",
+                description="Vite frontend port.",
             ),
-
             DeclareLaunchArgument(
-                "frontend_mode",
-                default_value="auto",
-                description="Frontend mode: auto, preview, or dev",
+                "enable_backend",
+                default_value="true",
+                description="Start FastAPI backend.",
             ),
-
-
-            # ------------------------------------------------
-            # DDS / runtime environment
-            # ------------------------------------------------
-
-            SetEnvironmentVariable(
-                "ROS_DOMAIN_ID",
-                ros_domain_id,
+            DeclareLaunchArgument(
+                "enable_frontend",
+                default_value="true",
+                description="Start Vite frontend.",
             ),
-
-            SetEnvironmentVariable(
-                "ROS_LOCALHOST_ONLY",
-                "0",
+            DeclareLaunchArgument(
+                "enable_ros_bridge",
+                default_value="true",
+                description="Start humanoid_dashboard_bridge.",
             ),
-
-            SetEnvironmentVariable(
-                "RMW_IMPLEMENTATION",
-                rmw_implementation,
-            ),
-
-            SetEnvironmentVariable(
-                "HUMANOID_PROJECT_ROOT",
-                project_root,
-            ),
-
-
-            # ------------------------------------------------
-            # Startup banner
-            # ------------------------------------------------
-
-            LogInfo(
-                msg="==============================================="
+            DeclareLaunchArgument(
+                "enable_telemetry_receivers",
+                default_value="true",
+                description="Start WinDevPC ROS-to-dashboard receivers.",
             ),
 
             LogInfo(
-                msg=" HUMANOID ROBOT - WINDEVPC DASHBOARD BRINGUP"
+                msg="============================================================"
             ),
-
             LogInfo(
-                msg=" ROS 2 DDS + dashboard bridges + FastAPI + Vite"
+                msg="LAYER 09-03.01 — WINDEVPC DASHBOARD BRINGUP"
             ),
-
             LogInfo(
-                msg=" No fake/virtual fixtures"
+                msg="Role: dashboard/web/telemetry/request interface"
             ),
-
             LogInfo(
-                msg=(
-                    " Legacy control clients are OFF by default"
-                )
+                msg="Control + safety authority: NANOPC_T6"
             ),
-
             LogInfo(
-                msg=(
-                    " Browser URL: http://localhost:4173"
-                )
+                msg="Perception/device source: JETSON_ORIN_NX"
             ),
-
             LogInfo(
-                msg="==============================================="
+                msg="Transport between computers: ROS 2 DDS"
+            ),
+            LogInfo(
+                msg="No physical actuator authority on WinDevPC"
+            ),
+            LogInfo(
+                msg="No virtual/fake hardware fixtures"
+            ),
+            LogInfo(
+                msg="No distributed-health aggregator on WinDevPC"
+            ),
+            LogInfo(
+                msg="============================================================"
             ),
 
-
-            # ------------------------------------------------
-            # Runtime
-            # ------------------------------------------------
-
-            backend_process,
-
-            main_bridge_group,
-
-            sensor_bridge_group,
-
-            perception_bridge_group,
-
-            robot_state_bridge_group,
-
-            health_bridge_group,
-
-            legacy_control_group,
-
+            backend,
+            dashboard_bridge,
             delayed_frontend,
+            delayed_telemetry,
         ]
     )
