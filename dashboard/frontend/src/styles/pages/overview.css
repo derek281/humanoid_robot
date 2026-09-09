@@ -1,0 +1,726 @@
+/*
+  Layer 09-03 Overview
+  Layout follows the user's approved compact presentation:
+  top streams full-bleed, short aligned rows, uniform card heights.
+*/
+
+.overview-dashboard-grid {
+  min-width: 1180px;
+  display: grid;
+  gap: 10px;
+}
+
+.overview-top-row {
+  height: 214px;
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.55fr)
+    minmax(0, 1.55fr)
+    minmax(290px, 1.15fr);
+  gap: 10px;
+}
+
+.overview-middle-row {
+  height: 150px;
+  display: grid;
+  grid-template-columns:
+    minmax(240px, 1fr)
+    minmax(300px, 1.28fr)
+    minmax(210px, .82fr)
+    minmax(210px, .82fr);
+  gap: 10px;
+}
+
+.overview-bottom-row {
+  height: 180px;
+  display: grid;
+  grid-template-columns:
+    minmax(280px, 1.15fr)
+    minmax(240px, 1fr)
+    minmax(240px, 1fr)
+    minmax(260px, 1fr);
+  gap: 10px;
+}
+
+.overview-equal-card {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.overview-standard-card {
+  overflow: hidden;
+  border: 1px solid rgba(116,169,216,.18);
+  border-radius: 7px;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(14,30,45,.98),
+      rgba(9,21,34,.98)
+    );
+  box-shadow:
+    inset 0 1px 0
+    rgba(255,255,255,.025);
+}
+
+.overview-standard-header {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-bottom:
+    1px solid
+    rgba(116,169,216,.14);
+  color: #e7f2fb;
+  font-size: 11px;
+}
+
+.overview-pill {
+  min-height: 18px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 7px;
+  border-radius: 5px;
+  border:
+    1px solid
+    rgba(101,166,215,.22);
+  background:
+    rgba(40,88,122,.22);
+  color: #b9d3e6;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.overview-pill.good {
+  border-color:
+    rgba(40,218,140,.24);
+  background:
+    rgba(40,218,140,.12);
+  color: #53e6a2;
+}
+
+.overview-pill.danger {
+  border-color:
+    rgba(255,82,107,.28);
+  background:
+    rgba(255,82,107,.12);
+  color: #ff8193;
+}
+
+.overview-good {
+  color: #4fe1a0 !important;
+}
+
+.overview-danger {
+  color: #ff7185 !important;
+}
+
+
+/* ============================================================
+   Full-bleed RGB / Depth streams
+   ============================================================ */
+
+.overview-stream-card {
+  position: relative;
+  overflow: hidden;
+  border:
+    1px solid
+    rgba(116,169,216,.20);
+  border-radius: 7px;
+  background: #050b12;
+}
+
+.overview-stream-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  background: #050b12;
+}
+
+.overview-stream-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(2,9,16,.82) 0%,
+      rgba(2,9,16,.10) 30%,
+      rgba(2,9,16,.02) 63%,
+      rgba(2,9,16,.66) 100%
+    );
+}
+
+.overview-stream-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  padding: 0 10px;
+  color: #f1f7fc;
+  text-shadow:
+    0 1px 5px
+    rgba(0,0,0,.78);
+}
+
+.overview-stream-overlay-top {
+  top: 0;
+  height: 34px;
+}
+
+.overview-stream-overlay-bottom {
+  bottom: 0;
+  height: 27px;
+  color: #bfd0dd;
+  font-size: 8px;
+}
+
+.overview-stream-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.overview-stream-icon {
+  color: #9bd3ff;
+  font-size: 12px;
+}
+
+.overview-stream-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #bfd0dd;
+  font-size: 8px;
+}
+
+.overview-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+}
+
+.overview-live i {
+  width: 6px;
+  height: 6px;
+  display: block;
+  border-radius: 50%;
+  background: #7d8c99;
+}
+
+.overview-live.is-live i {
+  background: #36e291;
+  box-shadow:
+    0 0 7px
+    rgba(54,226,145,.72);
+}
+
+.overview-live.is-offline {
+  color: #ff7f91;
+}
+
+.overview-live.is-offline i {
+  background: #ff526b;
+}
+
+
+/* ============================================================
+   Robot Status
+   ============================================================ */
+
+.overview-robot-status-body {
+  height: calc(100% - 36px);
+  display: grid;
+  grid-template-columns:
+    104px
+    minmax(0,1fr);
+  gap: 8px;
+  padding: 7px 9px;
+  box-sizing: border-box;
+}
+
+.overview-robot-image-wrap,
+.overview-joint-image-wrap {
+  min-width: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.overview-robot-image,
+.overview-joint-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.overview-status-list,
+.overview-metrics {
+  display: grid;
+  align-content: center;
+}
+
+.overview-status-list > div {
+  min-height: 29px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom:
+    1px solid
+    rgba(116,169,216,.09);
+  color: #8da5b8;
+  font-size: 8px;
+}
+
+.overview-status-list > div:last-child {
+  border-bottom: 0;
+}
+
+.overview-status-list strong {
+  max-width: 125px;
+  overflow: hidden;
+  color: #d9e8f3;
+  font-size: 8px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+/* ============================================================
+   Battery
+   ============================================================ */
+
+.overview-battery-body {
+  height: calc(100% - 36px);
+  display: grid;
+  grid-template-columns:
+    100px
+    minmax(0,1fr);
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  box-sizing: border-box;
+}
+
+.overview-battery-gauge {
+  width: 84px;
+  height: 84px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto;
+  border-radius: 50%;
+}
+
+.overview-battery-gauge > div {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  border-radius: 50%;
+  background: #0b1926;
+}
+
+.overview-battery-gauge strong {
+  color: #fff;
+  font-size: 18px;
+}
+
+.overview-battery-gauge span {
+  max-width: 60px;
+  margin-top: 2px;
+  overflow: hidden;
+  color: #4ce19f;
+  font-size: 7px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overview-metrics > div {
+  min-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #8ea4b6;
+  font-size: 8px;
+}
+
+.overview-metrics strong {
+  color: #dcebf5;
+  font-size: 8px;
+  text-align: right;
+}
+
+
+/* ============================================================
+   Joint summary
+   ============================================================ */
+
+.overview-joint-body {
+  height: calc(100% - 36px);
+  display: grid;
+  grid-template-columns:
+    100px
+    minmax(0,1fr);
+  gap: 10px;
+  padding: 7px 10px;
+  box-sizing: border-box;
+}
+
+
+/* ============================================================
+   Existing cards forced into aligned row slots
+   ============================================================ */
+
+.overview-slot {
+  overflow: hidden;
+}
+
+.overview-slot > * {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+}
+
+.overview-slot .card,
+.overview-slot .dashboard-card {
+  overflow: hidden !important;
+  border:
+    1px solid
+    rgba(116,169,216,.18)
+    !important;
+  border-radius: 7px !important;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(14,30,45,.98),
+      rgba(9,21,34,.98)
+    )
+    !important;
+  box-shadow: none !important;
+}
+
+.overview-middle-row
+.overview-slot,
+.overview-bottom-row
+.overview-slot {
+  font-size: 8px;
+}
+
+.overview-middle-row
+.overview-slot h3,
+.overview-bottom-row
+.overview-slot h3 {
+  font-size: 10px !important;
+}
+
+
+/* Desktop dashboard: keep geometry instead of deforming cards. */
+
+@media (max-width: 1300px) {
+  .overview-dashboard-grid {
+    min-width: 1080px;
+  }
+
+  .overview-top-row {
+    grid-template-columns:
+      minmax(0,1.45fr)
+      minmax(0,1.45fr)
+      minmax(270px,1fr);
+  }
+}
+
+/* ==========================================================
+   LAYER09_03_OVERVIEW_HARMONIC_COMPACT_PASS
+   Purpose:
+     Make Overview row-2 and row-3 cards visually harmonic.
+     Keep top stream row intact.
+   ========================================================== */
+
+.overview-top-row {
+  height: 208px;
+  align-items: stretch;
+}
+
+.overview-middle-row,
+.overview-bottom-row {
+  align-items: stretch;
+}
+
+.overview-middle-row {
+  height: 146px;
+}
+
+.overview-bottom-row {
+  height: 146px;
+}
+
+.overview-log-row {
+  height: 92px;
+}
+
+
+/* ----------------------------------------------------------
+   Make all slots stretch equally
+---------------------------------------------------------- */
+
+.overview-middle-row > *,
+.overview-bottom-row > * {
+  min-width: 0;
+  min-height: 0;
+}
+
+.overview-slot {
+  min-width: 0;
+  min-height: 0;
+}
+
+.overview-slot > * {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+
+  box-sizing: border-box !important;
+}
+
+
+/* ----------------------------------------------------------
+   Normalize headers for reused legacy cards
+---------------------------------------------------------- */
+
+.overview-standard-header,
+.overview-middle-row .overview-slot .dashboard-card-header,
+.overview-middle-row .overview-slot .section-title,
+.overview-bottom-row .overview-slot .dashboard-card-header,
+.overview-bottom-row .overview-slot .section-title,
+.overview-middle-row .overview-slot .card h3,
+.overview-bottom-row .overview-slot .card h3 {
+  box-sizing: border-box !important;
+}
+
+.overview-middle-row .overview-slot .dashboard-card-header,
+.overview-middle-row .overview-slot .section-title,
+.overview-bottom-row .overview-slot .dashboard-card-header,
+.overview-bottom-row .overview-slot .section-title {
+  min-height: 34px !important;
+  height: 34px !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+
+  padding: 0 10px !important;
+
+  border-bottom: 1px solid rgba(116, 169, 216, .14) !important;
+}
+
+.overview-middle-row .overview-slot h3,
+.overview-bottom-row .overview-slot h3 {
+  margin: 0 !important;
+  color: #e7f2fb !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+}
+
+
+/* ----------------------------------------------------------
+   Normalize card body surfaces
+---------------------------------------------------------- */
+
+.overview-middle-row .overview-slot .card,
+.overview-middle-row .overview-slot .dashboard-card,
+.overview-bottom-row .overview-slot .card,
+.overview-bottom-row .overview-slot .dashboard-card {
+  overflow: hidden !important;
+
+  border: 1px solid rgba(116, 169, 216, .18) !important;
+  border-radius: 7px !important;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(14, 30, 45, .98),
+      rgba(9, 21, 34, .98)
+    ) !important;
+
+  box-shadow: none !important;
+}
+
+
+/* ----------------------------------------------------------
+   Normalize body padding / text size
+---------------------------------------------------------- */
+
+.overview-middle-row .overview-slot,
+.overview-bottom-row .overview-slot,
+.overview-middle-row .overview-slot p,
+.overview-bottom-row .overview-slot p,
+.overview-middle-row .overview-slot span,
+.overview-bottom-row .overview-slot span,
+.overview-middle-row .overview-slot div,
+.overview-bottom-row .overview-slot div {
+  font-size: 8px;
+}
+
+.overview-middle-row .overview-slot strong,
+.overview-bottom-row .overview-slot strong {
+  font-size: 8px !important;
+}
+
+.overview-middle-row .overview-slot .card > :not(:first-child),
+.overview-middle-row .overview-slot .dashboard-card > :not(:first-child),
+.overview-bottom-row .overview-slot .card > :not(:first-child),
+.overview-bottom-row .overview-slot .dashboard-card > :not(:first-child) {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  padding: 8px 10px !important;
+  box-sizing: border-box !important;
+}
+
+
+/* ----------------------------------------------------------
+   Charts / visual zones
+---------------------------------------------------------- */
+
+.overview-bottom-row .overview-slot canvas,
+.overview-bottom-row .overview-slot svg {
+  max-height: 88px !important;
+}
+
+.overview-middle-row .overview-slot canvas,
+.overview-middle-row .overview-slot svg {
+  max-height: 78px !important;
+}
+
+
+/* ----------------------------------------------------------
+   Compute cards: compact rows
+---------------------------------------------------------- */
+
+.overview-middle-row > :nth-child(3) .card,
+.overview-middle-row > :nth-child(4) .card,
+.overview-middle-row > :nth-child(3) .dashboard-card,
+.overview-middle-row > :nth-child(4) .dashboard-card {
+  justify-content: stretch !important;
+}
+
+.overview-middle-row > :nth-child(3) .card > :not(:first-child),
+.overview-middle-row > :nth-child(4) .card > :not(:first-child),
+.overview-middle-row > :nth-child(3) .dashboard-card > :not(:first-child),
+.overview-middle-row > :nth-child(4) .dashboard-card > :not(:first-child) {
+  display: grid !important;
+  align-content: center !important;
+  gap: 6px !important;
+}
+
+
+/* ----------------------------------------------------------
+   Distributed health card: tighten spacing
+---------------------------------------------------------- */
+
+.overview-middle-row > :nth-child(2) .card > :not(:first-child),
+.overview-middle-row > :nth-child(2) .dashboard-card > :not(:first-child) {
+  display: grid !important;
+  align-content: center !important;
+  gap: 6px !important;
+}
+
+
+/* ----------------------------------------------------------
+   Joint summary: image + metrics balanced
+---------------------------------------------------------- */
+
+.overview-joint-body {
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.overview-joint-image-wrap {
+  padding: 4px;
+}
+
+.overview-joint-image {
+  object-fit: contain;
+}
+
+
+/* ----------------------------------------------------------
+   Robot status: slightly tighter
+---------------------------------------------------------- */
+
+.overview-robot-status-body {
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.overview-status-list > div,
+.overview-compact-metrics > div {
+  min-height: 20px;
+}
+
+
+/* ----------------------------------------------------------
+   Audio / IMU / LiDAR row alignment
+---------------------------------------------------------- */
+
+.overview-bottom-row > :nth-child(2),
+.overview-bottom-row > :nth-child(3),
+.overview-bottom-row > :nth-child(4) {
+  min-height: 0;
+}
+
+.overview-bottom-row > :nth-child(2) .card,
+.overview-bottom-row > :nth-child(3) .card,
+.overview-bottom-row > :nth-child(4) .card,
+.overview-bottom-row > :nth-child(2) .dashboard-card,
+.overview-bottom-row > :nth-child(3) .dashboard-card,
+.overview-bottom-row > :nth-child(4) .dashboard-card {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: stretch !important;
+}
+
+
+/* ----------------------------------------------------------
+   Prevent oversized legacy margins
+---------------------------------------------------------- */
+
+.overview-slot .card *,
+.overview-slot .dashboard-card * {
+  box-sizing: border-box;
+}
+
+.overview-slot .card > *:first-child,
+.overview-slot .dashboard-card > *:first-child {
+  margin-top: 0 !important;
+}
+
+.overview-slot .card > *:last-child,
+.overview-slot .dashboard-card > *:last-child {
+  margin-bottom: 0 !important;
+}
+

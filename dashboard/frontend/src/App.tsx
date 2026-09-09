@@ -18,6 +18,7 @@ import { CalibrationJointGraph } from "./components/CalibrationJointGraph";
 import { OverviewPerceptionPanel } from "./components/OverviewPerceptionPanel";
 import { MotionsTab } from './tabs/MotionsTab';
 import RobotFigure from './components/robot/RobotFigure';
+import { OverviewPage } from "./pages/OverviewPage";
 
 const joints = [
   'left_hip_yaw',
@@ -202,7 +203,7 @@ export default function App(){
 
         <main className="ops-main">
           {tab === 'Overview' && (
-            <Overview t={telemetry} preview={preview} logs={logs} />
+            <OverviewPage t={telemetry} logs={logs} />
           )}
 
           {tab === 'Motions' && (
@@ -456,172 +457,6 @@ function SafetyOverviewMetric(){
   }
 
   return <Metric label="Safety" value={value}/>;
-}
-
-function Overview({
-  t,
-  preview: _preview,
-  logs,
-}:{
-  t:Telemetry;
-  preview?:JointCommand[];
-  logs:string[];
-}){
-  const averageJointTemp =
-    t.joints.length > 0
-      ? t.joints.reduce((sum,joint)=>sum + joint.temperature,0) / t.joints.length
-      : 0;
-
-  const maxJointTemp =
-    t.joints.length > 0
-      ? Math.max(...t.joints.map((joint)=>joint.temperature))
-      : 0;
-
-  const batteryDegrees =
-    Math.max(0,Math.min(100,Math.round(t.battery.percentage))) * 3.6;
-
-  return (
-    <div className="ops-overview">
-      <div className="overview-hero-grid">
-        <section className="overview-perception-card">
-          <div className="overview-card-heading">
-            <div>
-              <span>JETSON ORIN NX</span>
-              <h2>RGB Camera / Depth View</h2>
-            </div>
-            <span className="ops-status-chip is-good">● LIVE</span>
-          </div>
-          <OverviewPerceptionPanel />
-        </section>
-
-        <section className="overview-panel robot-status-panel">
-          <div className="overview-card-heading">
-            <div>
-              <span>ROBOT</span>
-              <h2>Robot Status</h2>
-            </div>
-            <span className="ops-status-chip is-good">OPERATIONAL</span>
-          </div>
-
-          <div className="robot-status-body">
-            <RobotFigure size="medium" />
-
-            <div className="ops-kv-list">
-              <div><span>Mode</span><strong>{t.robot_mode}</strong></div>
-              <div><span>Controller</span><strong>{t.safety.safe ? 'READY' : 'INHIBITED'}</strong></div>
-              <div><span>Posture</span><strong>{t.robot_mode}</strong></div>
-              <div><span>Balance</span><strong>{t.safety.fall_detector_ok ? 'STABLE' : 'CHECK'}</strong></div>
-              <div><span>Action</span><strong>{t.action_player.action_name ?? 'IDLE'}</strong></div>
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <div className="overview-system-grid">
-        <section className="overview-panel">
-          <div className="overview-card-heading">
-            <div><span>SAFETY</span><h2>Safety Status</h2></div>
-            <span className={`ops-status-chip ${t.safety.safe ? 'is-good' : 'is-danger'}`}>
-              {t.safety.safe ? 'ALL CLEAR' : 'ATTENTION'}
-            </span>
-          </div>
-
-          <div className="ops-kv-list safety-kv">
-            <div><span>E-Stop</span><strong>{t.safety.estop_ok ? 'CLEAR' : 'ACTIVE'}</strong></div>
-            <div><span>Watchdog</span><strong>{t.safety.watchdog_ok ? 'READY' : 'FAULT'}</strong></div>
-            <div><span>Fall detector</span><strong>{t.safety.fall_detector_ok ? 'STABLE' : 'TRIGGERED'}</strong></div>
-            <div><span>Overall</span><strong>{t.safety.safe ? 'NORMAL' : 'UNSAFE'}</strong></div>
-          </div>
-        </section>
-
-        <section className="overview-panel">
-          <div className="overview-card-heading">
-            <div><span>POWER</span><h2>Battery / BMS</h2></div>
-          </div>
-
-          <div className="battery-overview">
-            <div
-              className="battery-ring"
-              style={{
-                background:
-                  `conic-gradient(#1fd99a 0deg, #2fa8ff ${batteryDegrees}deg, rgba(255,255,255,.08) ${batteryDegrees}deg 360deg)`,
-              }}
-            >
-              <div>
-                <strong>{Math.round(t.battery.percentage)}%</strong>
-                <span>{t.battery.state}</span>
-              </div>
-            </div>
-
-            <div className="ops-kv-list">
-              <div><span>Voltage</span><strong>{t.battery.voltage.toFixed(1)} V</strong></div>
-              <div><span>Current</span><strong>{t.battery.current.toFixed(1)} A</strong></div>
-              <div><span>Temperature</span><strong>{t.battery.temperature.toFixed(1)} °C</strong></div>
-              <div><span>BMS</span><strong>{t.battery.bms_ok ? 'HEALTHY' : 'FAULT'}</strong></div>
-            </div>
-          </div>
-        </section>
-
-        <section className="overview-panel distributed-health-panel">
-          <div className="overview-card-heading">
-            <div><span>DISTRIBUTED SYSTEM</span><h2>System Health</h2></div>
-          </div>
-          <DistributedHealthCard />
-        </section>
-
-        <div className="overview-compute-stack">
-          <NanoPcComputeCard />
-          <JetsonComputeCard />
-        </div>
-      </div>
-
-      <div className="overview-bottom-grid">
-        <section className="overview-panel">
-          <div className="overview-card-heading">
-            <div><span>JOINTS</span><h2>Joint State Summary</h2></div>
-          </div>
-
-          <div className="joint-summary-layout">
-            <RobotFigure size="small" />
-
-            <div className="ops-kv-list">
-              <div><span>Command joints</span><strong>23</strong></div>
-              <div><span>Joint state</span><strong>{t.joints.length > 0 ? 'ACTIVE' : 'WAITING'}</strong></div>
-              <div><span>Average temp</span><strong>{averageJointTemp.toFixed(1)} °C</strong></div>
-              <div><span>Max temp</span><strong>{maxJointTemp.toFixed(1)} °C</strong></div>
-              <div><span>Warnings</span><strong>{maxJointTemp > 75 ? 'CHECK' : '0'}</strong></div>
-            </div>
-          </div>
-        </section>
-
-        <div className="overview-native-card"><ImuOrientationCard /></div>
-        <div className="overview-native-card"><LidarScanCard /></div>
-
-        <section className="overview-panel overview-log-panel">
-          <div className="overview-card-heading">
-            <div><span>WINDEVPC</span><h2>Overview Log</h2></div>
-            <span className="ops-status-chip is-good">LIVE</span>
-          </div>
-
-          <pre className="overview-log">
-            {
-              logs.length
-                ? logs.slice(0,8).join('\n')
-                : [
-                    '[INFO] Dashboard initialized',
-                    '[INFO] ROS 2 bridge ready',
-                    '[INFO] Waiting for distributed telemetry...',
-                  ].join('\n')
-            }
-          </pre>
-        </section>
-      </div>
-
-      <div className="overview-audio-row">
-        <MicrophoneArrayCard />
-      </div>
-    </div>
-  );
 }
 
 function Motion({t,log}:{t:Telemetry;log:(s:string)=>void}){const [source,setSource]=useState(t.command_source);const [vx,setVx]=useState(0);const [vy,setVy]=useState(0);const [wz,setWz]=useState(0);const send=async(x=vx,y=vy,z=wz)=>{try{await api.velocity(x,y,z,source);setVx(x);setVy(y);setWz(z);log(`cmd_vel ${source} vx=${x} vy=${y} wz=${z}`)}catch{log('cmd_vel failed')}};return <><div className="grid2"><Card title="Command authority"><label>Active source<select value={source} onChange={e=>setSource(e.target.value)}><option>JOYSTICK</option><option>DASHBOARD</option><option>AUTONOMY</option></select></label><p className="hint">Command manager must arbitrate sources. Do not sum them.</p></Card><Card title="Velocity"><div className="form3"><label>Vx m/s<input type="number" step=".05" value={vx} onChange={e=>setVx(+e.target.value)}/></label><label>Vy m/s<input type="number" step=".05" value={vy} onChange={e=>setVy(+e.target.value)}/></label><label>Wz rad/s<input type="number" step=".05" value={wz} onChange={e=>setWz(+e.target.value)}/></label></div><div className="actions"><button className="button primary" onClick={()=>send()}>Send</button><button className="button" onClick={()=>send(0,0,0)}>Zero</button></div></Card></div><Card title="Dashboard control"><div className="dpad"><button onClick={()=>send(.2,0,0)}>▲ Forward</button><button onClick={()=>send(0,0,.3)}>↺ Turn left</button><button onClick={()=>send(0,0,0)}>■ Stop</button><button onClick={()=>send(0,0,-.3)}>Turn right ↻</button><button onClick={()=>send(-.15,0,0)}>▼ Backward</button></div></Card></>}
