@@ -1,0 +1,518 @@
+:root {
+  --hr-bg: #07111d;
+  --hr-bg-deep: #050c15;
+
+  --hr-panel: #0d1b29;
+  --hr-panel-2: #102334;
+
+  --hr-border:
+    rgba(116, 169, 216, 0.18);
+
+  --hr-border-active:
+    rgba(62, 166, 255, 0.42);
+
+  --hr-text: #e7f2fb;
+  --hr-text-soft: #bfd3e2;
+  --hr-muted: #8199ad;
+
+  --hr-blue: #2f9dff;
+  --hr-cyan: #20c5ff;
+
+  --hr-green: #32d98f;
+  --hr-amber: #ffb84d;
+  --hr-red: #ff526b;
+
+  --hr-radius: 8px;
+  --hr-gap: 10px;
+}
+
+
+/* ==========================================================
+   GLOBAL DASHBOARD
+   ========================================================== */
+
+body {
+  background:
+    radial-gradient(
+      circle at 70% 0%,
+      rgba(31, 115, 181, 0.10),
+      transparent 34rem
+    ),
+    linear-gradient(
+      180deg,
+      #08131f,
+      var(--hr-bg-deep)
+    );
+
+  color:
+    var(--hr-text);
+}
+
+
+/* ==========================================================
+   CARD SYSTEM
+   ========================================================== */
+
+.operations-shell .card,
+.operations-shell .dashboard-card,
+.operations-shell .overview-panel,
+.operations-shell .overview-perception-card,
+.operations-shell .sensor-card,
+.operations-shell .mujoco-card {
+  box-sizing:
+    border-box;
+
+  border:
+    1px solid
+    var(--hr-border);
+
+  border-radius:
+    var(--hr-radius);
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(15, 31, 46, 0.98),
+      rgba(9, 21, 34, 0.98)
+    );
+
+  box-shadow:
+    inset 0 1px 0
+    rgba(255, 255, 255, 0.02),
+    0 8px 24px
+    rgba(0, 0, 0, 0.12);
+}
+
+
+/* ==========================================================
+   HEADERS
+   ========================================================== */
+
+.operations-shell .section-title,
+.operations-shell .dashboard-card-header,
+.operations-shell .overview-card-heading,
+.operations-shell .sensors-realsense-heading {
+  min-height:
+    42px;
+
+  box-sizing:
+    border-box;
+
+  border-bottom:
+    1px solid
+    var(--hr-border);
+}
+
+
+.operations-shell h1,
+.operations-shell h2,
+.operations-shell h3,
+.operations-shell h4 {
+  color:
+    var(--hr-text);
+}
+
+
+.operations-shell .hint,
+.operations-shell p,
+.operations-shell small {
+  color:
+    var(--hr-muted);
+}
+
+
+/* ==========================================================
+   BUTTONS
+   ========================================================== */
+
+.operations-shell button,
+.operations-shell .button {
+  box-sizing:
+    border-box;
+
+  border:
+    1px solid
+    rgba(91, 160, 215, 0.26);
+
+  border-radius:
+    6px;
+
+  background:
+    linear-gradient(
+      180deg,
+      #132b3e,
+      #0d2030
+    );
+
+  color:
+    var(--hr-text-soft);
+
+  font-family:
+    inherit;
+}
+
+
+.operations-shell button:hover,
+.operations-shell .button:hover {
+  border-color:
+    rgba(80, 179, 255, 0.46);
+
+  background:
+    linear-gradient(
+      180deg,
+      #17374e,
+      #102a3d
+    );
+
+  color:
+    #ffffff;
+}
+
+
+.operations-shell .button.primary,
+.operations-shell button.primary {
+  border-color:
+    rgba(64, 165, 255, 0.56);
+
+  background:
+    linear-gradient(
+      180deg,
+      #258fe9,
+      #1767b5
+    );
+
+  color:
+    #ffffff;
+}
+
+
+.operations-shell .button.danger,
+.operations-shell button.danger,
+.operations-shell .ops-stop-button {
+  border-color:
+    rgba(255, 82, 107, 0.48);
+
+  background:
+    linear-gradient(
+      180deg,
+      #8c2638,
+      #651a29
+    );
+
+  color:
+    #ffffff;
+}
+
+
+/* ==========================================================
+   FORM CONTROLS
+   ========================================================== */
+
+.operations-shell input,
+.operations-shell select,
+.operations-shell textarea {
+  box-sizing:
+    border-box;
+
+  border:
+    1px solid
+    rgba(112, 169, 214, 0.24);
+
+  border-radius:
+    5px;
+
+  background:
+    #071522;
+
+  color:
+    var(--hr-text);
+
+  outline:
+    none;
+}
+
+
+.operations-shell input:focus,
+.operations-shell select:focus,
+.operations-shell textarea:focus {
+  border-color:
+    var(--hr-blue);
+
+  box-shadow:
+    0 0 0 2px
+    rgba(47, 157, 255, 0.10);
+}
+
+
+/* ==========================================================
+   TABLES
+   ========================================================== */
+
+.operations-shell .table-wrap {
+  overflow:
+    auto;
+
+  border:
+    1px solid
+    var(--hr-border);
+
+  border-radius:
+    6px;
+}
+
+
+.operations-shell table {
+  width:
+    100%;
+
+  border-collapse:
+    collapse;
+
+  background:
+    rgba(7, 18, 29, 0.45);
+
+  color:
+    var(--hr-text-soft);
+}
+
+
+.operations-shell th {
+  position:
+    sticky;
+
+  top:
+    0;
+
+  z-index:
+    2;
+
+  padding:
+    9px 10px;
+
+  border-bottom:
+    1px solid
+    var(--hr-border);
+
+  background:
+    #102234;
+
+  color:
+    #dcedf8;
+
+  font-size:
+    10px;
+
+  text-align:
+    left;
+}
+
+
+.operations-shell td {
+  padding:
+    7px 9px;
+
+  border-bottom:
+    1px solid
+    rgba(116, 169, 216, 0.09);
+
+  font-size:
+    10px;
+}
+
+
+.operations-shell tbody tr:hover {
+  background:
+    rgba(48, 143, 213, 0.06);
+}
+
+
+/* ==========================================================
+   MOTIONS
+   ========================================================== */
+
+.motions-page-stack {
+  display:
+    grid;
+
+  gap:
+    var(--hr-gap);
+}
+
+
+.motions-page-stack .editor-layout {
+  display:
+    grid;
+
+  grid-template-columns:
+    minmax(220px, 280px)
+    minmax(0, 1fr);
+
+  gap:
+    var(--hr-gap);
+
+  align-items:
+    start;
+}
+
+
+.motions-page-stack .library {
+  display:
+    grid;
+
+  gap:
+    6px;
+}
+
+
+.motions-page-stack .library button {
+  min-height:
+    42px;
+
+  padding:
+    7px 9px;
+
+  text-align:
+    left;
+}
+
+
+.motions-page-stack .library button.selected {
+  border-color:
+    var(--hr-border-active);
+
+  background:
+    linear-gradient(
+      90deg,
+      rgba(31, 120, 212, 0.36),
+      rgba(22, 64, 101, 0.28)
+    );
+
+  box-shadow:
+    inset 3px 0 0
+    var(--hr-blue);
+}
+
+
+.motions-page-stack .actions {
+  display:
+    flex;
+
+  flex-wrap:
+    wrap;
+
+  gap:
+    7px;
+}
+
+
+.motions-page-stack .form3 {
+  display:
+    grid;
+
+  grid-template-columns:
+    repeat(
+      3,
+      minmax(0, 1fr)
+    );
+
+  gap:
+    8px;
+}
+
+
+.motions-page-stack .subtabs {
+  display:
+    flex;
+
+  gap:
+    6px;
+
+  padding:
+    6px;
+
+  border:
+    1px solid
+    var(--hr-border);
+
+  border-radius:
+    7px;
+
+  background:
+    rgba(9, 22, 34, 0.72);
+}
+
+
+.motions-page-stack
+.subtabs
+button.active {
+  border-color:
+    rgba(52, 152, 255, 0.45);
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(36, 132, 222, 0.90),
+      rgba(24, 92, 157, 0.92)
+    );
+
+  color:
+    #ffffff;
+}
+
+
+/* ==========================================================
+   ALL PAGE STACKS
+   ========================================================== */
+
+.sensors-page-stack,
+.safety-page-stack,
+.perception-page-stack,
+.slam-page-stack,
+.logs-page-stack,
+.settings-page-stack,
+.calibration-page-stack {
+  display:
+    grid;
+
+  gap:
+    var(--hr-gap);
+}
+
+
+/* ==========================================================
+   USER'S ROBOT IMAGE
+   ========================================================== */
+
+.robot-figure {
+  background:
+    #ffffff;
+}
+
+
+.robot-figure img {
+  object-fit:
+    contain;
+}
+
+
+/* ==========================================================
+   RESPONSIVE
+   ========================================================== */
+
+@media (
+  max-width: 1100px
+) {
+
+  .motions-page-stack
+  .editor-layout {
+    grid-template-columns:
+      1fr;
+  }
+
+
+  .motions-page-stack
+  .form3 {
+    grid-template-columns:
+      1fr;
+  }
+}

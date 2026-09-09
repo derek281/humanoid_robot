@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api, telemetryWebSocket } from './api';
 import type { SafetyStatus } from './api';
-import { DashboardSensorRail } from './components/DashboardSensorRail';
-import MujocoViewer from './components/MujocoViewer';
 import type { JointCommand, MotionAction, Pose, Telemetry } from './types';
 import SafetySupervisorPanel from "./components/SafetySupervisorPanel";
 import { WalkingRosControlPanel } from "./components/WalkingRosControlPanel";
@@ -19,6 +17,8 @@ import { FaultHistoryPanel, CommandHistoryPanel, RuntimeConfigPanel, BackendConn
 import { CalibrationJointGraph } from "./components/CalibrationJointGraph";
 import { OverviewPerceptionPanel } from "./components/OverviewPerceptionPanel";
 import { MotionsTab } from './tabs/MotionsTab';
+import RobotFigure from './components/robot/RobotFigure';
+
 const joints = [
   'left_hip_yaw',
   'left_hip_roll',
@@ -58,8 +58,31 @@ const emptyTelemetry: Telemetry = {
   joints:joints.map((name,i)=>({name,q:0,q_des:0,dq:0,dq_des:0,kp:i%6===3?180:100,kd:4,tau_ff:0,tau_cmd:0,temperature:39+i%5})),action_player:{state:'IDLE',action_name:null,step_index:0,step_count:0,progress:0},
 };
 
-type Tab='Overview'|'Motion'|'Motions'|'Joints'|'Calibration'|'Walking'|'Sensors'|'State'|'Safety'|'Compute'|'ROS 2'|'Logs';
-const tabs:Tab[]=['Overview','Motion','Motions','Joints','Calibration','Walking','Sensors','State','Safety','Compute','ROS 2','Logs'];
+type Tab =
+  | 'Overview'
+  | 'Motions'
+  | 'Calibration'
+  | 'Sensors'
+  | 'Safety'
+  | 'Perception'
+  | 'SLAM'
+  | 'Log'
+  | 'Settings';
+
+const tabs: Array<{
+  name: Tab;
+  icon: string;
+}> = [
+  { name: 'Overview', icon: '⌂' },
+  { name: 'Motions', icon: '▶' },
+  { name: 'Calibration', icon: '◎' },
+  { name: 'Sensors', icon: '▣' },
+  { name: 'Safety', icon: '♢' },
+  { name: 'Perception', icon: '◉' },
+  { name: 'SLAM', icon: '◇' },
+  { name: 'Log', icon: '▤' },
+  { name: 'Settings', icon: '⚙' },
+];
 const Card=({
   title,
   children,
@@ -91,169 +114,299 @@ export default function App(){
   const log=(s:string)=>setLogs(v=>[`${new Date().toLocaleTimeString()} ${s}`,...v].slice(0,200));
   const refreshLibraries=async()=>{try{const [p,a,t]=await Promise.all([api.poses(),api.actions(),api.telemetry()]);setPoses(p);setActions(a);setTelemetry(t);setOnline(true)}catch{setOnline(false)}};
   useEffect(()=>{refreshLibraries();let ws:WebSocket|undefined;try{ws=telemetryWebSocket(t=>{setTelemetry(t);setOnline(true)});ws.onerror=()=>setOnline(false)}catch{setOnline(false)}return()=>ws?.close()},[]);
-  return <div className="app-shell">
-    <header className="topbar"><div><h1>Humanoid Robot</h1><div className="header-badges"><span className={online?'badge good':'badge warn'}>{online?'CONNECTED':'LOCAL SIM'}</span><span className="badge">MODE {telemetry.robot_mode}</span><span className="badge">SOURCE {telemetry.command_source}</span><span className="badge">BAT {Math.round(telemetry.battery.percentage)}%</span></div></div><button className="button danger" onClick={async()=>{try{await api.stop();log('STOP requested')}catch{log('STOP backend unavailable')}}}>STOP MOTION</button></header>
-    <nav className="tabs">{tabs.map(t=><button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>)}</nav>
-    <main>
-      {tab==='Overview'&&<Overview t={telemetry} preview={preview}/>} {tab==='Motion'&&<Motion t={telemetry} log={log}/>} {tab==='Motions'&&<MotionsTab t={telemetry} poses={poses} actions={actions} refresh={refreshLibraries} log={log} preview={preview} onPreview={setPreview}/>} {tab==='Joints'&&<JointMonitor t={telemetry}/>} {
-        tab==='Calibration'
-        &&
-        <div className="calibration-page-stack">
-
-          <Calibration t={telemetry} log={log}/>
-
-          <CalibrationJointGraph
-            telemetry={telemetry}
-          />
-
+  return (
+    <div className="app-shell operations-shell">
+      <header className="ops-topbar">
+        <div className="ops-brand">
+          <div className="ops-brand-mark">H</div>
+          <div>
+            <h1>Humanoid Robot Dashboard</h1>
+            <p>Monitor · Control · Develop</p>
+          </div>
         </div>
-      } {
-        tab==='Walking'
-        &&
-        <div className="walking-page-stack">
 
-          <Walking
-            t={telemetry}
-            actions={actions}
-            log={log}
-          />
-
-          <WalkingRosControlPanel />
-
-        </div>
-      } {
-        tab==='Sensors'
-        &&
-        <div className="sensors-page-stack">
-<div className="sensors-visual-grid">
-
-            <LidarScanCard />
-
-            <ImuOrientationCard />
-
+        <div className="ops-network-strip">
+          <div className={`ops-network-chip ${online ? 'is-good' : 'is-warn'}`}>
+            <span className="ops-dot" />
+            <div>
+              <strong>{online ? 'Connected' : 'Backend Offline'}</strong>
+              <small>WinDevPC</small>
+            </div>
           </div>
 
+          <div className="ops-network-chip">
+            <span className="ops-network-icon">⠿</span>
+            <div><strong>ROS 2</strong><small>Humble</small></div>
+          </div>
 
-          <section
-            className="sensors-realsense-section"
+          <div className="ops-network-chip">
+            <span className="ops-network-icon">≋</span>
+            <div><strong>DDS</strong><small>Robot network</small></div>
+          </div>
+
+          <div className="ops-network-chip">
+            <span className="ops-device-icon">▣</span>
+            <div><strong>WinDevPC</strong><small>Dashboard</small></div>
+          </div>
+
+          <div className="ops-network-chip">
+            <span className="ops-device-icon">▣</span>
+            <div><strong>NanoPC T6</strong><small>Control / Safety</small></div>
+          </div>
+
+          <div className="ops-network-chip">
+            <span className="ops-device-icon">▣</span>
+            <div><strong>Jetson Orin NX</strong><small>Perception</small></div>
+          </div>
+        </div>
+
+        <div className="ops-top-actions">
+          <DashboardClock />
+          <button
+            className="ops-stop-button"
+            onClick={async () => {
+              try {
+                await api.stop();
+                log('STOP requested');
+              } catch {
+                log('STOP backend unavailable');
+              }
+            }}
           >
-
-            <div
-              className="sensors-realsense-heading"
-            >
-
-              <div>
-
-                <h3>
-                  Intel RealSense D435i
-                </h3>
-
-                <p>
-                  Virtual ROS 2 image_raw streams
-                </p>
-
-              </div>
-
-
-              <span
-                className="dashboard-status-ok"
-              >
-                VIRTUAL ONLINE
-              </span>
-
-            </div>
-
-
-            <div
-              className="sensors-realsense-grid"
-            >
-
-              <div
-                className="sensors-camera-column"
-              >
-
-                <div
-                  className="sensors-camera-topic"
-                >
-                  COLOR · /dashboard_bridge/virtual/realsense/color/image_raw
-                </div>
-
-                <RealSenseCameraCard />
-
-              </div>
-
-
-              <div
-                className="sensors-camera-column"
-              >
-
-                <div
-                  className="sensors-camera-topic"
-                >
-                  DEPTH · /dashboard_bridge/virtual/realsense/depth/image_raw
-                </div>
-
-                <RealSenseDepthCard />
-
-              </div>
-
-            </div>
-
-          </section>
-
-          <MicrophoneArrayCard />
-
+            STOP MOTION
+          </button>
         </div>
-      } {tab==='State'&&<State t={telemetry}/>} {
-        tab==='Safety'
-        &&
-        <div className="safety-page-stack">
+      </header>
 
-          <Safety t={telemetry}/>
+      <div className="ops-body">
+        <aside className="ops-sidebar">
+          <nav className="ops-nav">
+            {tabs.map((item) => (
+              <button
+                key={item.name}
+                className={tab === item.name ? 'active' : ''}
+                onClick={() => setTab(item.name)}
+              >
+                <span className="ops-nav-icon">{item.icon}</span>
+                <span>{item.name}</span>
+              </button>
+            ))}
+          </nav>
 
-          <FaultHistoryPanel />
-
-        </div>
-      } {
-        tab==='Compute'
-        &&
-        <div className="compute-page-stack">
-
-          <Compute
-            t={telemetry}
-          />
-
-          <div className="compute-platform-grid">
-
-            <NanoPcComputeCard />
-
-            <JetsonComputeCard />
-
+          <div className="ops-sidebar-foot">
+            <div className="ops-robot-outline">♙</div>
+            <span>HUMANOID</span>
+            <small>Distributed robot system</small>
           </div>
+        </aside>
 
-          <DistributedHealthCard />
+        <main className="ops-main">
+          {tab === 'Overview' && (
+            <Overview t={telemetry} preview={preview} logs={logs} />
+          )}
 
+          {tab === 'Motions' && (
+            <div className="motions-page-stack">
+              <MotionsTab
+                t={telemetry}
+                poses={poses}
+                actions={actions}
+                refresh={refreshLibraries}
+                log={log}
+                preview={preview}
+                onPreview={setPreview}
+              />
+
+              <details className="ops-advanced">
+                <summary>
+                  Velocity / Walking Tools
+                </summary>
+
+                <div className="ops-advanced-content">
+                  <Motion
+                    t={telemetry}
+                    log={log}
+                  />
+
+                  <Walking
+                    t={telemetry}
+                    actions={actions}
+                    log={log}
+                  />
+
+                  <WalkingRosControlPanel />
+                </div>
+              </details>
+            </div>
+          )}
+
+          {tab === 'Calibration' && (
+            <div className="calibration-page-stack">
+              <Calibration t={telemetry} log={log} />
+              <CalibrationJointGraph telemetry={telemetry} />
+
+              <details className="ops-advanced">
+                <summary>Raw joint monitor / state</summary>
+                <div className="ops-advanced-content">
+                  <JointMonitor t={telemetry} />
+                  <State t={telemetry} />
+                </div>
+              </details>
+            </div>
+          )}
+
+          {tab === 'Sensors' && (
+            <div className="sensors-page-stack">
+              <div className="sensors-visual-grid">
+                <LidarScanCard />
+                <ImuOrientationCard />
+              </div>
+
+              <section className="sensors-realsense-section">
+                <div className="sensors-realsense-heading">
+                  <div>
+                    <h3>Intel RealSense D435i</h3>
+                    <p>ROS 2 RGB + depth streams received over DDS</p>
+                  </div>
+                  <span className="dashboard-status-ok">ROS 2 DATA</span>
+                </div>
+
+                <div className="sensors-realsense-grid">
+                  <div className="sensors-camera-column">
+                    <div className="sensors-camera-topic">RGB CAMERA</div>
+                    <RealSenseCameraCard />
+                  </div>
+
+                  <div className="sensors-camera-column">
+                    <div className="sensors-camera-topic">DEPTH CAMERA</div>
+                    <RealSenseDepthCard />
+                  </div>
+                </div>
+              </section>
+
+              <MicrophoneArrayCard />
+            </div>
+          )}
+
+          {tab === 'Safety' && (
+            <div className="safety-page-stack">
+              <Safety t={telemetry} />
+              <FaultHistoryPanel />
+            </div>
+          )}
+
+          {tab === 'Perception' && (
+            <div className="perception-page-stack">
+              <div className="ops-page-heading">
+                <div>
+                  <span>JETSON ORIN NX</span>
+                  <h2>Perception</h2>
+                  <p>RGB, depth, object detection and perception outputs received through ROS 2 DDS.</p>
+                </div>
+              </div>
+              <OverviewPerceptionPanel />
+            </div>
+          )}
+
+          {tab === 'SLAM' && (
+            <div className="slam-page-stack">
+              <div className="ops-page-heading">
+                <div>
+                  <span>NAVIGATION</span>
+                  <h2>SLAM</h2>
+                  <p>Mapping and localization workspace using LPX-T1M4 LiDAR data.</p>
+                </div>
+                <span className="ops-status-chip is-neutral">INTEGRATION</span>
+              </div>
+
+              <div className="slam-overview-grid">
+                <LidarScanCard />
+
+                <Card title="SLAM Status">
+                  <div className="ops-kv-list">
+                    <div><span>LiDAR source</span><strong>LPX-T1M4</strong></div>
+                    <div><span>Transport</span><strong>ROS 2 DDS</strong></div>
+                    <div><span>Localization</span><strong>Pending runtime</strong></div>
+                    <div><span>Map server</span><strong>Pending runtime</strong></div>
+                  </div>
+                </Card>
+              </div>
+            </div>
+          )}
+
+          {tab === 'Log' && (
+            <div className="logs-page-stack">
+              <Card title="Runtime logs">
+                <div className="actions">
+                  <button className="button" onClick={() => setLogs([])}>Clear</button>
+                </div>
+                <pre className="logs">{logs.join('\n') || 'No UI events.'}</pre>
+              </Card>
+              <CommandHistoryPanel />
+            </div>
+          )}
+
+          {tab === 'Settings' && (
+            <div className="settings-page-stack">
+              <div className="ops-page-heading">
+                <div>
+                  <span>WINDEVPC</span>
+                  <h2>Settings</h2>
+                  <p>Dashboard runtime configuration, backend connection and diagnostic tools.</p>
+                </div>
+              </div>
+
+              <RuntimeConfigPanel />
+              <BackendConnectionPanel />
+
+              <details className="ops-advanced">
+                <summary>Compute and ROS 2 diagnostics</summary>
+                <div className="ops-advanced-content">
+                  <Compute t={telemetry} />
+                  <div className="compute-platform-grid">
+                    <NanoPcComputeCard />
+                    <JetsonComputeCard />
+                  </div>
+                  <DistributedHealthCard />
+                  <Ros />
+                </div>
+              </details>
+            </div>
+          )}
+        </main>
+      </div>
+
+      <footer className="ops-footer">
+        <div>
+          <span className={`ops-footer-dot ${online ? 'is-good' : 'is-warn'}`} />
+          Network
+          <strong>{online ? 'Connected' : 'Disconnected'}</strong>
         </div>
-      } {tab==='ROS 2'&&<Ros/>} {
-        tab==='Logs'
-        &&
-        <div className="logs-page-stack">
-
-          <Card title="Runtime logs"><button className="button" onClick={()=>setLogs([])}>Clear</button><pre className="logs">{logs.join('\n')||'No UI events.'}</pre></Card>
-
-          <CommandHistoryPanel />
-
-          <RuntimeConfigPanel />
-
-          <BackendConnectionPanel />
-
-        </div>
-      }
-    </main>
-    <footer>NanoPC T6 ● &nbsp; Jetson Orin NX ● &nbsp; Safety MCU ● &nbsp; DDS ● &nbsp; MuJoCo/WASM in browser</footer>
-  </div>;
+        <div className="ops-footer-spacer" />
+        <div>ROS 2</div>
+        <div><span className="ops-footer-dot is-good" /> DDS</div>
+        <div>23 command joints</div>
+        <div>Humanoid Dashboard</div>
+      </footer>
+    </div>
+  );
 }
 
+function DashboardClock(){
+  const [now,setNow]=useState(()=>new Date());
+
+  useEffect(()=>{
+    const timer=window.setInterval(()=>setNow(new Date()),1000);
+    return ()=>window.clearInterval(timer);
+  },[]);
+
+  return (
+    <div className="ops-clock">
+      <strong>{now.toLocaleTimeString()}</strong>
+      <small>{now.toLocaleDateString()}</small>
+    </div>
+  );
+}
 
 function SafetyOverviewMetric(){
   const [status,setStatus]=useState<SafetyStatus|null>(null);
@@ -307,54 +460,167 @@ function SafetyOverviewMetric(){
 
 function Overview({
   t,
-  preview,
+  preview: _preview,
+  logs,
 }:{
   t:Telemetry;
   preview?:JointCommand[];
+  logs:string[];
 }){
+  const averageJointTemp =
+    t.joints.length > 0
+      ? t.joints.reduce((sum,joint)=>sum + joint.temperature,0) / t.joints.length
+      : 0;
+
+  const maxJointTemp =
+    t.joints.length > 0
+      ? Math.max(...t.joints.map((joint)=>joint.temperature))
+      : 0;
+
+  const batteryDegrees =
+    Math.max(0,Math.min(100,Math.round(t.battery.percentage))) * 3.6;
 
   return (
-    <>
-      <div className="summary-grid">
-        <Metric
-          label="Robot"
-          value={t.robot_mode}
-        />
+    <div className="ops-overview">
+      <div className="overview-hero-grid">
+        <section className="overview-perception-card">
+          <div className="overview-card-heading">
+            <div>
+              <span>JETSON ORIN NX</span>
+              <h2>RGB Camera / Depth View</h2>
+            </div>
+            <span className="ops-status-chip is-good">● LIVE</span>
+          </div>
+          <OverviewPerceptionPanel />
+        </section>
 
-        <SafetyOverviewMetric />
+        <section className="overview-panel robot-status-panel">
+          <div className="overview-card-heading">
+            <div>
+              <span>ROBOT</span>
+              <h2>Robot Status</h2>
+            </div>
+            <span className="ops-status-chip is-good">OPERATIONAL</span>
+          </div>
 
-        <Metric
-          label="Battery"
-          value={`${Math.round(t.battery.percentage)}%`}
-        />
+          <div className="robot-status-body">
+            <RobotFigure size="medium" />
 
-        <Metric
-          label="Action"
-          value={
-            t.action_player.action_name
-            ??
-            'IDLE'
-          }
-        />
-      </div>
-<div className="dashboard-section-grid">
-
-        {/* Dashboard 02-80.3 MuJoCo hidden: model is not the physical humanoid */}
-{false && (
-  <MujocoViewer
-          telemetry={t}
-          previewJoints={preview}
-        />
-)}
-
-
-        <OverviewPerceptionPanel />
-
+            <div className="ops-kv-list">
+              <div><span>Mode</span><strong>{t.robot_mode}</strong></div>
+              <div><span>Controller</span><strong>{t.safety.safe ? 'READY' : 'INHIBITED'}</strong></div>
+              <div><span>Posture</span><strong>{t.robot_mode}</strong></div>
+              <div><span>Balance</span><strong>{t.safety.fall_detector_ok ? 'STABLE' : 'CHECK'}</strong></div>
+              <div><span>Action</span><strong>{t.action_player.action_name ?? 'IDLE'}</strong></div>
+            </div>
+          </div>
+        </section>
       </div>
 
+      <div className="overview-system-grid">
+        <section className="overview-panel">
+          <div className="overview-card-heading">
+            <div><span>SAFETY</span><h2>Safety Status</h2></div>
+            <span className={`ops-status-chip ${t.safety.safe ? 'is-good' : 'is-danger'}`}>
+              {t.safety.safe ? 'ALL CLEAR' : 'ATTENTION'}
+            </span>
+          </div>
 
-      
-    </>
+          <div className="ops-kv-list safety-kv">
+            <div><span>E-Stop</span><strong>{t.safety.estop_ok ? 'CLEAR' : 'ACTIVE'}</strong></div>
+            <div><span>Watchdog</span><strong>{t.safety.watchdog_ok ? 'READY' : 'FAULT'}</strong></div>
+            <div><span>Fall detector</span><strong>{t.safety.fall_detector_ok ? 'STABLE' : 'TRIGGERED'}</strong></div>
+            <div><span>Overall</span><strong>{t.safety.safe ? 'NORMAL' : 'UNSAFE'}</strong></div>
+          </div>
+        </section>
+
+        <section className="overview-panel">
+          <div className="overview-card-heading">
+            <div><span>POWER</span><h2>Battery / BMS</h2></div>
+          </div>
+
+          <div className="battery-overview">
+            <div
+              className="battery-ring"
+              style={{
+                background:
+                  `conic-gradient(#1fd99a 0deg, #2fa8ff ${batteryDegrees}deg, rgba(255,255,255,.08) ${batteryDegrees}deg 360deg)`,
+              }}
+            >
+              <div>
+                <strong>{Math.round(t.battery.percentage)}%</strong>
+                <span>{t.battery.state}</span>
+              </div>
+            </div>
+
+            <div className="ops-kv-list">
+              <div><span>Voltage</span><strong>{t.battery.voltage.toFixed(1)} V</strong></div>
+              <div><span>Current</span><strong>{t.battery.current.toFixed(1)} A</strong></div>
+              <div><span>Temperature</span><strong>{t.battery.temperature.toFixed(1)} °C</strong></div>
+              <div><span>BMS</span><strong>{t.battery.bms_ok ? 'HEALTHY' : 'FAULT'}</strong></div>
+            </div>
+          </div>
+        </section>
+
+        <section className="overview-panel distributed-health-panel">
+          <div className="overview-card-heading">
+            <div><span>DISTRIBUTED SYSTEM</span><h2>System Health</h2></div>
+          </div>
+          <DistributedHealthCard />
+        </section>
+
+        <div className="overview-compute-stack">
+          <NanoPcComputeCard />
+          <JetsonComputeCard />
+        </div>
+      </div>
+
+      <div className="overview-bottom-grid">
+        <section className="overview-panel">
+          <div className="overview-card-heading">
+            <div><span>JOINTS</span><h2>Joint State Summary</h2></div>
+          </div>
+
+          <div className="joint-summary-layout">
+            <RobotFigure size="small" />
+
+            <div className="ops-kv-list">
+              <div><span>Command joints</span><strong>23</strong></div>
+              <div><span>Joint state</span><strong>{t.joints.length > 0 ? 'ACTIVE' : 'WAITING'}</strong></div>
+              <div><span>Average temp</span><strong>{averageJointTemp.toFixed(1)} °C</strong></div>
+              <div><span>Max temp</span><strong>{maxJointTemp.toFixed(1)} °C</strong></div>
+              <div><span>Warnings</span><strong>{maxJointTemp > 75 ? 'CHECK' : '0'}</strong></div>
+            </div>
+          </div>
+        </section>
+
+        <div className="overview-native-card"><ImuOrientationCard /></div>
+        <div className="overview-native-card"><LidarScanCard /></div>
+
+        <section className="overview-panel overview-log-panel">
+          <div className="overview-card-heading">
+            <div><span>WINDEVPC</span><h2>Overview Log</h2></div>
+            <span className="ops-status-chip is-good">LIVE</span>
+          </div>
+
+          <pre className="overview-log">
+            {
+              logs.length
+                ? logs.slice(0,8).join('\n')
+                : [
+                    '[INFO] Dashboard initialized',
+                    '[INFO] ROS 2 bridge ready',
+                    '[INFO] Waiting for distributed telemetry...',
+                  ].join('\n')
+            }
+          </pre>
+        </section>
+      </div>
+
+      <div className="overview-audio-row">
+        <MicrophoneArrayCard />
+      </div>
+    </div>
   );
 }
 
