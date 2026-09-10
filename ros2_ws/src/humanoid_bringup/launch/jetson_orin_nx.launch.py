@@ -267,6 +267,16 @@ def generate_launch_description():
                 executable="yolo_segmentation_node",
                 name="yolo_segmentation_node",
                 output="screen",
+                parameters=[
+                    {
+                        "model_path": (
+                            "/home/member1/robot_project/"
+                            "humanoid_robot/ros2_ws/src/"
+                            "humanoid_perception/offline_pkg/"
+                            "05_MODELS/yolov8n-seg.pt"
+                        ),
+                    },
+                ],
             ),
         ],
     )
