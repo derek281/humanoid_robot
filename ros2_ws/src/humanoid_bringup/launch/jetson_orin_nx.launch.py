@@ -1,6 +1,25 @@
 #!/usr/bin/env python3
+"""Humanoid Robot - Jetson Orin NX bringup.
 
-from __future__ import annotations
+One top-level bringup for both:
+  hardware_mode:=physical
+  hardware_mode:=virtual
+
+Physical mode:
+  RealSense D435i physical launch
+  SLAMTEC LPX-T1M4 physical launch
+  XVF3800 physical ALSA + USB-control launches
+  speaker_output backend=alsa
+
+Virtual mode:
+  RealSense librealsense bag playback
+  deterministic LPX-T1 virtual LaserScan
+  XVF3800 production broadcaster with virtual hardware backend
+  speaker_output backend=virtual
+
+Perception and RTAB-Map remain optional consumers and are independent
+of hardware_mode.
+"""
 
 import os
 
@@ -15,101 +34,112 @@ from launch.actions import (
 )
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
-
+from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 
 
-def include_package_launch(
-    package_name: str,
-    launch_filename: str,
-):
-    share = get_package_share_directory(
-        package_name
+def include_package_launch(package_name, launch_name, launch_arguments=None):
+    share = get_package_share_directory(package_name)
+    source = PythonLaunchDescriptionSource(
+        os.path.join(share, "launch", launch_name)
     )
 
-    return IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(
-                share,
-                "launch",
-                launch_filename,
-            )
+    kwargs = {}
+    if launch_arguments:
+        kwargs["launch_arguments"] = launch_arguments.items()
+
+    return IncludeLaunchDescription(source, **kwargs)
+
+
+def mode_condition(hardware_mode, expected):
+    return IfCondition(
+        PythonExpression(
+            ["'", hardware_mode, "' == '", expected, "'"]
         )
     )
 
 
 def generate_launch_description():
 
-    enable_realsense = LaunchConfiguration(
-        "enable_realsense"
-    )
+    # ------------------------------------------------------------------
+    # Top-level mode / enable switches
+    # ------------------------------------------------------------------
 
-    enable_lidar = LaunchConfiguration(
-        "enable_lidar"
-    )
+    hardware_mode = LaunchConfiguration("hardware_mode")
 
-    enable_microphone = LaunchConfiguration(
-        "enable_microphone"
-    )
-
-    enable_speaker = LaunchConfiguration(
-        "enable_speaker"
-    )
+    enable_realsense = LaunchConfiguration("enable_realsense")
+    enable_lidar = LaunchConfiguration("enable_lidar")
+    enable_microphone = LaunchConfiguration("enable_microphone")
+    enable_speaker = LaunchConfiguration("enable_speaker")
 
     enable_object_detection = LaunchConfiguration(
         "enable_object_detection"
     )
-
     enable_yolo_segmentation = LaunchConfiguration(
         "enable_yolo_segmentation"
     )
-
     enable_rtabmap_slam = LaunchConfiguration(
         "enable_rtabmap_slam"
     )
 
-    base_frame = LaunchConfiguration(
-        "base_frame"
-    )
+    # ------------------------------------------------------------------
+    # RealSense virtual-device arguments
+    # ------------------------------------------------------------------
 
-    rgb_topic = LaunchConfiguration(
-        "rgb_topic"
-    )
+    rosbag_filename = LaunchConfiguration("rosbag_filename")
+    rosbag_loop = LaunchConfiguration("rosbag_loop")
+    enable_pointcloud = LaunchConfiguration("enable_pointcloud")
 
-    depth_topic = LaunchConfiguration(
-        "depth_topic"
-    )
-
-    camera_info_topic = LaunchConfiguration(
-        "camera_info_topic"
-    )
-
-    scan_topic = LaunchConfiguration(
-        "scan_topic"
-    )
-
-    rtabmap_odom_topic = LaunchConfiguration(
-        "rtabmap_odom_topic"
-    )
+    # ------------------------------------------------------------------
+    # Speaker / SLAM arguments
+    # ------------------------------------------------------------------
 
     speaker_alsa_device = LaunchConfiguration(
         "speaker_alsa_device"
     )
 
-    # --------------------------------------------------------
-    # Layer 02-03: Intel RealSense D435i
-    # --------------------------------------------------------
+    base_frame = LaunchConfiguration("base_frame")
+    rgb_topic = LaunchConfiguration("rgb_topic")
+    depth_topic = LaunchConfiguration("depth_topic")
+    camera_info_topic = LaunchConfiguration("camera_info_topic")
+    scan_topic = LaunchConfiguration("scan_topic")
+    rtabmap_odom_topic = LaunchConfiguration(
+        "rtabmap_odom_topic"
+    )
 
-    realsense_group = GroupAction(
+    # ------------------------------------------------------------------
+    # Conditions
+    # ------------------------------------------------------------------
+
+    physical_mode = mode_condition(
+        hardware_mode,
+        "physical",
+    )
+
+    virtual_mode = mode_condition(
+        hardware_mode,
+        "virtual",
+    )
+
+    # ------------------------------------------------------------------
+    # Layer 02-03 RealSense D435i
+    # ------------------------------------------------------------------
+
+    realsense_physical_group = GroupAction(
         condition=IfCondition(
-            enable_realsense
+            PythonExpression(
+                [
+                    "'",
+                    enable_realsense,
+                    "' == 'true' and '",
+                    hardware_mode,
+                    "' == 'physical'",
+                ]
+            )
         ),
         actions=[
             LogInfo(
-                msg=(
-                    "[JETSON] Starting RealSense D435i"
-                )
+                msg="[JETSON] RealSense: PHYSICAL D435i"
             ),
             include_package_launch(
                 "humanoid_realsense",
@@ -118,20 +148,59 @@ def generate_launch_description():
         ],
     )
 
-    # --------------------------------------------------------
-    # Layer 02-04: SLAMTEC LPX-T1M4 LiDAR
-    # --------------------------------------------------------
-
-    lidar_group = GroupAction(
+    realsense_virtual_group = GroupAction(
         condition=IfCondition(
-            enable_lidar
+            PythonExpression(
+                [
+                    "'",
+                    enable_realsense,
+                    "' == 'true' and '",
+                    hardware_mode,
+                    "' == 'virtual'",
+                ]
+            )
         ),
         actions=[
             LogInfo(
                 msg=(
-                    "[JETSON] Starting SLAMTEC "
-                    "LPX-T1M4 LiDAR"
+                    "[JETSON] RealSense: VIRTUAL "
+                    "librealsense bag playback"
                 )
+            ),
+            include_package_launch(
+                "humanoid_realsense",
+                "layer02_03_realsense_playback.launch.py",
+                {
+                    "rosbag_filename":
+                        rosbag_filename,
+                    "rosbag_loop":
+                        rosbag_loop,
+                    "enable_pointcloud":
+                        enable_pointcloud,
+                },
+            ),
+        ],
+    )
+
+    # ------------------------------------------------------------------
+    # Layer 02-04 SLAMTEC LPX-T1M4
+    # ------------------------------------------------------------------
+
+    lidar_physical_group = GroupAction(
+        condition=IfCondition(
+            PythonExpression(
+                [
+                    "'",
+                    enable_lidar,
+                    "' == 'true' and '",
+                    hardware_mode,
+                    "' == 'physical'",
+                ]
+            )
+        ),
+        actions=[
+            LogInfo(
+                msg="[JETSON] LiDAR: PHYSICAL LPX-T1M4"
             ),
             include_package_launch(
                 "humanoid_lidar",
@@ -140,20 +209,51 @@ def generate_launch_description():
         ],
     )
 
-    # --------------------------------------------------------
-    # Layer 02-06: ReSpeaker XVF3800
-    # --------------------------------------------------------
-
-    microphone_group = GroupAction(
+    lidar_virtual_group = GroupAction(
         condition=IfCondition(
-            enable_microphone
+            PythonExpression(
+                [
+                    "'",
+                    enable_lidar,
+                    "' == 'true' and '",
+                    hardware_mode,
+                    "' == 'virtual'",
+                ]
+            )
         ),
         actions=[
             LogInfo(
                 msg=(
-                    "[JETSON] Starting XVF3800 "
-                    "audio interface"
+                    "[JETSON] LiDAR: VIRTUAL "
+                    "LPX-T1 deterministic fixture"
                 )
+            ),
+            include_package_launch(
+                "humanoid_lidar",
+                "layer02_04_lidar_virtual.launch.py",
+            ),
+        ],
+    )
+
+    # ------------------------------------------------------------------
+    # Layer 02-06 ReSpeaker XVF3800
+    # ------------------------------------------------------------------
+
+    microphone_physical_group = GroupAction(
+        condition=IfCondition(
+            PythonExpression(
+                [
+                    "'",
+                    enable_microphone,
+                    "' == 'true' and '",
+                    hardware_mode,
+                    "' == 'physical'",
+                ]
+            )
+        ),
+        actions=[
+            LogInfo(
+                msg="[JETSON] XVF3800: PHYSICAL ALSA + USB control"
             ),
             include_package_launch(
                 "humanoid_microphone",
@@ -166,24 +266,67 @@ def generate_launch_description():
         ],
     )
 
-    # --------------------------------------------------------
-    # Layer 02-07: speaker
-    # --------------------------------------------------------
+    microphone_virtual_group = GroupAction(
+        condition=IfCondition(
+            PythonExpression(
+                [
+                    "'",
+                    enable_microphone,
+                    "' == 'true' and '",
+                    hardware_mode,
+                    "' == 'virtual'",
+                ]
+            )
+        ),
+        actions=[
+            LogInfo(
+                msg=(
+                    "[JETSON] XVF3800: VIRTUAL HARDWARE "
+                    "backend using production broadcaster"
+                )
+            ),
+            include_package_launch(
+                "humanoid_microphone",
+                "microphone_virtual_hardware_validation.launch.py",
+            ),
+        ],
+    )
+
+    # ------------------------------------------------------------------
+    # Layer 02-07 Speaker
+    # ------------------------------------------------------------------
 
     speaker_share = get_package_share_directory(
         "humanoid_speaker"
     )
 
-    speaker_group = GroupAction(
+    speaker_config = os.path.join(
+        speaker_share,
+        "config",
+        "speaker.yaml",
+    )
+
+    speaker_supervisor_config = os.path.join(
+        speaker_share,
+        "config",
+        "speaker_supervisor.yaml",
+    )
+
+    speaker_physical_group = GroupAction(
         condition=IfCondition(
-            enable_speaker
+            PythonExpression(
+                [
+                    "'",
+                    enable_speaker,
+                    "' == 'true' and '",
+                    hardware_mode,
+                    "' == 'physical'",
+                ]
+            )
         ),
         actions=[
             LogInfo(
-                msg=(
-                    "[JETSON] Starting physical "
-                    "ALSA speaker"
-                )
+                msg="[JETSON] Speaker: PHYSICAL ALSA"
             ),
             Node(
                 package="humanoid_speaker",
@@ -191,11 +334,7 @@ def generate_launch_description():
                 name="speaker_output",
                 output="screen",
                 parameters=[
-                    os.path.join(
-                        speaker_share,
-                        "config",
-                        "speaker.yaml",
-                    ),
+                    speaker_config,
                     {
                         "backend": "alsa",
                         "alsa_device":
@@ -209,19 +348,55 @@ def generate_launch_description():
                 name="speaker_supervisor",
                 output="screen",
                 parameters=[
-                    os.path.join(
-                        speaker_share,
-                        "config",
-                        "speaker_supervisor.yaml",
-                    ),
+                    speaker_supervisor_config,
                 ],
             ),
         ],
     )
 
-    # --------------------------------------------------------
-    # Layer 06-01: YOLO object detection
-    # --------------------------------------------------------
+    speaker_virtual_group = GroupAction(
+        condition=IfCondition(
+            PythonExpression(
+                [
+                    "'",
+                    enable_speaker,
+                    "' == 'true' and '",
+                    hardware_mode,
+                    "' == 'virtual'",
+                ]
+            )
+        ),
+        actions=[
+            LogInfo(
+                msg="[JETSON] Speaker: VIRTUAL backend"
+            ),
+            Node(
+                package="humanoid_speaker",
+                executable="speaker_output",
+                name="speaker_output",
+                output="screen",
+                parameters=[
+                    speaker_config,
+                    {
+                        "backend": "virtual",
+                    },
+                ],
+            ),
+            Node(
+                package="humanoid_speaker",
+                executable="speaker_supervisor",
+                name="speaker_supervisor",
+                output="screen",
+                parameters=[
+                    speaker_supervisor_config,
+                ],
+            ),
+        ],
+    )
+
+    # ------------------------------------------------------------------
+    # Layer 06-01 YOLO object detection
+    # ------------------------------------------------------------------
 
     object_detection_group = GroupAction(
         condition=IfCondition(
@@ -229,10 +404,7 @@ def generate_launch_description():
         ),
         actions=[
             LogInfo(
-                msg=(
-                    "[JETSON] Starting YOLO "
-                    "object detection"
-                )
+                msg="[JETSON] Starting YOLO object detection"
             ),
             include_package_launch(
                 "humanoid_perception",
@@ -241,15 +413,9 @@ def generate_launch_description():
         ],
     )
 
-    # --------------------------------------------------------
-    # Layer 06-02: YOLO segmentation
-    #
-    # The project already installs:
-    #   humanoid_perception/yolo_segmentation_node
-    #
-    # Keep its own declared/default parameters here rather
-    # than inventing a second segmentation configuration.
-    # --------------------------------------------------------
+    # ------------------------------------------------------------------
+    # Layer 06-02 YOLO segmentation
+    # ------------------------------------------------------------------
 
     segmentation_group = GroupAction(
         condition=IfCondition(
@@ -257,47 +423,20 @@ def generate_launch_description():
         ),
         actions=[
             LogInfo(
-                msg=(
-                    "[JETSON] Starting YOLO "
-                    "segmentation"
-                )
+                msg="[JETSON] Starting YOLO segmentation"
             ),
             Node(
                 package="humanoid_perception",
                 executable="yolo_segmentation_node",
                 name="yolo_segmentation_node",
                 output="screen",
-                parameters=[
-                    {
-                        "model_path": (
-                            "/home/member1/robot_project/"
-                            "humanoid_robot/ros2_ws/src/"
-                            "humanoid_perception/offline_pkg/"
-                            "05_MODELS/yolov8n-seg.pt"
-                        ),
-                    },
-                ],
             ),
         ],
     )
 
-    # --------------------------------------------------------
-    # Layer 06-08: RTAB-Map SLAM
-    #
-    # Jetson owns perception / SLAM processing.
-    # This group runs:
-    #   1. RTAB-Map RGB-D odometry
-    #   2. RTAB-Map SLAM
-    #
-    # Inputs:
-    #   RealSense RGB
-    #   RealSense aligned depth
-    #   CameraInfo
-    #   LPX-T1M4 LaserScan
-    #
-    # Output odometry is namespaced as /rtabmap/odom so it
-    # does not silently replace the robot's main odometry.
-    # --------------------------------------------------------
+    # ------------------------------------------------------------------
+    # Layer 06-08 RTAB-Map RGB-D + LiDAR SLAM
+    # ------------------------------------------------------------------
 
     rtabmap_group = GroupAction(
         condition=IfCondition(
@@ -305,12 +444,8 @@ def generate_launch_description():
         ),
         actions=[
             LogInfo(
-                msg=(
-                    "[JETSON] Starting RTAB-Map "
-                    "RGB-D + LiDAR SLAM"
-                )
+                msg="[JETSON] Starting RTAB-Map RGB-D + LiDAR SLAM"
             ),
-
             Node(
                 package="rtabmap_odom",
                 executable="rgbd_odometry",
@@ -319,36 +454,19 @@ def generate_launch_description():
                 output="screen",
                 parameters=[
                     {
-                        "frame_id":
-                            base_frame,
-                        "approx_sync":
-                            True,
-                        "subscribe_rgb":
-                            True,
-                        "subscribe_depth":
-                            True,
-                    },
+                        "frame_id": base_frame,
+                        "approx_sync": True,
+                        "subscribe_rgb": True,
+                        "subscribe_depth": True,
+                    }
                 ],
                 remappings=[
-                    (
-                        "rgb/image",
-                        rgb_topic,
-                    ),
-                    (
-                        "depth/image",
-                        depth_topic,
-                    ),
-                    (
-                        "rgb/camera_info",
-                        camera_info_topic,
-                    ),
-                    (
-                        "odom",
-                        rtabmap_odom_topic,
-                    ),
+                    ("rgb/image", rgb_topic),
+                    ("depth/image", depth_topic),
+                    ("rgb/camera_info", camera_info_topic),
+                    ("odom", rtabmap_odom_topic),
                 ],
             ),
-
             Node(
                 package="rtabmap_slam",
                 executable="rtabmap",
@@ -357,52 +475,42 @@ def generate_launch_description():
                 output="screen",
                 parameters=[
                     {
-                        "frame_id":
-                            base_frame,
-                        "subscribe_rgb":
-                            True,
-                        "subscribe_depth":
-                            True,
-                        "subscribe_scan":
-                            True,
-                        "approx_sync":
-                            True,
-                        "publish_tf":
-                            True,
-                        "Mem/IncrementalMemory":
-                            "true",
-                        "RGBD/NeighborLinkRefining":
-                            "true",
-                    },
+                        "frame_id": base_frame,
+                        "subscribe_rgb": True,
+                        "subscribe_depth": True,
+                        "subscribe_scan": True,
+                        "approx_sync": True,
+                        "publish_tf": True,
+                        "Mem/IncrementalMemory": "true",
+                        "RGBD/NeighborLinkRefining": "true",
+                    }
                 ],
                 remappings=[
-                    (
-                        "rgb/image",
-                        rgb_topic,
-                    ),
-                    (
-                        "depth/image",
-                        depth_topic,
-                    ),
-                    (
-                        "rgb/camera_info",
-                        camera_info_topic,
-                    ),
-                    (
-                        "scan",
-                        scan_topic,
-                    ),
-                    (
-                        "odom",
-                        rtabmap_odom_topic,
-                    ),
+                    ("rgb/image", rgb_topic),
+                    ("depth/image", depth_topic),
+                    ("rgb/camera_info", camera_info_topic),
+                    ("scan", scan_topic),
+                    ("odom", rtabmap_odom_topic),
                 ],
             ),
         ],
     )
 
+    # ------------------------------------------------------------------
+    # Launch description
+    # ------------------------------------------------------------------
+
     return LaunchDescription(
         [
+            DeclareLaunchArgument(
+                "hardware_mode",
+                default_value="physical",
+                description=(
+                    "Jetson Layer-02 backend: physical or virtual"
+                ),
+                choices=["physical", "virtual"],
+            ),
+
             DeclareLaunchArgument(
                 "enable_realsense",
                 default_value="true",
@@ -439,6 +547,30 @@ def generate_launch_description():
             ),
 
             DeclareLaunchArgument(
+                "rosbag_filename",
+                default_value="",
+                description=(
+                    "librealsense .bag used when "
+                    "hardware_mode=virtual"
+                ),
+            ),
+
+            DeclareLaunchArgument(
+                "rosbag_loop",
+                default_value="true",
+            ),
+
+            DeclareLaunchArgument(
+                "enable_pointcloud",
+                default_value="false",
+            ),
+
+            DeclareLaunchArgument(
+                "speaker_alsa_device",
+                default_value="default",
+            ),
+
+            DeclareLaunchArgument(
                 "base_frame",
                 default_value="base_link",
             ),
@@ -451,8 +583,7 @@ def generate_launch_description():
             DeclareLaunchArgument(
                 "depth_topic",
                 default_value=(
-                    "/camera/aligned_depth_to_color/"
-                    "image_raw"
+                    "/camera/aligned_depth_to_color/image_raw"
                 ),
             ),
 
@@ -471,51 +602,37 @@ def generate_launch_description():
                 default_value="/rtabmap/odom",
             ),
 
-            DeclareLaunchArgument(
-                "speaker_alsa_device",
-                default_value="default",
+            LogInfo(
+                msg="========================================"
+            ),
+            LogInfo(
+                msg=" HUMANOID ROBOT - JETSON ORIN NX"
+            ),
+            LogInfo(
+                msg=[
+                    " Hardware mode: ",
+                    hardware_mode,
+                ]
+            ),
+            LogInfo(
+                msg=" No actuator/safety authority"
+            ),
+            LogInfo(
+                msg="========================================"
             ),
 
-            LogInfo(
-                msg=(
-                    "========================================"
-                )
-            ),
-            LogInfo(
-                msg=(
-                    " HUMANOID ROBOT - JETSON ORIN NX"
-                )
-            ),
-            LogInfo(
-                msg=(
-                    " RealSense + LPX-T1M4 + XVF3800"
-                )
-            ),
-            LogInfo(
-                msg=(
-                    " YOLO detection + YOLO segmentation"
-                )
-            ),
-            LogInfo(
-                msg=(
-                    " RTAB-Map RGB-D + LiDAR SLAM"
-                )
-            ),
-            LogInfo(
-                msg=(
-                    " No actuator/safety authority"
-                )
-            ),
-            LogInfo(
-                msg=(
-                    "========================================"
-                )
-            ),
+            realsense_physical_group,
+            realsense_virtual_group,
 
-            realsense_group,
-            lidar_group,
-            microphone_group,
-            speaker_group,
+            lidar_physical_group,
+            lidar_virtual_group,
+
+            microphone_physical_group,
+            microphone_virtual_group,
+
+            speaker_physical_group,
+            speaker_virtual_group,
+
             object_detection_group,
             segmentation_group,
             rtabmap_group,

@@ -1,0 +1,22 @@
+{
+  "purpose": "Full XVF3800 software/bringup validation bag",
+  "source_file": "humanoid_5min_speech_16k_mono_s16(2).wav",
+  "source_sha256": "6bf36dcb92a22c0978d260c557853e92687151acd68cbf153f024ad770de9c8d",
+  "duration_seconds": 300.0,
+  "frame_rate_hz": 50.0,
+  "vad_threshold_rms": 1408.934533610416,
+  "speech_frame_fraction": 0.5287333333333334,
+  "topics": {
+    "/microphone_array/audio/asr": 15000,
+    "/microphone_array/audio/raw": 15000,
+    "/microphone_array/doa": 15000,
+    "/microphone_array/vad": 15000
+  },
+  "notes": [
+    "ASR is original mono PCM.",
+    "RAW is synthetic 4-channel audio made by duplicating each mono sample into 4 interleaved channels.",
+    "DoA is synthetic and sweeps while VAD is true; it does not represent physical direction finding.",
+    "VAD is derived from per-frame RMS for software validation only."
+  ],
+  "sqlite_integrity_check": "ok"
+}

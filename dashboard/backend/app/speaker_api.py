@@ -1,377 +1,158 @@
-"""Dashboard virtual speaker REST API.
-
-Dashboard 02 simulation-only interface.
-
-Provides:
-- GET  /api/speaker/status
-- POST /api/speaker/control
-
-The backend only communicates with the virtual ROS speaker topic.
-
-It does not:
-- access ALSA hardware
-- access physical speakers
-- enable physical transport
-- enable physical output
-"""
+"""Humanoid Dashboard speaker REST API."""
 
 from __future__ import annotations
 
 import json
-from pathlib import Path
+import os
 import shlex
 import subprocess
-import time
-from typing import Literal, Optional
+from pathlib import Path
+from typing import Any
 
-from fastapi import (
-    APIRouter,
-    HTTPException,
-)
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
 
-from pydantic import (
-    BaseModel,
-    Field,
-)
+router = APIRouter(prefix="/api/speaker", tags=["speaker"])
 
-
-router = APIRouter(
-    prefix="/api/speaker",
-    tags=[
-        "speaker",
-    ],
-)
-
-
-SNAPSHOT_PATH = Path(
-    "/tmp/humanoid_dashboard/speaker_state.json"
-)
-
-
-ROS_WORKSPACE = (
-    "/home/member1/robot_project/"
-    "humanoid_robot/ros2_ws"
-)
-
-
-CONTROL_TOPIC = (
-    "/dashboard_bridge/virtual/speaker/control"
-)
-
-
-class SpeakerControlRequest(BaseModel):
-
-    action: Literal[
-        "SET_GAIN",
-        "MUTE",
-        "UNMUTE",
-        "PLAY_TEST_TONE",
-        "STOP",
-    ]
-
-    gain: Optional[float] = Field(
-        default=None,
-        ge=0.0,
-        le=1.0,
+SPEAKER_STATE_PATH = Path(
+    os.environ.get(
+        "HUMANOID_SPEAKER_STATE_PATH",
+        "/tmp/humanoid_dashboard/speaker_state.json",
     )
+)
+
+ROS_SETUP = os.environ.get(
+    "HUMANOID_ROS_SETUP",
+    "/opt/ros/humble/setup.bash",
+)
+
+WORKSPACE_SETUP = os.environ.get(
+    "HUMANOID_WORKSPACE_SETUP",
+    "/home/member1/robot_project/humanoid_robot/ros2_ws/install/setup.bash",
+)
+
+ROS_DOMAIN_ID = os.environ.get(
+    "HUMANOID_ROS_DOMAIN_ID",
+    os.environ.get("ROS_DOMAIN_ID", "20"),
+)
 
 
-def _read_snapshot():
+class SpeakerGainRequest(BaseModel):
+    gain: float = Field(ge=0.0, le=1.0)
 
-    if not SNAPSHOT_PATH.exists():
 
+class SpeakerMuteRequest(BaseModel):
+    mute: bool
+
+
+def _read_state() -> dict[str, Any]:
+    if not SPEAKER_STATE_PATH.exists():
         raise HTTPException(
             status_code=503,
-            detail="SPEAKER_SNAPSHOT_NOT_AVAILABLE",
+            detail=f"Speaker state unavailable: {SPEAKER_STATE_PATH}",
         )
-
 
     try:
-
-        return json.loads(
-            SNAPSHOT_PATH.read_text()
+        payload = json.loads(
+            SPEAKER_STATE_PATH.read_text(encoding="utf-8")
         )
-
-
     except Exception as exc:
-
         raise HTTPException(
-            status_code=500,
-            detail=(
-                "INVALID_SPEAKER_SNAPSHOT:"
-                +
-                type(exc).__name__
-            ),
+            status_code=503,
+            detail=f"Invalid speaker state: {exc}",
         ) from exc
 
+    if not isinstance(payload, dict):
+        raise HTTPException(
+            status_code=503,
+            detail="Speaker state is not a JSON object",
+        )
 
-def _verify_virtual_contract(
-    data,
-):
+    return payload
 
-    checks = {
 
-        "simulation_only":
-            data.get(
-                "simulation_only"
-            )
-            is True,
+def _ros_service_call(
+    service_name: str,
+    service_type: str,
+    request_yaml: str,
+) -> dict[str, Any]:
+    command = (
+        f"source {shlex.quote(ROS_SETUP)} && "
+        f"source {shlex.quote(WORKSPACE_SETUP)} && "
+        f"export ROS_DOMAIN_ID={shlex.quote(str(ROS_DOMAIN_ID))} && "
+        "export ROS_LOCALHOST_ONLY=0 && "
+        f"ros2 service call "
+        f"{shlex.quote(service_name)} "
+        f"{shlex.quote(service_type)} "
+        f"{shlex.quote(request_yaml)}"
+    )
 
-        "virtual_fixture":
-            data.get(
-                "virtual_fixture"
-            )
-            is True,
+    try:
+        result = subprocess.run(
+            ["/bin/bash", "-lc", command],
+            capture_output=True,
+            text=True,
+            timeout=5.0,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise HTTPException(
+            status_code=504,
+            detail=f"Timed out calling {service_name}",
+        ) from exc
 
-        "physical_speaker":
-            data.get(
-                "physical_speaker"
-            )
-            is False,
+    if result.returncode != 0:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                result.stderr.strip()
+                or result.stdout.strip()
+                or f"ROS service failed: {service_name}"
+            ),
+        )
 
-        "physical_output":
-            data.get(
-                "physical_output"
-            )
-            is False,
-
-        "physical_transport":
-            data.get(
-                "physical_transport"
-            )
-            is False,
+    return {
+        "success": True,
+        "service": service_name,
+        "output": result.stdout.strip(),
     }
 
 
-    if not all(
-        checks.values()
-    ):
-
-        raise HTTPException(
-            status_code=500,
-            detail="UNSAFE_SPEAKER_CONTRACT",
-        )
+@router.get("/state")
+def speaker_state() -> dict[str, Any]:
+    return _read_state()
 
 
-def _snapshot_age(
-    data,
-):
-
-    try:
-
-        timestamp = float(
-            data.get(
-                "timestamp_unix",
-                0.0,
-            )
-        )
-
-
-    except (
-        TypeError,
-        ValueError,
-    ):
-
-        timestamp = 0.0
-
-
-    return max(
-        0.0,
-        time.time()
-        -
-        timestamp,
+@router.post("/gain")
+def speaker_set_gain(
+    request: SpeakerGainRequest,
+) -> dict[str, Any]:
+    result = _ros_service_call(
+        "/speaker/set_gain",
+        "humanoid_audio_msgs/srv/SetSpeakerGain",
+        "{gain: %.6f}" % request.gain,
     )
-
-
-@router.get(
-    "/status"
-)
-def speaker_status():
-
-    data = _read_snapshot()
-
-
-    _verify_virtual_contract(
-        data
-    )
-
-
-    age = _snapshot_age(
-        data
-    )
-
-
-    result = dict(
-        data
-    )
-
-
-    result[
-        "age_sec"
-    ] = age
-
-
-    result[
-        "online"
-    ] = (
-        data.get(
-            "online"
-        )
-        is True
-        and
-        age
-        <
-        3.0
-    )
-
-
-    result[
-        "ok"
-    ] = True
-
-
+    result["requested_gain"] = request.gain
     return result
 
 
-@router.post(
-    "/control"
-)
-def speaker_control(
-    request: SpeakerControlRequest,
-):
-
-    # --------------------------------------------------------
-    # Verify virtual snapshot/safety contract BEFORE accepting
-    # a command.
-    # --------------------------------------------------------
-
-    data = _read_snapshot()
-
-
-    _verify_virtual_contract(
-        data
+@router.post("/mute")
+def speaker_set_mute(
+    request: SpeakerMuteRequest,
+) -> dict[str, Any]:
+    result = _ros_service_call(
+        "/speaker/set_mute",
+        "humanoid_audio_msgs/srv/SetSpeakerMute",
+        "{mute: %s}" % ("true" if request.mute else "false"),
     )
+    result["requested_mute"] = request.mute
+    return result
 
 
-    if (
-        request.action
-        ==
-        "SET_GAIN"
-        and
-        request.gain
-        is None
-    ):
-
-        raise HTTPException(
-            status_code=400,
-            detail="SET_GAIN_REQUIRES_GAIN",
-        )
-
-
-    payload = {
-        "action":
-            request.action,
-    }
-
-
-    if request.gain is not None:
-
-        payload[
-            "gain"
-        ] = float(
-            request.gain
-        )
-
-
-    json_payload = json.dumps(
-        payload,
-        separators=(
-            ",",
-            ":",
-        ),
+@router.post("/stop")
+def speaker_stop() -> dict[str, Any]:
+    return _ros_service_call(
+        "/speaker/stop",
+        "std_srvs/srv/Trigger",
+        "{}",
     )
-
-
-    # std_msgs/String accepts JSON-formatted YAML as its
-    # command-line message representation.
-    ros_message = json.dumps(
-        {
-            "data":
-                json_payload,
-        }
-    )
-
-
-    shell_command = (
-        "source /opt/ros/humble/setup.bash"
-        " && "
-        f"source {ROS_WORKSPACE}/install/setup.bash"
-        " && "
-        "ros2 topic pub --once "
-        f"{CONTROL_TOPIC} "
-        "std_msgs/msg/String "
-        f"{shlex.quote(ros_message)}"
-    )
-
-
-    try:
-
-        result = subprocess.run(
-            [
-                "bash",
-                "-lc",
-                shell_command,
-            ],
-            capture_output=True,
-            text=True,
-            timeout=8.0,
-        )
-
-
-    except subprocess.TimeoutExpired as exc:
-
-        raise HTTPException(
-            status_code=504,
-            detail="SPEAKER_VIRTUAL_COMMAND_TIMEOUT",
-        ) from exc
-
-
-    if result.returncode != 0:
-
-        raise HTTPException(
-            status_code=500,
-            detail=(
-                "SPEAKER_VIRTUAL_COMMAND_FAILED:"
-                +
-                result.stderr.strip()[
-                    :300
-                ]
-            ),
-        )
-
-
-    return {
-        "ok":
-            True,
-
-        "accepted":
-            True,
-
-        "action":
-            request.action,
-
-        "gain":
-            request.gain,
-
-        "simulation_only":
-            True,
-
-        "physical_speaker":
-            False,
-
-        "physical_output":
-            False,
-
-        "physical_transport":
-            False,
-    }

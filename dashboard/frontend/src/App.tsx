@@ -20,6 +20,7 @@ import { MotionsTab } from './tabs/MotionsTab';
 import RobotFigure from './components/robot/RobotFigure';
 import { OverviewPage } from "./pages/OverviewPage";
 
+import { SpeakerControlBox } from "./tabs/SettingsTab";
 const joints = [
   'left_hip_yaw',
   'left_hip_roll',
@@ -355,6 +356,8 @@ export default function App(){
                   <h2>Settings</h2>
                   <p>Dashboard runtime configuration, backend connection and diagnostic tools.</p>
                 </div>
+
+              <SpeakerControlBox />
               </div>
 
               <RuntimeConfigPanel />
