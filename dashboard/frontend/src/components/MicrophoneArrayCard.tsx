@@ -121,6 +121,44 @@ export function MicrophoneArrayCard() {
     ];
 
 
+  const online =
+    data !== null
+    &&
+    Number.isFinite(
+      data.timestamp_unix
+    )
+    &&
+    (
+      Date.now() / 1000
+      -
+      data.timestamp_unix
+    ) < 1.0;
+
+
+  const sourceLabel =
+    data?.physical_microphone
+      ?
+      "PHYSICAL"
+      :
+      data?.virtual_fixture
+        ?
+        "VIRTUAL"
+        :
+        "--";
+
+
+  const pcmChannelCount =
+    data?.channel_count
+    ??
+    0;
+
+
+  const sampleRateHz =
+    data?.configured_rate_hz
+    ??
+    0;
+
+
   return (
     <section
       className="dashboard-card microphone-card"
@@ -135,14 +173,14 @@ export function MicrophoneArrayCard() {
           <div
             className="dashboard-card-title"
           >
-            XVF3800 USB 4-MIC ARRAY
+            ReSpeaker XVF3800
           </div>
 
 
           <div
             className="dashboard-muted microphone-subtitle"
           >
-            VAD · Direction of Arrival · Channel Levels
+            4-Mic Array · PCM Audio · VAD · Direction of Arrival
           </div>
 
         </div>
@@ -150,7 +188,7 @@ export function MicrophoneArrayCard() {
 
         <span
           className={
-            data
+            online
               ?
               "dashboard-status-ok"
               :
@@ -158,9 +196,9 @@ export function MicrophoneArrayCard() {
           }
         >
           {
-            data
+            online
               ?
-              "VIRTUAL ONLINE"
+              "ONLINE"
               :
               "OFFLINE"
           }
@@ -362,7 +400,7 @@ export function MicrophoneArrayCard() {
           >
 
             <span>
-              Channels
+              Physical microphones
             </span>
 
             <span>
@@ -377,11 +415,53 @@ export function MicrophoneArrayCard() {
           >
 
             <span>
-              Physical microphone
+              Level channels
             </span>
 
             <span>
-              false
+              {
+                data
+                  ?
+                  pcmChannelCount
+                  :
+                  "--"
+              }
+            </span>
+
+          </div>
+
+
+          <div
+            className="dashboard-telemetry-line"
+          >
+
+            <span>
+              Telemetry rate
+            </span>
+
+            <span>
+              {
+                data
+                  ?
+                  `${sampleRateHz} Hz`
+                  :
+                  "--"
+              }
+            </span>
+
+          </div>
+
+
+          <div
+            className="dashboard-telemetry-line"
+          >
+
+            <span>
+              Source
+            </span>
+
+            <span>
+              {sourceLabel}
             </span>
 
           </div>
