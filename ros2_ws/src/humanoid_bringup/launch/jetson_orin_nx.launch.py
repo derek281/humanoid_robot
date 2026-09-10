@@ -17,6 +17,11 @@ Virtual mode:
   XVF3800 production broadcaster with virtual hardware backend
   speaker_output backend=virtual
 
+Compute telemetry:
+  humanoid_compute/jetson_compute_monitor
+  publishes /humanoid/compute/jetson at 2 Hz by default
+  mode follows hardware_mode (virtual or physical)
+
 Perception and RTAB-Map remain optional consumers and are independent
 of hardware_mode.
 """
@@ -36,6 +41,7 @@ from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def include_package_launch(package_name, launch_name, launch_arguments=None):
@@ -71,6 +77,13 @@ def generate_launch_description():
     enable_lidar = LaunchConfiguration("enable_lidar")
     enable_microphone = LaunchConfiguration("enable_microphone")
     enable_speaker = LaunchConfiguration("enable_speaker")
+    enable_jetson_compute = LaunchConfiguration(
+        "enable_jetson_compute"
+    )
+
+    jetson_compute_rate_hz = LaunchConfiguration(
+        "jetson_compute_rate_hz"
+    )
 
     enable_object_detection = LaunchConfiguration(
         "enable_object_detection"
@@ -395,6 +408,53 @@ def generate_launch_description():
     )
 
     # ------------------------------------------------------------------
+    # Jetson compute telemetry
+    #
+    # Canonical distributed-health source for WinDev dashboard:
+    #   /humanoid/compute/jetson  [std_msgs/msg/String JSON]
+    #
+    # The monitor follows hardware_mode:
+    #   virtual  -> Linux host metrics + explicit virtual GPU fixture
+    #   physical -> Linux host metrics + NVIDIA tegrastats when available
+    #
+    # Jetson has no actuator/safety authority.
+    # ------------------------------------------------------------------
+
+    jetson_compute_group = GroupAction(
+        condition=IfCondition(
+            enable_jetson_compute
+        ),
+        actions=[
+            LogInfo(
+                msg=[
+                    "[JETSON] Compute telemetry: mode=",
+                    hardware_mode,
+                    " rate_hz=",
+                    jetson_compute_rate_hz,
+                ]
+            ),
+            Node(
+                package="humanoid_compute",
+                executable="jetson_compute_monitor",
+                name="jetson_compute_monitor",
+                output="screen",
+                parameters=[
+                    {
+                        "mode": ParameterValue(
+                            hardware_mode,
+                            value_type=str,
+                        ),
+                        "publish_rate_hz": ParameterValue(
+                            jetson_compute_rate_hz,
+                            value_type=float,
+                        ),
+                    }
+                ],
+            ),
+        ],
+    )
+
+    # ------------------------------------------------------------------
     # Layer 06-01 YOLO object detection
     # ------------------------------------------------------------------
 
@@ -532,6 +592,23 @@ def generate_launch_description():
             ),
 
             DeclareLaunchArgument(
+                "enable_jetson_compute",
+                default_value="true",
+                description=(
+                    "Start Jetson CPU/GPU/RAM/temperature/power "
+                    "telemetry publisher"
+                ),
+            ),
+
+            DeclareLaunchArgument(
+                "jetson_compute_rate_hz",
+                default_value="2.0",
+                description=(
+                    "Jetson compute telemetry publish rate in Hz"
+                ),
+            ),
+
+            DeclareLaunchArgument(
                 "enable_object_detection",
                 default_value="true",
             ),
@@ -632,6 +709,8 @@ def generate_launch_description():
 
             speaker_physical_group,
             speaker_virtual_group,
+
+            jetson_compute_group,
 
             object_detection_group,
             segmentation_group,
