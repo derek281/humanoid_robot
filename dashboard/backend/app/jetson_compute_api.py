@@ -54,27 +54,60 @@ def _read():
 def _verify(
     data,
 ):
+    """
+    Accept canonical Jetson compute telemetry in either
+    virtual or physical mode.
 
-    if (
-        data.get("simulation_only")
-        is not True
-        or
-        data.get("physical_jetson")
-        is not False
-        or
-        data.get("host_metrics")
-        is not False
-        or
-        data.get("actuator_authority")
-        is not False
-        or
-        data.get("physical_output")
-        is not False
-        or
-        data.get("physical_transport")
-        is not False
+    Jetson must never have actuator authority.
+    """
+
+    if not isinstance(data, dict):
+        raise HTTPException(
+            status_code=500,
+            detail="INVALID_JETSON_COMPUTE_PAYLOAD",
+        )
+
+    mode = str(
+        data.get("mode", "")
+    ).strip().lower()
+
+    common_safe = (
+        data.get("actuator_authority") is False
+        and
+        data.get("physical_output") is False
+        and
+        data.get("host_metrics") is True
+    )
+
+    virtual_safe = (
+        mode == "virtual"
+        and
+        data.get("simulation_only") is True
+        and
+        data.get("physical_jetson") is False
+        and
+        data.get("physical_transport") is False
+    )
+
+    physical_safe = (
+        mode == "physical"
+        and
+        data.get("simulation_only") is False
+        and
+        data.get("physical_jetson") is True
+        and
+        data.get("physical_transport") is True
+    )
+
+    if not (
+        common_safe
+        and
+        (
+            virtual_safe
+            or
+            physical_safe
+        )
     ):
-
         raise HTTPException(
             status_code=500,
             detail="UNSAFE_JETSON_COMPUTE_CONTRACT",
