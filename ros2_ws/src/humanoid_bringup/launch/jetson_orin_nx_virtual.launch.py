@@ -131,7 +131,7 @@ def generate_launch_description():
             # Temporarily disabled because the current node
             # still defaults to the invalid /root model path.
             "enable_yolo_segmentation":
-                "false",
+                "true",
 
             "enable_rtabmap_slam":
                 "true",
