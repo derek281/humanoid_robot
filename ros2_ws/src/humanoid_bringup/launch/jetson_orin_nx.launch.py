@@ -453,7 +453,7 @@ def generate_launch_description():
 
             DeclareLaunchArgument(
                 "scan_topic",
-                default_value="/scan",
+                default_value="/lidar/scan",
             ),
 
             DeclareLaunchArgument(
