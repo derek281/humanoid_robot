@@ -48,7 +48,7 @@
 
 .overview-row-3 {
   grid-template-columns:
-    minmax(0, 1fr)
+    minmax(0, 1.7fr)
     minmax(0, 1fr);
 
   height: 600px;
@@ -675,4 +675,185 @@
   .overview-bms-gauge-center > strong {
     font-size: 20px;
   }
+
+  /* =========================================================
+    Overview LiDAR card - compact layout
+    ========================================================= */
+
+  .overview-lidar-card {
+    height: 360px;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .overview-lidar-card .card-header {
+    min-height: 42px;
+    padding: 10px 12px;
+  }
+
+  .overview-lidar-card .card-body {
+    height: calc(100% - 42px);
+    min-height: 0;
+    padding: 8px 12px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  /* Radar / scan visualization */
+  .overview-lidar-card canvas,
+  .overview-lidar-card svg {
+    width: min(100%, 300px) !important;
+    height: auto !important;
+    max-height: 285px;
+    aspect-ratio: 1 / 1;
+  }
+}
+
+/* =========================================================
+   Overview LiDAR - compact content, same outer card size
+   ========================================================= */
+
+.overview-row-3 .lidar-card {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+.overview-row-3 .lidar-card-header {
+  flex: 0 0 auto;
+
+  min-height: 0;
+  padding: 8px 12px 6px;
+
+  line-height: 1.15;
+}
+
+/* Reduce text spacing inside header */
+.overview-row-3 .lidar-card-header h1,
+.overview-row-3 .lidar-card-header h2,
+.overview-row-3 .lidar-card-header h3,
+.overview-row-3 .lidar-card-header p {
+  margin-top: 0;
+  margin-bottom: 2px;
+}
+
+/* Main card content */
+.overview-row-3 .lidar-card > :not(.lidar-card-header) {
+  min-height: 0;
+}
+
+
+
+/* Compact secondary text */
+.overview-row-3 .lidar-card p,
+.overview-row-3 .lidar-card span {
+  line-height: 1.15;
+}
+
+/* Reduce unused vertical whitespace */
+.overview-row-3 .lidar-card div {
+  row-gap: 4px;
+}
+
+/* Compact tables / telemetry rows */
+.overview-row-3 .lidar-card table {
+  width: 100%;
+  border-spacing: 0;
+}
+
+.overview-row-3 .lidar-card td,
+.overview-row-3 .lidar-card th {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+/* Allow telemetry blocks to use available width */
+.overview-row-3 .lidar-card [class*="metric"],
+.overview-row-3 .lidar-card [class*="telemetry"],
+.overview-row-3 .lidar-card [class*="status"],
+.overview-row-3 .lidar-card [class*="info"] {
+  min-width: 0;
+}
+
+/* Do not let long values unnecessarily increase row height */
+.overview-row-3 .lidar-card strong,
+.overview-row-3 .lidar-card code {
+  white-space: nowrap;
+}
+
+/* =========================================================
+   LPX-T1M4 LiDAR true 0-40 m square visualization
+   ========================================================= */
+
+/*
+ * Keep the Overview card itself unchanged.
+ * Only the LiDAR visualization is forced to a true square.
+ */
+.overview-row-3 .lidar-visualization {
+  width: min(100%, 360px);
+  height: auto;
+
+  aspect-ratio: 1 / 1;
+
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+
+  margin: 0 auto 8px;
+  padding: 0;
+
+  display: grid;
+  place-items: center;
+
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/*
+ * SVG completely fills the square visualization box.
+ */
+.overview-row-3 .lidar-visualization > svg {
+  display: block;
+
+  width: 100% !important;
+  height: 100% !important;
+
+  max-width: none !important;
+  max-height: none !important;
+
+  aspect-ratio: 1 / 1;
+}
+
+/*
+ * 10 / 20 / 30 / 40 m radial scale labels.
+ */
+.overview-row-3 .lidar-range-label {
+  font-size: 14px;
+  font-weight: 600;
+
+  fill: rgba(150, 195, 225, 0.78);
+
+  pointer-events: none;
+}
+
+.overview-row-3 .lidar-center-label {
+  fill: rgba(150, 225, 190, 0.92);
+}
+
+.overview-row-3 .lidar-legend {
+  padding-left: 40px;
+  padding-right: 40px;
+  box-sizing: border-box;
+}
+
+.overview-row-3 .dashboard-telemetry-line {
+  padding-left: 80px;
+  padding-right: 80px;
+  box-sizing: border-box;
 }

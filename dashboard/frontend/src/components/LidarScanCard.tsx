@@ -12,11 +12,12 @@ import {
 } from "../lidarApi";
 
 
-const DISPLAY_RANGE_M = 10.0;
+const MIN_RANGE_M = 0.15;
+const DISPLAY_RANGE_M = 40.0;
 
-const VIEW_SIZE = 420;
+const VIEW_SIZE = 600;
 
-const VIEW_RADIUS = 188;
+const VIEW_RADIUS = 296;
 
 
 interface PlotPoint {
@@ -218,7 +219,7 @@ export function LidarScanCard() {
             ||
             !Number.isFinite(range)
             ||
-            range <= 0
+            range < MIN_RANGE_M
             ||
             range > DISPLAY_RANGE_M
           ) {
@@ -320,7 +321,7 @@ export function LidarScanCard() {
               fontSize: "11px",
             }}
           >
-            360° LiDAR · Sensitivity · Virtual Fixture
+            360° LiDAR · 0.15–40.0 m · /lidar/scan
           </div>
 
         </div>
@@ -368,29 +369,58 @@ export function LidarScanCard() {
             `${VIEW_SIZE}`
           }
           role="img"
-          aria-label="Virtual SLAMTEC LPX-T1M4 LiDAR scan"
+          aria-label="SLAMTEC LPX-T1M4 LiDAR scan"
         >
 
           {
             [
-              0.25,
-              0.50,
-              0.75,
-              1.00,
+              10,
+              20,
+              30,
+              40,
             ].map(
-              ratio => (
+              rangeM => (
 
-                <circle
-                  key={ratio}
-                  cx="0"
-                  cy="0"
-                  r={
-                    VIEW_RADIUS
-                    *
-                    ratio
-                  }
-                  className="lidar-grid-ring"
-                />
+                <g
+                  key={rangeM}
+                >
+
+                  <circle
+                    cx="0"
+                    cy="0"
+                    r={
+                      (
+                        rangeM
+                        /
+                        DISPLAY_RANGE_M
+                      )
+                      *
+                      VIEW_RADIUS
+                    }
+                    className="lidar-grid-ring"
+                  />
+
+                  <text
+                    x="8"
+                    y={
+                      -(
+                        (
+                          rangeM
+                          /
+                          DISPLAY_RANGE_M
+                        )
+                        *
+                        VIEW_RADIUS
+                      )
+                      +
+                      15
+                    }
+                    className="lidar-range-label"
+                  >
+                    {rangeM} m
+                  </text>
+
+                </g>
 
               ),
             )
@@ -453,29 +483,17 @@ export function LidarScanCard() {
       </div>
 
 
-      <div
-        className="lidar-legend"
-      >
+      <div className="lidar-legend">
 
-        <span>
-          0 m
-        </span>
-
-        <span>
-          2.5 m
-        </span>
-
-        <span>
-          5 m
-        </span>
-
-        <span>
-          7.5 m
-        </span>
-
-        <span>
-          10 m
-        </span>
+        <span>40 m</span>
+        <span>30 m</span>
+        <span>20 m</span>
+        <span>10 m</span>
+        <span>0 m</span>
+        <span>10 m</span>
+        <span>20 m</span>
+        <span>30 m</span>
+        <span>40 m</span>
 
       </div>
 
