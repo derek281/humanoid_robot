@@ -6,22 +6,24 @@ from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
-    params = LaunchConfiguration('params_file')
+    params = LaunchConfiguration("params_file")
+
     return LaunchDescription([
         DeclareLaunchArgument(
-            'params_file',
+            "params_file",
             default_value=PathJoinSubstitution([
-                FindPackageShare('encos_driver'),
-                'config',
-                'robot1_single_usbcan_50hz.yaml',
+                FindPackageShare("encos_driver"),
+                "config",
+                "robot1_2usbcan.yaml",
             ]),
         ),
+
         LifecycleNode(
-            package='encos_driver',
-            executable='encos_driver_node',
-            name='encos_driver_node',
-            namespace='',
+            package="encos_driver",
+            executable="encos_driver_node",
+            name="encos_driver_node",
+            namespace="",
             parameters=[params],
-            output='screen',
+            output="screen",
         ),
     ])

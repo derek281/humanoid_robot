@@ -2,18 +2,31 @@
 <package format="3">
   <name>encos_driver</name>
   <version>0.4.0</version>
-  <description>Robot1 ENCOS V1.19EAP hardware backend: subscribes safety-approved JointImpedanceCommand and drives 23 ENCOS motors over USB-CAN.</description>
+  <description>Robot1 ENCOS V1.19EAP hardware backend with standalone lifecycle driver and ros2_control SystemInterface integration.</description>
+
   <maintainer email="robot1@example.com">Robot1</maintainer>
   <license>Apache-2.0</license>
+
   <buildtool_depend>ament_cmake</buildtool_depend>
+
   <depend>rclcpp</depend>
   <depend>rclcpp_lifecycle</depend>
+
+  <depend>hardware_interface</depend>
+  <depend>pluginlib</depend>
+
   <depend>sensor_msgs</depend>
   <depend>std_msgs</depend>
   <depend>diagnostic_msgs</depend>
+
   <depend>humanoid_control_msgs</depend>
   <depend>encos_interfaces</depend>
+
   <exec_depend>launch_ros</exec_depend>
+
   <test_depend>ament_cmake_gtest</test_depend>
-  <export><build_type>ament_cmake</build_type></export>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
 </package>
