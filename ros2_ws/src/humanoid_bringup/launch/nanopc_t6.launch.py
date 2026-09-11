@@ -1,438 +1,292 @@
-#!/usr/bin/env python3
-"""Top-level ROS 2 bringup for the Humanoid Robot NanoPC T6.
+"""NanoPC T6 top-level bringup.
 
-Current deployment boundary (2026-09-10):
+Modes:
 
-NanoPC T6 owns:
-  - command / safety / control-side compute
-  - Layer 02-05 primary pelvis IMU (MicroStrain 3DM-GX5-25)
-  - Layer 02-11 BMS
-  - Layer 03 synchronized state / TF / floating-base / contact / power / fall state
-  - Layer 04 fail-closed safety supervision
+    mode:=mujoco
+        Runs the KUT Humanoid Robot MuJoCo position-control runtime and the
+        NanoPC common state/safety stack.
 
-Jetson Orin NX owns:
-  - RealSense D435i
-  - SLAMTEC LPX-T1M4 LiDAR
-  - XVF3800 microphone array
-  - speaker
-  - perception / SLAM / high-load AI
-
-Physical ENCOS actuation, PDU, and the physical E-stop input driver are kept as
-explicit optional hooks because their final launch contracts are not frozen yet.
-No guessed hardware protocol, device limit, or launch filename is introduced here.
+    mode:=actual
+        Runs the NanoPC physical-hardware state/safety stack.
+        Physical ENCOS actuation remains explicitly gated.
 """
 
 from __future__ import annotations
 
 import os
 
-from ament_index_python.packages import get_package_share_directory
+from ament_index_python.packages import (
+    get_package_share_directory,
+)
+
 from launch import LaunchDescription
+
 from launch.actions import (
     DeclareLaunchArgument,
-    GroupAction,
     IncludeLaunchDescription,
     LogInfo,
     OpaqueFunction,
 )
-from launch.conditions import IfCondition
-from launch.launch_description_sources import PythonLaunchDescriptionSource
+
+from launch.conditions import (
+    IfCondition,
+)
+
+from launch.launch_description_sources import (
+    PythonLaunchDescriptionSource,
+)
+
 from launch.substitutions import (
     LaunchConfiguration,
-    PathJoinSubstitution,
     PythonExpression,
 )
-from launch_ros.actions import SetParameter
-from launch_ros.substitutions import FindPackageShare
 
 
-_TRUE = {"1", "true", "yes", "on"}
+def include_launch(
+    package_name,
+    launch_file,
+    *,
+    condition=None,
+    arguments=None,
+):
 
-
-def _include_launch(package: str, launch_file: str, arguments=None):
-    """Include a launch file lazily so disabled groups do not require the package."""
-    source = PythonLaunchDescriptionSource(
-        PathJoinSubstitution(
-            [FindPackageShare(package), "launch", launch_file]
-        )
+    share = get_package_share_directory(
+        package_name
     )
+
     return IncludeLaunchDescription(
-        source,
-        launch_arguments=(arguments or {}).items(),
-    )
-
-
-def _validate_configuration(context):
-    mode = LaunchConfiguration("hardware_mode").perform(context).strip().lower()
-    if mode not in {"physical", "virtual"}:
-        raise RuntimeError(
-            "hardware_mode must be 'physical' or 'virtual'; "
-            f"received {mode!r}."
-        )
-
-    # Physical actuation and physical E-stop input are intentionally not enabled
-    # by default while their final hardware launch contracts remain pending.
-    return [
-        LogInfo(
-            msg=[
-                "[NanoPC T6] hardware_mode=",
-                LaunchConfiguration("hardware_mode"),
-                ", use_sim_time=",
-                LaunchConfiguration("use_sim_time"),
-            ]
-        )
-    ]
-
-
-def _optional_hardware_launch(context, *, enable_arg, package_arg, file_arg, label):
-    enabled = LaunchConfiguration(enable_arg).perform(context).strip().lower() in _TRUE
-    if not enabled:
-        return []
-
-    mode = LaunchConfiguration("hardware_mode").perform(context).strip().lower()
-    if mode != "physical":
-        return [
-            LogInfo(
-                msg=(
-                    f"[NanoPC T6] {label} requested, but hardware_mode is not "
-                    "physical; hook remains disabled."
-                )
+        PythonLaunchDescriptionSource(
+            os.path.join(
+                share,
+                "launch",
+                launch_file,
             )
-        ]
-
-    package = LaunchConfiguration(package_arg).perform(context).strip()
-    launch_file = LaunchConfiguration(file_arg).perform(context).strip()
-
-    if not package or not launch_file:
-        raise RuntimeError(
-            f"{label} was enabled, but its authoritative launch contract is not "
-            f"configured. Set {package_arg}:=<package> and "
-            f"{file_arg}:=<file.launch.py>."
-        )
-
-    share = get_package_share_directory(package)
-    launch_path = os.path.join(share, "launch", launch_file)
-    if not os.path.isfile(launch_path):
-        raise RuntimeError(
-            f"{label} launch file not found: {launch_path}"
-        )
-
-    return [
-        LogInfo(msg=f"[NanoPC T6] Starting {label}: {package}/{launch_file}"),
-        IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(launch_path)
         ),
-    ]
-
-
-def _actuator_hook(context):
-    return _optional_hardware_launch(
-        context,
-        enable_arg="enable_actuator_backend",
-        package_arg="actuator_launch_package",
-        file_arg="actuator_launch_file",
-        label="physical actuator / ENCOS backend",
+        condition=condition,
+        launch_arguments=(
+            arguments.items()
+            if arguments
+            else []
+        ),
     )
 
 
-def _pdu_hook(context):
-    return _optional_hardware_launch(
-        context,
-        enable_arg="enable_pdu_driver",
-        package_arg="pdu_launch_package",
-        file_arg="pdu_launch_file",
-        label="physical PDU driver",
+def validate_mode(context):
+
+    mode = (
+        LaunchConfiguration(
+            "mode"
+        )
+        .perform(context)
+        .strip()
+        .lower()
     )
 
+    if mode not in {
+        "mujoco",
+        "actual",
+    }:
 
-def _estop_input_hook(context):
-    return _optional_hardware_launch(
-        context,
-        enable_arg="enable_estop_input_driver",
-        package_arg="estop_input_launch_package",
-        file_arg="estop_input_launch_file",
-        label="physical E-stop input driver",
-    )
+        raise RuntimeError(
+            "mode must be 'mujoco' or 'actual'; "
+            f"received {mode!r}"
+        )
+
+    return []
 
 
 def generate_launch_description():
-    hardware_mode = LaunchConfiguration("hardware_mode")
-    use_sim_time = LaunchConfiguration("use_sim_time")
 
-    enable_imu = LaunchConfiguration("enable_imu")
-    enable_bms = LaunchConfiguration("enable_bms")
-    enable_state_pipeline = LaunchConfiguration("enable_state_pipeline")
-    enable_contact = LaunchConfiguration("enable_contact")
-    enable_power_monitor = LaunchConfiguration("enable_power_monitor")
-    enable_fall_detection = LaunchConfiguration("enable_fall_detection")
-    enable_safety = LaunchConfiguration("enable_safety")
-    enable_effort_limit_safety = LaunchConfiguration("enable_effort_limit_safety")
-
-    physical_mode = IfCondition(
-        PythonExpression(["'", hardware_mode, "' == 'physical'"])
-    )
-    virtual_mode = IfCondition(
-        PythonExpression(["'", hardware_mode, "' == 'virtual'"])
+    mode = LaunchConfiguration(
+        "mode"
     )
 
-    state_input_profile = PythonExpression(
-        ["'mujoco' if '", hardware_mode, "' == 'virtual' else 'real'"]
-    )
-    safety_profile = PythonExpression(
-        ["'simulation' if '", hardware_mode, "' == 'virtual' else 'production'"]
-    )
-
-    # ------------------------------------------------------------------
-    # Layer 02-05: primary pelvis IMU
-    # ------------------------------------------------------------------
-    physical_imu = GroupAction(
-        condition=physical_mode,
-        actions=[
-            LogInfo(msg="[NanoPC T6] Layer 02-05 IMU: physical GX5-25"),
-            SetParameter(name="use_sim_time", value=use_sim_time),
-            _include_launch("humanoid_imu", "real_gx5_25.launch.py"),
-        ],
+    enable_actuator_backend = (
+        LaunchConfiguration(
+            "enable_actuator_backend"
+        )
     )
 
-    virtual_imu = GroupAction(
-        condition=virtual_mode,
-        actions=[
-            LogInfo(msg="[NanoPC T6] Layer 02-05 IMU: virtual fixture"),
-            SetParameter(name="use_sim_time", value=use_sim_time),
-            _include_launch("humanoid_imu", "virtual_validation.launch.py"),
-        ],
+    actuator_launch_package = (
+        LaunchConfiguration(
+            "actuator_launch_package"
+        )
     )
 
-    imu_group = GroupAction(
-        condition=IfCondition(enable_imu),
-        actions=[physical_imu, virtual_imu],
+    actuator_launch_file = (
+        LaunchConfiguration(
+            "actuator_launch_file"
+        )
     )
 
-    # ------------------------------------------------------------------
-    # Layer 02-11: BMS
-    # ------------------------------------------------------------------
-    physical_bms = GroupAction(
-        condition=physical_mode,
-        actions=[
-            LogInfo(msg="[NanoPC T6] Layer 02-11 BMS: physical I2C path"),
-            SetParameter(name="use_sim_time", value=use_sim_time),
-            _include_launch("humanoid_bms", "layer02_11_bms_i2c.launch.py"),
-        ],
+
+    is_mujoco = IfCondition(
+        PythonExpression(
+            [
+                "'",
+                mode,
+                "' == 'mujoco'",
+            ]
+        )
     )
 
-    virtual_bms = GroupAction(
-        condition=virtual_mode,
-        actions=[
-            LogInfo(msg="[NanoPC T6] Layer 02-11 BMS: virtual fixture"),
-            SetParameter(name="use_sim_time", value=use_sim_time),
-            _include_launch("humanoid_bms", "layer02_11_bms_virtual.launch.py"),
-        ],
+
+    #
+    # IMPORTANT:
+    #
+    # This is the actual KUT Humanoid Robot MuJoCo simulator runtime.
+    # It owns:
+    #
+    #   mujoco_ros2_control/ros2_control_node
+    #   /controller_manager
+    #   /joint_states
+    #   pelvis_imu_broadcaster
+    #   JointTrajectoryController
+    #
+    mujoco_runtime = include_launch(
+        "humanoid_mujoco",
+        "asimov_mujoco_position_runtime.launch.py",
+        condition=is_mujoco,
     )
 
-    bms_group = GroupAction(
-        condition=IfCondition(enable_bms),
-        actions=[physical_bms, virtual_bms],
+
+    #
+    # Preserve the existing NanoPC stack.
+    #
+    # Its old internal interface is:
+    #
+    #   virtual  -> simulation providers
+    #   physical -> hardware providers
+    #
+    # The new public interface is:
+    #
+    #   mujoco -> virtual/common simulation profile
+    #   actual -> physical profile
+    #
+    common_hardware_mode = PythonExpression(
+        [
+            "'virtual' if '",
+            mode,
+            "' == 'mujoco' "
+            "else 'physical'",
+        ]
     )
 
-    # ------------------------------------------------------------------
-    # Layer 03: canonical state path
-    # ------------------------------------------------------------------
-    state_pipeline_group = GroupAction(
-        condition=IfCondition(enable_state_pipeline),
-        actions=[
-            LogInfo(
-                msg=[
-                    "[NanoPC T6] Layer 03 state pipeline: input_profile=",
-                    state_input_profile,
-                ]
-            ),
-            _include_launch(
-                "humanoid_state_estimation",
-                "asimov_complete_layer03_pipeline.launch.py",
-                {
-                    "input_profile": state_input_profile,
-                    "use_sim_time": use_sim_time,
-                },
-            ),
-        ],
+
+    common_use_sim_time = PythonExpression(
+        [
+            "'true' if '",
+            mode,
+            "' == 'mujoco' "
+            "else 'false'",
+        ]
     )
 
-    contact_group = GroupAction(
-        condition=IfCondition(enable_contact),
-        actions=[
-            LogInfo(msg="[NanoPC T6] Layer 03-04 contact state builder"),
-            _include_launch(
-                "humanoid_contact_estimation",
-                "contact_state_builder.launch.py",
-                {"use_sim_time": use_sim_time},
-            ),
-        ],
+
+    #
+    # MuJoCo runtime already provides the canonical pelvis IMU
+    # through ros2_control.
+    #
+    # Therefore disable the old virtual IMU fixture when the
+    # KUT Humanoid Robot simulator is running.
+    #
+    common_enable_imu = PythonExpression(
+        [
+            "'false' if '",
+            mode,
+            "' == 'mujoco' "
+            "else 'true'",
+        ]
     )
 
-    power_group = GroupAction(
-        condition=IfCondition(enable_power_monitor),
-        actions=[
-            LogInfo(msg="[NanoPC T6] Layer 03-05 power monitor"),
-            _include_launch(
-                "humanoid_power_monitor",
-                "power_monitor.launch.py",
-                {"use_sim_time": use_sim_time},
-            ),
-        ],
+
+    common_stack = include_launch(
+        "humanoid_bringup",
+        "nanopc_t6_common.launch.py",
+        arguments={
+            "hardware_mode":
+                common_hardware_mode,
+
+            "use_sim_time":
+                common_use_sim_time,
+
+            "enable_imu":
+                common_enable_imu,
+
+            "enable_actuator_backend":
+                enable_actuator_backend,
+
+            "actuator_launch_package":
+                actuator_launch_package,
+
+            "actuator_launch_file":
+                actuator_launch_file,
+        },
     )
 
-    fall_group = GroupAction(
-        condition=IfCondition(enable_fall_detection),
-        actions=[
-            LogInfo(msg="[NanoPC T6] Layer 03-06 fall-state detector"),
-            _include_launch(
-                "humanoid_fall_detection",
-                "fall_state_detector.launch.py",
-                {"use_sim_time": use_sim_time},
-            ),
-        ],
-    )
-
-    # ------------------------------------------------------------------
-    # Layer 04: passive, fail-closed safety path
-    # ------------------------------------------------------------------
-    # The current position-control architecture does not require the legacy
-    # effort checker merely because position control is active. It remains an
-    # opt-in passive observer for compatibility / qualification work.
-    safety_group = GroupAction(
-        condition=IfCondition(enable_safety),
-        actions=[
-            LogInfo(
-                msg=[
-                    "[NanoPC T6] Layer 04 passive safety: profile=",
-                    safety_profile,
-                ]
-            ),
-            SetParameter(name="use_sim_time", value=use_sim_time),
-            _include_launch(
-                "humanoid_safety",
-                "joint_limit_checker_passive.launch.py",
-            ),
-            _include_launch(
-                "humanoid_safety",
-                "thermal_safety_passive.launch.py",
-                {"safety_profile": safety_profile},
-            ),
-            _include_launch(
-                "humanoid_safety",
-                "estop_supervisor_passive.launch.py",
-            ),
-            GroupAction(
-                condition=IfCondition(enable_effort_limit_safety),
-                actions=[
-                    LogInfo(
-                        msg=(
-                            "[NanoPC T6] Legacy passive effort-limit checker "
-                            "enabled for qualification/compatibility."
-                        )
-                    ),
-                    _include_launch(
-                        "humanoid_safety",
-                        "effort_limit_checker_passive.launch.py",
-                    ),
-                ],
-            ),
-            _include_launch(
-                "humanoid_safety",
-                "command_safety_gate_passive.launch.py",
-            ),
-        ],
-    )
 
     return LaunchDescription(
         [
-            # ----------------------------------------------------------
-            # Core selectors
-            # ----------------------------------------------------------
+
             DeclareLaunchArgument(
-                "hardware_mode",
-                default_value="virtual",
-                description="NanoPC backend: physical or virtual.",
-            ),
-            DeclareLaunchArgument(
-                "use_sim_time",
-                default_value=PythonExpression(
-                    [
-                        "'true' if '",
-                        hardware_mode,
-                        "' == 'virtual' else 'false'",
-                    ]
-                ),
+                "mode",
+                default_value="mujoco",
+                choices=[
+                    "mujoco",
+                    "actual",
+                ],
                 description=(
-                    "ROS clock selection. Defaults to true in virtual mode "
-                    "and false in physical mode."
+                    "NanoPC T6 mode: mujoco or actual."
                 ),
             ),
-            # ----------------------------------------------------------
-            # Current authoritative NanoPC components
-            # ----------------------------------------------------------
-            DeclareLaunchArgument("enable_imu", default_value="true"),
-            DeclareLaunchArgument("enable_bms", default_value="true"),
-            DeclareLaunchArgument("enable_state_pipeline", default_value="true"),
-            DeclareLaunchArgument("enable_contact", default_value="true"),
-            DeclareLaunchArgument("enable_power_monitor", default_value="true"),
-            DeclareLaunchArgument("enable_fall_detection", default_value="true"),
-            DeclareLaunchArgument("enable_safety", default_value="true"),
-            DeclareLaunchArgument(
-                "enable_effort_limit_safety",
-                default_value="false",
-                description=(
-                    "Enable the legacy passive effort-limit observer. "
-                    "Not required merely for current 23-joint position control."
-                ),
-            ),
-            # ----------------------------------------------------------
-            # Pending physical-hardware hooks. Disabled by default and
-            # intentionally do not guess package/launch filenames.
-            # ----------------------------------------------------------
+
             DeclareLaunchArgument(
                 "enable_actuator_backend",
                 default_value="false",
-                description="Start the physical ENCOS/ros2_control backend hook.",
-            ),
-            DeclareLaunchArgument("actuator_launch_package", default_value=""),
-            DeclareLaunchArgument("actuator_launch_file", default_value=""),
-            DeclareLaunchArgument(
-                "enable_pdu_driver",
-                default_value="false",
-                description="Start the physical PDU driver hook.",
-            ),
-            DeclareLaunchArgument("pdu_launch_package", default_value=""),
-            DeclareLaunchArgument("pdu_launch_file", default_value=""),
-            DeclareLaunchArgument(
-                "enable_estop_input_driver",
-                default_value="false",
                 description=(
-                    "Start the READ-ONLY physical E-stop input driver hook. "
-                    "This must never reset/bypass physical E-stop hardware."
+                    "Enable physical ENCOS ros2_control "
+                    "backend. Keep false until physical "
+                    "qualification."
                 ),
             ),
-            DeclareLaunchArgument("estop_input_launch_package", default_value=""),
-            DeclareLaunchArgument("estop_input_launch_file", default_value=""),
-            # ----------------------------------------------------------
-            # Startup
-            # ----------------------------------------------------------
-            OpaqueFunction(function=_validate_configuration),
-            LogInfo(
-                msg=(
-                    "[NanoPC T6] Jetson-owned RealSense/LiDAR/XVF3800/speaker/"
-                    "perception/SLAM are intentionally NOT started here."
-                )
+
+            DeclareLaunchArgument(
+                "actuator_launch_package",
+                default_value="",
             ),
-            imu_group,
-            bms_group,
-            state_pipeline_group,
-            contact_group,
-            power_group,
-            fall_group,
-            safety_group,
-            OpaqueFunction(function=_actuator_hook),
-            OpaqueFunction(function=_pdu_hook),
-            OpaqueFunction(function=_estop_input_hook),
+
+            DeclareLaunchArgument(
+                "actuator_launch_file",
+                default_value="",
+            ),
+
+            OpaqueFunction(
+                function=validate_mode
+            ),
+
+            LogInfo(
+                msg=[
+                    "[NanoPC T6] mode=",
+                    mode,
+                ]
+            ),
+
+            LogInfo(
+                condition=is_mujoco,
+                msg=(
+                    "[NanoPC T6] Starting ASIMOV "
+                    "MuJoCo position runtime"
+                ),
+            ),
+
+            #
+            # Start simulator first.
+            #
+            mujoco_runtime,
+
+            #
+            # Then NanoPC state/safety consumers.
+            #
+            common_stack,
         ]
     )

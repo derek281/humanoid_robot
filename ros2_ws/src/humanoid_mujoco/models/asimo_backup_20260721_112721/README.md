@@ -1,6 +1,6 @@
 # Simulation Model
 
-MuJoCo model for Asimov v1. 25 actuated joints, 28 link meshes, friction-tuned foot contacts. Built for locomotion policy training and hardware-in-the-loop testing.
+MuJoCo model for KUT Humanoid Robot v1. 25 actuated joints, 28 link meshes, friction-tuned foot contacts. Built for locomotion policy training and hardware-in-the-loop testing.
 
 ## Contents
 
@@ -21,5 +21,5 @@ Requires [MuJoCo](https://mujoco.org/) 3.x.
 ## Resources
 
 - [Locomotion Control guide](https://manual.asimov.inc/v1/locomotion) — policy training, control modes, and hardware-in-the-loop setup
-- [Asimov API](https://manual.asimov.inc/v1/api) — deploy policies to the real robot
+- [KUT Humanoid Robot API](https://manual.asimov.inc/v1/api) — deploy policies to the real robot
 - [Discord](https://discord.gg/HzDfGN7kUw) — questions and discussion

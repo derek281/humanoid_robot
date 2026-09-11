@@ -74,7 +74,7 @@ def key_value(
     return item
 
 
-class AsimovSafetyWatchdog(Node):
+class KUT Humanoid RobotSafetyWatchdog(Node):
     """Monitor joint, IMU and force-torque state."""
 
     def __init__(self) -> None:
@@ -601,7 +601,7 @@ class AsimovSafetyWatchdog(Node):
 def main() -> None:
     rclpy.init()
 
-    node = AsimovSafetyWatchdog()
+    node = KUT Humanoid RobotSafetyWatchdog()
 
     try:
         rclpy.spin(node)
