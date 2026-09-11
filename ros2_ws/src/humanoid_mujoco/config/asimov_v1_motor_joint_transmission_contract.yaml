@@ -1,4 +1,4 @@
-# Asimov v1 Motor-to-Joint Transmission Contract
+# KUT Humanoid Robot v1 Motor-to-Joint Transmission Contract
 #
 # This contract specifies how the simulated and future physical robot
 # should interpret motor and joint transmission behavior, with a focus on

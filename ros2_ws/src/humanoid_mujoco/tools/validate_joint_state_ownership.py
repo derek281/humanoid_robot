@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""Validate ROS 2 joint state ownership for the Asimov Mujoco stack.
+"""Validate ROS 2 joint state ownership for the KUT Humanoid Robot Mujoco stack.
 
 This script checks that exactly one controller manager, one joint state
 broadcaster, and one MuJoCo ros2_control node exist. It also validates

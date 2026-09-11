@@ -1,4 +1,4 @@
-<mujoco model="Asimov">
+<mujoco model="KUT Humanoid Robot">
   <compiler angle="radian" meshdir="../assets/meshes"/>
 
 <default>

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<mujoco model="Asimov">
+<mujoco model="KUT Humanoid Robot">
   <compiler angle="radian" meshdir="../assets/meshes" />
   <default>
     <joint frictionloss="0" />

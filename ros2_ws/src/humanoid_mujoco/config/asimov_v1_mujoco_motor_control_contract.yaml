@@ -1,4 +1,4 @@
-# Asimov v1 Mujoco Motor Control Contract
+# KUT Humanoid Robot v1 Mujoco Motor Control Contract
 #
 # Purpose: Defines the simulated motor-control "contract" used by
 # the Mujoco backend and the rest of the stack. This file documents
