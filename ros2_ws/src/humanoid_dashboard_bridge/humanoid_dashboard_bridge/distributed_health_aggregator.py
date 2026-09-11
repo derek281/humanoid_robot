@@ -1,46 +1,33 @@
-"""Dashboard 02-70 distributed health aggregator.
+"""Canonical distributed-computer health aggregator.
 
-Inputs:
-    /dashboard_bridge/virtual/nanopc/compute
-    /dashboard_bridge/virtual/jetson/compute
-    /dashboard_bridge/virtual/network/status
+Consumes:
+    /humanoid/compute/nanopc
+    /humanoid/compute/jetson
 
-Output:
-    /dashboard_bridge/virtual/distributed/health
+Publishes:
+    /humanoid/distributed/health
+
+Network RTT/jitter/loss are intentionally not synthesized.
+They remain unavailable until the DDS heartbeat probe is added.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import time
 
 import rclpy
-
 from rclpy.node import Node
-
 from std_msgs.msg import String
 
 
-NANOPC_TOPIC = (
-    "/dashboard_bridge/virtual/nanopc/compute"
-)
-
-JETSON_TOPIC = (
-    "/dashboard_bridge/virtual/jetson/compute"
-)
-
-NETWORK_TOPIC = (
-    "/dashboard_bridge/virtual/network/status"
-)
-
-HEALTH_TOPIC = (
-    "/dashboard_bridge/virtual/distributed/health"
-)
-
+NANOPC_TOPIC = "/humanoid/compute/nanopc"
+JETSON_TOPIC = "/humanoid/compute/jetson"
+HEALTH_TOPIC = "/humanoid/distributed/health"
 
 PUBLISH_RATE_HZ = 2.0
-
-STALE_AFTER_SEC = 2.0
+SOURCE_TIMEOUT_SEC = 1.5
 
 
 class DistributedHealthAggregator(Node):
@@ -48,74 +35,223 @@ class DistributedHealthAggregator(Node):
     def __init__(self):
 
         super().__init__(
-            "dashboard_distributed_health_aggregator"
+            "distributed_health_aggregator"
         )
 
+        self.declare_parameter(
+            "nanopc_topic",
+            NANOPC_TOPIC,
+        )
+
+        self.declare_parameter(
+            "jetson_topic",
+            JETSON_TOPIC,
+        )
+
+        self.declare_parameter(
+            "health_topic",
+            HEALTH_TOPIC,
+        )
+
+        self.declare_parameter(
+            "publish_rate_hz",
+            PUBLISH_RATE_HZ,
+        )
+
+        self.declare_parameter(
+            "source_timeout_sec",
+            SOURCE_TIMEOUT_SEC,
+        )
+
+        self._nanopc_topic = str(
+            self.get_parameter(
+                "nanopc_topic"
+            ).value
+        )
+
+        self._jetson_topic = str(
+            self.get_parameter(
+                "jetson_topic"
+            ).value
+        )
+
+        self._health_topic = str(
+            self.get_parameter(
+                "health_topic"
+            ).value
+        )
+
+        self._publish_rate_hz = float(
+            self.get_parameter(
+                "publish_rate_hz"
+            ).value
+        )
+
+        self._source_timeout_sec = float(
+            self.get_parameter(
+                "source_timeout_sec"
+            ).value
+        )
 
         self._nanopc = None
-
         self._jetson = None
 
-        self._network = None
+        self._nanopc_received = None
+        self._jetson_received = None
 
         self._sequence = 0
 
-
         self.create_subscription(
             String,
-            NANOPC_TOPIC,
+            self._nanopc_topic,
             self._nanopc_callback,
             10,
         )
 
-
         self.create_subscription(
             String,
-            JETSON_TOPIC,
+            self._jetson_topic,
             self._jetson_callback,
             10,
         )
 
-
-        self.create_subscription(
-            String,
-            NETWORK_TOPIC,
-            self._network_callback,
-            10,
+        self._publisher = (
+            self.create_publisher(
+                String,
+                self._health_topic,
+                10,
+            )
         )
-
-
-        self._publisher = self.create_publisher(
-            String,
-            HEALTH_TOPIC,
-            10,
-        )
-
 
         self._timer = self.create_timer(
-            1.0 / PUBLISH_RATE_HZ,
+            1.0 / self._publish_rate_hz,
             self._publish,
         )
 
-
         self.get_logger().info(
-            "Dashboard 02-70 distributed health aggregator started"
+            "Distributed health aggregator started"
         )
 
+        self.get_logger().info(
+            f"nanopc_input={self._nanopc_topic}"
+        )
+
+        self.get_logger().info(
+            f"jetson_input={self._jetson_topic}"
+        )
+
+        self.get_logger().info(
+            f"health_output={self._health_topic}"
+        )
 
     @staticmethod
-    def _decode(message):
+    def _decode(
+        message: String,
+    ):
 
         try:
 
-            return json.loads(
+            data = json.loads(
                 message.data
             )
 
-        except Exception:
+            if not isinstance(
+                data,
+                dict,
+            ):
+                return None
+
+            return data
+
+        except (
+            json.JSONDecodeError,
+            TypeError,
+        ):
 
             return None
 
+    @staticmethod
+    def _canonical_nanopc_ok(
+        data,
+    ):
+
+        if data is None:
+            return False
+
+        return (
+            data.get(
+                "schema_version"
+            )
+            ==
+            "humanoid.compute.nanopc.v1"
+
+            and
+            data.get(
+                "target"
+            )
+            ==
+            "NanoPC T6"
+
+            and
+            data.get(
+                "host_metrics"
+            )
+            is True
+
+            and
+            data.get(
+                "virtual_fixture"
+            )
+            is False
+
+            and
+            data.get(
+                "physical_output"
+            )
+            is False
+
+            and
+            data.get(
+                "role"
+            )
+            ==
+            "CONTROL_SAFETY_AUTHORITY"
+        )
+
+    @staticmethod
+    def _canonical_jetson_ok(
+        data,
+    ):
+
+        if data is None:
+            return False
+
+        return (
+            data.get(
+                "host_metrics"
+            )
+            is True
+
+            and
+            data.get(
+                "physical_output"
+            )
+            is False
+
+            and
+            data.get(
+                "actuator_authority",
+                False,
+            )
+            is False
+
+            and
+            data.get(
+                "role"
+            )
+            ==
+            "PERCEPTION_AI_COMPUTE"
+        )
 
     def _nanopc_callback(
         self,
@@ -126,11 +262,19 @@ class DistributedHealthAggregator(Node):
             message
         )
 
+        if not self._canonical_nanopc_ok(
+            data
+        ):
+            self.get_logger().warning(
+                "Rejected invalid canonical NanoPC telemetry"
+            )
+            return
 
-        if data is not None:
+        self._nanopc = data
 
-            self._nanopc = data
-
+        self._nanopc_received = (
+            time.monotonic()
+        )
 
     def _jetson_callback(
         self,
@@ -141,301 +285,198 @@ class DistributedHealthAggregator(Node):
             message
         )
 
+        if not self._canonical_jetson_ok(
+            data
+        ):
+            self.get_logger().warning(
+                "Rejected invalid canonical Jetson telemetry"
+            )
+            return
 
-        if data is not None:
+        self._jetson = data
 
-            self._jetson = data
-
-
-    def _network_callback(
-        self,
-        message,
-    ):
-
-        data = self._decode(
-            message
+        self._jetson_received = (
+            time.monotonic()
         )
 
+    def _fresh(
+        self,
+        received,
+    ):
 
-        if data is not None:
+        if received is None:
+            return False
 
-            self._network = data
-
+        return (
+            time.monotonic()
+            -
+            received
+            <
+            self._source_timeout_sec
+        )
 
     @staticmethod
     def _age(
-        data,
-        now,
+        received,
     ):
 
-        if not data:
-
+        if received is None:
             return None
 
+        value = (
+            time.monotonic()
+            -
+            received
+        )
 
-        try:
-
-            return max(
-                0.0,
-                now
-                -
-                float(
-                    data.get(
-                        "timestamp_unix",
-                        0.0,
-                    )
-                ),
-            )
-
-        except Exception:
-
+        if not math.isfinite(
+            value
+        ):
             return None
 
-
-    def _publish(self):
-
-        now = time.time()
-
-
-        nanopc_age = self._age(
-            self._nanopc,
-            now,
+        return max(
+            0.0,
+            value,
         )
 
+    def _publish(
+        self,
+    ):
 
-        jetson_age = self._age(
-            self._jetson,
-            now,
+        nanopc_fresh = self._fresh(
+            self._nanopc_received
         )
 
-
-        network_age = self._age(
-            self._network,
-            now,
+        jetson_fresh = self._fresh(
+            self._jetson_received
         )
 
-
-        nanopc_fresh = (
-            nanopc_age is not None
-            and
-            nanopc_age
-            <
-            STALE_AFTER_SEC
-        )
-
-
-        jetson_fresh = (
-            jetson_age is not None
-            and
-            jetson_age
-            <
-            STALE_AFTER_SEC
-        )
-
-
-        network_fresh = (
-            network_age is not None
-            and
-            network_age
-            <
-            STALE_AFTER_SEC
-        )
-
-
-        network_up = (
-            network_fresh
-            and
-            self._network.get(
-                "link_state"
-            )
-            ==
-            "UP"
-        )
-
-
-        dds_peer_visible = (
-            network_fresh
-            and
-            self._network.get(
-                "dds_peer_visible"
-            )
-            is True
-        )
-
-
-        nanopc_role_ok = (
+        nanopc_online = (
             nanopc_fresh
             and
-            self._nanopc.get(
-                "role"
-            )
-            ==
-            "CONTROL_SAFETY_AUTHORITY"
-        )
-
-
-        jetson_role_ok = (
-            jetson_fresh
-            and
-            self._jetson.get(
-                "role"
-            )
-            ==
-            "PERCEPTION_AI_COMPUTE"
-        )
-
-
-        jetson_no_actuator_authority = (
-            jetson_fresh
-            and
-            self._jetson.get(
-                "actuator_authority",
-                False,
-            )
-            is False
-        )
-
-
-        virtual_contract_ok = (
-            nanopc_fresh
-            and
-            jetson_fresh
-            and
-            network_fresh
-
+            self._nanopc is not None
             and
             self._nanopc.get(
-                "simulation_only"
+                "online",
+                True,
             )
             is True
-
-            and
-            self._jetson.get(
-                "simulation_only"
-            )
-            is True
-
-            and
-            self._network.get(
-                "simulation_only"
-            )
-            is True
-
-            and
-            self._nanopc.get(
-                "physical_nanopc"
-            )
-            is False
-
-            and
-            self._jetson.get(
-                "physical_jetson"
-            )
-            is False
-
-            and
-            self._network.get(
-                "physical_network"
-            )
-            is False
         )
 
-
-        ready = all(
-            (
-                nanopc_fresh,
-                jetson_fresh,
-                network_fresh,
-                network_up,
-                dds_peer_visible,
-                nanopc_role_ok,
-                jetson_role_ok,
-                jetson_no_actuator_authority,
-                virtual_contract_ok,
+        jetson_online = (
+            jetson_fresh
+            and
+            self._jetson is not None
+            and
+            self._jetson.get(
+                "online",
+                True,
             )
+            is True
         )
 
+        both_compute_sources = (
+            nanopc_online
+            and
+            jetson_online
+        )
 
-        if ready:
+        #
+        # Seeing both compute topics proves that this aggregator
+        # can see both ROS 2 sources. It does NOT yet prove a
+        # direct NanoPC <-> Jetson heartbeat or measure RTT.
+        #
+        if both_compute_sources:
 
-            state = (
-                "READY"
+            overall_state = (
+                "PARTIAL"
             )
 
             reason = (
-                "ALL_VIRTUAL_DISTRIBUTED_COMPONENTS_HEALTHY"
+                "DDS_HEARTBEAT_NOT_VALIDATED"
             )
 
-        elif not nanopc_fresh:
+        elif nanopc_online:
 
-            state = (
+            overall_state = (
                 "DEGRADED"
             )
 
             reason = (
-                "NANOPC_STALE"
+                "JETSON_OFFLINE"
             )
 
-        elif not jetson_fresh:
+        elif jetson_online:
 
-            state = (
+            overall_state = (
                 "DEGRADED"
             )
 
             reason = (
-                "JETSON_STALE"
-            )
-
-        elif not network_up:
-
-            state = (
-                "DEGRADED"
-            )
-
-            reason = (
-                "NETWORK_DOWN_OR_STALE"
-            )
-
-        elif not dds_peer_visible:
-
-            state = (
-                "DEGRADED"
-            )
-
-            reason = (
-                "DDS_PEER_NOT_VISIBLE"
+                "NANOPC_OFFLINE"
             )
 
         else:
 
-            state = (
-                "FAULT"
+            overall_state = (
+                "OFFLINE"
             )
 
             reason = (
-                "DISTRIBUTED_CONTRACT_FAILURE"
+                "COMPUTE_SOURCES_OFFLINE"
             )
 
+        #
+        # overall_ready stays false until the real DDS heartbeat
+        # and network-quality measurements are validated.
+        #
+        overall_ready = False
 
-        self._sequence += 1
+        nanopc_physical = bool(
+            nanopc_online
+            and
+            self._nanopc.get(
+                "physical_nanopc",
+                False,
+            )
+            is True
+        )
 
+        jetson_physical = bool(
+            jetson_online
+            and
+            self._jetson.get(
+                "physical_jetson",
+                False,
+            )
+            is True
+        )
+
+        simulation_only = not (
+            nanopc_physical
+            and
+            jetson_physical
+        )
 
         payload = {
 
             "schema_version":
-                "humanoid.dashboard.distributed-health.v1",
+                "humanoid.distributed.health.v1",
 
             "timestamp_unix":
-                now,
+                time.time(),
 
             "sequence":
                 self._sequence,
 
-            "overall_state":
-                state,
+            "source_mode":
+                "canonical",
 
             "overall_ready":
-                ready,
+                overall_ready,
+
+            "overall_state":
+                overall_state,
 
             "reason":
                 reason,
@@ -443,128 +484,99 @@ class DistributedHealthAggregator(Node):
             "nanopc": {
 
                 "online":
+                    nanopc_online,
+
+                "fresh":
                     nanopc_fresh,
 
                 "age_sec":
-                    nanopc_age,
+                    self._age(
+                        self._nanopc_received
+                    ),
 
                 "role":
+                    "CONTROL_SAFETY_AUTHORITY",
+
+                "runtime_mode":
                     (
                         self._nanopc.get(
-                            "role"
+                            "runtime_mode"
                         )
                         if self._nanopc
-                        else None
+                        else
+                        None
                     ),
 
-                "cpu_percent":
-                    (
-                        self._nanopc.get(
-                            "cpu_percent"
-                        )
-                        if self._nanopc
-                        else None
-                    ),
+                "physical":
+                    nanopc_physical,
             },
 
             "jetson": {
 
                 "online":
+                    jetson_online,
+
+                "fresh":
                     jetson_fresh,
 
                 "age_sec":
-                    jetson_age,
+                    self._age(
+                        self._jetson_received
+                    ),
 
                 "role":
-                    (
-                        self._jetson.get(
-                            "role"
-                        )
-                        if self._jetson
-                        else None
-                    ),
+                    "PERCEPTION_AI_COMPUTE",
 
-                "gpu_percent":
-                    (
-                        self._jetson.get(
-                            "gpu_percent"
-                        )
-                        if self._jetson
-                        else None
-                    ),
-
-                "actuator_authority":
-                    False,
+                "physical":
+                    jetson_physical,
             },
 
             "network": {
 
-                "online":
-                    network_fresh,
-
-                "age_sec":
-                    network_age,
-
                 "link_state":
                     (
-                        self._network.get(
-                            "link_state"
-                        )
-                        if self._network
-                        else None
+                        "SOURCES_VISIBLE"
+                        if both_compute_sources
+                        else
+                        "UNAVAILABLE"
                     ),
+
+                #
+                # Direct DDS peer verification comes next.
+                #
+                "dds_peer_visible":
+                    None,
+
+                "dds_peer_verified":
+                    False,
 
                 "rtt_ms":
-                    (
-                        self._network.get(
-                            "rtt_ms"
-                        )
-                        if self._network
-                        else None
-                    ),
+                    None,
 
                 "jitter_ms":
-                    (
-                        self._network.get(
-                            "jitter_ms"
-                        )
-                        if self._network
-                        else None
-                    ),
+                    None,
 
                 "packet_loss_pct":
-                    (
-                        self._network.get(
-                            "packet_loss_pct"
-                        )
-                        if self._network
-                        else None
-                    ),
+                    None,
 
-                "dds_peer_visible":
-                    dds_peer_visible,
+                "measurement_available":
+                    False,
             },
 
-            "stale_after_sec":
-                STALE_AFTER_SEC,
-
             "configured_rate_hz":
-                PUBLISH_RATE_HZ,
+                self._publish_rate_hz,
 
             "simulation_only":
-                True,
-
-            "virtual_fixture":
-                True,
+                simulation_only,
 
             "physical_network":
                 False,
 
             "physical_nanopc":
-                False,
+                nanopc_physical,
 
             "physical_jetson":
-                False,
+                jetson_physical,
 
             "physical_output":
                 False,
@@ -573,9 +585,7 @@ class DistributedHealthAggregator(Node):
                 False,
         }
 
-
         message = String()
-
 
         message.data = json.dumps(
             payload,
@@ -583,23 +593,27 @@ class DistributedHealthAggregator(Node):
                 ",",
                 ":",
             ),
+            allow_nan=False,
         )
-
 
         self._publisher.publish(
             message
         )
 
+        self._sequence += 1
 
-def main(args=None):
+
+def main(
+    args=None,
+):
 
     rclpy.init(
         args=args
     )
 
-
-    node = DistributedHealthAggregator()
-
+    node = (
+        DistributedHealthAggregator()
+    )
 
     try:
 
@@ -607,13 +621,17 @@ def main(args=None):
             node
         )
 
+    except KeyboardInterrupt:
+
+        pass
+
     finally:
 
         node.destroy_node()
 
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == "__main__":
-
     main()

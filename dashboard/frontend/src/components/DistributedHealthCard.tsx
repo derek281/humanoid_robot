@@ -145,7 +145,7 @@ export function DistributedHealthCard() {
           <div
             className="dashboard-muted"
           >
-            Virtual NanoPC T6 ↔ Jetson Orin NX ROS 2 link
+            NanoPC T6 ↔ Jetson Orin NX · ROS 2 DDS
           </div>
 
         </div>
