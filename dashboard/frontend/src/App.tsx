@@ -21,6 +21,7 @@ import RobotFigure from './components/robot/RobotFigure';
 import { OverviewPage } from "./pages/OverviewPage";
 
 import { SpeakerControlBox } from "./tabs/SettingsTab";
+import { JointsTab } from './tabs/JointsTab';
 const joints = [
   'left_hip_yaw',
   'left_hip_roll',
@@ -63,6 +64,7 @@ const emptyTelemetry: Telemetry = {
 type Tab =
   | 'Overview'
   | 'Motions'
+  | 'Joints'
   | 'Calibration'
   | 'Sensors'
   | 'Safety'
@@ -77,6 +79,7 @@ const tabs: Array<{
 }> = [
   { name: 'Overview', icon: '⌂' },
   { name: 'Motions', icon: '▶' },
+  { name: 'Joints', icon: '⚙' },
   { name: 'Calibration', icon: '◎' },
   { name: 'Sensors', icon: '▣' },
   { name: 'Safety', icon: '♢' },
@@ -242,6 +245,10 @@ export default function App(){
             </div>
           )}
 
+          {tab === 'Joints' && (
+            <JointsTab t={telemetry} />
+          )}
+
           {tab === 'Calibration' && (
             <div className="calibration-page-stack">
               <Calibration t={telemetry} log={log} />
@@ -250,7 +257,6 @@ export default function App(){
               <details className="ops-advanced">
                 <summary>Raw joint monitor / state</summary>
                 <div className="ops-advanced-content">
-                  <JointMonitor t={telemetry} />
                   <State t={telemetry} />
                 </div>
               </details>

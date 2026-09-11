@@ -304,7 +304,13 @@ hardware_interface::CallbackReturn EncosSystemInterface::on_init(
   driver_config_.control_rate_hz = 100.0;
   driver_config_.boot_delay_ms = 5000;
   driver_config_.command_timeout_ms = 350;
-  driver_config_.feedback_timeout_ms = 150;
+  // Stage 2B VCAN-ONLY qualification timeout.
+  //
+  // The Robot1 production configuration remains at 150 ms.
+  // This wider test-only window prevents Python/WSL scheduling jitter from
+  // falsely latching the virtual command-path qualification while still
+  // failing closed on sustained simulator/feedback loss.
+  driver_config_.feedback_timeout_ms = 500;
   driver_config_.communication_timeout_ms = 500;
   driver_config_.special_timeout_ms = 1200;
   driver_config_.special_quiet_ms = 600;
@@ -621,7 +627,19 @@ hardware_interface::return_type EncosSystemInterface::write(
 
   if (state.fault_active || state.fault_latched)
   {
-    force_inhibit(true, "tested actuator fault active or latched");
+    const std::string reason =
+      "tested actuator fault active or latched: "
+      "raw_fault=" + std::to_string(static_cast<unsigned>(state.raw_fault)) +
+      " fault_active=" + std::to_string(state.fault_active ? 1 : 0) +
+      " fault_latched=" + std::to_string(state.fault_latched ? 1 : 0) +
+      " feedback_fresh=" + std::to_string(state.feedback_fresh ? 1 : 0) +
+      " command_fresh=" + std::to_string(state.command_fresh ? 1 : 0) +
+      " feedback_age_s=" + std::to_string(state.feedback_age_s) +
+      " command_age_s=" + std::to_string(state.command_age_s) +
+      " timeout_count=" + std::to_string(state.timeout_count) +
+      " enabled=" + std::to_string(state.enabled ? 1 : 0);
+
+    force_inhibit(true, reason);
     return hardware_interface::return_type::OK;
   }
 

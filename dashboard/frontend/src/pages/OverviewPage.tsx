@@ -10,7 +10,7 @@ import { JointOverviewCard, } from "../components/overview/JointOverviewCard";
 
 import { DistributedHealthCard, } from "../components/DistributedHealthCard";
 
-import { NanoPcComputeCard, } from "../components/NanoPcComputeCard";
+import { NanoPcStatusCard, } from "../components/NanoPcStatusCard";
 
 import { JetsonComputeCard, } from "../components/JetsonComputeCard";
 
@@ -44,7 +44,7 @@ export function OverviewPage({ t,
         </div>
 
         <div className="overview-reused-card">
-          <NanoPcComputeCard />
+          <NanoPcStatusCard />
         </div>
 
         <div className="overview-reused-card">
@@ -55,7 +55,7 @@ export function OverviewPage({ t,
       {/* ROW 3 */}
       <div className="overview-four-row overview-row-3">
         <div className="overview-reused-card">
-          <ImuOrientationCard />
+          <ImuOrientationCard compact />
         </div>
 
         <div className="overview-reused-card">

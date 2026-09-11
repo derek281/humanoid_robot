@@ -462,32 +462,10 @@ export function JetsonComputeCard() {
         </span>
       </div>
 
-      <div className="dashboard-telemetry-line">
-        <span>Telemetry</span>
-        <span>
-          {typeof telemetry?.observed_rate_hz ===
-          "number"
-            ? `${telemetry.observed_rate_hz.toFixed(
-                2,
-              )} Hz`
-            : "--"}
-        </span>
-      </div>
 
-      <div className="dashboard-telemetry-line">
-        <span>Actuator authority</span>
-        <span>false</span>
-      </div>
 
-      <div className="dashboard-telemetry-line">
-        <span>Physical Jetson</span>
-        <span>false</span>
-      </div>
 
-      <div className="dashboard-telemetry-line">
-        <span>Physical transport</span>
-        <span>false</span>
-      </div>
+
     </section>
   );
 }

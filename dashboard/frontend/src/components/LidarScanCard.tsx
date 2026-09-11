@@ -574,51 +574,6 @@ export function LidarScanCard() {
       </div>
 
 
-      <div
-        className="dashboard-telemetry-line"
-      >
-
-        <span>
-          Browser display radius
-        </span>
-
-        <span>
-          10.0 m
-        </span>
-
-      </div>
-
-
-      <div
-        className="dashboard-telemetry-line"
-      >
-
-        <span>
-          Physical sensor
-        </span>
-
-        <span>
-          false
-        </span>
-
-      </div>
-
-
-      <div
-        className="dashboard-telemetry-line"
-      >
-
-        <span>
-          Physical transport
-        </span>
-
-        <span>
-          false
-        </span>
-
-      </div>
-
-
       {error && (
 
         <div

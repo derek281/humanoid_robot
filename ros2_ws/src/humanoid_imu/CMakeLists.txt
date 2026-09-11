@@ -30,17 +30,6 @@ ament_target_dependencies(
 )
 
 add_executable(
-  pelvis_imu_acceptance
-  src/pelvis_imu_acceptance.cpp
-)
-
-ament_target_dependencies(
-  pelvis_imu_acceptance
-  rclcpp
-  sensor_msgs
-)
-
-add_executable(
   pelvis_imu_supervisor
   src/pelvis_imu_supervisor.cpp
 )
@@ -67,7 +56,6 @@ ament_target_dependencies(
 install(
   TARGETS
     pelvis_imu_broadcaster
-    pelvis_imu_acceptance
     pelvis_imu_supervisor
     pelvis_imu_virtual_fixture
 

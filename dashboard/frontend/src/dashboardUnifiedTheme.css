@@ -6090,3 +6090,459 @@ body {
   }
 }
 
+
+
+
+/* ==========================================================
+   Dashboard 02-64 — compact Overview IMU card
+   ========================================================== */
+
+.imu-card-compact {
+  width: 100%;
+}
+
+.imu-card-compact .imu-card-header {
+  margin-bottom: 10px;
+}
+
+.imu-card-compact .imu-main-grid {
+  grid-template-columns:
+    minmax(300px, 0.9fr)
+    minmax(360px, 1.1fr);
+
+  gap: 14px;
+  align-items: stretch;
+}
+
+.imu-card-compact .imu-attitude-panel {
+  min-width: 0;
+}
+
+.imu-card-compact .imu-attitude-svg {
+  display: block;
+
+  width: min(100%, 290px);
+  height: auto;
+
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/*
+ * Low-level driver/debug metadata belongs on the Sensors page,
+ * not the main Overview.
+ */
+.imu-card-compact
+  > .dashboard-telemetry-line {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .imu-card-compact .imu-main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ==========================================================
+   IMU attitude indicator — fixed geometry
+   The bezel/aircraft center must never move with telemetry.
+   ========================================================== */
+
+.imu-main-grid {
+  display: grid;
+
+  /*
+   * Fixed attitude column prevents changing numeric values
+   * on the right from resizing/recentering the circle.
+   */
+  grid-template-columns:
+    360px
+    minmax(0, 1fr);
+
+  gap: 14px;
+  align-items: stretch;
+}
+
+
+.imu-attitude-panel {
+  width: 360px;
+  min-width: 360px;
+  max-width: 360px;
+
+  box-sizing: border-box;
+}
+
+
+.imu-attitude-svg {
+  display: block;
+
+  width: 290px;
+  height: 290px;
+
+  min-width: 290px;
+  min-height: 290px;
+
+  max-width: 290px;
+  max-height: 290px;
+
+  margin-left: auto;
+  margin-right: auto;
+
+  flex: none;
+
+  /*
+   * SVG coordinate (0,0) always maps to the physical
+   * center of this fixed square.
+   */
+  overflow: visible;
+}
+
+
+.imu-data-panel {
+  min-width: 0;
+  width: 100%;
+}
+
+
+/*
+ * Do not allow + / - signs or changing digit widths
+ * to resize the data-side grid.
+ */
+.imu-data-panel strong,
+.imu-value-grid strong,
+.imu-vector-grid b,
+.imu-yaw-strip strong {
+  font-variant-numeric: tabular-nums;
+}
+
+
+/*
+ * Responsive fallback.
+ */
+@media (max-width: 900px) {
+
+  .imu-main-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .imu-attitude-panel {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+.imu-svg-label {
+  fill: #9ab7d3;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  font-family: inherit;
+}
+
+.imu-svg-label-accent {
+  fill: #7fd6ff;
+}
+
+.imu-attitude-svg {
+  display: block;
+  width: 290px;
+  height: 290px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ==========================================================
+   NanoPC T6 system status
+   ========================================================== */
+
+.nanopc-status-card {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+
+.nanopc-status-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+
+.nanopc-status-role {
+  padding: 9px 11px;
+  margin-bottom: 12px;
+
+  border: 1px solid var(--dashboard-border);
+  border-radius: 6px;
+
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+
+  text-align: center;
+}
+
+
+.nanopc-status-grid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(
+      4,
+      minmax(0, 1fr)
+    );
+
+  gap: 8px;
+
+  margin-bottom: 12px;
+}
+
+
+.nanopc-status-grid > div,
+.nanopc-status-system > div {
+  padding: 9px 10px;
+
+  border: 1px solid var(--dashboard-border);
+  border-radius: 6px;
+
+  min-width: 0;
+}
+
+
+.nanopc-status-grid span,
+.nanopc-status-system span {
+  display: block;
+
+  margin-bottom: 5px;
+
+  color: var(--dashboard-muted);
+
+  font-size: 9px;
+  letter-spacing: 0.8px;
+}
+
+
+.nanopc-status-grid strong,
+.nanopc-status-system strong {
+  font-size: 12px;
+
+  font-variant-numeric:
+    tabular-nums;
+}
+
+
+.nanopc-status-system {
+  display: grid;
+
+  grid-template-columns:
+    repeat(
+      2,
+      minmax(0, 1fr)
+    );
+
+  gap: 8px;
+}
+
+
+.nanopc-status-error {
+  margin-top: 10px;
+
+  font-size: 10px;
+}
+
+
+@media (max-width: 900px) {
+
+  .nanopc-status-grid {
+    grid-template-columns:
+      repeat(2, 1fr);
+  }
+
+  .nanopc-status-system {
+    grid-template-columns:
+      1fr;
+  }
+}
+
+
+/* ==========================================================
+   NanoPC T6 — Jetson-style resource telemetry
+   ========================================================== */
+
+.nanopc-status-card {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+
+.nanopc-status-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+
+  gap: 14px;
+
+  margin-bottom: 18px;
+}
+
+
+.nanopc-resource-grid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(
+      2,
+      minmax(0, 1fr)
+    );
+
+  column-gap: 18px;
+  row-gap: 18px;
+
+  margin-bottom: 20px;
+}
+
+
+.nanopc-metric {
+  min-width: 0;
+}
+
+
+.nanopc-metric-head {
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+
+  margin-bottom: 7px;
+}
+
+
+.nanopc-metric-head span {
+  color:
+    var(--dashboard-muted);
+
+  font-size: 9px;
+
+  letter-spacing:
+    0.8px;
+}
+
+
+.nanopc-metric-head strong {
+  font-size: 11px;
+
+  font-variant-numeric:
+    tabular-nums;
+}
+
+
+.nanopc-progress-track {
+  position: relative;
+
+  width: 100%;
+  height: 20px;
+
+  overflow: hidden;
+
+  border:
+    1px solid
+    var(--dashboard-border);
+
+  border-radius: 12px;
+
+  background:
+    rgba(255, 255, 255, 0.04);
+}
+
+
+.nanopc-progress-fill {
+  height: 100%;
+
+  border-radius:
+    inherit;
+
+  background:
+    currentColor;
+
+  opacity:
+    0.30;
+
+  transition:
+    width 180ms ease;
+}
+
+
+.nanopc-engineering-lines {
+  margin-top: 4px;
+}
+
+
+.nanopc-engineering-lines > div {
+  display: flex;
+
+  justify-content:
+    space-between;
+
+  align-items:
+    center;
+
+  gap: 16px;
+
+  min-height: 18px;
+}
+
+
+.nanopc-engineering-lines span {
+  color:
+    var(--dashboard-muted);
+
+  font-size: 10px;
+}
+
+
+.nanopc-engineering-lines strong {
+  font-size: 10px;
+
+  font-weight: 500;
+
+  text-align: right;
+
+  font-variant-numeric:
+    tabular-nums;
+}
+
+
+.nanopc-status-error {
+  margin-top: 10px;
+
+  font-size: 9px;
+}
+
+
+@media (max-width: 900px) {
+
+  .nanopc-resource-grid {
+    grid-template-columns:
+      1fr;
+  }
+}
+
+
+/* NanoPC T6 progress bars — blue */
+.nanopc-progress-fill {
+  background: #2f81f7;
+  opacity: 0.85;
+}
+
+.nanopc-progress-track {
+  background: rgba(47, 129, 247, 0.10);
+  border-color: rgba(47, 129, 247, 0.30);
+}
