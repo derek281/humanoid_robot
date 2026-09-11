@@ -60,37 +60,171 @@ def _verify(
     data,
 ):
 
+    schema = data.get(
+        "schema_version"
+    )
+
+    # ========================================================
+    # Canonical NanoPC compute monitor
+    # ========================================================
+
     if (
-        data.get(
-            "simulation_only"
-        )
-        is not True
-        or
-        data.get(
-            "physical_nanopc"
-        )
-        is not False
-        or
-        data.get(
-            "physical_output"
-        )
-        is not False
-        or
-        data.get(
-            "physical_transport"
-        )
-        is not False
-        or
-        data.get(
-            "host_metrics"
-        )
-        is not False
+        schema
+        ==
+        "humanoid.compute.nanopc.v1"
     ):
 
-        raise HTTPException(
-            status_code=500,
-            detail="UNSAFE_NANOPC_COMPUTE_CONTRACT",
+        if (
+            data.get(
+                "target"
+            )
+            !=
+            "NanoPC T6"
+        ):
+
+            raise HTTPException(
+                status_code=500,
+                detail="INVALID_NANOPC_TARGET",
+            )
+
+
+        if (
+            data.get(
+                "host_metrics"
+            )
+            is not True
+            or
+            data.get(
+                "virtual_fixture"
+            )
+            is not False
+            or
+            data.get(
+                "physical_output"
+            )
+            is not False
+        ):
+
+            raise HTTPException(
+                status_code=500,
+                detail="UNSAFE_NANOPC_COMPUTE_CONTRACT",
+            )
+
+
+        # ----------------------------------------------------
+        # Current WinDevPC / WSL qualification
+        # ----------------------------------------------------
+
+        development_contract = (
+            data.get(
+                "simulation_only"
+            )
+            is True
+            and
+            data.get(
+                "physical_nanopc"
+            )
+            is False
+            and
+            data.get(
+                "physical_transport"
+            )
+            is False
         )
+
+
+        # ----------------------------------------------------
+        # Future physical NanoPC T6 deployment
+        # ----------------------------------------------------
+
+        physical_contract = (
+            data.get(
+                "simulation_only"
+            )
+            is False
+            and
+            data.get(
+                "physical_nanopc"
+            )
+            is True
+            and
+            data.get(
+                "physical_transport"
+            )
+            is True
+        )
+
+
+        if not (
+            development_contract
+            or
+            physical_contract
+        ):
+
+            raise HTTPException(
+                status_code=500,
+                detail="UNSAFE_NANOPC_COMPUTE_CONTRACT",
+            )
+
+
+        return
+
+
+    # ========================================================
+    # Explicit virtual fixture
+    # ========================================================
+
+    if (
+        schema
+        ==
+        "humanoid.dashboard.virtual-nanopc-compute.v1"
+    ):
+
+        if (
+            data.get(
+                "simulation_only"
+            )
+            is not True
+            or
+            data.get(
+                "virtual_fixture"
+            )
+            is not True
+            or
+            data.get(
+                "physical_nanopc"
+            )
+            is not False
+            or
+            data.get(
+                "physical_output"
+            )
+            is not False
+            or
+            data.get(
+                "physical_transport"
+            )
+            is not False
+            or
+            data.get(
+                "host_metrics"
+            )
+            is not False
+        ):
+
+            raise HTTPException(
+                status_code=500,
+                detail="UNSAFE_NANOPC_COMPUTE_CONTRACT",
+            )
+
+
+        return
+
+
+    raise HTTPException(
+        status_code=500,
+        detail="UNKNOWN_NANOPC_COMPUTE_SCHEMA",
+    )
 
 
 @router.get(

@@ -359,52 +359,6 @@ export function DistributedHealthCard() {
 
       </div>
 
-
-      <div
-        className="dashboard-telemetry-line"
-      >
-
-        <span>
-          Jetson actuator authority
-        </span>
-
-        <span>
-          false
-        </span>
-
-      </div>
-
-
-      <div
-        className="dashboard-telemetry-line"
-      >
-
-        <span>
-          Physical network
-        </span>
-
-        <span>
-          false
-        </span>
-
-      </div>
-
-
-      <div
-        className="dashboard-telemetry-line"
-      >
-
-        <span>
-          Physical transport
-        </span>
-
-        <span>
-          false
-        </span>
-
-      </div>
-
-
       {
         error
         &&
