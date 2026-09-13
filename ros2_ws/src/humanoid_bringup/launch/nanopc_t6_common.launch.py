@@ -42,7 +42,7 @@ from launch.substitutions import (
     PathJoinSubstitution,
     PythonExpression,
 )
-from launch_ros.actions import SetParameter
+from launch_ros.actions import Node, SetParameter
 from launch_ros.substitutions import FindPackageShare
 
 
@@ -166,6 +166,7 @@ def generate_launch_description():
     enable_power_monitor = LaunchConfiguration("enable_power_monitor")
     enable_fall_detection = LaunchConfiguration("enable_fall_detection")
     enable_safety = LaunchConfiguration("enable_safety")
+    enable_shutdown_motion_inhibit = LaunchConfiguration("enable_shutdown_motion_inhibit")
     enable_effort_limit_safety = LaunchConfiguration("enable_effort_limit_safety")
 
     physical_mode = IfCondition(
@@ -349,6 +350,37 @@ def generate_launch_description():
     #   - the gate does not activate controllers
     #   - the gate does not control physical E-stop/power
     #   - the gate does not directly produce physical output
+    # ------------------------------------------------------------------
+    # Layer 02-13 / Node 15: shutdown motion inhibit status
+    # ------------------------------------------------------------------
+    # Passive shutdown-coordination status node.
+    #
+    # It does NOT:
+    #   - activate/deactivate controllers
+    #   - command actuators
+    #   - control physical E-stop/power
+    #   - connect to the Node 12 trajectory safety gate
+    #
+    # Until the shutdown coordinator publishes a request, its state is
+    # intentionally UNKNOWN with motion_allowed=false.
+    shutdown_motion_inhibit_group = GroupAction(
+        condition=IfCondition(enable_shutdown_motion_inhibit),
+        actions=[
+            LogInfo(
+                msg=(
+                    "[NanoPC T6] Node 15 shutdown motion inhibit "
+                    "status publisher enabled."
+                )
+            ),
+            Node(
+                package="humanoid_shutdown",
+                executable="shutdown_motion_inhibit",
+                name="shutdown_motion_inhibit_node",
+                output="screen",
+            ),
+        ],
+    )
+
     position_trajectory_gate_group = GroupAction(
         actions=[
             LogInfo(
@@ -403,6 +435,14 @@ def generate_launch_description():
             DeclareLaunchArgument("enable_fall_detection", default_value="true"),
             DeclareLaunchArgument("enable_safety", default_value="true"),
             DeclareLaunchArgument(
+                "enable_shutdown_motion_inhibit",
+                default_value="true",
+                description=(
+                    "Start the passive Layer 02-13 shutdown "
+                    "motion-inhibit status node."
+                ),
+            ),
+            DeclareLaunchArgument(
                 "enable_effort_limit_safety",
                 default_value="false",
                 description=(
@@ -455,6 +495,7 @@ def generate_launch_description():
             power_group,
             fall_group,
             safety_group,
+            shutdown_motion_inhibit_group,
             position_trajectory_gate_group,
             OpaqueFunction(function=_actuator_hook),
             OpaqueFunction(function=_pdu_hook),
