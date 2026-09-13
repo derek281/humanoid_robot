@@ -1,5 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
 
+import {
+  getThermalStatus,
+  jointThermalSeverity,
+  thermalVisualForSeverity,
+  type ThermalSeverity,
+  type ThermalStatus,
+} from "../thermalApi";
+
+
 export type JointTelemetryRow = {
   name: string;
   q: number;
@@ -82,8 +91,13 @@ function buildPath(
 function JointChart(props: {
   jointName: string;
   samples: JointHistoryPoint[];
+  thermalSeverity: ThermalSeverity;
 }) {
-  const { jointName, samples } = props;
+  const {
+    jointName,
+    samples,
+    thermalSeverity,
+  } = props;
 
   const width = 700;
   const height = 300;
@@ -110,13 +124,21 @@ function JointChart(props: {
     range.max,
   );
 
+  const thermalVisual =
+    thermalVisualForSeverity(
+      thermalSeverity,
+    );
+
   return (
     <div
       style={{
-        border: "1px solid rgba(255,255,255,0.12)",
+        border: `1px solid ${thermalVisual.border}`,
         borderRadius: 10,
         padding: 12,
-        background: "rgba(255,255,255,0.02)",
+        background:
+          thermalSeverity === "normal"
+            ? "rgba(255,255,255,0.02)"
+            : thermalVisual.rowBackground,
       }}
     >
       <div
@@ -127,7 +149,14 @@ function JointChart(props: {
           marginBottom: 8,
         }}
       >
-        <div style={{ fontWeight: 600 }}>{jointName}</div>
+        <div
+          style={{
+            fontWeight: 600,
+            color: thermalVisual.foreground,
+          }}
+        >
+          {jointName}
+        </div>
         <div style={{ display: "flex", gap: 16, fontSize: 12 }}>
           <span>q = solid</span>
           <span>q_des = dashed</span>
@@ -234,6 +263,43 @@ export default function JointMonitorPanel(
   const [history, setHistory] = useState<Record<string, JointHistoryPoint[]>>(
     {},
   );
+
+  const [thermalStatus, setThermalStatus] =
+    useState<ThermalStatus | null>(
+      null,
+    );
+
+  useEffect(() => {
+    let active = true;
+
+    async function pollThermal() {
+      try {
+        const next =
+          await getThermalStatus();
+
+        if (active) {
+          setThermalStatus(next);
+        }
+      } catch {
+        if (active) {
+          setThermalStatus(null);
+        }
+      }
+    }
+
+    void pollThermal();
+
+    const timer =
+      window.setInterval(
+        pollThermal,
+        500,
+      );
+
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
 
   useEffect(() => {
     if (joints.length === 0) {
@@ -343,6 +409,12 @@ export default function JointMonitorPanel(
               key={name}
               jointName={name}
               samples={history[name] ?? []}
+              thermalSeverity={
+                jointThermalSeverity(
+                  name,
+                  thermalStatus,
+                )
+              }
             />
           ))
         )}
@@ -411,11 +483,25 @@ export default function JointMonitorPanel(
               const temp =
                 joint.temperature ?? joint.temp ?? 0;
 
+              const thermalSeverity =
+                jointThermalSeverity(
+                  joint.name,
+                  thermalStatus,
+                );
+
+              const thermalVisual =
+                thermalVisualForSeverity(
+                  thermalSeverity,
+                );
+
               return (
                 <tr
                   key={joint.name}
                   style={{
-                    borderTop: "1px solid rgba(255,255,255,0.06)",
+                    borderTop:
+                      "1px solid rgba(255,255,255,0.06)",
+                    background:
+                      thermalVisual.rowBackground,
                   }}
                 >
                   <td
@@ -446,7 +532,19 @@ export default function JointMonitorPanel(
                     />
                   </td>
 
-                  <td style={{ padding: 10 }}>{joint.name}</td>
+                  <td
+                    style={{
+                      padding: 10,
+                      color:
+                        thermalVisual.foreground,
+                      fontWeight:
+                        thermalSeverity === "normal"
+                          ? 400
+                          : 700,
+                    }}
+                  >
+                    {joint.name}
+                  </td>
 
                   <td style={{ textAlign: "right", padding: 10 }}>
                     {joint.q.toFixed(3)}
@@ -480,7 +578,18 @@ export default function JointMonitorPanel(
                     {joint.tau_cmd.toFixed(2)}
                   </td>
 
-                  <td style={{ textAlign: "right", padding: 10 }}>
+                  <td
+                    style={{
+                      textAlign: "right",
+                      padding: 10,
+                      color:
+                        thermalVisual.foreground,
+                      fontWeight:
+                        thermalSeverity === "normal"
+                          ? 400
+                          : 800,
+                    }}
+                  >
                     {temp.toFixed(1)}°C
                   </td>
                 </tr>
