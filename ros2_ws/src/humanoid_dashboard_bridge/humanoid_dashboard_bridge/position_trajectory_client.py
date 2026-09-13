@@ -52,8 +52,13 @@ class PositionTrajectoryClient(Node):
         "position_trajectory/state"
     )
 
+    # Public command entry point.
+    #
+    # Dashboard commands must never connect directly to the internal
+    # JointTrajectoryController action. All FollowJointTrajectory goals
+    # pass through the NanoPC position trajectory safety gate first.
     ACTION_NAME = (
-        "/position_trajectory_controller/"
+        "/humanoid/control/"
         "follow_joint_trajectory"
     )
 

@@ -1,0 +1,20 @@
+futaba_driver_node:
+  ros__parameters:
+
+    backend: virtual
+
+    channel: 6
+
+    publish_rate_hz: 50.0
+
+    minimum_valid_us: 800.0
+    maximum_valid_us: 2200.0
+
+    shutdown:
+      threshold_us: 1800.0
+      active_high: true
+      hold_sec: 2.0
+
+    virtual:
+      signal_present: true
+      pulse_width_us: 1500.0
