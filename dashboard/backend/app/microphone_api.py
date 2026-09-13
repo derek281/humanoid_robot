@@ -1,4 +1,4 @@
-"""Dashboard 02-65 virtual XVF3800 microphone API."""
+"""Dashboard ReSpeaker XVF3800 microphone telemetry API."""
 
 from __future__ import annotations
 
@@ -55,32 +55,96 @@ def _verify(
     data,
 ):
 
+    required_boolean_fields = (
+        "simulation_only",
+        "virtual_fixture",
+        "physical_microphone",
+        "physical_output",
+        "physical_transport",
+    )
+
+    for field in required_boolean_fields:
+
+        if not isinstance(
+            data.get(field),
+            bool,
+        ):
+
+            raise HTTPException(
+                status_code=500,
+                detail=(
+                    "INVALID_MICROPHONE_CONTRACT:"
+                    + field
+                ),
+            )
+
+
+    virtual_fixture = data.get(
+        "virtual_fixture"
+    )
+
+    physical_microphone = data.get(
+        "physical_microphone"
+    )
+
+    simulation_only = data.get(
+        "simulation_only"
+    )
+
+    physical_transport = data.get(
+        "physical_transport"
+    )
+
+
     if (
-        data.get(
-            "simulation_only"
-        )
-        is not True
-        or
-        data.get(
-            "physical_microphone"
-        )
-        is not False
-        or
-        data.get(
-            "physical_output"
-        )
-        is not False
-        or
-        data.get(
-            "physical_transport"
-        )
-        is not False
+        virtual_fixture
+        and
+        physical_microphone
     ):
 
         raise HTTPException(
             status_code=500,
-            detail="UNSAFE_MICROPHONE_CONTRACT",
+            detail=(
+                "CONFLICTING_MICROPHONE_SOURCE"
+            ),
         )
+
+
+    if virtual_fixture:
+
+        if (
+            simulation_only is not True
+            or
+            physical_microphone is not False
+            or
+            physical_transport is not False
+        ):
+
+            raise HTTPException(
+                status_code=500,
+                detail=(
+                    "INVALID_VIRTUAL_MICROPHONE_CONTRACT"
+                ),
+            )
+
+
+    if physical_microphone:
+
+        if (
+            simulation_only is not False
+            or
+            physical_transport is not True
+            or
+            virtual_fixture is not False
+        ):
+
+            raise HTTPException(
+                status_code=500,
+                detail=(
+                    "INVALID_PHYSICAL_MICROPHONE_CONTRACT"
+                ),
+            )
+
 
 
 @router.get(
@@ -175,19 +239,44 @@ def microphone_status():
             ),
 
         "simulation_only":
-            True,
+            bool(
+                data.get(
+                    "simulation_only",
+                    False,
+                )
+            ),
 
         "virtual_fixture":
-            True,
+            bool(
+                data.get(
+                    "virtual_fixture",
+                    False,
+                )
+            ),
 
         "physical_microphone":
-            False,
+            bool(
+                data.get(
+                    "physical_microphone",
+                    False,
+                )
+            ),
 
         "physical_output":
-            False,
+            bool(
+                data.get(
+                    "physical_output",
+                    False,
+                )
+            ),
 
         "physical_transport":
-            False,
+            bool(
+                data.get(
+                    "physical_transport",
+                    False,
+                )
+            ),
     }
 
 

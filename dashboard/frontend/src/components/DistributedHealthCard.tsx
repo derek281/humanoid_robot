@@ -145,7 +145,7 @@ export function DistributedHealthCard() {
           <div
             className="dashboard-muted"
           >
-            Virtual NanoPC T6 ↔ Jetson Orin NX ROS 2 link
+            NanoPC T6 ↔ Jetson Orin NX · ROS 2 DDS
           </div>
 
         </div>
@@ -358,52 +358,6 @@ export function DistributedHealthCard() {
         </span>
 
       </div>
-
-
-      <div
-        className="dashboard-telemetry-line"
-      >
-
-        <span>
-          Jetson actuator authority
-        </span>
-
-        <span>
-          false
-        </span>
-
-      </div>
-
-
-      <div
-        className="dashboard-telemetry-line"
-      >
-
-        <span>
-          Physical network
-        </span>
-
-        <span>
-          false
-        </span>
-
-      </div>
-
-
-      <div
-        className="dashboard-telemetry-line"
-      >
-
-        <span>
-          Physical transport
-        </span>
-
-        <span>
-          false
-        </span>
-
-      </div>
-
 
       {
         error

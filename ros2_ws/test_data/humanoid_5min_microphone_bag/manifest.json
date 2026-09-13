@@ -1,0 +1,18 @@
+{
+  "source_file": "humanoid_5min_speech_16k_mono_s16(2).wav",
+  "source_sha256": "6bf36dcb92a22c0978d260c557853e92687151acd68cbf153f024ad770de9c8d",
+  "topic": "/microphone_array/audio/asr",
+  "message_type": "humanoid_audio_msgs/msg/AudioFrame",
+  "serialization": "cdr",
+  "sample_rate": 16000,
+  "channels": 1,
+  "sample_format": "signed 16-bit little-endian PCM",
+  "encoding_field": "S16_LE",
+  "samples_per_frame": 320,
+  "bytes_per_frame": 640,
+  "frames_per_second": 50.0,
+  "message_count": 15000,
+  "source_duration_seconds": 300.0,
+  "bag_timestamp_span_seconds": 299.98,
+  "sqlite_integrity_check": "ok"
+}

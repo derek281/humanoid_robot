@@ -645,15 +645,3 @@ def generate_launch_description():
             delayed_frontend,
         ]
     )
-cd /home/member1/robot_project/humanoid_robot/ros2_ws
-
-cp /PATH/TO/windevpc_dashboard.launch.py \
-  src/humanoid_dashboard_bridge/launch/windevpc_dashboard.launch.py
-
-source /opt/ros/humble/setup.bash
-
-colcon build \
-  --symlink-install \
-  --packages-select humanoid_dashboard_bridge
-
-source install/setup.bash

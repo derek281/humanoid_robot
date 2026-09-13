@@ -1,0 +1,24 @@
+nanopc_compute_monitor:
+  ros__parameters:
+
+    output_topic: /humanoid/compute/nanopc
+
+    publish_rate_hz: 2.0
+
+    disk_path: /
+
+    target: "NanoPC T6"
+
+    role: "CONTROL_SAFETY_AUTHORITY"
+
+    soc: "Rockchip RK3588"
+
+    warning_temperature_c: 75.0
+    critical_temperature_c: 85.0
+
+    # Current WinDevPC qualification.
+    simulation_only: true
+
+    # Do not claim physical NanoPC hardware yet.
+    physical_nanopc: false
+    physical_transport: false

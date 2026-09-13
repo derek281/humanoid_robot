@@ -157,8 +157,8 @@ def generate_launch_description() -> LaunchDescription:
                 " mujoco_model:=",
                 str(canonical_mjcf),
 
-                # WSL canonical runtime is headless.
-                " headless:=true",
+                # WSL interactive MuJoCo runtime uses the visible viewer.
+                " headless:=false",
 
                 " sim_speed_factor:=-1.0",
 

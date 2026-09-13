@@ -37,7 +37,7 @@ class YoloObjectDetectionNode(Node):
         self.declare_parameter("debug_image_topic", "/perception/debug_image")
         self.declare_parameter("confidence_threshold", 0.25)
         self.declare_parameter("image_size", 640)
-        self.declare_parameter("process_every_n_frames", 1)
+        self.declare_parameter("process_every_n_frames", 5)
         self.declare_parameter("publish_debug_image", True)
 
         self.model_path = self.get_parameter("model_path").value

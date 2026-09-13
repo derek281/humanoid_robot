@@ -1,0 +1,230 @@
+/*
+  Layer 09-03 - Overview Harmony Restore
+
+  Policy:
+    - Do NOT create harmony by shrinking fonts.
+    - Do NOT make cards artificially tiny.
+    - Harmonize headers, controls, padding, and alignment.
+    - Object Detection and Depth media areas are 10% taller.
+*/
+
+/* RESTORE TYPOGRAPHY */
+
+.overview-dashboard-grid,
+.overview-perception-grid {
+  font-size: 11px;
+}
+
+.overview-dashboard-grid .dashboard-card-title,
+.overview-perception-grid .dashboard-card-title,
+.overview-heading-title {
+  font-size: 12px !important;
+  line-height: 1.25 !important;
+  font-weight: 700 !important;
+}
+
+.overview-dashboard-grid .dashboard-muted,
+.overview-perception-grid .dashboard-muted {
+  font-size: 11px !important;
+  line-height: 1.3 !important;
+}
+
+.overview-dashboard-grid .dashboard-status-ok,
+.overview-dashboard-grid .dashboard-status-warning,
+.overview-perception-grid .dashboard-status-ok,
+.overview-perception-grid .dashboard-status-warning,
+.overview-status-pill {
+  font-size: 11px !important;
+  line-height: 1 !important;
+  font-weight: 700 !important;
+}
+
+.overview-status-list > div,
+.overview-compact-metrics > div {
+  font-size: 10px !important;
+}
+
+.overview-status-list strong,
+.overview-compact-metrics strong {
+  font-size: 11px !important;
+}
+
+.overview-stream-title {
+  font-size: 12px !important;
+}
+
+.overview-stream-meta,
+.overview-stream-overlay-bottom {
+  font-size: 10px !important;
+}
+
+.overview-log-terminal {
+  font-size: 10px !important;
+  line-height: 1.55 !important;
+}
+
+
+/* RESTORE CARD HEIGHTS */
+
+.overview-top-row {
+  height: 300px !important;
+}
+
+.overview-middle-row {
+  height: 700px !important;
+}
+
+.overview-bottom-row {
+  height: 500px !important;
+}
+
+.overview-log-row {
+  height: 116px !important;
+}
+
+
+/* HARMONIZE BY CONTROLS / HEADERS / PADDING */
+
+.overview-standard-header,
+.overview-perception-header,
+.overview-middle-row .dashboard-card-header,
+.overview-bottom-row .dashboard-card-header,
+.overview-middle-row .section-title,
+.overview-bottom-row .section-title {
+  min-height: 42px !important;
+  height: auto !important;
+  padding: 8px 11px !important;
+  box-sizing: border-box !important;
+}
+
+.overview-perception-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+}
+
+.overview-dashboard-grid .dashboard-status-ok,
+.overview-dashboard-grid .dashboard-status-warning,
+.overview-perception-grid .dashboard-status-ok,
+.overview-perception-grid .dashboard-status-warning,
+.overview-status-pill {
+  min-height: 24px !important;
+  padding: 0 9px !important;
+  border-radius: 5px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  white-space: nowrap !important;
+}
+
+.overview-middle-row .overview-slot > *,
+.overview-bottom-row .overview-slot > * {
+  padding: 0 !important;
+}
+
+.overview-middle-row .overview-slot .dashboard-card,
+.overview-bottom-row .overview-slot .dashboard-card,
+.overview-middle-row .overview-slot .card,
+.overview-bottom-row .overview-slot .card {
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+.overview-middle-row .overview-slot .dashboard-card > :not(header),
+.overview-bottom-row .overview-slot .dashboard-card > :not(header),
+.overview-middle-row .overview-slot .card > :not(header),
+.overview-bottom-row .overview-slot .card > :not(header) {
+  padding-left: 11px !important;
+  padding-right: 11px !important;
+}
+
+
+/* OBJECT DETECTION + DEPTH: 10% TALLER MEDIA AREA */
+
+.overview-object-detection .object-detection-image-wrap,
+.overview-depth-card .overview-half-image-wrap {
+  width: 100% !important;
+  aspect-ratio: 16 / 9.9 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.overview-object-detection .object-detection-image,
+.overview-depth-card .overview-half-image-wrap > img {
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+  object-fit: cover !important;
+}
+
+.overview-perception-footer {
+  min-height: 34px !important;
+  padding: 7px 10px !important;
+  gap: 12px !important;
+  font-size: 10px !important;
+}
+
+
+/* BETTER CONTROL ALIGNMENT */
+
+.overview-dashboard-grid button,
+.overview-perception-grid button,
+.overview-dashboard-grid select,
+.overview-perception-grid select {
+  min-height: 30px !important;
+  font-size: 11px !important;
+}
+
+.overview-dashboard-grid input,
+.overview-perception-grid input {
+  min-height: 30px !important;
+  font-size: 11px !important;
+}
+
+
+/* USER ROBOT IMAGE PROPORTIONS */
+
+.overview-robot-image,
+.overview-joint-image {
+  object-fit: contain !important;
+}
+
+
+/* REMOVE PRIOR COMPACT OVERRIDES */
+
+.overview-middle-row .overview-slot,
+.overview-bottom-row .overview-slot,
+.overview-middle-row .overview-slot p,
+.overview-bottom-row .overview-slot p,
+.overview-middle-row .overview-slot span,
+.overview-bottom-row .overview-slot span,
+.overview-middle-row .overview-slot div,
+.overview-bottom-row .overview-slot div {
+  font-size: inherit !important;
+}
+
+.overview-middle-row .overview-slot h3,
+.overview-bottom-row .overview-slot h3 {
+  font-size: 12px !important;
+}
+
+.overview-middle-row .overview-slot strong,
+.overview-bottom-row .overview-slot strong {
+  font-size: 11px !important;
+}
+
+
+@media (max-width: 1300px) {
+  .overview-top-row {
+    height: 218px !important;
+  }
+
+  .overview-middle-row {
+    height: 164px !important;
+  }
+
+  .overview-bottom-row {
+    height: 184px !important;
+  }
+}

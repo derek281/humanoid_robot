@@ -1,0 +1,69 @@
+layer:
+  id: "02-13"
+  name: "E-Stop, Power Panel and Futaba Receiver"
+
+platform:
+  owner: "NanoPC T6"
+
+estop:
+  node: "/estop_driver_node"
+  topic: "/humanoid/hardware/estop_state"
+
+  hardware_authority:
+    removes_joint_power: true
+    depends_on_ros: false
+
+  software_authority:
+    monitoring_only: true
+    may_close_joint_contactor: false
+    may_bypass_estop: false
+
+power_panel:
+  node: "/power_panel_driver_node"
+
+  shutdown_button:
+    interface: "gpio"
+    topic: "/humanoid/hardware/shutdown_button"
+    behavior: "graceful_shutdown_request"
+
+  boot_lamp:
+    interface: "gpio"
+    behavior: "robot_computer_ready_indicator"
+
+futaba:
+  transmitter: "Futaba T6K"
+  receiver: "Futaba R7208SB"
+
+  node: "/futaba_driver_node"
+
+  interface:
+    type: "pwm_input_capture"
+    receiver_output: "conventional_channel"
+    configured_channel: 6
+
+  pulse:
+    minimum_valid_us: 800
+    maximum_valid_us: 2200
+
+  shutdown:
+    enabled: true
+    hold_sec: 2.0
+
+    invalid_signal_requests_shutdown: false
+    lost_signal_requests_shutdown: false
+    receiver_disconnect_requests_shutdown: false
+
+  topics:
+    state: "/humanoid/hardware/futaba_state"
+    shutdown_request: "/humanoid/hardware/rc_shutdown_request"
+
+safety:
+  futaba_can_remove_joint_power: false
+  futaba_can_switch_main_power: false
+  futaba_can_reset_estop: false
+  futaba_can_request_graceful_shutdown: true
+
+  shutdown_button_can_remove_joint_power: false
+  shutdown_button_can_request_graceful_shutdown: true
+
+  only_physical_estop_removes_joint_power: true

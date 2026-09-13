@@ -153,6 +153,34 @@ class CommandSafetyGateNode(Node):
             ),
         }
 
+        self.declare_parameter(
+            "shutdown_inhibit_status_topic",
+            "/humanoid/safety/shutdown_inhibit_status",
+        )
+
+        self.declare_parameter(
+            "shutdown_inhibit_status_timeout_sec",
+            1.0,
+        )
+
+        self._shutdown_inhibit_status_topic = str(
+            self.get_parameter(
+                "shutdown_inhibit_status_topic"
+            ).value
+        )
+
+        self._shutdown_inhibit_status_timeout_sec = float(
+            self.get_parameter(
+                "shutdown_inhibit_status_timeout_sec"
+            ).value
+        )
+
+        self._shutdown_inhibit_status = InputSlot(
+            self._shutdown_inhibit_status_timeout_sec
+        )
+
+        self._shutdown_inhibit_status_parse_error = ""
+
         self._joint_limit_status = InputSlot(
             self._joint_limit_status_timeout_sec
         )
@@ -612,6 +640,15 @@ class CommandSafetyGateNode(Node):
             )
         )
 
+        self._shutdown_inhibit_status_subscription = (
+            self.create_subscription(
+                String,
+                self._shutdown_inhibit_status_topic,
+                self._on_shutdown_inhibit_status,
+                input_qos,
+            )
+        )
+
         self._candidate_command_subscription = (
             self.create_subscription(
                 JointImpedanceCommand,
@@ -881,6 +918,50 @@ class CommandSafetyGateNode(Node):
             return
 
         self._estop_status.message = payload
+
+    def _on_shutdown_inhibit_status(
+        self,
+        message: String,
+    ) -> None:
+        self._shutdown_inhibit_status.message_count += 1
+
+        self._shutdown_inhibit_status.receive_time_sec = (
+            self._steady_now_sec()
+        )
+
+        self._shutdown_inhibit_status_parse_error = ""
+
+        try:
+            payload = json.loads(
+                message.data
+            )
+
+        except (
+            json.JSONDecodeError,
+            TypeError,
+        ) as error:
+            self._shutdown_inhibit_status.message = None
+
+            self._shutdown_inhibit_status_parse_error = (
+                "JSON_DECODE_ERROR"
+                f"({type(error).__name__})"
+            )
+
+            return
+
+        if not isinstance(
+            payload,
+            dict,
+        ):
+            self._shutdown_inhibit_status.message = None
+
+            self._shutdown_inhibit_status_parse_error = (
+                "STATUS_PAYLOAD_NOT_OBJECT"
+            )
+
+            return
+
+        self._shutdown_inhibit_status.message = payload
 
     def _evaluate_joint_limit_status(
         self,
@@ -2141,6 +2222,182 @@ class CommandSafetyGateNode(Node):
             reasons,
         )
 
+    def _evaluate_shutdown_inhibit_status(
+        self,
+        now_sec: float,
+    ) -> GateResult:
+        slot = self._shutdown_inhibit_status
+
+        age_sec = self._slot_age(
+            slot,
+            now_sec,
+        )
+
+        if slot.receive_time_sec is None:
+            return GateResult(
+                False,
+                ["NO_MESSAGE"],
+            )
+
+        if age_sec is None:
+            return GateResult(
+                False,
+                ["NO_RECEIVE_TIME"],
+            )
+
+        if age_sec > slot.timeout_sec:
+            return GateResult(
+                False,
+                [
+                    (
+                        "RECEIVE_TIMEOUT"
+                        f"({age_sec:.3f}>"
+                        f"{slot.timeout_sec:.3f})"
+                    )
+                ],
+            )
+
+        if self._shutdown_inhibit_status_parse_error:
+            return GateResult(
+                False,
+                [
+                    self._shutdown_inhibit_status_parse_error
+                ],
+            )
+
+        payload = slot.message
+
+        if not isinstance(
+            payload,
+            dict,
+        ):
+            return GateResult(
+                False,
+                ["NO_VALID_PAYLOAD"],
+            )
+
+        reasons: list[str] = []
+
+        schema_version = payload.get(
+            "schema_version"
+        )
+
+        if schema_version != 1:
+            reasons.append(
+                "SCHEMA_VERSION_INVALID"
+                f"({schema_version!r})"
+            )
+
+        state = payload.get(
+            "state"
+        )
+
+        request_received = payload.get(
+            "request_received"
+        )
+
+        shutdown_motion_inhibit = payload.get(
+            "shutdown_motion_inhibit"
+        )
+
+        motion_allowed = payload.get(
+            "motion_allowed"
+        )
+
+        if not isinstance(
+            request_received,
+            bool,
+        ):
+            reasons.append(
+                "REQUEST_RECEIVED_NOT_BOOL"
+            )
+
+        if not isinstance(
+            shutdown_motion_inhibit,
+            bool,
+        ):
+            reasons.append(
+                "SHUTDOWN_INHIBIT_NOT_BOOL"
+            )
+
+        if not isinstance(
+            motion_allowed,
+            bool,
+        ):
+            reasons.append(
+                "MOTION_ALLOWED_NOT_BOOL"
+            )
+
+        if reasons:
+            return GateResult(
+                False,
+                reasons,
+            )
+
+        if state == "CLEAR":
+
+            if request_received is not True:
+                reasons.append(
+                    "SHUTDOWN_INPUT_NOT_RECEIVED"
+                )
+
+            if shutdown_motion_inhibit is not False:
+                reasons.append(
+                    "CLEAR_WITH_INHIBIT_TRUE"
+                )
+
+            if motion_allowed is not True:
+                reasons.append(
+                    "CLEAR_WITH_MOTION_NOT_ALLOWED"
+                )
+
+            return GateResult(
+                len(reasons) == 0,
+                reasons,
+            )
+
+        if state == "INHIBITED":
+
+            if shutdown_motion_inhibit is not True:
+                reasons.append(
+                    "INHIBITED_WITH_INHIBIT_FALSE"
+                )
+
+            if motion_allowed is not False:
+                reasons.append(
+                    "INHIBITED_WITH_MOTION_ALLOWED"
+                )
+
+            reasons.append(
+                "SHUTDOWN_INHIBITED"
+            )
+
+            return GateResult(
+                False,
+                reasons,
+            )
+
+        if state == "UNKNOWN":
+
+            reasons.append(
+                "SHUTDOWN_INHIBIT_UNKNOWN"
+            )
+
+            return GateResult(
+                False,
+                reasons,
+            )
+
+        reasons.append(
+            "SHUTDOWN_INHIBIT_STATE_UNSUPPORTED"
+            f"({state!r})"
+        )
+
+        return GateResult(
+            False,
+            reasons,
+        )
+
     def _joint_limit_status_summary(
         self,
         now_sec: float,
@@ -2935,6 +3192,69 @@ class CommandSafetyGateNode(Node):
             ),
         )
 
+    def _shutdown_inhibit_status_summary(
+        self,
+        now_sec: float,
+    ) -> dict[str, Any]:
+        slot = self._shutdown_inhibit_status
+
+        payload = (
+            slot.message
+            if isinstance(
+                slot.message,
+                dict,
+            )
+            else {}
+        )
+
+        return {
+            "topic":
+                self._shutdown_inhibit_status_topic,
+
+            "policy":
+                "ONLY_CLEAR_PASSES",
+
+            "timeout_sec":
+                slot.timeout_sec,
+
+            "message_count":
+                slot.message_count,
+
+            "receive_age_sec":
+                self._slot_age(
+                    slot,
+                    now_sec,
+                ),
+
+            "parse_error":
+                self._shutdown_inhibit_status_parse_error,
+
+            "schema_version":
+                payload.get(
+                    "schema_version"
+                ),
+
+            "state":
+                payload.get(
+                    "state"
+                ),
+
+            "request_received":
+                payload.get(
+                    "request_received"
+                ),
+
+            "shutdown_motion_inhibit":
+                payload.get(
+                    "shutdown_motion_inhibit"
+                ),
+
+            "motion_allowed":
+                payload.get(
+                    "motion_allowed"
+                ),
+        }
+
     def _evaluate_snapshot(
         self,
         now_sec: Optional[float] = None,
@@ -2982,6 +3302,14 @@ class CommandSafetyGateNode(Node):
             "estop_status"
         ] = (
             self._evaluate_estop_status(
+                now_sec
+            )
+        )
+
+        state_results[
+            "shutdown_inhibit_status"
+        ] = (
+            self._evaluate_shutdown_inhibit_status(
                 now_sec
             )
         )
@@ -3563,8 +3891,20 @@ class CommandSafetyGateNode(Node):
 
             self._force_authorized = False
 
+            shutdown_result = (
+                snapshot.state_results.get(
+                    "shutdown_inhibit_status"
+                )
+            )
+
+            shutdown_clear = (
+                shutdown_result is not None
+                and shutdown_result.passed
+            )
+
             self._command_authorized = (
                 snapshot.candidate_result.passed
+                and shutdown_clear
             )
 
             return
@@ -3789,6 +4129,14 @@ class CommandSafetyGateNode(Node):
 
             "estop_status":
                 self._estop_status_summary(
+                    now_sec
+                ),
+
+            "shutdown_inhibit_policy":
+                "ONLY_CLEAR_PASSES",
+
+            "shutdown_inhibit_status":
+                self._shutdown_inhibit_status_summary(
                     now_sec
                 ),
 

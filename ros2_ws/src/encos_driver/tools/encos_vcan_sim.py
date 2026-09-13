@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Tiny ENCOS Type-1 feedback simulator for ROS driver software tests only.
+"""ENCOS vCAN simulator for Stage 2A/2B software qualification only.
 
-It is intentionally not a motor dynamics simulator and must never be used as
-protocol proof for physical hardware.  It continuously publishes valid Type-1
-feedback on vcan0 so the lifecycle/safe-command/feedback path can be exercised
-without energizing an actuator.
+This is intentionally not a motor dynamics model and is not protocol proof for
+physical ENCOS hardware. It publishes Type-1 feedback and understands the
+subset of command frames used by the Stage 2A/2B software tests:
+  - hybrid target position
+  - servo position target
+  - zero-current stop
 """
 
 import argparse
@@ -51,9 +53,25 @@ def type1_payload(position, velocity, current, fault=0, motor_temp=25.0, mos_tem
 
 
 def parse_hybrid_target(data):
-    # Same bit layout as encos_driver::protocol::encode_hybrid().
     p = (data[3] << 8) | data[4]
     return u_to_f(p, -12.5, 12.5, 0xFFFF)
+
+
+def parse_position_target(data):
+    """Inverse of encos_driver::protocol::encode_position()."""
+    if len(data) != 8:
+        raise ValueError("position command must have DLC 8")
+    bits = (
+        ((data[0] & 0x1F) << 27)
+        | (data[1] << 19)
+        | (data[2] << 11)
+        | (data[3] << 3)
+        | ((data[4] >> 5) & 0x07)
+    )
+    pos_deg = struct.unpack("=f", struct.pack("=I", bits))[0]
+    if not math.isfinite(pos_deg):
+        raise ValueError("non-finite position command")
+    return math.radians(pos_deg)
 
 
 def main():
@@ -62,6 +80,7 @@ def main():
     parser.add_argument("--id", type=int, default=1)
     parser.add_argument("--rate", type=float, default=100.0)
     args = parser.parse_args()
+
     if args.id <= 0 or args.id >= 0x7FF:
         raise SystemExit("motor ID must be in 1..0x7FE")
     if not math.isfinite(args.rate) or args.rate <= 0:
@@ -75,37 +94,66 @@ def main():
     target = 0.0
     velocity = 0.0
     current = 0.0
+    position_command_count = 0
+    last_reported_target = None
+
     dt = 1.0 / args.rate
     next_tx = time.monotonic()
-    print(f"ENCOS vcan simulator: {args.interface}, motor ID {args.id}, {args.rate:g} Hz")
-    print("TEST ONLY: periodic Type-1 feedback; not a physical motor model.")
+
+    print(f"ENCOS vCAN simulator: {args.interface}, motor ID {args.id}, {args.rate:g} Hz")
+    print("TEST ONLY: Type-1 feedback + Stage 2B position-command parsing; not a physical motor model.")
 
     try:
         while True:
             now = time.monotonic()
             timeout = max(0.0, min(dt, next_tx - now))
             readable, _, _ = select.select([s], [], [], timeout)
+
             if readable:
                 raw = s.recv(CAN_FRAME.size)
                 can_id, dlc, payload = CAN_FRAME.unpack(raw)
                 can_id &= 0x7FF
                 payload = payload[:dlc]
+
                 if can_id == args.id and dlc:
                     mode = payload[0] >> 5
-                    if mode == 0 and dlc == 8:  # hybrid
+
+                    if mode == 0 and dlc == 8:
                         target = parse_hybrid_target(payload)
-                    elif mode == 3 and dlc >= 3:  # current/torque family
+
+                    elif mode == 1 and dlc == 8:
+                        # This socket does not receive its own Type-1 feedback,
+                        # so a mode-1/DLC8 frame seen here is the driver's servo
+                        # position command, not the simulator's feedback frame.
+                        target = parse_position_target(payload)
+                        position_command_count += 1
+
+                        if (
+                            position_command_count == 1
+                            or last_reported_target is None
+                            or abs(target - last_reported_target) >= 0.01
+                            or position_command_count % 100 == 0
+                        ):
+                            print(
+                                "RX position command:",
+                                f"count={position_command_count}",
+                                f"target={target:+.6f} rad",
+                            )
+                            last_reported_target = target
+
+                    elif mode == 3 and dlc >= 3:
                         status = (payload[0] >> 2) & 0x07
                         raw_i = (payload[1] << 8) | payload[2]
                         if raw_i & 0x8000:
                             raw_i -= 0x10000
                         if status == 0:
                             current = raw_i / 100.0
-                # Ignore special/config frames; this simulator is for normal-path testing.
+                            if abs(current) < 1e-9:
+                                target = position
+                                velocity = 0.0
 
             now = time.monotonic()
             if now >= next_tx:
-                # Bounded first-order movement only to make state changes visible.
                 error = target - position
                 velocity = clamp(error * 5.0, -0.5, 0.5)
                 position += velocity * dt
@@ -117,8 +165,13 @@ def main():
                 next_tx += dt
                 if next_tx < now - dt:
                     next_tx = now + dt
+
     except KeyboardInterrupt:
-        pass
+        print()
+        print("Stage 2B simulator summary:")
+        print("  position commands received:", position_command_count)
+        print("  final target rad:", target)
+        print("  final position rad:", position)
 
 
 if __name__ == "__main__":

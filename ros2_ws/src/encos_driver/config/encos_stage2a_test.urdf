@@ -1,0 +1,312 @@
+<?xml version="1.0"?>
+<robot name="encos_stage2a_test">
+  <link name="base_link"/>
+  <link name="test_link_0"/>
+  <joint name="left_hip_pitch_joint" type="revolute">
+    <parent link="base_link"/>
+    <child link="test_link_0"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_1"/>
+  <joint name="left_hip_roll_joint" type="revolute">
+    <parent link="test_link_0"/>
+    <child link="test_link_1"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_2"/>
+  <joint name="left_hip_yaw_joint" type="revolute">
+    <parent link="test_link_1"/>
+    <child link="test_link_2"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_3"/>
+  <joint name="left_knee_joint" type="revolute">
+    <parent link="test_link_2"/>
+    <child link="test_link_3"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_4"/>
+  <joint name="left_ankle_pitch_joint" type="revolute">
+    <parent link="test_link_3"/>
+    <child link="test_link_4"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_5"/>
+  <joint name="left_ankle_roll_joint" type="revolute">
+    <parent link="test_link_4"/>
+    <child link="test_link_5"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_6"/>
+  <joint name="right_hip_pitch_joint" type="revolute">
+    <parent link="test_link_5"/>
+    <child link="test_link_6"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_7"/>
+  <joint name="right_hip_roll_joint" type="revolute">
+    <parent link="test_link_6"/>
+    <child link="test_link_7"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_8"/>
+  <joint name="right_hip_yaw_joint" type="revolute">
+    <parent link="test_link_7"/>
+    <child link="test_link_8"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_9"/>
+  <joint name="right_knee_joint" type="revolute">
+    <parent link="test_link_8"/>
+    <child link="test_link_9"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_10"/>
+  <joint name="right_ankle_pitch_joint" type="revolute">
+    <parent link="test_link_9"/>
+    <child link="test_link_10"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_11"/>
+  <joint name="right_ankle_roll_joint" type="revolute">
+    <parent link="test_link_10"/>
+    <child link="test_link_11"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_12"/>
+  <joint name="waist_yaw_joint" type="revolute">
+    <parent link="test_link_11"/>
+    <child link="test_link_12"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_13"/>
+  <joint name="neck_yaw_joint" type="revolute">
+    <parent link="test_link_12"/>
+    <child link="test_link_13"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_14"/>
+  <joint name="neck_pitch_joint" type="revolute">
+    <parent link="test_link_13"/>
+    <child link="test_link_14"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_15"/>
+  <joint name="right_shoulder_pitch_joint" type="revolute">
+    <parent link="test_link_14"/>
+    <child link="test_link_15"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_16"/>
+  <joint name="right_shoulder_roll_joint" type="revolute">
+    <parent link="test_link_15"/>
+    <child link="test_link_16"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_17"/>
+  <joint name="right_shoulder_yaw_joint" type="revolute">
+    <parent link="test_link_16"/>
+    <child link="test_link_17"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_18"/>
+  <joint name="right_elbow_joint" type="revolute">
+    <parent link="test_link_17"/>
+    <child link="test_link_18"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_19"/>
+  <joint name="left_shoulder_pitch_joint" type="revolute">
+    <parent link="test_link_18"/>
+    <child link="test_link_19"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_20"/>
+  <joint name="left_shoulder_roll_joint" type="revolute">
+    <parent link="test_link_19"/>
+    <child link="test_link_20"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_21"/>
+  <joint name="left_shoulder_yaw_joint" type="revolute">
+    <parent link="test_link_20"/>
+    <child link="test_link_21"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+  <link name="test_link_22"/>
+  <joint name="left_elbow_joint" type="revolute">
+    <parent link="test_link_21"/>
+    <child link="test_link_22"/>
+    <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14" upper="3.14" effort="100.0" velocity="10.0"/>
+  </joint>
+
+  <ros2_control name="EncosSystem" type="system">
+    <hardware>
+      <plugin>encos_driver/EncosSystemInterface</plugin>
+      <param name="stage2a_read_only">true</param>
+      <param name="can0_interface">vcan0</param>
+      <param name="can1_interface">vcan1</param>
+    </hardware>
+    <joint name="left_hip_pitch_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="left_hip_roll_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="left_hip_yaw_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="left_knee_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="left_ankle_pitch_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="left_ankle_roll_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="right_hip_pitch_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="right_hip_roll_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="right_hip_yaw_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="right_knee_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="right_ankle_pitch_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="right_ankle_roll_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="waist_yaw_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="neck_yaw_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="neck_pitch_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="right_shoulder_pitch_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="right_shoulder_roll_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="right_shoulder_yaw_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="right_elbow_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="left_shoulder_pitch_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="left_shoulder_roll_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="left_shoulder_yaw_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="left_elbow_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </ros2_control>
+</robot>

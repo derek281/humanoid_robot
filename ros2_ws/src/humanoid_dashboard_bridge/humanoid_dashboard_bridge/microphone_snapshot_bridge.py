@@ -1,45 +1,35 @@
-"""Dashboard 02-65 XVF3800 browser telemetry snapshot bridge."""
+"""Dashboard ReSpeaker XVF3800 telemetry snapshot bridge."""
 
 from __future__ import annotations
 
+from array import array
 import json
+import math
 import os
 from pathlib import Path
+import sys
 import time
 
 import rclpy
-
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
 
-from std_msgs.msg import (
-    Bool,
-    Float32,
-    Float32MultiArray,
-    String,
+from std_msgs.msg import Bool
+
+from humanoid_audio_msgs.msg import (
+    AudioFrame,
+    DirectionOfArrival,
 )
 
 
-VAD_TOPIC = (
-    "/dashboard_bridge/virtual/microphone/vad"
-)
-
-DOA_TOPIC = (
-    "/dashboard_bridge/virtual/microphone/doa"
-)
-
-LEVELS_TOPIC = (
-    "/dashboard_bridge/virtual/microphone/levels"
-)
-
-STATUS_TOPIC = (
-    "/dashboard_bridge/virtual/microphone/status"
-)
+RAW_TOPIC = "/microphone_array/audio/raw"
+DOA_TOPIC = "/microphone_array/doa"
+VAD_TOPIC = "/microphone_array/vad"
 
 
 OUTPUT_DIR = Path(
     "/tmp/humanoid_dashboard"
 )
-
 
 SNAPSHOT_PATH = (
     OUTPUT_DIR
@@ -53,35 +43,50 @@ def atomic_write(
     payload: bytes,
 ):
 
-    temporary = (
-        path.with_suffix(
-            path.suffix
-            +
-            ".tmp"
-        )
+    path.parent.mkdir(
+        parents=True,
+        exist_ok=True,
     )
 
-
-    with open(
-        temporary,
-        "wb",
-    ) as handle:
-
-        handle.write(
-            payload
-        )
-
-        handle.flush()
-
-        os.fsync(
-            handle.fileno()
-        )
-
-
-    os.replace(
-        temporary,
-        path,
+    temporary = path.with_name(
+        "."
+        + path.name
+        + "."
+        + str(os.getpid())
+        + "."
+        + str(time.time_ns())
+        + ".tmp"
     )
+
+    try:
+
+        with open(
+            temporary,
+            "wb",
+        ) as handle:
+
+            handle.write(
+                payload
+            )
+
+            handle.flush()
+
+            os.fsync(
+                handle.fileno()
+            )
+
+        os.replace(
+            temporary,
+            path,
+        )
+
+    finally:
+
+        try:
+            temporary.unlink()
+
+        except FileNotFoundError:
+            pass
 
 
 class MicrophoneSnapshotBridge(Node):
@@ -94,16 +99,51 @@ class MicrophoneSnapshotBridge(Node):
             "dashboard_microphone_snapshot_bridge"
         )
 
-
         OUTPUT_DIR.mkdir(
             parents=True,
             exist_ok=True,
         )
 
 
+        self._source_mode = str(
+            self.declare_parameter(
+                "source_mode",
+                "virtual",
+            ).value
+        ).strip().lower()
+
+
+        if self._source_mode not in (
+            "virtual",
+            "physical",
+        ):
+
+            raise ValueError(
+                "source_mode must be "
+                "'virtual' or 'physical'"
+            )
+
+
+        self._snapshot_rate_hz = float(
+            self.declare_parameter(
+                "snapshot_rate_hz",
+                20.0,
+            ).value
+        )
+
+
+        if self._snapshot_rate_hz <= 0.0:
+
+            raise ValueError(
+                "snapshot_rate_hz must be > 0"
+            )
+
+
         self._vad = False
 
         self._doa_deg = 0.0
+
+        self._doa_valid = False
 
         self._levels = [
             0.0,
@@ -112,70 +152,269 @@ class MicrophoneSnapshotBridge(Node):
             0.0,
         ]
 
-        self._status = {}
 
-        self._frame_count = 0
+        self._audio_sample_rate_hz = 0
+
+        self._raw_channel_count = 0
+
+        self._samples_per_channel = 0
+
+        self._encoding = ""
+
+        self._audio_frame_count = 0
+
+        self._last_audio_unix = 0.0
 
 
-        self._vad_sub = (
-            self.create_subscription(
-                Bool,
-                VAD_TOPIC,
-                self._vad_callback,
-                10,
-            )
+        self._raw_sub = self.create_subscription(
+            AudioFrame,
+            RAW_TOPIC,
+            self._raw_callback,
+            qos_profile_sensor_data,
         )
 
 
-        self._doa_sub = (
-            self.create_subscription(
-                Float32,
-                DOA_TOPIC,
-                self._doa_callback,
-                10,
-            )
+        self._doa_sub = self.create_subscription(
+            DirectionOfArrival,
+            DOA_TOPIC,
+            self._doa_callback,
+            qos_profile_sensor_data,
         )
 
 
-        self._levels_sub = (
-            self.create_subscription(
-                Float32MultiArray,
-                LEVELS_TOPIC,
-                self._levels_callback,
-                10,
-            )
+        self._vad_sub = self.create_subscription(
+            Bool,
+            VAD_TOPIC,
+            self._vad_callback,
+            qos_profile_sensor_data,
         )
 
 
-        self._status_sub = (
-            self.create_subscription(
-                String,
-                STATUS_TOPIC,
-                self._status_callback,
-                10,
-            )
-        )
-
-
-        self._snapshot_timer = (
-            self.create_timer(
-                0.05,
-                self._write_snapshot,
-            )
+        self._snapshot_timer = self.create_timer(
+            1.0 / self._snapshot_rate_hz,
+            self._write_snapshot,
         )
 
 
         self.get_logger().info(
-            "Dashboard 02-65 microphone snapshot bridge started"
+            "Dashboard ReSpeaker microphone snapshot bridge started"
+        )
+
+        self.get_logger().info(
+            f"source_mode={self._source_mode}"
+        )
+
+        self.get_logger().info(
+            f"raw_topic={RAW_TOPIC}"
+        )
+
+        self.get_logger().info(
+            f"doa_topic={DOA_TOPIC}"
+        )
+
+        self.get_logger().info(
+            f"vad_topic={VAD_TOPIC}"
         )
 
         self.get_logger().info(
             "snapshot_output="
-            +
-            str(
-                SNAPSHOT_PATH
+            + str(SNAPSHOT_PATH)
+        )
+
+
+    @staticmethod
+    def _calculate_levels(
+        message: AudioFrame,
+    ):
+
+        zero_levels = [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+        ]
+
+
+        if message.encoding != "S16_LE":
+
+            return zero_levels
+
+
+        channels = int(
+            message.channels
+        )
+
+
+        if channels <= 0:
+
+            return zero_levels
+
+
+        payload = bytes(
+            message.data
+        )
+
+
+        if (
+            len(payload) == 0
+            or
+            len(payload) % 2 != 0
+        ):
+
+            return zero_levels
+
+
+        samples = array(
+            "h"
+        )
+
+        samples.frombytes(
+            payload
+        )
+
+
+        if sys.byteorder != "little":
+
+            samples.byteswap()
+
+
+        if len(samples) < channels:
+
+            return zero_levels
+
+
+        levels = []
+
+
+        for channel in range(
+            min(
+                channels,
+                4,
+            )
+        ):
+
+            values = samples[
+                channel::channels
+            ]
+
+
+            if not values:
+
+                levels.append(
+                    0.0
+                )
+
+                continue
+
+
+            mean_square = (
+                sum(
+                    float(value)
+                    *
+                    float(value)
+                    for value in values
+                )
+                /
+                len(values)
+            )
+
+
+            rms = math.sqrt(
+                mean_square
+            )
+
+
+            normalized = (
+                rms
+                /
+                32768.0
+            )
+
+
+            levels.append(
+                max(
+                    0.0,
+                    min(
+                        1.0,
+                        normalized,
+                    ),
+                )
+            )
+
+
+        while len(levels) < 4:
+
+            levels.append(
+                0.0
+            )
+
+
+        return levels
+
+
+    def _raw_callback(
+        self,
+        message: AudioFrame,
+    ):
+
+        self._audio_sample_rate_hz = int(
+            message.sample_rate
+        )
+
+        self._raw_channel_count = int(
+            message.channels
+        )
+
+        self._samples_per_channel = int(
+            message.samples_per_channel
+        )
+
+        self._encoding = str(
+            message.encoding
+        )
+
+        self._levels = (
+            self._calculate_levels(
+                message
             )
         )
+
+        self._audio_frame_count += 1
+
+        # Use actual audio reception time for
+        # Dashboard ONLINE/OFFLINE detection.
+        self._last_audio_unix = (
+            time.time()
+        )
+
+
+    def _doa_callback(
+        self,
+        message: DirectionOfArrival,
+    ):
+
+        self._doa_valid = bool(
+            message.valid
+        )
+
+
+        if (
+            self._doa_valid
+            and
+            math.isfinite(
+                float(
+                    message.azimuth_deg
+                )
+            )
+        ):
+
+            self._doa_deg = (
+                float(
+                    message.azimuth_deg
+                )
+                %
+                360.0
+            )
 
 
     def _vad_callback(
@@ -188,67 +427,9 @@ class MicrophoneSnapshotBridge(Node):
         )
 
 
-    def _doa_callback(
-        self,
-        message: Float32,
-    ):
-
-        self._doa_deg = float(
-            message.data
-        )
-
-
-    def _levels_callback(
-        self,
-        message: Float32MultiArray,
-    ):
-
-        values = [
-            max(
-                0.0,
-                min(
-                    1.0,
-                    float(value),
-                ),
-            )
-            for value in message.data[:4]
-        ]
-
-
-        while len(
-            values
-        ) < 4:
-
-            values.append(
-                0.0
-            )
-
-
-        self._levels = values
-
-
-    def _status_callback(
-        self,
-        message: String,
-    ):
-
-        try:
-
-            self._status = json.loads(
-                message.data
-            )
-
-        except Exception:
-
-            self._status = {}
-
-
     def _write_snapshot(
         self,
     ):
-
-        self._frame_count += 1
-
 
         average_level = (
             sum(
@@ -261,24 +442,56 @@ class MicrophoneSnapshotBridge(Node):
         )
 
 
+        physical = (
+            self._source_mode
+            ==
+            "physical"
+        )
+
+
+        virtual = (
+            self._source_mode
+            ==
+            "virtual"
+        )
+
+
         snapshot = {
             "schema_version":
-                "humanoid.dashboard.microphone-telemetry.v1",
+                "humanoid.dashboard.microphone-telemetry.v2",
 
+            # IMPORTANT:
+            # this is last RAW AUDIO reception,
+            # not snapshot-generation time.
             "timestamp_unix":
-                time.time(),
+                self._last_audio_unix,
 
             "frame_count":
-                self._frame_count,
+                self._audio_frame_count,
 
             "model":
-                "XVF3800 USB 4-MIC ARRAY",
+                "ReSpeaker XVF3800",
 
+            # Four level bars correspond to
+            # the four RAW microphone channels.
             "channel_count":
                 4,
 
+            # Browser snapshot frequency.
             "configured_rate_hz":
-                20.0,
+                self._snapshot_rate_hz,
+
+            "audio_sample_rate_hz":
+                self._audio_sample_rate_hz,
+
+            "raw_channel_count":
+                self._raw_channel_count,
+
+            "samples_per_channel":
+                self._samples_per_channel,
+
+            "encoding":
+                self._encoding,
 
             "vad":
                 self._vad,
@@ -286,11 +499,17 @@ class MicrophoneSnapshotBridge(Node):
             "doa_deg":
                 self._doa_deg,
 
+            "doa_valid":
+                self._doa_valid,
+
             "levels":
                 self._levels,
 
             "average_level":
                 average_level,
+
+            "raw_topic":
+                RAW_TOPIC,
 
             "vad_topic":
                 VAD_TOPIC,
@@ -298,23 +517,27 @@ class MicrophoneSnapshotBridge(Node):
             "doa_topic":
                 DOA_TOPIC,
 
+            # Levels are calculated from
+            # the canonical RAW AudioFrame.
             "levels_topic":
-                LEVELS_TOPIC,
+                RAW_TOPIC,
 
             "simulation_only":
-                True,
+                virtual,
 
             "virtual_fixture":
-                True,
+                virtual,
 
             "physical_microphone":
-                False,
+                physical,
 
+            # This node represents input,
+            # not speaker output.
             "physical_output":
                 False,
 
             "physical_transport":
-                False,
+                physical,
         }
 
 
@@ -340,8 +563,9 @@ def main(
         args=args
     )
 
-
-    node = MicrophoneSnapshotBridge()
+    node = (
+        MicrophoneSnapshotBridge()
+    )
 
 
     try:
@@ -354,7 +578,8 @@ def main(
 
         node.destroy_node()
 
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == "__main__":

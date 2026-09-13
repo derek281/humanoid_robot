@@ -30,6 +30,9 @@ command_safety_gate_node:
     # Do NOT use /humanoid/hardware/estop_state here.
     estop_status_topic: "/humanoid/safety/estop_status"
 
+    # Layer 02-13 graceful-shutdown motion inhibit.
+    shutdown_inhibit_status_topic: "/humanoid/safety/shutdown_inhibit_status"
+
     joint_limit_status_timeout_sec: 1.0
     effort_limit_status_timeout_sec: 1.0
     thermal_status_timeout_sec: 5.0
@@ -37,6 +40,9 @@ command_safety_gate_node:
     # Command-gate watchdog for the supervisor output only.
     # This is NOT the production physical E-stop telemetry timeout.
     estop_status_timeout_sec: 1.0
+
+    # Fail closed if shutdown-inhibit telemetry disappears.
+    shutdown_inhibit_status_timeout_sec: 1.0
 
     candidate_command_timeout_sec: 1.0
     safety_profile: "simulation"

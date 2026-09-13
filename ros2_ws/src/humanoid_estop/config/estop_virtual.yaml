@@ -1,0 +1,20 @@
+estop_driver_node:
+  ros__parameters:
+
+    backend: virtual
+
+    publish_rate_hz: 20.0
+
+    contactor_open_timeout_sec: 0.25
+
+    virtual:
+
+      hardware_online: true
+
+      estop_pressed: false
+
+      safety_relay_ok: true
+
+      reset_required: false
+
+      contactor_closed: true

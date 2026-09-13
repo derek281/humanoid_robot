@@ -4,6 +4,9 @@ $src="G:\Other computers\My PC\01.complete\00.MyProject\robot_project\02_OFFLINE
 $dst="D:\01.complete\00.MyProject\robot_project\02_OFFLINE_PACKAGE_LIBRARY\01_APT_DEB\UBUNTU2204_AMD64_ROS2_HUMBLE\Debs"
 robocopy "$src" "$dst" /E /XC /XO /R:1 /W:1 /MT:8 /COPY:DAT /DCOPY:DAT /TEE
 ```
+$dst="G:\Other computers\My PC\01.complete\00.MyProject\robot_project\02_OFFLINE_PACKAGE_LIBRARY\02_PYTHON_WHEELS"
+$src="D:\01.complete\00.MyProject\robot_project\02_OFFLINE_PACKAGE_LIBRARY\02_PYTHON_WHEELS"
+robocopy "$src" "$dst" /E /XC /XO /R:1 /W:1 /MT:8 /COPY:DAT /DCOPY:DAT /TEE
 
 $src="G:\Other computers\My PC\01.complete\00.MyProject\robot_project\02_OFFLINE_PACKAGE_LIBRARY\02_PYTHON_WHEELS"
 $dst="D:\01.complete\00.MyProject\robot_project\02_OFFLINE_PACKAGE_LIBRARY\02_PYTHON_WHEELS"
