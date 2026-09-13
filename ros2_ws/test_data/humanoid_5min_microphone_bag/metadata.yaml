@@ -1,0 +1,26 @@
+rosbag2_bagfile_information:
+  version: 5
+  storage_identifier: sqlite3
+  duration:
+    nanoseconds: 299980000000
+  starting_time:
+    nanoseconds_since_epoch: 1789023120000000000
+  message_count: 15000
+  topics_with_message_count:
+    - topic_metadata:
+        name: /microphone_array/audio/asr
+        type: humanoid_audio_msgs/msg/AudioFrame
+        serialization_format: cdr
+        offered_qos_profiles: ""
+      message_count: 15000
+  compression_format: ""
+  compression_mode: ""
+  relative_file_paths:
+    - humanoid_5min_microphone_bag_0.db3
+  files:
+    - path: humanoid_5min_microphone_bag_0.db3
+      starting_time:
+        nanoseconds_since_epoch: 1789023120000000000
+      duration:
+        nanoseconds: 299980000000
+      message_count: 15000

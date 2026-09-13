@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { getRealSenseRgbFrameUrl } from "../realsenseRgbApi";
 
 const API_BASE =
   import.meta.env.VITE_API_BASE ??
@@ -226,7 +227,7 @@ function normalizePerception(
 }
 
 
-function ObjectDetectionView() {
+export function ObjectDetectionView() {
 
   const [
     perception,
@@ -440,11 +441,11 @@ function ObjectDetectionView() {
           ref={imageRef}
           src={
             `${
-              (API_BASE + "/api/perception/debug/frame")
+              getRealSenseRgbFrameUrl()
             }?t=${frameNonce}`
           }
           className="object-detection-image"
-          alt="YOLO annotated debug frame"
+          alt="RealSense RGB camera frame"
         />
 
 
@@ -571,7 +572,7 @@ function ObjectDetectionView() {
         </span>
 
         <span>
-          image=/perception/debug_image | metadata=/perception/objects
+          image=/camera/color/image_raw | metadata=/perception/objects
         </span>
 
       </footer>

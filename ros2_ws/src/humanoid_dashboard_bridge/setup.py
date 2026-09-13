@@ -90,6 +90,7 @@ setup(
     entry_points={
 
         "console_scripts": [
+            'dashboard_thermal_status_snapshot_bridge = humanoid_dashboard_bridge.thermal_status_snapshot_bridge:main',
             'dashboard_publish_rate_snapshot_bridge = humanoid_dashboard_bridge.publish_rate_snapshot_bridge:main',
             'dashboard_distributed_health_snapshot_bridge = humanoid_dashboard_bridge.distributed_health_snapshot_bridge:main',
             'dashboard_distributed_health_aggregator = humanoid_dashboard_bridge.distributed_health_aggregator:main',

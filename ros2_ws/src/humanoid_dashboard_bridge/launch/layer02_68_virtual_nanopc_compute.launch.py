@@ -194,6 +194,11 @@ def generate_launch_description():
                 executable="dashboard_nanopc_compute_snapshot_bridge",
                 name="dashboard_nanopc_compute_snapshot_bridge",
                 output="screen",
+                parameters=[
+                    {
+                        "source_mode": "virtual",
+                    },
+                ],
             ),
 
             Node(

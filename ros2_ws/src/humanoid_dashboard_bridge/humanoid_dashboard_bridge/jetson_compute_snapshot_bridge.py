@@ -1,269 +1,333 @@
-"""Dashboard 02-69 Jetson Orin NX compute snapshot bridge."""
+"""WinDev Jetson compute snapshot bridge.
+
+Consumes the canonical Jetson compute telemetry topic:
+  /humanoid/compute/jetson
+
+Writes:
+  /tmp/humanoid_dashboard/jetson_compute.json
+
+Accepts both virtual and physical Jetson telemetry, while
+preserving the no-actuator-authority safety boundary.
+"""
 
 from __future__ import annotations
 
 import json
 import os
+import time
 from pathlib import Path
 
 import rclpy
-
 from rclpy.node import Node
-
 from std_msgs.msg import String
 
 
-COMPUTE_TOPIC = (
-    "/dashboard_bridge/virtual/jetson/compute"
-)
-
-
-OUTPUT_DIR = Path(
-    "/tmp/humanoid_dashboard"
-)
-
-
-SNAPSHOT_PATH = (
-    OUTPUT_DIR
-    /
-    "jetson_compute.json"
+DEFAULT_SOURCE_TOPIC = "/humanoid/compute/jetson"
+DEFAULT_OUTPUT_PATH = (
+    "/tmp/humanoid_dashboard/jetson_compute.json"
 )
 
 
 def atomic_write(
     path: Path,
     payload: bytes,
-):
+) -> None:
 
-    temporary = (
-        path.with_suffix(
-            path.suffix
-            +
-            ".tmp"
-        )
+    path.parent.mkdir(
+        parents=True,
+        exist_ok=True,
     )
 
+    temporary = path.with_name(
+        "."
+        + path.name
+        + "."
+        + str(os.getpid())
+        + "."
+        + str(time.time_ns())
+        + ".tmp"
+    )
 
-    with open(
-        temporary,
-        "wb",
-    ) as handle:
+    try:
+        with open(
+            temporary,
+            "wb",
+        ) as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
 
-        handle.write(
-            payload
+        os.replace(
+            temporary,
+            path,
         )
 
-
-    os.replace(
-        temporary,
-        path,
-    )
+    finally:
+        try:
+            temporary.unlink()
+        except FileNotFoundError:
+            pass
 
 
 class JetsonComputeSnapshotBridge(Node):
 
-    def __init__(
-        self,
-    ):
+    def __init__(self) -> None:
 
         super().__init__(
             "dashboard_jetson_compute_snapshot_bridge"
         )
 
-
-        OUTPUT_DIR.mkdir(
-            parents=True,
-            exist_ok=True,
+        self.declare_parameter(
+            "source_topic",
+            DEFAULT_SOURCE_TOPIC,
         )
 
+        self.declare_parameter(
+            "snapshot_output",
+            DEFAULT_OUTPUT_PATH,
+        )
 
-        self._last_source_timestamp = None
+        self.declare_parameter(
+            "offline_timeout_sec",
+            3.0,
+        )
 
-        self._observed_rate_hz = None
+        self.source_topic = str(
+            self.get_parameter(
+                "source_topic"
+            ).value
+        )
 
-
-        self._subscription = (
-            self.create_subscription(
-                String,
-                COMPUTE_TOPIC,
-                self._callback,
-                10,
+        self.output_path = Path(
+            str(
+                self.get_parameter(
+                    "snapshot_output"
+                ).value
             )
         )
 
-
-        self.get_logger().info(
-            "Dashboard 02-69 Jetson compute snapshot bridge started"
+        self.offline_timeout_sec = float(
+            self.get_parameter(
+                "offline_timeout_sec"
+            ).value
         )
 
+        self.last_payload = None
+        self.last_received_monotonic = None
+
+        self.subscription = self.create_subscription(
+            String,
+            self.source_topic,
+            self._callback,
+            10,
+        )
+
+        self.timer = self.create_timer(
+            0.5,
+            self._periodic_write,
+        )
+
+        self.get_logger().info(
+            "Jetson compute snapshot bridge started"
+        )
+        self.get_logger().info(
+            f"source_topic={self.source_topic}"
+        )
+        self.get_logger().info(
+            f"snapshot_output={self.output_path}"
+        )
+
+    def _validate(
+        self,
+        data: dict,
+    ) -> None:
+
+        if not isinstance(data, dict):
+            raise ValueError(
+                "payload must be a JSON object"
+            )
+
+        required_numeric = (
+            "timestamp_unix",
+            "cpu_percent",
+            "gpu_percent",
+            "ram_percent",
+            "disk_percent",
+            "cpu_temperature_c",
+            "gpu_temperature_c",
+        )
+
+        for key in required_numeric:
+            value = data.get(key)
+
+            if not isinstance(
+                value,
+                (int, float),
+            ):
+                raise ValueError(
+                    f"{key} must be numeric"
+                )
+
+        if data.get(
+            "actuator_authority"
+        ) is not False:
+            raise ValueError(
+                "Jetson actuator_authority must remain false"
+            )
+
+        if data.get(
+            "physical_output"
+        ) is not False:
+            raise ValueError(
+                "Jetson physical_output must remain false"
+            )
+
+        mode = str(
+            data.get(
+                "mode",
+                "",
+            )
+        ).lower()
+
+        if mode not in (
+            "virtual",
+            "physical",
+        ):
+            raise ValueError(
+                "mode must be virtual or physical"
+            )
+
+        if mode == "virtual":
+            if data.get(
+                "simulation_only"
+            ) is not True:
+                raise ValueError(
+                    "virtual mode requires "
+                    "simulation_only=true"
+                )
+
+            if data.get(
+                "physical_jetson"
+            ) is not False:
+                raise ValueError(
+                    "virtual mode requires "
+                    "physical_jetson=false"
+                )
+
+        if mode == "physical":
+            if data.get(
+                "simulation_only"
+            ) is not False:
+                raise ValueError(
+                    "physical mode requires "
+                    "simulation_only=false"
+                )
 
     def _callback(
         self,
-        message: String,
-    ):
+        msg: String,
+    ) -> None:
 
         try:
-
             data = json.loads(
-                message.data
+                msg.data
             )
 
-        except Exception:
+            self._validate(
+                data
+            )
 
+        except Exception as exc:
             self.get_logger().warning(
-                "Invalid Jetson compute JSON"
+                "Rejected Jetson compute telemetry: "
+                + str(exc)
             )
-
             return
 
+        self.last_payload = data
+        self.last_received_monotonic = (
+            time.monotonic()
+        )
 
-        if (
-            data.get(
-                "simulation_only"
-            )
-            is not True
-            or
-            data.get(
-                "physical_jetson"
-            )
-            is not False
-            or
-            data.get(
-                "host_metrics"
-            )
-            is not False
-            or
-            data.get(
-                "actuator_authority"
-            )
-            is not False
-            or
-            data.get(
-                "physical_output"
-            )
-            is not False
-            or
-            data.get(
-                "physical_transport"
-            )
-            is not False
-        ):
+        self._write_snapshot(
+            online=True
+        )
 
-            self.get_logger().warning(
-                "Unsafe Jetson compute telemetry rejected"
-            )
+    def _periodic_write(self) -> None:
 
+        if self.last_payload is None:
             return
 
+        online = False
 
-        source_timestamp = float(
-            data.get(
-                "timestamp_unix",
-                0.0,
-            )
-        )
-
-
-        if (
-            self._last_source_timestamp
-            is not None
-        ):
-
-            dt = (
-                source_timestamp
-                -
-                self._last_source_timestamp
+        if self.last_received_monotonic is not None:
+            age = (
+                time.monotonic()
+                - self.last_received_monotonic
             )
 
+            online = (
+                age
+                <= self.offline_timeout_sec
+            )
 
-            if (
-                0.01
-                <
-                dt
-                <
-                10.0
-            ):
-
-                instant_rate = (
-                    1.0
-                    /
-                    dt
-                )
-
-
-                if (
-                    self._observed_rate_hz
-                    is None
-                ):
-
-                    self._observed_rate_hz = (
-                        instant_rate
-                    )
-
-                else:
-
-                    self._observed_rate_hz = (
-                        0.85
-                        *
-                        self._observed_rate_hz
-                        +
-                        0.15
-                        *
-                        instant_rate
-                    )
-
-
-        self._last_source_timestamp = (
-            source_timestamp
+        self._write_snapshot(
+            online=online
         )
 
+    def _write_snapshot(
+        self,
+        online: bool,
+    ) -> None:
 
-        data[
-            "observed_rate_hz"
-        ] = (
-            self._observed_rate_hz
+        if self.last_payload is None:
+            return
+
+        output = dict(
+            self.last_payload
         )
 
+        output["online"] = bool(
+            online
+        )
+
+        output["source_topic"] = (
+            self.source_topic
+        )
+
+        output["bridge_received_unix"] = (
+            time.time()
+        )
+
+        payload = json.dumps(
+            output,
+            separators=(",", ":"),
+        ).encode("utf-8")
 
         atomic_write(
-            SNAPSHOT_PATH,
-            json.dumps(
-                data,
-                separators=(
-                    ",",
-                    ":",
-                ),
-            ).encode(
-                "utf-8"
-            ),
+            self.output_path,
+            payload,
         )
 
 
-def main(
-    args=None,
-):
+def main(args=None) -> None:
 
-    rclpy.init(
-        args=args
-    )
-
+    rclpy.init(args=args)
 
     node = JetsonComputeSnapshotBridge()
 
-
     try:
+        rclpy.spin(node)
 
-        rclpy.spin(
-            node
-        )
+    except KeyboardInterrupt:
+        pass
 
     finally:
-
         node.destroy_node()
 
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == "__main__":
-
     main()

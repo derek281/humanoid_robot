@@ -90,6 +90,22 @@ class YoloSegmentationNode(Node):
             10
         )
 
+        self.declare_parameter(
+            "process_every_n_frames",
+            5,
+        )
+
+        self.process_every_n_frames = int(
+            self.get_parameter(
+                "process_every_n_frames"
+            ).value
+        )
+
+        if self.process_every_n_frames < 1:
+            self.process_every_n_frames = 1
+
+        self.frame_count = 0
+
         self.debug_pub = self.create_publisher(
             Image,
             "/perception/segmentation/debug_image",
@@ -133,6 +149,15 @@ class YoloSegmentationNode(Node):
         # ------------------------------------------------------------
         # Limit inference FPS
         # ------------------------------------------------------------
+        self.frame_count += 1
+
+        if (
+            self.frame_count
+            % self.process_every_n_frames
+            != 0
+        ):
+            return
+
         now = time.time()
 
         if self.max_fps > 0.0:

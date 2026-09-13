@@ -39,17 +39,49 @@ function verify(
 ) {
 
   if (
-    data.simulation_only !== true
+    !Number.isFinite(
+      data.timestamp_unix
+    )
     ||
-    data.physical_microphone !== false
+    !Number.isFinite(
+      data.frame_count
+    )
     ||
-    data.physical_output !== false
+    !Number.isFinite(
+      data.channel_count
+    )
     ||
-    data.physical_transport !== false
+    !Number.isFinite(
+      data.configured_rate_hz
+    )
+    ||
+    !Number.isFinite(
+      data.doa_deg
+    )
+    ||
+    !Number.isFinite(
+      data.average_level
+    )
+    ||
+    !Array.isArray(
+      data.levels
+    )
   ) {
 
     throw new Error(
-      "Unsafe microphone API contract",
+      "Invalid microphone API contract",
+    );
+  }
+
+
+  if (
+    data.physical_microphone
+    &&
+    data.virtual_fixture
+  ) {
+
+    throw new Error(
+      "Conflicting microphone source contract",
     );
   }
 }

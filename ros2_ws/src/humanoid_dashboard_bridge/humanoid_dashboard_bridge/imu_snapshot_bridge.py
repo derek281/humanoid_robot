@@ -32,9 +32,15 @@ SNAPSHOT_PATH = (
 )
 
 
-CONFIGURED_RATE_HZ = 100.0
+CONFIGURED_RATE_HZ = 250.0
 
-SNAPSHOT_DIVIDER = 5
+BROWSER_SNAPSHOT_RATE_HZ = 20.0
+
+SNAPSHOT_PERIOD_SEC = (
+    1.0
+    /
+    BROWSER_SNAPSHOT_RATE_HZ
+)
 
 
 def atomic_write(
@@ -60,11 +66,8 @@ def atomic_write(
             payload
         )
 
-        handle.flush()
-
-        os.fsync(
-            handle.fileno()
-        )
+        # Dashboard telemetry is transient data under /tmp.
+        # Do not fsync every snapshot: it can block the ROS callback.
 
 
     os.replace(
@@ -195,7 +198,13 @@ class ImuSnapshotBridge(Node):
 
         self._last_message_time = None
 
+        self._last_header_stamp_ns = None
+
+        self._period_ema = None
+
         self._rate_ema = None
+
+        self._last_snapshot_time = None
 
         self._last_log_time = 0.0
 
@@ -247,45 +256,73 @@ class ImuSnapshotBridge(Node):
         )
 
 
-        if (
-            self._last_message_time
-            is not None
-        ):
+        stamp_ns = (
+            int(message.header.stamp.sec)
+            *
+            1_000_000_000
+            +
+            int(message.header.stamp.nanosec)
+        )
 
-            delta = (
-                now_monotonic
-                -
-                self._last_message_time
+
+        if stamp_ns > 0:
+
+            if (
+                self._last_header_stamp_ns
+                is not None
+                and
+                stamp_ns
+                >
+                self._last_header_stamp_ns
+            ):
+
+                period = (
+                    stamp_ns
+                    -
+                    self._last_header_stamp_ns
+                ) / 1_000_000_000.0
+
+
+                if period > 0.0:
+
+                    if (
+                        self._period_ema
+                        is None
+                    ):
+
+                        self._period_ema = (
+                            period
+                        )
+
+                    else:
+
+                        self._period_ema = (
+                            0.92
+                            *
+                            self._period_ema
+                            +
+                            0.08
+                            *
+                            period
+                        )
+
+
+                    if (
+                        self._period_ema
+                        >
+                        0.0
+                    ):
+
+                        self._rate_ema = (
+                            1.0
+                            /
+                            self._period_ema
+                        )
+
+
+            self._last_header_stamp_ns = (
+                stamp_ns
             )
-
-
-            if delta > 0.0:
-
-                rate = (
-                    1.0
-                    /
-                    delta
-                )
-
-
-                if (
-                    self._rate_ema
-                    is None
-                ):
-
-                    self._rate_ema = rate
-
-                else:
-
-                    self._rate_ema = (
-                        0.92
-                        *
-                        self._rate_ema
-                        +
-                        0.08
-                        *
-                        rate
-                    )
 
 
         self._last_message_time = (
@@ -297,14 +334,24 @@ class ImuSnapshotBridge(Node):
 
 
         if (
-            self._frame_count
-            %
-            SNAPSHOT_DIVIDER
-            !=
-            0
+            self._last_snapshot_time
+            is not None
+            and
+            (
+                now_monotonic
+                -
+                self._last_snapshot_time
+            )
+            <
+            SNAPSHOT_PERIOD_SEC
         ):
 
             return
+
+
+        self._last_snapshot_time = (
+            now_monotonic
+        )
 
 
         q = (
@@ -389,11 +436,7 @@ class ImuSnapshotBridge(Node):
                 ),
 
             "browser_snapshot_rate_hz":
-                (
-                    CONFIGURED_RATE_HZ
-                    /
-                    SNAPSHOT_DIVIDER
-                ),
+                BROWSER_SNAPSHOT_RATE_HZ,
 
             "quaternion":
                 {

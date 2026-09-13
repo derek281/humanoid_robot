@@ -39,7 +39,11 @@ function fixed(
 }
 
 
-export function ImuOrientationCard() {
+export function ImuOrientationCard({
+  compact = false,
+}: {
+  compact?: boolean;
+}) {
 
   const [
     status,
@@ -175,7 +179,7 @@ export function ImuOrientationCard() {
       /*
        * Browser refresh = 10 Hz.
        *
-       * ROS fixture remains ~100 Hz.
+       * ROS fixture remains ~250 Hz.
        * We do not need to redraw React at 100 Hz.
        */
       const orientationTimer =
@@ -244,7 +248,13 @@ export function ImuOrientationCard() {
 
   return (
     <section
-      className="dashboard-card imu-card"
+      className={
+        `dashboard-card imu-card${
+          compact
+            ? " imu-card-compact"
+            : ""
+        }`
+      }
     >
 
       <header
@@ -310,126 +320,318 @@ export function ImuOrientationCard() {
           <svg
             className="imu-attitude-svg"
             viewBox="-160 -160 320 320"
+            preserveAspectRatio="xMidYMid meet"
             role="img"
-            aria-label="Virtual GX5-25 attitude indicator"
+            aria-label="IMU attitude indicator"
           >
-
             <defs>
-
-              <clipPath
-                id="imu-attitude-circle"
-              >
-
-                <circle
-                  cx="0"
-                  cy="0"
-                  r="126"
-                />
-
+              <clipPath id="imuAttitudeClip">
+                <circle cx="0" cy="0" r="108" />
               </clipPath>
 
+              <linearGradient
+                id="imuHudRing"
+                x1="0"
+                y1="-140"
+                x2="0"
+                y2="140"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0%" stopColor="#406a92" />
+                <stop offset="100%" stopColor="#16283d" />
+              </linearGradient>
+
+              <linearGradient
+                id="imuSky"
+                x1="0"
+                y1="-120"
+                x2="0"
+                y2="0"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0%" stopColor="#3d6f99" />
+                <stop offset="100%" stopColor="#31587a" />
+              </linearGradient>
+
+              <linearGradient
+                id="imuGround"
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="120"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0%" stopColor="#7a5734" />
+                <stop offset="100%" stopColor="#5f4024" />
+              </linearGradient>
             </defs>
 
+            {/* OUTER FIXED BEZEL */}
+            <circle
+              cx="0"
+              cy="0"
+              r="122"
+              fill="#050b14"
+              stroke="#394b61"
+              strokeWidth="2"
+            />
 
             <circle
               cx="0"
               cy="0"
-              r="128"
-              className="imu-attitude-bezel"
+              r="116"
+              fill="url(#imuHudRing)"
+              stroke="#4c6d8c"
+              strokeWidth="2"
             />
 
+            {/* INNER MOVING ATTITUDE WORLD */}
+            <g clipPath="url(#imuAttitudeClip)">
+              <g
+                transform={`rotate(${roll}) translate(0 ${displayPitch * 2.2})`}
+              >
+                {/* sky */}
+                <rect
+                  x="-160"
+                  y="-220"
+                  width="320"
+                  height="220"
+                  fill="url(#imuSky)"
+                />
 
-            <g
-              clipPath="url(#imu-attitude-circle)"
-              transform={
-                `rotate(${roll}) `
-                +
-                `translate(0 ${displayPitch * 2.1})`
-              }
-            >
+                {/* ground */}
+                <rect
+                  x="-160"
+                  y="0"
+                  width="320"
+                  height="220"
+                  fill="url(#imuGround)"
+                />
 
-              <rect
-                x="-230"
-                y="-230"
-                width="460"
-                height="230"
-                className="imu-sky"
+                {/* horizon */}
+                <line
+                  x1="-170"
+                  y1="0"
+                  x2="170"
+                  y2="0"
+                  stroke="#f2f7fb"
+                  strokeWidth="3"
+                />
+
+                {/* pitch ladder major */}
+                <line
+                  x1="-42"
+                  y1="-36"
+                  x2="42"
+                  y2="-36"
+                  stroke="#d7e4ef"
+                  strokeWidth="1.8"
+                />
+                <line
+                  x1="-56"
+                  y1="36"
+                  x2="56"
+                  y2="36"
+                  stroke="#d7e4ef"
+                  strokeWidth="1.8"
+                />
+
+                {/* pitch ladder minor */}
+                <line
+                  x1="-26"
+                  y1="-18"
+                  x2="26"
+                  y2="-18"
+                  stroke="#aebfd0"
+                  strokeWidth="1.2"
+                />
+                <line
+                  x1="-26"
+                  y1="18"
+                  x2="26"
+                  y2="18"
+                  stroke="#aebfd0"
+                  strokeWidth="1.2"
+                />
+
+                {/* engineering reference side bars */}
+                <line
+                  x1="-98"
+                  y1="-70"
+                  x2="-98"
+                  y2="70"
+                  stroke="#6e8aa6"
+                  strokeOpacity="0.35"
+                  strokeWidth="1"
+                />
+                <line
+                  x1="98"
+                  y1="-70"
+                  x2="98"
+                  y2="70"
+                  stroke="#6e8aa6"
+                  strokeOpacity="0.35"
+                  strokeWidth="1"
+                />
+              </g>
+            </g>
+
+            {/* INNER FIXED RING */}
+            <circle
+              cx="0"
+              cy="0"
+              r="108"
+              fill="none"
+              stroke="#5c7a98"
+              strokeWidth="2"
+            />
+
+            {/* ROLL TICKS ON FIXED RING */}
+            {[-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60].map((a) => {
+              const outer = 108;
+              const inner = a % 30 === 0 ? 92 : 98;
+              const rad = (a - 90) * Math.PI / 180.0;
+              const x1 = Math.cos(rad) * inner;
+              const y1 = Math.sin(rad) * inner;
+              const x2 = Math.cos(rad) * outer;
+              const y2 = Math.sin(rad) * outer;
+
+              return (
+                <line
+                  key={a}
+                  x1={x1}
+                  y1={y1}
+                  x2={x2}
+                  y2={y2}
+                  stroke={a === 0 ? "#7fd6ff" : "#8ca7c0"}
+                  strokeWidth={a % 30 === 0 ? 2 : 1.2}
+                />
+              );
+            })}
+
+            {/* TOP INDEX */}
+            <polygon
+              points="0,-102 -7,-88 7,-88"
+              fill="#7fd6ff"
+            />
+
+            {/* CENTER RETICLE - FIXED EXACTLY AT 0,0 */}
+            <g>
+              <circle
+                cx="0"
+                cy="0"
+                r="5"
+                fill="#e0b74f"
+                stroke="#ffd873"
+                strokeWidth="1.2"
               />
-
-
-              <rect
-                x="-230"
-                y="0"
-                width="460"
-                height="230"
-                className="imu-ground"
-              />
-
-
-              <line
-                x1="-230"
-                y1="0"
-                x2="230"
-                y2="0"
-                className="imu-horizon"
-              />
-
 
               <line
                 x1="-48"
-                y1="-42"
-                x2="48"
-                y2="-42"
-                className="imu-pitch-line"
+                y1="0"
+                x2="-12"
+                y2="0"
+                stroke="#e0b74f"
+                strokeWidth="5"
+                strokeLinecap="round"
               />
-
+              <line
+                x1="12"
+                y1="0"
+                x2="48"
+                y2="0"
+                stroke="#e0b74f"
+                strokeWidth="5"
+                strokeLinecap="round"
+              />
 
               <line
-                x1="-70"
-                y1="42"
-                x2="70"
-                y2="42"
-                className="imu-pitch-line"
+                x1="0"
+                y1="-14"
+                x2="0"
+                y2="-7"
+                stroke="#ffd873"
+                strokeWidth="2"
+                strokeLinecap="round"
               />
-
             </g>
 
+            {/* ROBOTICS / ENGINEERING OVERLAYS */}
+            <g opacity="0.85">
+              <text
+                x="0"
+                y="-128"
+                textAnchor="middle"
+                className="imu-svg-label imu-svg-label-accent"
+              >
+                FRONT
+              </text>
 
+              <text
+                x="-98"
+                y="-122"
+                textAnchor="middle"
+                className="imu-svg-label"
+              >
+                -ROLL
+              </text>
+
+              <text
+                x="98"
+                y="-122"
+                textAnchor="middle"
+                className="imu-svg-label"
+              >
+                +ROLL
+              </text>
+
+              <text
+                x="0"
+                y="132"
+                textAnchor="middle"
+                className="imu-svg-label"
+              >
+                IMU ATTITUDE
+              </text>
+            </g>
+
+            {/* SUBTLE CROSSHAIR */}
             <line
-              x1="-54"
-              y1="0"
-              x2="-15"
-              y2="0"
-              className="imu-aircraft"
+              x1="-12"
+              y1="-108"
+              x2="12"
+              y2="-108"
+              stroke="#6b86a1"
+              strokeOpacity="0.45"
+              strokeWidth="1"
             />
-
-
             <line
-              x1="15"
+              x1="-12"
+              y1="108"
+              x2="12"
+              y2="108"
+              stroke="#6b86a1"
+              strokeOpacity="0.45"
+              strokeWidth="1"
+            />
+            <line
+              x1="-108"
               y1="0"
-              x2="54"
+              x2="-96"
               y2="0"
-              className="imu-aircraft"
+              stroke="#6b86a1"
+              strokeOpacity="0.45"
+              strokeWidth="1"
             />
-
-
-            <circle
-              cx="0"
-              cy="0"
-              r="5"
-              className="imu-aircraft-center"
+            <line
+              x1="96"
+              y1="0"
+              x2="108"
+              y2="0"
+              stroke="#6b86a1"
+              strokeOpacity="0.45"
+              strokeWidth="1"
             />
-
-
-            <text
-              x="0"
-              y="-139"
-              textAnchor="middle"
-              className="imu-front-label"
-            >
-              FRONT
-            </text>
-
           </svg>
 
 

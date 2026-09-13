@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<library path="encos_system_interface">
+  <class
+    name="encos_driver/EncosSystemInterface"
+    type="encos_driver::EncosSystemInterface"
+    base_class_type="hardware_interface::SystemInterface">
+    <description>
+      ENCOS 23-joint physical ros2_control hardware interface.
+      Stage 1 validates the ros2_control contract with physical output disabled.
+    </description>
+  </class>
+</library>

@@ -1,0 +1,27 @@
+power_panel_driver_node:
+  ros__parameters:
+
+    backend: physical
+
+    publish_rate_hz: 20.0
+
+    shutdown:
+      hold_sec: 2.0
+
+    physical:
+
+      # Determine these on the real NanoPC T6.
+      gpio_chip: "/dev/gpiochip1"
+
+      # Physical pin 15 = GPIO1_A7
+      shutdown_line_offset: -1
+
+      # Physical pin 12 = GPIO3_B7
+      lamp_line_offset: -1
+
+      shutdown_active_low: true
+
+      lamp_active_high: true
+
+    virtual:
+      shutdown_button_pressed: false
