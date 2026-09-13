@@ -270,6 +270,17 @@ class ShutdownAgentNode(Node):
             )
             return
 
+        # A received FALSE request means the shutdown request is
+        # explicitly clear.  Treat that as IDLE immediately, regardless
+        # of how old the last FALSE sample becomes.
+        #
+        # Timeout/stale evaluation only applies while a TRUE shutdown
+        # request is active.
+        if not self._request_active:
+            self._acknowledged = False
+            self._state = 'IDLE'
+            return
+
         if age is None:
             self._acknowledged = False
             self._state = (
@@ -282,11 +293,6 @@ class ShutdownAgentNode(Node):
             self._state = (
                 'REQUEST_STALE'
             )
-            return
-
-        if not self._request_active:
-            self._acknowledged = False
-            self._state = 'IDLE'
             return
 
         if not self._role_valid:

@@ -11,6 +11,7 @@ from app.nanopc_compute_api import router as nanopc_compute_router
 from app.distributed_health_api import router as distributed_health_router
 from app.jetson_compute_api import router as jetson_compute_router
 from app.bms_api import router as bms_router
+from app.thermal_api import router as thermal_router
 from app.microphone_api import router as microphone_router
 from app.imu_api import router as imu_router
 from app.lidar_api import router as lidar_router
@@ -252,6 +253,10 @@ app.include_router(
 
 app.include_router(
     bms_router
+)
+
+app.include_router(
+    thermal_router
 )
 
 app.include_router(

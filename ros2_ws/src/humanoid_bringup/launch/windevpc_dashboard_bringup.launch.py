@@ -253,6 +253,13 @@ def generate_launch_description() -> LaunchDescription:
 
     return LaunchDescription(
         [
+            Node(
+                package="humanoid_dashboard_bridge",
+                executable="dashboard_thermal_status_snapshot_bridge",
+                name="dashboard_thermal_status_snapshot_bridge",
+                output="screen",
+            ),
+
             DeclareLaunchArgument(
                 "project_root",
                 default_value="/home/member1/robot_project/humanoid_robot",

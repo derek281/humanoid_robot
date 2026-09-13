@@ -169,6 +169,7 @@ def generate_launch_description():
     enable_shutdown_motion_inhibit = LaunchConfiguration("enable_shutdown_motion_inhibit")
     enable_shutdown_coordinator = LaunchConfiguration("enable_shutdown_coordinator")
     enable_virtual_shutdown_agents = LaunchConfiguration("enable_virtual_shutdown_agents")
+    enable_nanopc_shutdown_agent = LaunchConfiguration("enable_nanopc_shutdown_agent")
     enable_effort_limit_safety = LaunchConfiguration("enable_effort_limit_safety")
 
     physical_mode = IfCondition(
@@ -497,6 +498,71 @@ def generate_launch_description():
         ],
     )
 
+    # ------------------------------------------------------------------
+    # Layer 02-13 / Node 18: NanoPC physical shutdown agent
+    # ------------------------------------------------------------------
+    #
+    # Physical/actual mode only.
+    #
+    # IMPORTANT:
+    #   dry_run=True
+    #   execution_enabled=False
+    #
+    # Therefore this node validates:
+    #   - target role
+    #   - shutdown request
+    #   - NanoPC ACK/status path
+    #
+    # but DOES NOT execute systemctl poweroff.
+    nanopc_shutdown_agent_group = GroupAction(
+        condition=IfCondition(enable_nanopc_shutdown_agent),
+        actions=[
+            GroupAction(
+                condition=IfCondition(
+                    PythonExpression([
+                        "'",
+                        hardware_mode,
+                        "' == 'physical'"
+                    ])
+                ),
+                actions=[
+                    LogInfo(
+                        msg=(
+                            "[NanoPC T6] Node 18 physical shutdown "
+                            "agent enabled in DRY-RUN mode."
+                        )
+                    ),
+                    Node(
+                        package="humanoid_shutdown",
+                        executable="shutdown_agent",
+                        name="nanopc_shutdown_agent_node",
+                        output="screen",
+                        parameters=[
+                            {
+                                "target_role": "nanopc_t6",
+                                "role_file":
+                                    "/etc/humanoid/target_role",
+                                "request_topic":
+                                    "/humanoid/system/shutdown/"
+                                    "nanopc_request",
+                                "ack_topic":
+                                    "/humanoid/system/shutdown/"
+                                    "nanopc_ack",
+                                "status_topic":
+                                    "/humanoid/system/shutdown/"
+                                    "nanopc_status",
+                                "request_timeout_sec": 1.0,
+                                "publish_rate_hz": 10.0,
+                                "dry_run": True,
+                                "execution_enabled": False,
+                            }
+                        ],
+                    ),
+                ],
+            ),
+        ],
+    )
+
     position_trajectory_gate_group = GroupAction(
         actions=[
             LogInfo(
@@ -575,6 +641,15 @@ def generate_launch_description():
                 ),
             ),
             DeclareLaunchArgument(
+                "enable_nanopc_shutdown_agent",
+                default_value="true",
+                description=(
+                    "Start the NanoPC shutdown agent in physical "
+                    "hardware mode. Current implementation remains "
+                    "dry-run with OS poweroff disabled."
+                ),
+            ),
+            DeclareLaunchArgument(
                 "enable_effort_limit_safety",
                 default_value="false",
                 description=(
@@ -630,6 +705,7 @@ def generate_launch_description():
             shutdown_motion_inhibit_group,
             shutdown_coordinator_group,
             virtual_shutdown_agents_group,
+            nanopc_shutdown_agent_group,
             position_trajectory_gate_group,
             OpaqueFunction(function=_actuator_hook),
             OpaqueFunction(function=_pdu_hook),
