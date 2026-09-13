@@ -167,6 +167,8 @@ def generate_launch_description():
     enable_fall_detection = LaunchConfiguration("enable_fall_detection")
     enable_safety = LaunchConfiguration("enable_safety")
     enable_shutdown_motion_inhibit = LaunchConfiguration("enable_shutdown_motion_inhibit")
+    enable_shutdown_coordinator = LaunchConfiguration("enable_shutdown_coordinator")
+    enable_virtual_shutdown_agents = LaunchConfiguration("enable_virtual_shutdown_agents")
     enable_effort_limit_safety = LaunchConfiguration("enable_effort_limit_safety")
 
     physical_mode = IfCondition(
@@ -381,6 +383,120 @@ def generate_launch_description():
         ],
     )
 
+    # ------------------------------------------------------------------
+    # Layer 02-13 / Node 16: distributed shutdown coordinator
+    # ------------------------------------------------------------------
+    #
+    # NanoPC owns distributed shutdown sequencing.
+    #
+    # IMPORTANT:
+    #   execution_enabled=False
+    #
+    # Therefore this node may:
+    #   - observe RC/panel shutdown requests
+    #   - request motion inhibit
+    #   - publish Jetson/NanoPC shutdown sequence requests
+    #   - publish shutdown status
+    #
+    # It does NOT perform an actual OS shutdown here.
+    # It is also NOT connected to the Node 12 trajectory gate.
+    shutdown_coordinator_group = GroupAction(
+        condition=IfCondition(enable_shutdown_coordinator),
+        actions=[
+            LogInfo(
+                msg=(
+                    "[NanoPC T6] Node 16 shutdown coordinator enabled "
+                    "with actual OS shutdown DISABLED."
+                )
+            ),
+            Node(
+                package="humanoid_shutdown",
+                executable="shutdown_coordinator",
+                name="shutdown_coordinator_node",
+                output="screen",
+                parameters=[
+                    {
+                        "publish_rate_hz": 10.0,
+                        "input_timeout_sec": 1.0,
+                        "motion_inhibit_timeout_sec": 3.0,
+                        "jetson_ack_timeout_sec": 5.0,
+                        "nanopc_ack_timeout_sec": 5.0,
+                        "execution_enabled": False,
+                    }
+                ],
+            ),
+        ],
+    )
+
+    # ------------------------------------------------------------------
+    # Layer 02-13 / Node 17: virtual distributed shutdown agents
+    # ------------------------------------------------------------------
+    #
+    # Development/MuJoCo only.
+    #
+    # These nodes acknowledge the distributed shutdown sequence without
+    # issuing an operating-system shutdown command.
+    #
+    # They are intentionally disabled for physical hardware mode.
+    virtual_shutdown_agents_group = GroupAction(
+        condition=IfCondition(enable_virtual_shutdown_agents),
+        actions=[
+            GroupAction(
+                condition=IfCondition(
+                    PythonExpression([
+                        "'",
+                        hardware_mode,
+                        "' == 'virtual'"
+                    ])
+                ),
+                actions=[
+                    LogInfo(
+                        msg=(
+                            "[NanoPC T6] Node 17 virtual shutdown agents "
+                            "enabled for MuJoCo/development mode."
+                        )
+                    ),
+                    Node(
+                        package="humanoid_shutdown",
+                        executable="virtual_shutdown_agent",
+                        name="jetson_shutdown_agent_node",
+                        output="screen",
+                        parameters=[
+                            {
+                                "target_name": "jetson_orin_nx",
+                                "request_topic":
+                                    "/humanoid/system/shutdown/jetson_request",
+                                "ack_topic":
+                                    "/humanoid/system/shutdown/jetson_ack",
+                                "status_topic":
+                                    "/humanoid/system/shutdown/jetson_status",
+                                "ack_delay_sec": 0.5,
+                            }
+                        ],
+                    ),
+                    Node(
+                        package="humanoid_shutdown",
+                        executable="virtual_shutdown_agent",
+                        name="nanopc_shutdown_agent_node",
+                        output="screen",
+                        parameters=[
+                            {
+                                "target_name": "nanopc_t6",
+                                "request_topic":
+                                    "/humanoid/system/shutdown/nanopc_request",
+                                "ack_topic":
+                                    "/humanoid/system/shutdown/nanopc_ack",
+                                "status_topic":
+                                    "/humanoid/system/shutdown/nanopc_status",
+                                "ack_delay_sec": 0.5,
+                            }
+                        ],
+                    ),
+                ],
+            ),
+        ],
+    )
+
     position_trajectory_gate_group = GroupAction(
         actions=[
             LogInfo(
@@ -443,6 +559,22 @@ def generate_launch_description():
                 ),
             ),
             DeclareLaunchArgument(
+                "enable_shutdown_coordinator",
+                default_value="true",
+                description=(
+                    "Start the Layer 02-13 distributed shutdown "
+                    "coordinator with actual OS shutdown disabled."
+                ),
+            ),
+            DeclareLaunchArgument(
+                "enable_virtual_shutdown_agents",
+                default_value="true",
+                description=(
+                    "Start virtual Jetson/NanoPC shutdown agents "
+                    "when hardware_mode=virtual."
+                ),
+            ),
+            DeclareLaunchArgument(
                 "enable_effort_limit_safety",
                 default_value="false",
                 description=(
@@ -496,6 +628,8 @@ def generate_launch_description():
             fall_group,
             safety_group,
             shutdown_motion_inhibit_group,
+            shutdown_coordinator_group,
+            virtual_shutdown_agents_group,
             position_trajectory_gate_group,
             OpaqueFunction(function=_actuator_hook),
             OpaqueFunction(function=_pdu_hook),
