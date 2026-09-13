@@ -1,0 +1,8 @@
+shutdown_coordinator_node:
+  ros__parameters:
+
+    publish_rate_hz: 10.0
+
+    input_timeout_sec: 1.0
+
+    execution_enabled: false

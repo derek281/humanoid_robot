@@ -1,0 +1,12 @@
+power_panel_driver_node:
+  ros__parameters:
+
+    backend: virtual
+
+    publish_rate_hz: 20.0
+
+    shutdown:
+      hold_sec: 2.0
+
+    virtual:
+      shutdown_button_pressed: false

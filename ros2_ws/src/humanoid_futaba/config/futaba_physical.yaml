@@ -1,0 +1,28 @@
+futaba_driver_node:
+  ros__parameters:
+
+    backend: physical
+
+    channel: 6
+
+    publish_rate_hz: 50.0
+
+    minimum_valid_us: 800.0
+    maximum_valid_us: 2200.0
+
+    shutdown:
+      threshold_us: 1800.0
+      active_high: true
+      hold_sec: 2.0
+
+    physical:
+      gpio_chip: "/dev/gpiochip1"
+
+      # Do NOT freeze this until verified on the real NanoPC.
+      gpio_line_offset: -1
+
+      signal_timeout_sec: 0.20
+
+    virtual:
+      signal_present: true
+      pulse_width_us: 1500.0

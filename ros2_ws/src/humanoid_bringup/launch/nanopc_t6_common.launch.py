@@ -318,10 +318,6 @@ def generate_launch_description():
                 "thermal_safety_passive.launch.py",
                 {"safety_profile": safety_profile},
             ),
-            _include_launch(
-                "humanoid_safety",
-                "estop_supervisor_passive.launch.py",
-            ),
             GroupAction(
                 condition=IfCondition(enable_effort_limit_safety),
                 actions=[
@@ -337,9 +333,37 @@ def generate_launch_description():
                     ),
                 ],
             ),
+        ],
+    )
+
+    # ------------------------------------------------------------------
+    # Layer 04 / Node 12: position trajectory command safety gate
+    # ------------------------------------------------------------------
+    # This gate is part of the authoritative NanoPC command path.
+    #
+    # virtual -> safety_profile=simulation
+    # physical -> safety_profile=production
+    #
+    # IMPORTANT:
+    #   - command authorization starts DISABLED
+    #   - the gate does not activate controllers
+    #   - the gate does not control physical E-stop/power
+    #   - the gate does not directly produce physical output
+    position_trajectory_gate_group = GroupAction(
+        actions=[
+            LogInfo(
+                msg=[
+                    "[NanoPC T6] Node 12 position trajectory safety gate: profile=",
+                    safety_profile,
+                    ", authorization=DISABLED",
+                ]
+            ),
             _include_launch(
                 "humanoid_safety",
-                "command_safety_gate_passive.launch.py",
+                "position_trajectory_safety_gate.launch.py",
+                {
+                    "safety_profile": safety_profile,
+                },
             ),
         ],
     )
@@ -431,6 +455,7 @@ def generate_launch_description():
             power_group,
             fall_group,
             safety_group,
+            position_trajectory_gate_group,
             OpaqueFunction(function=_actuator_hook),
             OpaqueFunction(function=_pdu_hook),
             OpaqueFunction(function=_estop_input_hook),

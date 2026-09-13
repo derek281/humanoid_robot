@@ -155,6 +155,12 @@ void MujocoCameras::update_loop()
   // We create an offscreen context specific to this process for managing camera rendering.
   glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
   GLFWwindow* window = glfwCreateWindow(1, 1, "", NULL, NULL);
+
+  // GLFW window hints are process-global and persist for future windows.
+  // The camera context must remain hidden, but later MuJoCo/GlfwAdapter
+  // viewer windows must be allowed to become visible.
+  glfwWindowHint(GLFW_VISIBLE, GLFW_TRUE);
+
   glfwMakeContextCurrent(window);
 
   // Initialization of the context and data structures has to happen in the rendering thread

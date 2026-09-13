@@ -851,9 +851,26 @@ MujocoSystemInterface::on_init(const hardware_interface::HardwareComponentInterf
         glfwSetWindowIcon(glfwGetCurrentContext(), 1, &icon);
       }
 
-      // Set glfw window size to max size of the primary monitor
-      const GLFWvidmode* mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
-      glfwSetWindowSize(glfwGetCurrentContext(), mode->width, mode->height);
+      // Use a deterministic WSLg-friendly viewer size.
+      // Avoid forcing the GLFW window to the complete virtual-monitor size.
+      GLFWwindow* viewer_window = glfwGetCurrentContext();
+
+      if (viewer_window != nullptr)
+      {
+        glfwShowWindow(viewer_window);
+        glfwRestoreWindow(viewer_window);
+        glfwSetWindowSize(viewer_window, 1280, 800);
+
+        RCLCPP_INFO(
+          get_logger(),
+          "MuJoCo viewer window configured: 1280x800, visible=true");
+      }
+      else
+      {
+        RCLCPP_WARN(
+          get_logger(),
+          "MuJoCo viewer GLFW context is not current before RenderLoop.");
+      }
 
       // Hide UI panels programmatically
       sim_->ui0_enable = false;  // Hide left panel
