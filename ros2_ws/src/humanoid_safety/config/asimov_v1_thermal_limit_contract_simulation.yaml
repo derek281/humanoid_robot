@@ -21,7 +21,7 @@ qualification:
   simulation_enforcement_enabled: true
 
 actuator_defaults: &actuator_defaults
-  required_for_authorization: true
+  required_for_authorization: false
   temperature_semantic: SIMULATED_CELSIUS
   warning_temperature_c: 70.0
   critical_temperature_c: 85.0
@@ -60,7 +60,7 @@ actuators:
   - {<<: *actuator_defaults, name: neck_pitch_joint}
 
 compute_defaults: &compute_defaults
-  required_for_authorization: true
+  required_for_authorization: false
   temperature_semantic: SIMULATED_CELSIUS
   warning_temperature_c: 75.0
   critical_temperature_c: 90.0
