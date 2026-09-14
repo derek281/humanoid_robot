@@ -1,9 +1,0 @@
-ros-humble-image-transport
-ros-humble-image-proc
-ros-humble-cv-bridge
-
-ros-humble-sensor-msgs
-ros-humble-geometry-msgs
-ros-humble-nav-msgs
-ros-humble-trajectory-msgs
-ros-humble-control-msgs
