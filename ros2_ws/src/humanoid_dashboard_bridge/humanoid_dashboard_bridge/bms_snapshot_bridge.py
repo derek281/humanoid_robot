@@ -1,4 +1,4 @@
-"""Dashboard 02-67 virtual BMS snapshot bridge."""
+"""Dashboard BMS snapshot bridge for NanoPC /battery/status."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from std_msgs.msg import String
 
 
 BATTERY_TOPIC = (
-    "/dashboard_bridge/virtual/bms/battery"
+    "/battery/status"
 )
 
 STATUS_TOPIC = (

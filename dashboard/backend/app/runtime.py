@@ -395,6 +395,88 @@ class Runtime:
     # Telemetry
     # ==============================================================
 
+
+    def _battery_telemetry(self):
+        import json
+        import time
+        from pathlib import Path
+
+        snapshot_path = Path(
+            "/tmp/humanoid_dashboard/bms_telemetry.json"
+        )
+
+        unavailable = {
+            "percentage": 0.0,
+            "voltage": 0.0,
+            "current": 0.0,
+            "temperature": 0.0,
+            "state": "UNAVAILABLE",
+            "bms_ok": False,
+        }
+
+        try:
+            data = json.loads(
+                snapshot_path.read_text()
+            )
+        except (
+            FileNotFoundError,
+            OSError,
+            json.JSONDecodeError,
+        ):
+            return unavailable
+
+        try:
+            timestamp = float(
+                data.get("timestamp_unix", 0.0)
+            )
+
+            age_sec = time.time() - timestamp
+
+            # BMS normally publishes at approximately 10 Hz.
+            # Never display stale battery data as live data.
+            if age_sec < -1.0 or age_sec > 3.0:
+                return unavailable
+
+            status_code = int(
+                data.get("power_supply_status", 0)
+            )
+
+            state_map = {
+                0: "UNKNOWN",
+                1: "CHARGING",
+                2: "DISCHARGING",
+                3: "NOT_CHARGING",
+                4: "FULL",
+            }
+
+            return {
+                "percentage": float(
+                    data.get("percentage", 0.0)
+                ),
+                "voltage": float(
+                    data.get("voltage_v", 0.0)
+                ),
+                "current": float(
+                    data.get("current_a", 0.0)
+                ),
+                "temperature": float(
+                    data.get("temperature_c", 0.0)
+                ),
+                "state": state_map.get(
+                    status_code,
+                    "UNKNOWN",
+                ),
+                "bms_ok": bool(
+                    data.get("present", False)
+                ),
+            }
+
+        except (
+            TypeError,
+            ValueError,
+        ):
+            return unavailable
+
     def telemetry(self):
         # Capture command age BEFORE watchdog cleanup.
         #
@@ -524,14 +606,7 @@ class Runtime:
                     0.0,
                 ],
             },
-            "battery": {
-                "percentage": 78,
-                "voltage": 47.6,
-                "current": 8.2,
-                "temperature": 34,
-                "state": "DISCHARGING",
-                "bms_ok": True,
-            },
+            "battery": self._battery_telemetry(),
             "safety": {
                 "safe": True,
                 "estop_ok": True,
