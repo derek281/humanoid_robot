@@ -228,12 +228,6 @@ def generate_launch_description() -> LaunchDescription:
     return LaunchDescription(
         [
 
-        Node(
-            package='humanoid_dashboard_bridge',
-            executable='dashboard_position_action_state_http_forwarder',
-            name='dashboard_position_action_state_http_forwarder',
-            output='screen',
-        ),
 
 
         Node(

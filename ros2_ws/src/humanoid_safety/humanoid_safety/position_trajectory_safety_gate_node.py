@@ -116,6 +116,30 @@ class PositionTrajectorySafetyGate(Node):
             True,
         )
 
+        # Joint-position limit status is intentionally the ONLY
+        # ROS safety-state input used for motor trajectory gating.
+        #
+        # E-stop:
+        #   physical actuator-power cut; observation only here.
+        #
+        # Fall:
+        #   observation only; not trusted for motor authorization.
+        #
+        # Thermal:
+        #   dashboard observation/manual power-off only.
+        #
+        # Power / effort / shutdown:
+        #   not motor trajectory authorization inputs.
+        self.declare_parameter(
+            "joint_limit_status_topic",
+            "/humanoid/safety/joint_limit_status",
+        )
+
+        self.declare_parameter(
+            "joint_limit_status_timeout_sec",
+            1.0,
+        )
+
         self._public_action_name = str(
             self.get_parameter(
                 "public_action_name"
@@ -158,6 +182,18 @@ class PositionTrajectorySafetyGate(Node):
             ).value
         )
 
+        self._joint_limit_status_topic = str(
+            self.get_parameter(
+                "joint_limit_status_topic"
+            ).value
+        )
+
+        self._joint_limit_status_timeout_sec = float(
+            self.get_parameter(
+                "joint_limit_status_timeout_sec"
+            ).value
+        )
+
         if self._safety_profile not in (
             "simulation",
             "production",
@@ -168,6 +204,15 @@ class PositionTrajectorySafetyGate(Node):
             )
 
         self._command_authorized = False
+
+        # Fail closed until a valid, fresh joint-limit status
+        # explicitly reports OK.
+        self._joint_limit_ok = False
+        self._joint_limit_reason = (
+            "NO_JOINT_LIMIT_STATUS"
+        )
+        self._joint_limit_receive_monotonic = None
+        self._joint_limit_message_count = 0
 
         self._active_goal = False
 
@@ -192,6 +237,17 @@ class PositionTrajectorySafetyGate(Node):
                 SetBool,
                 self._authorization_service_name,
                 self._on_set_authorization,
+                callback_group=
+                    self._callback_group,
+            )
+        )
+
+        self._joint_limit_subscription = (
+            self.create_subscription(
+                String,
+                self._joint_limit_status_topic,
+                self._on_joint_limit_status,
+                10,
                 callback_group=
                     self._callback_group,
             )
@@ -248,6 +304,168 @@ class PositionTrajectorySafetyGate(Node):
             "Command authorization starts DISABLED."
         )
 
+    def _on_joint_limit_status(
+        self,
+        message,
+    ):
+
+        import json
+
+        self._joint_limit_message_count += 1
+
+        self._joint_limit_receive_monotonic = (
+            time.monotonic()
+        )
+
+        try:
+            payload = json.loads(
+                message.data
+            )
+
+            limit_status = int(
+                payload.get(
+                    "limit_status",
+                    0,
+                )
+            )
+
+            contract_valid = bool(
+                payload.get(
+                    "contract_valid",
+                    False,
+                )
+            )
+
+            warning_count = int(
+                payload.get(
+                    "warning_joint_count",
+                    0,
+                )
+            )
+
+            violation_count = int(
+                payload.get(
+                    "violation_joint_count",
+                    0,
+                )
+            )
+
+            # ONLY exact OK passes.
+            #
+            # UNKNOWN / WARNING / VIOLATION / INVALID all
+            # fail closed.
+            self._joint_limit_ok = (
+                contract_valid
+                and
+                limit_status == 1
+                and
+                warning_count == 0
+                and
+                violation_count == 0
+            )
+
+            if self._joint_limit_ok:
+                self._joint_limit_reason = (
+                    "JOINT_LIMIT_OK"
+                )
+            else:
+                self._joint_limit_reason = (
+                    "JOINT_LIMIT_NOT_OK"
+                )
+
+        except (
+            json.JSONDecodeError,
+            TypeError,
+            ValueError,
+        ):
+
+            self._joint_limit_ok = False
+
+            self._joint_limit_reason = (
+                "JOINT_LIMIT_STATUS_INVALID"
+            )
+
+
+        # If a previously authorized system develops a
+        # joint-limit fault, latch software authorization OFF.
+        #
+        # Recovery therefore requires:
+        #   1. valid JOINT_LIMIT_OK again
+        #   2. explicit operator/service re-authorization
+        if (
+            not self._joint_limit_ok
+            and
+            self._command_authorized
+        ):
+
+            self._command_authorized = False
+
+            self._last_decision = (
+                "DISARMED_JOINT_LIMIT_NOT_OK"
+            )
+
+            self.get_logger().error(
+                "Position trajectory authorization "
+                "revoked by joint-limit status."
+            )
+
+
+    def _joint_limit_gate_ok(
+        self,
+    ):
+
+        if (
+            self._joint_limit_receive_monotonic
+            is None
+        ):
+            return (
+                False,
+                "NO_JOINT_LIMIT_STATUS",
+            )
+
+        age_sec = (
+            time.monotonic()
+            -
+            self._joint_limit_receive_monotonic
+        )
+
+        if (
+            age_sec
+            >
+            self._joint_limit_status_timeout_sec
+        ):
+            return (
+                False,
+                "JOINT_LIMIT_STATUS_STALE",
+            )
+
+        if not self._joint_limit_ok:
+            return (
+                False,
+                self._joint_limit_reason,
+            )
+
+        return (
+            True,
+            "JOINT_LIMIT_OK",
+        )
+
+
+    def _effective_authorization(
+        self,
+    ):
+
+        joint_ok, _ = (
+            self._joint_limit_gate_ok()
+        )
+
+        return (
+            self._command_authorized
+            and
+            joint_ok
+        )
+
+
     def _on_set_authorization(
         self,
         request,
@@ -255,6 +473,37 @@ class PositionTrajectorySafetyGate(Node):
     ):
 
         if request.data:
+
+            joint_ok, joint_reason = (
+                self._joint_limit_gate_ok()
+            )
+
+            if not joint_ok:
+
+                self._command_authorized = False
+
+                self._last_decision = (
+                    "AUTHORIZATION_REJECTED:"
+                    +
+                    joint_reason
+                )
+
+                response.success = False
+
+                response.message = (
+                    "Position trajectory authorization "
+                    "rejected: "
+                    +
+                    joint_reason
+                )
+
+                self.get_logger().error(
+                    response.message
+                )
+
+                self._publish_status()
+
+                return response
 
             self._command_authorized = True
 
@@ -468,7 +717,7 @@ class PositionTrajectorySafetyGate(Node):
         goal_request,
     ):
 
-        if not self._command_authorized:
+        if not self._effective_authorization():
 
             self._last_decision = (
                 "GOAL_REJECTED_NOT_AUTHORIZED"
@@ -546,7 +795,7 @@ class PositionTrajectorySafetyGate(Node):
 
         try:
 
-            if not self._command_authorized:
+            if not self._effective_authorization():
 
                 self._last_decision = (
                     "ABORTED_AUTHORIZATION_LOST"
@@ -682,7 +931,7 @@ class PositionTrajectorySafetyGate(Node):
 
                     return result
 
-                if not self._command_authorized:
+                if not self._effective_authorization():
 
                     await (
                         downstream_goal.cancel_goal_async()
@@ -778,6 +1027,42 @@ class PositionTrajectorySafetyGate(Node):
 
             "command_authorized":
                 self._command_authorized,
+
+            "effective_authorization":
+                self._effective_authorization(),
+
+            "authorization_policy":
+                "MANUAL_AND_JOINT_LIMIT_ONLY",
+
+            "joint_limit_status_topic":
+                self._joint_limit_status_topic,
+
+            "joint_limit_ok":
+                self._joint_limit_gate_ok()[0],
+
+            "joint_limit_reason":
+                self._joint_limit_gate_ok()[1],
+
+            "joint_limit_message_count":
+                self._joint_limit_message_count,
+
+            "estop_affects_authorization":
+                False,
+
+            "fall_affects_authorization":
+                False,
+
+            "thermal_affects_authorization":
+                False,
+
+            "power_affects_authorization":
+                False,
+
+            "effort_affects_authorization":
+                False,
+
+            "shutdown_affects_authorization":
+                False,
 
             "active_goal":
                 self._active_goal,

@@ -37,47 +37,47 @@ qualification:
 
 domains:
   actuator:
-    required_for_authorization: true
+    required_for_authorization: false
     expected_source_count: 25
   compute:
-    required_for_authorization: true
+    required_for_authorization: false
     expected_source_count: 2
     expected_computers:
       - nanopc_t6
       - jetson_orin_nx
 
 actuators:
-  - {name: left_hip_pitch_joint, actuator_id: EC-A6416-P2-25, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: left_hip_roll_joint, actuator_id: EC-A5013-H17-100, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: left_hip_yaw_joint, actuator_id: EC-A3814-H14-107, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: left_knee_joint, actuator_id: EC-A4315-P2-36, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: left_ankle_pitch_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: left_ankle_roll_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: right_hip_pitch_joint, actuator_id: EC-A6416-P2-25, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: right_hip_roll_joint, actuator_id: EC-A5013-H17-100, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: right_hip_yaw_joint, actuator_id: EC-A3814-H14-107, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: right_knee_joint, actuator_id: EC-A4315-P2-36, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: right_ankle_pitch_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: right_ankle_roll_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: left_shoulder_pitch_joint, actuator_id: EC-A5013-H17-100, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: left_shoulder_roll_joint, actuator_id: EC-A4315-P2-36, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: left_shoulder_yaw_joint, actuator_id: EC-A3814-H14-107, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: left_elbow_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: left_wrist_yaw_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: right_shoulder_pitch_joint, actuator_id: EC-A5013-H17-100, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: right_shoulder_roll_joint, actuator_id: EC-A4315-P2-36, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: right_shoulder_yaw_joint, actuator_id: EC-A3814-H14-107, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: right_elbow_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: right_wrist_yaw_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: waist_yaw_joint, actuator_id: EC-A6416-P2-25, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: neck_yaw_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
-  - {name: neck_pitch_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: true, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: left_hip_pitch_joint, actuator_id: EC-A6416-P2-25, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: left_hip_roll_joint, actuator_id: EC-A5013-H17-100, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: left_hip_yaw_joint, actuator_id: EC-A3814-H14-107, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: left_knee_joint, actuator_id: EC-A4315-P2-36, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: left_ankle_pitch_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: left_ankle_roll_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: right_hip_pitch_joint, actuator_id: EC-A6416-P2-25, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: right_hip_roll_joint, actuator_id: EC-A5013-H17-100, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: right_hip_yaw_joint, actuator_id: EC-A3814-H14-107, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: right_knee_joint, actuator_id: EC-A4315-P2-36, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: right_ankle_pitch_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: right_ankle_roll_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: left_shoulder_pitch_joint, actuator_id: EC-A5013-H17-100, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: left_shoulder_roll_joint, actuator_id: EC-A4315-P2-36, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: left_shoulder_yaw_joint, actuator_id: EC-A3814-H14-107, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: left_elbow_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: left_wrist_yaw_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: right_shoulder_pitch_joint, actuator_id: EC-A5013-H17-100, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: right_shoulder_roll_joint, actuator_id: EC-A4315-P2-36, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: right_shoulder_yaw_joint, actuator_id: EC-A3814-H14-107, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: right_elbow_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: right_wrist_yaw_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: waist_yaw_joint, actuator_id: EC-A6416-P2-25, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: neck_yaw_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
+  - {name: neck_pitch_joint, actuator_id: EC-A4310-P2-36, required_for_authorization: false, temperature_semantic: ACTUATOR_INTERNAL_UNVERIFIED, warning_temperature_c: null, critical_temperature_c: null, hysteresis_c: null, limits_validated: false}
 
 computers:
   - name: nanopc_t6
     platform: FriendlyELEC_NanoPC_T6
     processor: RK3588
-    required_for_authorization: true
+    required_for_authorization: false
     temperature_semantic: SOC_UNVERIFIED
     warning_temperature_c: null
     critical_temperature_c: null
@@ -87,7 +87,7 @@ computers:
   - name: jetson_orin_nx
     platform: NVIDIA_Jetson_Orin_NX
     processor: TEGRA234
-    required_for_authorization: true
+    required_for_authorization: false
     temperature_semantic: SOC_UNVERIFIED
     warning_temperature_c: null
     critical_temperature_c: null
