@@ -115,7 +115,13 @@ const Card=({
 const Metric=({label,value}:{label:string;value:string})=><div className="metric-box"><span>{label}</span><strong>{value}</strong></div>;
 
 export default function App(){
-  const [tab,setTab]=useState<Tab>('Overview'); const [telemetry,setTelemetry]=useState(emptyTelemetry); const [poses,setPoses]=useState<Pose[]>([]); const [actions,setActions]=useState<MotionAction[]>([]); const [online,setOnline]=useState(false); const [logs,setLogs]=useState<string[]>([]); const [preview,setPreview]=useState<JointCommand[]|undefined>();
+  const [tab,setTab]=useState<Tab>('Overview');
+  const [activeRequestId, setActiveRequestId] = useState<string | null>(null)
+  const [telemetry,setTelemetry]=useState(emptyTelemetry);
+  const [poses,setPoses]=useState<Pose[]>([]);
+  const [actions,setActions]=useState<MotionAction[]>([]);const [online,setOnline]=useState(false);
+  const [logs,setLogs]=useState<string[]>([]);
+  const [preview,setPreview]=useState<JointCommand[]|undefined>();
   const log=(s:string)=>setLogs(v=>[`${new Date().toLocaleTimeString()} ${s}`,...v].slice(0,200));
   const refreshLibraries=async()=>{try{const [p,a,t]=await Promise.all([api.poses(),api.actions(),api.telemetry()]);setPoses(p);setActions(a);setTelemetry(t);setOnline(true)}catch{setOnline(false)}};
   useEffect(()=>{refreshLibraries();let ws:WebSocket|undefined;try{ws=telemetryWebSocket(t=>{setTelemetry(t);setOnline(true)});ws.onerror=()=>setOnline(false)}catch{setOnline(false)}return()=>ws?.close()},[]);

@@ -1,4 +1,8 @@
-import { useEffect, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { ReactNode } from 'react';
 
 import { api } from '../api';
@@ -534,6 +538,28 @@ function previewPositionPose(
 }
 
 
+function isPositionActionTerminalStage(
+  stage:
+    string
+    |
+    null
+    |
+    undefined,
+): boolean {
+  return (
+    stage === 'SUCCEEDED'
+    ||
+    stage === 'FAILED'
+    ||
+    stage === 'ABORTED'
+    ||
+    stage === 'REJECTED'
+    ||
+    stage === 'CANCELED'
+  );
+}
+
+
 export function MotionsTab({
   t,
   poses,
@@ -582,6 +608,51 @@ function PositionActionWorkspace({
   preview?: JointCommand[];
   onPreview: (j?: JointCommand[]) => void;
 }) {
+  const [
+    activeActionRequestId,
+    setActiveActionRequestId,
+  ] = useState<string | null>(null);
+
+
+  const [
+    actionExecutionRunning,
+    setActionExecutionRunning,
+  ] = useState(false);
+
+
+  const [
+    actionExecutionStage,
+    setActionExecutionStage,
+  ] = useState<string>('READY');
+
+
+  const [
+    actionExecutionStepIndex,
+    setActionExecutionStepIndex,
+  ] = useState(0);
+
+
+  const [
+    actionExecutionStepCount,
+    setActionExecutionStepCount,
+  ] = useState(0);
+
+
+  const [
+    actionExecutionPoseName,
+    setActionExecutionPoseName,
+  ] = useState<string | null>(null);
+
+
+  const [
+    actionExecutionReason,
+    setActionExecutionReason,
+  ] = useState<string | null>(null);
+
+
+  const actionSubmitGuard =
+    useRef(false);
+
   const [
     actionId,
     setActionId,
@@ -641,14 +712,6 @@ function PositionActionWorkspace({
     setPositionActionStatusOnline,
   ] = useState(
     true,
-  );
-
-
-  const [
-    submittedActionRequestId,
-    setSubmittedActionRequestId,
-  ] = useState<string | undefined>(
-    undefined,
   );
 
 
@@ -720,19 +783,135 @@ function PositionActionWorkspace({
 
 
   /*
-    A newly-selected action must not inherit the request id
-    from the previously selected action.
+    A newly-selected action must not inherit execution
+    ownership or progress from the previously selected action.
   */
   useEffect(
     () => {
 
-      setSubmittedActionRequestId(
-        undefined,
+      setActiveActionRequestId(
+        null,
       );
+
+      setActionExecutionRunning(
+        false,
+      );
+
+      setActionExecutionStage(
+        'READY',
+      );
+
+      setActionExecutionStepIndex(
+        0,
+      );
+
+      setActionExecutionStepCount(
+        0,
+      );
+
+      setActionExecutionPoseName(
+        null,
+      );
+
+      setActionExecutionReason(
+        null,
+      );
+
+      actionSubmitGuard.current =
+        false;
 
     },
     [
       sourceAction?.id,
+    ],
+  );
+
+
+  /*
+    Layer 09-07.04 request ownership.
+
+    FastAPI exposes the latest global Action state.
+    Only the state whose request_id matches the request
+    submitted by this Dashboard instance is allowed to
+    update the visible execution session.
+  */
+  useEffect(
+    () => {
+
+      if (
+        !activeActionRequestId
+        ||
+        !positionActionSnapshot?.available
+        ||
+        !positionActionSnapshot.state
+      ) {
+        return;
+      }
+
+
+      const state =
+        positionActionSnapshot.state;
+
+
+      if (
+        state.request_id
+        !==
+        activeActionRequestId
+      ) {
+        return;
+      }
+
+
+      setActionExecutionStage(
+        state.stage,
+      );
+
+      setActionExecutionStepIndex(
+        state.step_index
+        ??
+        0,
+      );
+
+      setActionExecutionStepCount(
+        state.step_count
+        ??
+        0,
+      );
+
+      setActionExecutionPoseName(
+        state.pose_name
+        ??
+        null,
+      );
+
+      setActionExecutionReason(
+        state.reason
+        ??
+        null,
+      );
+
+
+      if (
+        isPositionActionTerminalStage(
+          state.stage,
+        )
+      ) {
+
+        setActionExecutionRunning(
+          false,
+        );
+
+      } else {
+
+        setActionExecutionRunning(
+          true,
+        );
+      }
+
+    },
+    [
+      activeActionRequestId,
+      positionActionSnapshot,
     ],
   );
 
@@ -1958,135 +2137,184 @@ function PositionActionWorkspace({
   const executeAction =
     async () => {
 
-      if (!draftAction) {
-        return;
-      }
-
-
       if (
-        draftAction.steps.length
-        ===
-        0
+        actionSubmitGuard.current
       ) {
 
         log(
-          'Run Action rejected: action contains no poses',
+          'Run Action ignored: submission already in progress',
         );
 
         return;
       }
 
 
-      const actionSteps = [];
-
-
-      for (
-        let index = 0;
-        index < draftAction.steps.length;
-        index += 1
+      if (
+        actionExecutionRunning
       ) {
 
-        const step =
-          draftAction.steps[
-            index
-          ];
+        log(
+          'Run Action ignored: an action is already running',
+        );
 
-
-        const pose =
-          poseDrafts[
-            step.pose_id
-          ];
-
-
-        if (!pose) {
-
-          log(
-            `Run Action rejected: pose ${index + 1} is unavailable`,
-          );
-
-          return;
-        }
-
-
-        const names =
-          pose.joints.map(
-            joint =>
-              joint.joint_name,
-          );
-
-
-        const jointContractOk =
-          pose.joints.length
-          ===
-          POSITION_COMMAND_JOINT_COUNT
-          &&
-          POSITION_COMMAND_JOINTS.every(
-            (
-              name,
-              jointIndex,
-            ) =>
-              names[
-                jointIndex
-              ]
-              ===
-              name,
-          );
-
-
-        if (!jointContractOk) {
-
-          log(
-            `Run Action rejected: ${pose.name} does not satisfy the 23-joint controller order`,
-          );
-
-          return;
-        }
-
-
-        if (
-          !Number.isFinite(
-            step.duration,
-          )
-          ||
-          step.duration <= 0
-        ) {
-
-          log(
-            `Run Action rejected: ${pose.name} has invalid transition duration`,
-          );
-
-          return;
-        }
-
-
-        actionSteps.push({
-          sequence:
-            index + 1,
-
-          pose_id:
-            pose.id,
-
-          pose_name:
-            pose.name,
-
-          joint_names:
-            [
-              ...POSITION_COMMAND_JOINTS,
-            ],
-
-          positions:
-            pose.joints.map(
-              joint =>
-                joint.position,
-            ),
-
-          transition_duration_sec:
-            step.duration,
-        });
+        return;
       }
 
 
+      if (!draftAction) {
+        return;
+      }
+
+
+      actionSubmitGuard.current =
+        true;
+
+
       try {
+
+        if (
+          draftAction.steps.length
+          ===
+          0
+        ) {
+
+          log(
+            'Run Action rejected: action contains no poses',
+          );
+
+          return;
+        }
+
+
+        const actionSteps = [];
+
+
+        for (
+          let index = 0;
+          index < draftAction.steps.length;
+          index += 1
+        ) {
+
+          const step =
+            draftAction.steps[
+              index
+            ];
+
+
+          const pose =
+            poseDrafts[
+              step.pose_id
+            ];
+
+
+          if (!pose) {
+
+            log(
+              `Run Action rejected: pose ${index + 1} is unavailable`,
+            );
+
+            return;
+          }
+
+
+          const names =
+            pose.joints.map(
+              joint =>
+                joint.joint_name,
+            );
+
+
+          const jointContractOk =
+            pose.joints.length
+            ===
+            POSITION_COMMAND_JOINT_COUNT
+            &&
+            POSITION_COMMAND_JOINTS.every(
+              (
+                name,
+                jointIndex,
+              ) =>
+                names[
+                  jointIndex
+                ]
+                ===
+                name,
+            );
+
+
+          if (!jointContractOk) {
+
+            log(
+              `Run Action rejected: ${pose.name} does not satisfy the 23-joint controller order`,
+            );
+
+            return;
+          }
+
+
+          if (
+            !Number.isFinite(
+              step.duration,
+            )
+            ||
+            step.duration <= 0
+          ) {
+
+            log(
+              `Run Action rejected: ${pose.name} has invalid transition duration`,
+            );
+
+            return;
+          }
+
+
+          actionSteps.push({
+            sequence:
+              index + 1,
+
+            pose_id:
+              pose.id,
+
+            pose_name:
+              pose.name,
+
+            joint_names:
+              [
+                ...POSITION_COMMAND_JOINTS,
+              ],
+
+            positions:
+              pose.joints.map(
+                joint =>
+                  joint.position,
+              ),
+
+            transition_duration_sec:
+              step.duration,
+          });
+        }
+
+
+        setActionExecutionStage(
+          'SUBMITTING',
+        );
+
+        setActionExecutionReason(
+          'Submitting Action to FastAPI',
+        );
+
+        setActionExecutionStepIndex(
+          0,
+        );
+
+        setActionExecutionStepCount(
+          actionSteps.length,
+        );
+
+        setActionExecutionPoseName(
+          null,
+        );
+
 
         const result =
           await api.executePositionAction({
@@ -2104,8 +2332,41 @@ function PositionActionWorkspace({
           });
 
 
-        setSubmittedActionRequestId(
+        if (!result.request_id) {
+          throw new Error(
+            'FastAPI did not return a request_id',
+          );
+        }
+
+
+        setActiveActionRequestId(
           result.request_id,
+        );
+
+        setActionExecutionRunning(
+          true,
+        );
+
+        setActionExecutionStage(
+          'VALIDATED',
+        );
+
+        setActionExecutionStepIndex(
+          0,
+        );
+
+        setActionExecutionStepCount(
+          result.step_count
+          ??
+          actionSteps.length,
+        );
+
+        setActionExecutionPoseName(
+          null,
+        );
+
+        setActionExecutionReason(
+          'Action submitted',
         );
 
 
@@ -2114,11 +2375,48 @@ function PositionActionWorkspace({
         );
 
       }
-      catch {
+      catch (
+        error
+      ) {
+
+        const message =
+          error instanceof Error
+            ?
+              error.message
+            :
+              String(
+                error,
+              );
+
+
+        setActionExecutionRunning(
+          false,
+        );
+
+        setActionExecutionStage(
+          'FAILED',
+        );
+
+        setActionExecutionReason(
+          message,
+        );
+
+
+        console.error(
+          'Position action execution failed',
+          error,
+        );
+
 
         log(
-          `Position action execution failed: ${draftAction.name}`,
+          `Position action execution failed: ${draftAction.name} · ${message}`,
         );
+
+      }
+      finally {
+
+        actionSubmitGuard.current =
+          false;
       }
     };
 
@@ -2132,30 +2430,22 @@ function PositionActionWorkspace({
 
 
   /*
-    Prefer the exact request id after this browser submitted
-    an action.
+    Strict request ownership.
 
-    After a browser reload there is no local request id, so
-    the selected action name is used to recover the cached
-    final/latest state.
+    The backend endpoint contains the latest global Action
+    state. Never fall back to action_name matching because
+    another execution of the same saved Action could otherwise
+    overwrite this browser's active execution state.
   */
   const positionActionStateMatchesSelection =
     Boolean(
       latestPositionActionState
       &&
-      draftAction
+      activeActionRequestId
       &&
-      (
-        submittedActionRequestId
-          ?
-            latestPositionActionState.request_id
-            ===
-            submittedActionRequestId
-          :
-            latestPositionActionState.action_name
-            ===
-            draftAction.name
-      )
+      latestPositionActionState.request_id
+      ===
+      activeActionRequestId
     );
 
 
@@ -2170,7 +2460,7 @@ function PositionActionWorkspace({
   const rawPositionActionStage =
     visiblePositionActionState?.stage
     ??
-    'IDLE';
+    actionExecutionStage;
 
 
   const positionActionDisplayStage =
@@ -2195,13 +2485,7 @@ function PositionActionWorkspace({
 
 
   const positionActionRunning =
-    positionActionDisplayStage
-    ===
-    'VALIDATING'
-    ||
-    positionActionDisplayStage
-    ===
-    'RUNNING';
+    actionExecutionRunning;
 
 
   /*
@@ -2328,13 +2612,27 @@ function PositionActionWorkspace({
         +
         1
       :
-        null;
+        actionExecutionStepIndex
+        >
+        0
+          ?
+            actionExecutionStepIndex
+          :
+            null;
 
 
   const actionProgressPoseCount =
     visiblePositionActionState?.step_count
     ??
-    draftAction?.steps.length
+    (
+      actionExecutionStepCount
+      >
+      0
+        ?
+          actionExecutionStepCount
+        :
+          draftAction?.steps.length
+    )
     ??
     0;
 
@@ -2719,12 +3017,24 @@ function PositionActionWorkspace({
 
 
                   <button
+                    type="button"
                     className="button"
-                    onClick={
-                      executeAction
+                    disabled={
+                      actionExecutionRunning
+                      ||
+                      actionSubmitGuard.current
                     }
+                    onClick={() => {
+                      void executeAction();
+                    }}
                   >
-                    ▶ Run Action
+                    {
+                      actionExecutionRunning
+                        ?
+                          '▶ RUNNING...'
+                        :
+                          '▶ Run Action'
+                    }
                   </button>
 
                 </div>
@@ -2821,21 +3131,19 @@ function PositionActionWorkspace({
                   >
 
                     {
-                      visiblePositionActionState?.pose_name
+                      actionExecutionPoseName
                       ??
                       (
-                        positionActionDisplayStage
-                        ===
-                        'IDLE'
+                        activeActionRequestId
                           ?
-                            'No action currently selected for execution status'
-                          :
                             draftAction.name
+                          :
+                            'No Dashboard-owned action execution'
                       )
                     }
 
                     {
-                      visiblePositionActionState?.reason
+                      actionExecutionReason
                       &&
                       positionActionDisplayStage
                       !==
@@ -2845,7 +3153,15 @@ function PositionActionWorkspace({
                       !==
                       'VALIDATING'
                         ?
-                          ` · ${visiblePositionActionState.reason}`
+                          ` · ${actionExecutionReason}`
+                        :
+                          ''
+                    }
+
+                    {
+                      activeActionRequestId
+                        ?
+                          ` · request ${activeActionRequestId}`
                         :
                           ''
                     }

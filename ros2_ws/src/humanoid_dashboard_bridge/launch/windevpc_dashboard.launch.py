@@ -482,7 +482,7 @@ def generate_launch_description():
 
             DeclareLaunchArgument(
                 "enable_frontend",
-                default_value="true",
+                default_value="false",
                 description="Start Dashboard Vite frontend",
             ),
 
@@ -600,7 +600,7 @@ def generate_launch_description():
             ),
 
             LogInfo(
-                msg=" ROS 2 DDS + dashboard bridges + FastAPI + Vite"
+                msg=" ROS 2 DDS + dashboard bridges + FastAPI single-port Dashboard"
             ),
 
             LogInfo(
@@ -615,7 +615,7 @@ def generate_launch_description():
 
             LogInfo(
                 msg=(
-                    " Browser URL: http://localhost:4173"
+                    " Browser URL: http://localhost:8000"
                 )
             ),
 

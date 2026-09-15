@@ -292,7 +292,7 @@ def generate_launch_description() -> LaunchDescription:
             ),
             DeclareLaunchArgument(
                 "enable_frontend",
-                default_value="true",
+                default_value="false",
                 description="Start Vite frontend.",
             ),
             DeclareLaunchArgument(
