@@ -15,8 +15,8 @@ Safety policy
 -------------
 - asimov_integration_position.xml is the only MJCF loaded.
 - The diagnostic welded fixture is prohibited.
-- position_trajectory_controller is loaded but remains inactive.
-- All 23 effort command interfaces remain unclaimed.
+- position_trajectory_controller is loaded and activated automatically.
+- All 23 position command interfaces are claimed by the active position_trajectory_controller.
 - F/T broadcasters are not started.
 - No contact state is derived from F/T information.
 - No Layer 05-06 estimator or controller is started.
@@ -66,7 +66,7 @@ def make_controller_spawner(
     ]
 
     if start_inactive:
-        # Configure the command controller without claiming interfaces.
+        # Configure the controller without claiming command interfaces.
         arguments.append(
             "--inactive"
         )
@@ -211,12 +211,12 @@ def generate_launch_description() -> LaunchDescription:
         delay_seconds=15.0,
     )
 
-    # This controller must remain inactive and must not claim effort commands.
+    # Production JTC starts active and claims the 23 position command interfaces.
     position_trajectory_spawner = make_controller_spawner(
         controller_name="position_trajectory_controller",
         parameter_file=safe_effort_yaml,
         delay_seconds=18.0,
-        start_inactive=True,
+        start_inactive=False,
     )
 
     pelvis_imu_spawner = make_controller_spawner(

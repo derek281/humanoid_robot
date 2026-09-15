@@ -203,7 +203,16 @@ class PositionTrajectorySafetyGate(Node):
                 "'simulation' or 'production'"
             )
 
-        self._command_authorized = False
+        self.declare_parameter(
+            "command_authorized_on_startup",
+            True,
+        )
+
+        self._command_authorized = bool(
+            self.get_parameter(
+                "command_authorized_on_startup"
+            ).value
+        )
 
         # Fail closed until a valid, fresh joint-limit status
         # explicitly reports OK.
@@ -386,27 +395,25 @@ class PositionTrajectorySafetyGate(Node):
             )
 
 
-        # If a previously authorized system develops a
-        # joint-limit fault, latch software authorization OFF.
+        # Layer 09-07 position-command policy:
         #
-        # Recovery therefore requires:
-        #   1. valid JOINT_LIMIT_OK again
-        #   2. explicit operator/service re-authorization
-        if (
-            not self._joint_limit_ok
-            and
-            self._command_authorized
-        ):
-
-            self._command_authorized = False
+        # command_authorized remains TRUE during normal runtime.
+        # Joint-limit status itself is the dynamic software interlock.
+        #
+        # Therefore a temporary joint-limit fault must NOT latch
+        # command authorization OFF. effective_authorization becomes
+        # false while joint_limit_ok is false and automatically
+        # recovers when joint_limit_ok returns true.
+        if not self._joint_limit_ok:
 
             self._last_decision = (
-                "DISARMED_JOINT_LIMIT_NOT_OK"
+                "JOINT_LIMIT_NOT_OK"
             )
 
-            self.get_logger().error(
-                "Position trajectory authorization "
-                "revoked by joint-limit status."
+        else:
+
+            self._last_decision = (
+                "AUTHORIZED_JOINT_LIMIT_OK"
             )
 
 
@@ -459,11 +466,10 @@ class PositionTrajectorySafetyGate(Node):
             self._joint_limit_gate_ok()
         )
 
-        return (
-            self._command_authorized
-            and
-            joint_ok
-        )
+        # Layer 09-07 policy:
+        # joint-limit status is the only dynamic software
+        # authorization/interlock for position trajectories.
+        return bool(joint_ok)
 
 
     def _on_set_authorization(
@@ -472,78 +478,45 @@ class PositionTrajectorySafetyGate(Node):
         response,
     ):
 
+        # Layer 09-07 policy:
+        #
+        # Position command authorization is permanently enabled.
+        # Joint-limit status is the only dynamic software
+        # trajectory interlock.
+        self._command_authorized = True
+
         if request.data:
 
-            joint_ok, joint_reason = (
-                self._joint_limit_gate_ok()
-            )
-
-            if not joint_ok:
-
-                self._command_authorized = False
-
-                self._last_decision = (
-                    "AUTHORIZATION_REJECTED:"
-                    +
-                    joint_reason
-                )
-
-                response.success = False
-
-                response.message = (
-                    "Position trajectory authorization "
-                    "rejected: "
-                    +
-                    joint_reason
-                )
-
-                self.get_logger().error(
-                    response.message
-                )
-
-                self._publish_status()
-
-                return response
-
-            self._command_authorized = True
-
             self._last_decision = (
-                "AUTHORIZED_BY_SERVICE"
+                "AUTHORIZATION_ALREADY_ENABLED"
             )
 
             response.success = True
 
             response.message = (
-                "Position trajectory command "
-                "authorization ENABLED."
-            )
-
-            self.get_logger().warning(
-                "Position command authorization ENABLED."
+                "Position trajectory authorization is "
+                "permanently enabled by Layer 09-07 policy."
             )
 
         else:
 
-            self._command_authorized = False
-
             self._last_decision = (
-                "DISARMED_BY_SERVICE"
+                "DISABLE_REQUEST_IGNORED_BY_POLICY"
             )
 
-            response.success = True
+            response.success = False
 
             response.message = (
-                "Position trajectory command "
-                "authorization DISABLED."
-            )
-
-            self.get_logger().warning(
-                "Position command authorization DISABLED."
+                "Position trajectory authorization cannot "
+                "be disabled by software service. "
+                "Joint-limit status is the only trajectory "
+                "software interlock."
             )
 
         self._publish_status()
 
         return response
+
 
     def _validate_goal(
         self,
@@ -1032,7 +1005,7 @@ class PositionTrajectorySafetyGate(Node):
                 self._effective_authorization(),
 
             "authorization_policy":
-                "MANUAL_AND_JOINT_LIMIT_ONLY",
+                "JOINT_LIMIT_ONLY",
 
             "joint_limit_status_topic":
                 self._joint_limit_status_topic,
