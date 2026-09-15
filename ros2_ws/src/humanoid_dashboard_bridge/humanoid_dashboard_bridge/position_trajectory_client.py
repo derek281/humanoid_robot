@@ -153,6 +153,13 @@ class PositionTrajectoryClient(Node):
 
         self._active_request_id = None
 
+        # Layer 09-07:
+        # Keep explicit references to asynchronous action
+        # futures so their lifecycle can be diagnosed and
+        # cannot become detached from the active request.
+        self._goal_send_future = None
+        self._goal_result_future = None
+
         # Layer 05-06:
         # A validated nominal trajectory is retained here until
         # the JTC action server explicitly accepts its goal.
@@ -630,14 +637,23 @@ class PositionTrajectoryClient(Node):
         )
 
 
-        future = (
+        self.get_logger().info(
+            "Layer09-07 goal send begin: "
+            + request_id
+        )
+
+        self._goal_send_future = (
             self._action_client.send_goal_async(
                 goal
             )
         )
 
+        self.get_logger().info(
+            "Layer09-07 goal future created: "
+            + request_id
+        )
 
-        future.add_done_callback(
+        self._goal_send_future.add_done_callback(
             self._goal_response_callback
         )
 
@@ -650,6 +666,10 @@ class PositionTrajectoryClient(Node):
         self,
         future,
     ):
+
+        self.get_logger().info(
+            "Layer09-07 goal response callback entered"
+        )
 
         request_id = (
             self._active_request_id
@@ -739,6 +759,11 @@ class PositionTrajectoryClient(Node):
         self._pending_nominal_candidate = None
 
 
+        self.get_logger().info(
+            "Layer09-07 goal accepted: "
+            + request_id
+        )
+
         self._publish_state(
             request_id=request_id,
             stage="GOAL_ACCEPTED",
@@ -764,6 +789,10 @@ class PositionTrajectoryClient(Node):
         self,
         future,
     ):
+
+        self.get_logger().info(
+            "Layer09-07 result callback entered"
+        )
 
         request_id = (
             self._active_request_id
@@ -853,9 +882,21 @@ class PositionTrajectoryClient(Node):
         self,
     ):
 
+        previous_request_id = (
+            self._active_request_id
+        )
+
         self._active = False
 
         self._active_request_id = None
+
+        self._goal_send_future = None
+        self._goal_result_future = None
+
+        self.get_logger().info(
+            "Layer09-07 active request cleared: "
+            + str(previous_request_id)
+        )
 
         self._pending_nominal_candidate = None
 
