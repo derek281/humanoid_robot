@@ -277,10 +277,7 @@ def _preflight(
 
 
 def _get_ros_publisher():
-    """Create the ROS publisher once and reuse it.
-
-    No ros2 CLI subprocess is started per request.
-    """
+    """Return the persistent ROS publisher with a fast cache path."""
 
     global _ROS_NODE
     global _ROS_PUBLISHER
@@ -288,12 +285,43 @@ def _get_ros_publisher():
     global _ROS_STRING_TYPE
 
 
+    # ========================================================
+    # FAST PATH
+    #
+    # Normal Execute Pose requests should come through here.
+    # No lock, no DDS discovery polling, no sleeps.
+    # ========================================================
+
+    if (
+        _ROS_NODE is not None
+        and
+        _ROS_PUBLISHER is not None
+        and
+        _ROS_STRING_TYPE is not None
+    ):
+        return (
+            _ROS_NODE,
+            _ROS_PUBLISHER,
+            _ROS_STRING_TYPE,
+        )
+
+
+    # ========================================================
+    # INITIALIZATION PATH
+    #
+    # Used only once, when the FastAPI process first publishes.
+    # ========================================================
+
     with _ROS_LOCK:
 
+        # Another request may have initialized it while this
+        # request was waiting for the lock.
         if (
             _ROS_NODE is not None
             and
             _ROS_PUBLISHER is not None
+            and
+            _ROS_STRING_TYPE is not None
         ):
             return (
                 _ROS_NODE,
@@ -317,9 +345,7 @@ def _get_ros_publisher():
                         "ros_python_import_failed",
 
                     "message":
-                        str(
-                            exc
-                        ),
+                        str(exc),
                 },
             ) from exc
 
@@ -351,33 +377,6 @@ def _get_ros_publisher():
             _ROS_PUBLISHER = publisher
 
 
-            # On the very first command only, give DDS a very
-            # short opportunity to discover the persistent
-            # position-trajectory subscriber.
-            #
-            # This is bounded to 0.5 s, instead of launching
-            # ros2 topic pub and potentially waiting seconds.
-            deadline = (
-                time.monotonic()
-                +
-                0.5
-            )
-
-
-            while (
-                publisher.get_subscription_count()
-                == 0
-                and
-                time.monotonic()
-                <
-                deadline
-            ):
-
-                time.sleep(
-                    0.01
-                )
-
-
             return (
                 node,
                 publisher,
@@ -397,26 +396,20 @@ def _get_ros_publisher():
                         "persistent_ros_publisher_init_failed",
 
                     "message":
-                        str(
-                            exc
-                        ),
+                        str(exc),
                 },
             ) from exc
-
 
 
 def _publish_ros_command(
     payload: dict,
 ):
-    """Immediately publish one pose command.
+    """Immediately publish one pose command."""
 
-    The publisher is persistent, so this path avoids:
+    total_start = time.perf_counter()
 
-        shell startup
-        ROS environment sourcing
-        ros2 CLI startup
-        repeated DDS discovery
-    """
+
+    get_start = time.perf_counter()
 
     (
         _node,
@@ -424,6 +417,10 @@ def _publish_ros_command(
         String,
     ) = _get_ros_publisher()
 
+    get_end = time.perf_counter()
+
+
+    message_start = time.perf_counter()
 
     try:
 
@@ -437,11 +434,29 @@ def _publish_ros_command(
             ),
         )
 
+    except Exception as exc:
+
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error":
+                    "position_trajectory_message_build_failed",
+
+                "message":
+                    str(exc),
+            },
+        ) from exc
+
+    message_end = time.perf_counter()
+
+
+    publish_start = time.perf_counter()
+
+    try:
 
         publisher.publish(
             ros_message
         )
-
 
     except Exception as exc:
 
@@ -452,12 +467,79 @@ def _publish_ros_command(
                     "position_trajectory_publish_failed",
 
                 "message":
-                    str(
-                        exc
-                    ),
+                    str(exc),
             },
         ) from exc
 
+    publish_end = time.perf_counter()
+
+
+    timing = {
+        "get_publisher":
+            round(
+                (
+                    get_end
+                    -
+                    get_start
+                )
+                *
+                1000.0,
+                3,
+            ),
+
+        "build_message":
+            round(
+                (
+                    message_end
+                    -
+                    message_start
+                )
+                *
+                1000.0,
+                3,
+            ),
+
+        "dds_publish":
+            round(
+                (
+                    publish_end
+                    -
+                    publish_start
+                )
+                *
+                1000.0,
+                3,
+            ),
+
+        "total":
+            round(
+                (
+                    publish_end
+                    -
+                    total_start
+                )
+                *
+                1000.0,
+                3,
+            ),
+    }
+
+
+    print(
+        "[publish timing] "
+        +
+        json.dumps(
+            timing,
+            separators=(
+                ",",
+                ":",
+            ),
+        ),
+        flush=True,
+    )
+
+
+    return timing
 
 
 @router.get(
@@ -501,13 +583,20 @@ def position_execution_status():
 @router.post(
     "/position/execute-pose"
 )
-def execute_position_pose(
+async def execute_position_pose(
     request: PositionPoseExecuteRequest,
 ):
+
+    total_start = time.perf_counter()
+
+
+    preflight_start = time.perf_counter()
 
     normalized = _preflight(
         request
     )
+
+    preflight_end = time.perf_counter()
 
 
     request_id = (
@@ -557,8 +646,67 @@ def execute_position_pose(
     }
 
 
-    _publish_ros_command(
+    publish_start = time.perf_counter()
+
+    publish_detail = _publish_ros_command(
         payload
+    )
+
+    publish_end = time.perf_counter()
+
+    total_end = time.perf_counter()
+
+
+    timing_ms = {
+        "preflight":
+            round(
+                (
+                    preflight_end
+                    -
+                    preflight_start
+                )
+                *
+                1000.0,
+                3,
+            ),
+
+        "publish":
+            round(
+                (
+                    publish_end
+                    -
+                    publish_start
+                )
+                *
+                1000.0,
+                3,
+            ),
+
+        "total_handler":
+            round(
+                (
+                    total_end
+                    -
+                    total_start
+                )
+                *
+                1000.0,
+                3,
+            ),
+    }
+
+
+    print(
+        "[execute-pose timing] "
+        +
+        json.dumps(
+            timing_ms,
+            separators=(
+                ",",
+                ":",
+            ),
+        ),
+        flush=True,
     )
 
 
@@ -600,4 +748,10 @@ def execute_position_pose(
 
         "physical_output":
             False,
+
+        "timing_ms":
+            timing_ms,
+
+        "publish_detail_ms":
+            publish_detail,
     }
