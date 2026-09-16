@@ -433,39 +433,6 @@ export function JetsonComputeCard() {
         </strong>
       </div>
 
-      <div className="dashboard-telemetry-line">
-        <span>Role</span>
-        <span>PERCEPTION / AI COMPUTE</span>
-      </div>
-
-      <div className="dashboard-telemetry-line">
-        <span>GPU architecture</span>
-        <span>
-          {telemetry?.gpu_architecture ??
-            "Virtual NVIDIA Jetson Orin"}
-        </span>
-      </div>
-
-      <div className="dashboard-telemetry-line">
-        <span>Thermal state</span>
-        <span>
-          {telemetry?.thermal_state ?? "--"}
-        </span>
-      </div>
-
-      <div className="dashboard-telemetry-line">
-        <span>Throttled</span>
-        <span>
-          {telemetry
-            ? String(telemetry.throttled ?? false)
-            : "--"}
-        </span>
-      </div>
-
-
-
-
-
     </section>
   );
 }

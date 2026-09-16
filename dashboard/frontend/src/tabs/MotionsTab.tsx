@@ -491,6 +491,33 @@ function isJointPositionOutOfRange(
   );
 }
 
+const DEFAULT_PROTECTED_ACTION_ORDER = [
+  'Walk forward',
+  'Walk Backward',
+  'Turn Left',
+  'Turn Right',
+] as const;
+
+
+const DEFAULT_PROTECTED_ACTION_NAMES =
+  new Set<string>(
+    DEFAULT_PROTECTED_ACTION_ORDER,
+  );
+
+
+function isProtectedDefaultAction(
+  actionName: string | null | undefined,
+): boolean {
+  if (!actionName) {
+    return false;
+  }
+
+  return DEFAULT_PROTECTED_ACTION_NAMES.has(
+    actionName.trim(),
+  );
+}
+
+
 const DEFAULT_POSITION_TRANSITION_SEC = 1.0;
 
 
@@ -786,13 +813,76 @@ function PositionActionWorkspace({
   );
 
 
+  const orderedActions =
+    [...actions].sort(
+      (
+        a,
+        b,
+      ) => {
+
+        const aIndex =
+          DEFAULT_PROTECTED_ACTION_ORDER.indexOf(
+            a.name as typeof DEFAULT_PROTECTED_ACTION_ORDER[number],
+          );
+
+
+        const bIndex =
+          DEFAULT_PROTECTED_ACTION_ORDER.indexOf(
+            b.name as typeof DEFAULT_PROTECTED_ACTION_ORDER[number],
+          );
+
+
+        const aProtected =
+          aIndex !== -1;
+
+
+        const bProtected =
+          bIndex !== -1;
+
+
+        /*
+          The four default walking Actions are always first,
+          in this exact order:
+
+              Walk forward
+              Walk Backward
+              Turn Left
+              Turn Right
+
+          Non-default Actions retain their existing order.
+        */
+        if (
+          aProtected
+          &&
+          bProtected
+        ) {
+
+          return aIndex - bIndex;
+        }
+
+
+        if (aProtected) {
+          return -1;
+        }
+
+
+        if (bProtected) {
+          return 1;
+        }
+
+
+        return 0;
+      },
+    );
+
+
   const sourceAction =
-    actions.find(
+    orderedActions.find(
       action =>
         action.id === actionId,
     )
     ??
-    actions[0];
+    orderedActions[0];
 
 
   const [
@@ -1845,6 +1935,26 @@ function PositionActionWorkspace({
         deletingAction?.name
         ??
         draftAction.name;
+
+
+      /*
+        Four factory/default walking actions are permanent.
+
+        Frontend protection is not merely visual:
+        deleteCurrentAction() also refuses the operation.
+      */
+      if (
+        isProtectedDefaultAction(
+          deletingActionName,
+        )
+      ) {
+
+        log(
+          `Delete blocked: "${deletingActionName}" is a protected default action`,
+        );
+
+        return;
+      }
 
 
       const confirmed =
@@ -2996,7 +3106,7 @@ function PositionActionWorkspace({
             }}
           >
 
-            {actions.map(
+            {orderedActions.map(
               action => {
 
                 const isSelected =
@@ -3243,7 +3353,20 @@ function PositionActionWorkspace({
                     onClick={
                       deleteCurrentAction
                     }
-                    title="Delete selected action. Saved poses are kept."
+                    disabled={
+                      isProtectedDefaultAction(
+                        draftAction.name,
+                      )
+                    }
+                    title={
+                      isProtectedDefaultAction(
+                        draftAction.name,
+                      )
+                        ?
+                          'Protected default action — cannot be deleted'
+                        :
+                          'Delete selected action. Saved poses are kept.'
+                    }
                   >
                     Delete Action
                   </button>

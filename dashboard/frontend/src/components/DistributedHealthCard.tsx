@@ -318,47 +318,6 @@ export function DistributedHealthCard() {
       </div>
 
 
-      <div
-        className="dashboard-telemetry-line"
-      >
-
-        <span>
-          Overall readiness
-        </span>
-
-        <span>
-          {
-            data
-              ?
-              String(
-                data.overall_ready
-              )
-              :
-              "--"
-          }
-        </span>
-
-      </div>
-
-
-      <div
-        className="dashboard-telemetry-line"
-      >
-
-        <span>
-          Reason
-        </span>
-
-        <span>
-          {
-            data?.reason
-            ??
-            "--"
-          }
-        </span>
-
-      </div>
-
       {
         error
         &&
