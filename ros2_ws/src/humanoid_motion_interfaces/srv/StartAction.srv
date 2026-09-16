@@ -1,0 +1,6 @@
+int64 action_id
+string source
+---
+bool accepted
+string request_id
+string reason
