@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import queue
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -10,7 +12,6 @@ import urllib.request
 import rclpy
 
 from rclpy.node import Node
-
 from sensor_msgs.msg import JointState
 
 
@@ -36,10 +37,6 @@ class DashboardJointStateHttpForwarder(Node):
             20.0,
         )
 
-        self._latest_msg = None
-        self._last_error_time = 0.0
-        self._first_success_logged = False
-
         topic = str(
             self.get_parameter(
                 "joint_states_topic"
@@ -63,6 +60,21 @@ class DashboardJointStateHttpForwarder(Node):
                 "dashboard_rate_hz must be > 0"
             )
 
+        self._latest_msg = None
+
+        # ONE pending sample only.
+        #
+        # If HTTP is slow we do NOT queue old robot states.
+        # The newest state replaces the old pending state.
+        self._send_queue = queue.Queue(
+            maxsize=1
+        )
+
+        self._stop_worker = threading.Event()
+
+        self._last_error_time = 0.0
+        self._first_success_logged = False
+
         self.create_subscription(
             JointState,
             topic,
@@ -72,11 +84,19 @@ class DashboardJointStateHttpForwarder(Node):
 
         self.create_timer(
             1.0 / rate_hz,
-            self._send_latest,
+            self._queue_latest,
         )
 
+        self._worker = threading.Thread(
+            target=self._http_worker,
+            name="dashboard_joint_http",
+            daemon=True,
+        )
+
+        self._worker.start()
+
         self.get_logger().info(
-            "Dashboard joint-state forwarder started"
+            "Dashboard joint-state LOW-LATENCY forwarder started"
         )
 
         self.get_logger().info(
@@ -91,87 +111,161 @@ class DashboardJointStateHttpForwarder(Node):
             f"output rate: {rate_hz:.1f} Hz"
         )
 
+        self.get_logger().info(
+            "transport_policy=LATEST_ONLY_NONBLOCKING"
+        )
+
+
     def _on_joint_states(
         self,
         msg: JointState,
     ):
+        # Never perform HTTP here.
         self._latest_msg = msg
 
-    def _send_latest(self):
+
+    def _queue_latest(self):
         msg = self._latest_msg
 
         if msg is None:
             return
 
         payload = {
-            "name": list(
-                msg.name
-            ),
-            "position": [
-                float(value)
-                for value in msg.position
-            ],
-            "velocity": [
-                float(value)
-                for value in msg.velocity
-            ],
-            "effort": [
-                float(value)
-                for value in msg.effort
-            ],
+            "name":
+                list(
+                    msg.name
+                ),
+
+            "position":
+                [
+                    float(value)
+                    for value
+                    in msg.position
+                ],
+
+            "velocity":
+                [
+                    float(value)
+                    for value
+                    in msg.velocity
+                ],
+
+            "effort":
+                [
+                    float(value)
+                    for value
+                    in msg.effort
+                ],
         }
 
         body = json.dumps(
             payload,
             separators=(",", ":"),
-        ).encode("utf-8")
-
-        request = urllib.request.Request(
-            self._backend_url,
-            data=body,
-            headers={
-                "Content-Type":
-                    "application/json",
-            },
-            method="POST",
+        ).encode(
+            "utf-8"
         )
 
+        # Latest-data policy.
+        #
+        # If one stale payload is waiting,
+        # remove it and replace it.
         try:
-            with urllib.request.urlopen(
-                request,
-                timeout=0.20,
-            ) as response:
-                response.read()
+            self._send_queue.put_nowait(
+                body
+            )
 
-            if not self._first_success_logged:
-                self.get_logger().info(
-                    "First /joint_states sample "
-                    "delivered successfully"
+        except queue.Full:
+
+            try:
+                self._send_queue.get_nowait()
+            except queue.Empty:
+                pass
+
+            try:
+                self._send_queue.put_nowait(
+                    body
+                )
+            except queue.Full:
+                pass
+
+
+    def _http_worker(self):
+        while not self._stop_worker.is_set():
+
+            try:
+                body = self._send_queue.get(
+                    timeout=0.10
                 )
 
-                self._first_success_logged = True
+            except queue.Empty:
+                continue
 
-        except (
-            urllib.error.URLError,
-            TimeoutError,
-            OSError,
-        ) as exc:
-            now = time.monotonic()
+            request = urllib.request.Request(
+                self._backend_url,
+                data=body,
+                headers={
+                    "Content-Type":
+                        "application/json",
+                },
+                method="POST",
+            )
 
-            if (
-                now
-                - self._last_error_time
-                >= 2.0
-            ):
-                self.get_logger().warning(
-                    "Dashboard backend unavailable: "
-                    f"{exc}"
-                )
+            try:
+                with urllib.request.urlopen(
+                    request,
 
-                self._last_error_time = now
+                    # Important:
+                    # HTTP cannot stall the ROS executor.
+                    timeout=0.15,
+                ) as response:
+
+                    response.read(
+                        64
+                    )
+
+                if not self._first_success_logged:
+
+                    self.get_logger().info(
+                        "First low-latency /joint_states "
+                        "sample delivered"
+                    )
+
+                    self._first_success_logged = True
+
+            except (
+                urllib.error.URLError,
+                TimeoutError,
+                OSError,
+            ) as exc:
+
+                now = time.monotonic()
+
+                if (
+                    now
+                    -
+                    self._last_error_time
+                    >= 2.0
+                ):
+                    self.get_logger().warning(
+                        "Dashboard backend HTTP slow/unavailable; "
+                        "dropping stale samples: "
+                        f"{exc}"
+                    )
+
+                    self._last_error_time = now
+
+
+    def stop_worker(self):
+        self._stop_worker.set()
+
+        if self._worker.is_alive():
+            self._worker.join(
+                timeout=0.5
+            )
 
 
 def main(args=None):
+
     rclpy.init(
         args=args
     )
@@ -189,6 +283,7 @@ def main(args=None):
         pass
 
     finally:
+        node.stop_worker()
         node.destroy_node()
 
         if rclpy.ok():
