@@ -1061,10 +1061,13 @@ class PositionActionClient(Node):
                 return
             
             if self._cancel_requested:
+            
                 self._publish_state(
                     **common,
-                    stage="CANCELED",
-                    accepted=True,
+                    stage=
+                        "CANCELED",
+                    accepted=
+                        True,
                     reason=(
                         "action cancellation requested; "
                         "next pose suppressed"
