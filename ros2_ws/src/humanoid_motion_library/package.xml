@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<package format="3">
+
+  <name>humanoid_motion_library</name>
+  <version>0.1.0</version>
+
+  <description>
+    NanoPC authoritative humanoid pose/action motion library.
+  </description>
+
+  <maintainer email="robot@example.com">
+    Robot Development Team
+  </maintainer>
+
+  <license>Proprietary</license>
+
+  <buildtool_depend>
+    ament_python
+  </buildtool_depend>
+
+  <exec_depend>
+    rclpy
+  </exec_depend>
+
+  <exec_depend>
+    humanoid_motion_interfaces
+  </exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+
+</package>
