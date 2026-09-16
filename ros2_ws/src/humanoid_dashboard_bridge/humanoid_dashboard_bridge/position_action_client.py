@@ -42,9 +42,19 @@ class PositionActionClient(Node):
         "position_action/command"
     )
 
+    POSITION_CANCEL_TOPIC = (
+        "/dashboard_bridge/"
+        "position_trajectory/cancel"
+    )
+
     STATE_TOPIC = (
         "/dashboard_bridge/"
         "position_action/state"
+    )
+
+    CANCEL_TOPIC = (
+        "/dashboard_bridge/"
+        "position_action/cancel"
     )
 
     POSITION_REQUEST_TOPIC = (
@@ -68,6 +78,24 @@ class PositionActionClient(Node):
             "dashboard_position_action_client"
         )
 
+        self._position_cancel_publisher = (
+            self.create_publisher(
+                String,
+                self.POSITION_CANCEL_TOPIC,
+                10,
+            )
+        )
+
+        self._cancel_subscription = (
+            self.create_subscription(
+                String,
+                self.CANCEL_TOPIC,
+                self._cancel_callback,
+                10,
+            )
+        )
+
+        self._cancel_requested = False
 
         self._state_publisher = (
             self.create_publisher(
@@ -704,9 +732,136 @@ class PositionActionClient(Node):
             timer.cancel()
 
 
-        if self._active:
-
+        if (
+            self._active
+            and
+            not self._cancel_requested
+        ):
             self._send_current_step()
+
+
+    def _cancel_callback(
+        self,
+        message,
+    ):
+        try:
+            data = json.loads(
+                message.data
+            )
+
+            request_id = str(
+                data.get(
+                    "request_id",
+                    "",
+                )
+            )
+
+        except Exception as exc:
+            self.get_logger().error(
+                "Invalid position-action cancel request: "
+                + str(exc)
+            )
+            return
+
+        if not self._active:
+            self._publish_state(
+                request_id=
+                    request_id
+                    or
+                    "none",
+                stage="CANCELED",
+                accepted=True,
+                reason="no active action to cancel",
+            )
+            return
+
+        if (
+            request_id
+            and
+            self._request_id
+            and
+            request_id
+            !=
+            self._request_id
+        ):
+            self._publish_state(
+                request_id=request_id,
+                stage="REJECTED",
+                accepted=False,
+                reason=(
+                    "cancel request_id does not match "
+                    "active action"
+                ),
+            )
+            return
+
+        self._cancel_requested = True
+
+        if self._handoff_timer is not None:
+            self._handoff_timer.cancel()
+            self._handoff_timer = None
+
+        self._publish_state(
+            request_id=
+                self._request_id
+                or
+                request_id
+                or
+                "unknown",
+            stage="CANCELING",
+            accepted=True,
+            reason="user requested action cancellation",
+            step_index=
+                self._step_index + 1
+                if self._steps
+                else None,
+            step_count=
+                len(self._steps),
+            step_request_id=
+                self._current_step_request_id,
+        )
+
+        if self._current_step_request_id:
+            payload = {
+                "request_id":
+                    self._current_step_request_id,
+                "command":
+                    "CANCEL",
+                "reason":
+                    "USER_CANCEL",
+                "source":
+                    "DASHBOARD_MOTIONS_POSITION",
+                "simulation_only":
+                    True,
+                "physical_output":
+                    False,
+            }
+
+            cancel_message = String()
+
+            cancel_message.data = json.dumps(
+                payload,
+                separators=(
+                    ",",
+                    ":",
+                ),
+            )
+
+            self._position_cancel_publisher.publish(
+                cancel_message
+            )
+        else:
+            self._publish_state(
+                request_id=
+                    self._request_id
+                    or
+                    "unknown",
+                stage="CANCELED",
+                accepted=True,
+                reason="action canceled before pose dispatch",
+            )
+
+            self._clear_active()
 
 
     # =========================================================
@@ -829,6 +984,26 @@ class PositionActionClient(Node):
 
             return
 
+        if stage in (
+            "CANCELED",
+            "CANCELLED",
+        ):
+            self._publish_state(
+                **common,
+                stage="CANCELED",
+                accepted=True,
+                reason=(
+                    state.get(
+                        "reason"
+                    )
+                    or
+                    "active pose trajectory canceled"
+                ),
+            )
+
+            self._clear_active()
+            return
+
 
         if stage == "SUCCEEDED":
 
@@ -857,37 +1032,48 @@ class PositionActionClient(Node):
                     self._steps
                 )
             ):
-
+            
                 self._publish_state(
                     request_id=
                         self._request_id,
-
+            
                     stage=
                         "SUCCEEDED",
-
+            
                     accepted=
                         True,
-
+            
                     reason=
                         "all action pose steps completed successfully",
-
+            
                     step_index=
                         len(
                             self._steps
                         ),
-
+            
                     step_count=
                         len(
                             self._steps
                         ),
                 )
-
-
+            
                 self._clear_active()
-
                 return
-
-
+            
+            if self._cancel_requested:
+                self._publish_state(
+                    **common,
+                    stage="CANCELED",
+                    accepted=True,
+                    reason=(
+                        "action cancellation requested; "
+                        "next pose suppressed"
+                    ),
+                )
+            
+                self._clear_active()
+                return
+            
             self._step_index += 1
 
             # The single-pose client publishes SUCCEEDED just
@@ -978,6 +1164,7 @@ class PositionActionClient(Node):
     def _clear_active(
         self,
     ):
+        self._cancel_requested = False
 
         if self._handoff_timer is not None:
 
@@ -1007,23 +1194,22 @@ def main(
         args=args
     )
 
-
     node = PositionActionClient()
 
-
     try:
-
         rclpy.spin(
             node
         )
 
+    except KeyboardInterrupt:
+        pass
+
     finally:
-
-        node.destroy_node()
-
-        rclpy.shutdown()
+        try:
+            node.destroy_node()
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":
-
     main()

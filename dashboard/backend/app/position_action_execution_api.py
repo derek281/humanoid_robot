@@ -17,6 +17,15 @@ ROS_TOPIC = (
     "position_action/command"
 )
 
+REQUEST_TOPIC = (
+    "/dashboard_bridge/"
+    "position_action/command"
+)
+
+CANCEL_TOPIC = (
+    "/dashboard_bridge/"
+    "position_action/cancel"
+)
 
 ROS_SETUP = (
     "source /opt/ros/humble/setup.bash"
@@ -63,7 +72,10 @@ class PositionActionExecuteRequest(
 
 def _publish(
     payload,
+    topic=None,
 ):
+    if topic is None:
+        topic = REQUEST_TOPIC
 
     payload_json = json.dumps(
         payload,
@@ -183,6 +195,42 @@ def position_action_execution_status():
 
         "physical_output":
             False,
+    }
+
+class PositionActionCancelRequest(
+    BaseModel,
+):
+    request_id: str = ""
+
+
+def cancel_position_action(
+    request: PositionActionCancelRequest,
+):
+    request_id = (
+        request.request_id
+        or
+        ""
+    )
+
+    payload = {
+        "request_id": request_id,
+        "command": "CANCEL",
+        "reason": "USER_CANCEL",
+        "source": "DASHBOARD_MOTIONS_POSITION",
+        "simulation_only": True,
+        "physical_output": False,
+    }
+
+    _publish(
+        payload,
+        topic=CANCEL_TOPIC,
+    )
+
+    return {
+        "ok": True,
+        "cancel_requested": True,
+        "request_id": request_id,
+        "topic": CANCEL_TOPIC,
     }
 
 

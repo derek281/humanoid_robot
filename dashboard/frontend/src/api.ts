@@ -192,6 +192,23 @@ export const api = {
         body: JSON.stringify(payload),
       },
     ),
+  cancelPositionAction: (
+    requestId: string,
+  ) =>
+    request(
+      '/api/motions/position/cancel-action',
+      {
+        method: 'POST',
+
+        headers: {
+          'Content-Type': 'application/json',
+        },
+
+        body: JSON.stringify({
+          request_id: requestId,
+        }),
+      },
+    ),
 
   positionActionExecutionState: () =>
     request<{

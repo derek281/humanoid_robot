@@ -2133,6 +2133,51 @@ function PositionActionWorkspace({
       }
     };
 
+  const stopAction =
+    async () => {
+
+      if (!activeActionRequestId) {
+        log(
+          'STOP ignored: no active action request',
+        );
+
+        return;
+      }
+
+      try {
+        setActionExecutionStage(
+          'CANCELING',
+        );
+
+        setActionExecutionReason(
+          'Cancel request submitted',
+        );
+
+        await api.cancelPositionAction(
+          activeActionRequestId,
+        );
+
+        log(
+          `STOP requested · request=${activeActionRequestId}`,
+        );
+      }
+      catch (error) {
+        setActionExecutionStage(
+          'CANCEL_FAILED',
+        );
+
+        setActionExecutionReason(
+          error instanceof Error
+            ? error.message
+            : 'Cancel request failed',
+        );
+
+        log(
+          'STOP request failed',
+        );
+      }
+    };
+
 
   const executeAction =
     async () => {
@@ -3034,6 +3079,26 @@ function PositionActionWorkspace({
                           '▶ RUNNING...'
                         :
                           '▶ Run Action'
+                    }
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void stopAction();
+                    }}
+                    disabled={
+                      !actionExecutionRunning
+                      ||
+                      !activeActionRequestId
+                      ||
+                      actionExecutionStage === 'CANCELING'
+                    }
+                  >
+                    {
+                      actionExecutionStage === 'CANCELING'
+                        ? '■ CANCELING...'
+                        : '■ STOP'
                     }
                   </button>
 

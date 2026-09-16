@@ -25,6 +25,7 @@ from control_msgs.action import (
 )
 
 from rclpy.action import ActionClient
+from action_msgs.msg import GoalStatus
 
 from rclpy.node import Node
 
@@ -45,6 +46,11 @@ class PositionTrajectoryClient(Node):
     REQUEST_TOPIC = (
         "/dashboard_bridge/"
         "position_trajectory/command"
+    )
+
+    CANCEL_TOPIC = (
+        "/dashboard_bridge/"
+        "position_trajectory/cancel"
     )
 
     STATE_TOPIC = (
@@ -70,9 +76,7 @@ class PositionTrajectoryClient(Node):
 
 
 
-    def __init__(
-        self,
-    ):
+    def __init__(self):
 
         super().__init__(
             "dashboard_position_trajectory_client"
@@ -90,6 +94,16 @@ class PositionTrajectoryClient(Node):
         # nominal_only:
         #     this node publishes only the validated Dashboard
         #     nominal candidate and creates NO JTC ActionClient.
+
+        self._cancel_subscription = (
+            self.create_subscription(
+                String,
+                self.CANCEL_TOPIC,
+                self._cancel_callback,
+                10,
+            )
+        )
+
         self.declare_parameter(
             "ownership_mode",
             "direct_jtc",
@@ -159,6 +173,9 @@ class PositionTrajectoryClient(Node):
         # cannot become detached from the active request.
         self._goal_send_future = None
         self._goal_result_future = None
+
+        self._active_goal_handle = None
+        self._cancel_requested = False
 
         # Layer 05-06:
         # A validated nominal trajectory is retained here until
@@ -713,6 +730,22 @@ class PositionTrajectoryClient(Node):
                 ),
             )
 
+            self._active_goal_handle = goal_handle
+
+            if self._cancel_requested:
+                self.get_logger().warning(
+                    "Cancellation was requested while goal acceptance "
+                    "was pending; canceling accepted goal immediately."
+                )
+
+                cancel_future = (
+                    self._active_goal_handle.cancel_goal_async()
+                )
+
+                cancel_future.add_done_callback(
+                    self._cancel_response_callback
+                )
+
             self._clear_active()
 
             return
@@ -775,14 +808,147 @@ class PositionTrajectoryClient(Node):
         )
 
 
-        result_future = (
+        self._goal_result_future = (
             goal_handle.get_result_async()
         )
 
-
-        result_future.add_done_callback(
+        self._goal_result_future.add_done_callback(
             self._result_callback
         )
+
+    def _cancel_callback(
+        self,
+        message,
+    ):
+        try:
+            data = json.loads(
+                message.data
+            )
+
+            request_id = str(
+                data.get(
+                    "request_id",
+                    "",
+                )
+            )
+
+        except Exception as exc:
+            self.get_logger().error(
+                "Invalid trajectory cancel request: "
+                + str(exc)
+            )
+            return
+
+        if not self._active:
+            self._publish_state(
+                request_id=
+                    request_id
+                    or
+                    "none",
+                stage="CANCELED",
+                accepted=True,
+                reason=(
+                    "no active position trajectory "
+                    "to cancel"
+                ),
+            )
+            return
+
+        if (
+            request_id
+            and
+            self._active_request_id
+            and
+            request_id
+            !=
+            self._active_request_id
+        ):
+            self._publish_state(
+                request_id=request_id,
+                stage="REJECTED",
+                accepted=False,
+                reason=(
+                    "cancel request_id does not match "
+                    "active trajectory"
+                ),
+            )
+            return
+
+        self._cancel_requested = True
+
+        self._publish_state(
+            request_id=
+                self._active_request_id
+                or
+                request_id
+                or
+                "unknown",
+            stage="CANCELING",
+            accepted=True,
+            reason="user requested trajectory cancellation",
+        )
+
+        if self._active_goal_handle is None:
+            # Goal may still be waiting for acceptance.
+            #
+            # _goal_response_callback() checks
+            # _cancel_requested and cancels immediately
+            # after acceptance.
+            return
+
+        cancel_future = (
+            self._active_goal_handle.cancel_goal_async()
+        )
+
+        cancel_future.add_done_callback(
+            self._cancel_response_callback
+        )
+
+
+    def _cancel_response_callback(
+        self,
+        future,
+    ):
+        request_id = (
+            self._active_request_id
+            or
+            "unknown"
+        )
+
+        try:
+            response = future.result()
+
+            if response.goals_canceling:
+                self._publish_state(
+                    request_id=request_id,
+                    stage="CANCELING",
+                    accepted=True,
+                    reason=(
+                        "FollowJointTrajectory "
+                        "accepted cancellation"
+                    ),
+                )
+            else:
+                self._publish_state(
+                    request_id=request_id,
+                    stage="CANCEL_FAILED",
+                    accepted=False,
+                    reason=(
+                        "FollowJointTrajectory did not "
+                        "accept cancellation"
+                    ),
+                )
+
+        except Exception as exc:
+            self._publish_state(
+                request_id=request_id,
+                stage="CANCEL_FAILED",
+                accepted=False,
+                reason=(
+                    "trajectory cancellation failed: "
+                    + str(exc)
+                ),
+            )
 
 
     def _result_callback(
@@ -827,22 +993,27 @@ class PositionTrajectoryClient(Node):
             )
 
 
-            if error_code == 0:
-
-                stage = "SUCCEEDED"
-
+            if (
+                action_status
+                ==
+                GoalStatus.STATUS_CANCELED
+            ):
+                stage = "CANCELED"
                 accepted = True
+                reason = (
+                    "position trajectory canceled"
+                )
 
+            elif error_code == 0:
+                stage = "SUCCEEDED"
+                accepted = True
                 reason = (
                     "position trajectory completed"
                 )
 
             else:
-
                 stage = "ABORTED"
-
                 accepted = False
-
                 reason = (
                     "position trajectory controller "
                     "reported an error"
@@ -909,28 +1080,22 @@ def main(
         args=args
     )
 
-
-    node = (
-        PositionTrajectoryClient()
-    )
-
+    node = PositionTrajectoryClient()
 
     try:
-
         rclpy.spin(
             node
         )
 
     except KeyboardInterrupt:
-
         pass
 
-
-    node.destroy_node()
-
-    rclpy.shutdown()
+    finally:
+        try:
+            node.destroy_node()
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":
-
     main()
