@@ -3,6 +3,7 @@
 A practical ROS 2 Humble humanoid-robot platform for simulation, real hardware control, sensing, perception, SLAM, safety monitoring, shutdown coordination, and a browser-based engineering dashboard.
 
 This repository is designed so the same overall architecture can be used during:
+![image](docs/Robot%20architecture.png)
 
 - WSL2 development
 - MuJoCo simulation
