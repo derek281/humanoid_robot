@@ -244,10 +244,16 @@ function Fixed5Input({
   value,
   onValueChange,
   width = 110,
+  color,
+  min,
+  max,
 }: {
   value: number;
   onValueChange: (value: number) => void;
   width?: number;
+  color?: string;
+  min?: number;
+  max?: number;
 }) {
   const [
     localValue,
@@ -272,27 +278,74 @@ function Fixed5Input({
   const commit = () => {
 
     const parsed =
-      Number(localValue);
+      Number(
+        localValue,
+      );
 
 
     if (
-      Number.isFinite(parsed)
+      !Number.isFinite(
+        parsed,
+      )
     ) {
 
-      onValueChange(
-        parsed,
-      );
-
       setLocalValue(
-        fixed5(parsed),
+        fixed5(
+          value,
+        ),
       );
 
-    } else {
-
-      setLocalValue(
-        fixed5(value),
-      );
+      return;
     }
+
+
+    let next =
+      parsed;
+
+
+    /*
+      Clamp the entered joint position to the closest
+      allowed static Layer 05-03 joint limit.
+
+      Examples:
+
+          below minimum -> minimum
+          above maximum -> maximum
+          inside range  -> unchanged
+    */
+
+    if (
+      min !== undefined
+      &&
+      next < min
+    ) {
+
+      next =
+        min;
+    }
+
+
+    if (
+      max !== undefined
+      &&
+      next > max
+    ) {
+
+      next =
+        max;
+    }
+
+
+    onValueChange(
+      next,
+    );
+
+
+    setLocalValue(
+      fixed5(
+        next,
+      ),
+    );
   };
 
 
@@ -337,6 +390,7 @@ function Fixed5Input({
         width,
         textAlign:
           'right',
+        color,
       }}
     />
   );
@@ -378,6 +432,64 @@ const POSITION_COMMAND_JOINTS = [
 const POSITION_COMMAND_JOINT_COUNT =
   POSITION_COMMAND_JOINTS.length;
 
+const POSITION_LIMITS_RAD: Record<
+  string,
+  readonly [number, number]
+> = {
+  left_hip_pitch_joint: [-2.094395, 1.0],
+  left_hip_roll_joint: [-0.785398, 0.785398],
+  left_hip_yaw_joint: [-0.785398, 0.785398],
+  left_knee_joint: [0.0, 1.5],
+  left_ankle_pitch_joint: [-0.35, 0.35],
+  left_ankle_roll_joint: [-0.1, 0.1],
+
+  right_hip_pitch_joint: [-1.0, 2.094395],
+  right_hip_roll_joint: [-0.785398, 0.785398],
+  right_hip_yaw_joint: [-0.785398, 0.785398],
+  right_knee_joint: [-1.5, 0.0],
+  right_ankle_pitch_joint: [-0.35, 0.35],
+  right_ankle_roll_joint: [-0.1, 0.1],
+
+  waist_yaw_joint: [-1.570796, 1.570796],
+
+  neck_yaw_joint: [-1.570796, 1.570796],
+  neck_pitch_joint: [-0.785398, 0.785398],
+
+  right_shoulder_pitch_joint: [-0.872665, 3.141593],
+  right_shoulder_roll_joint: [0.0, 1.570796],
+  right_shoulder_yaw_joint: [-1.570796, 1.570796],
+  right_elbow_joint: [-2.443461, 0.0],
+
+  left_shoulder_pitch_joint: [-3.141593, 0.872665],
+  left_shoulder_roll_joint: [-1.570796, 0.0],
+  left_shoulder_yaw_joint: [-1.570796, 1.570796],
+  left_elbow_joint: [0.0, 2.443461],
+};
+
+function isJointPositionOutOfRange(
+  jointName: string,
+  position: number,
+): boolean {
+  const limit =
+    POSITION_LIMITS_RAD[
+      jointName
+    ];
+
+  if (!limit) {
+    return false;
+  }
+
+  const [
+    min,
+    max,
+  ] = limit;
+
+  return (
+    position < min
+    ||
+    position > max
+  );
+}
 
 const DEFAULT_POSITION_TRANSITION_SEC = 1.0;
 
@@ -557,6 +669,19 @@ function isPositionActionTerminalStage(
     ||
     stage === 'CANCELED'
   );
+}
+
+
+function formatJointLimit(
+  value: number,
+): string {
+  return Number.isFinite(
+    value,
+  )
+    ? value.toFixed(
+        5,
+      )
+    : '—';
 }
 
 
@@ -2872,47 +2997,110 @@ function PositionActionWorkspace({
           >
 
             {actions.map(
-              action => (
+              action => {
 
-                <button
-                  key={
-                    action.id
-                  }
-                  className={
-                    action.id === sourceAction?.id
-                      ? 'selected'
-                      : ''
-                  }
-                  onClick={() =>
-                    setActionId(
-                      action.id,
-                    )
-                  }
-                  style={{
-                    textAlign:
-                      'left',
+                const isSelected =
+                  action.id === actionId;
 
-                    padding:
-                      '10px 11px',
 
-                    borderRadius:
-                      8,
-                  }}
-                >
+                return (
 
-                  <div>
-                    <b>
-                      {action.name}
-                    </b>
-                  </div>
+                  <button
+                    key={
+                      action.id
+                    }
+                    type="button"
+                    aria-pressed={
+                      isSelected
+                    }
+                    className={
+                      isSelected
+                        ? 'selected'
+                        : ''
+                    }
+                    onClick={() =>
+                      setActionId(
+                        action.id,
+                      )
+                    }
+                    style={{
+                      width:
+                        '100%',
 
-                  <small>
-                    {action.steps.length}
-                    {' poses'}
-                  </small>
+                      textAlign:
+                        'left',
 
-                </button>
-              ),
+                      padding:
+                        '10px 11px',
+
+                      borderRadius:
+                        8,
+
+                      cursor:
+                        'pointer',
+
+                      transition:
+                        'background 120ms ease, border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease',
+
+                      border:
+                        isSelected
+                          ?
+                            '2px solid #3b82f6'
+                          :
+                            '1px solid rgba(130, 145, 170, 0.24)',
+
+                      background:
+                        isSelected
+                          ?
+                            'rgba(59, 130, 246, 0.18)'
+                          :
+                            'transparent',
+
+                      boxShadow:
+                        isSelected
+                          ?
+                            'inset 4px 0 0 #3b82f6, 0 0 0 1px rgba(59, 130, 246, 0.16)'
+                          :
+                            'none',
+
+                      transform:
+                        isSelected
+                          ?
+                            'translateX(2px)'
+                          :
+                            'none',
+                    }}
+                  >
+
+                    <div>
+                      <b>
+                        {action.name}
+                      </b>
+                    </div>
+
+                    <small
+                      style={{
+                        display:
+                          'block',
+
+                        marginTop:
+                          2,
+
+                        opacity:
+                          isSelected
+                            ?
+                              0.95
+                            :
+                              0.7,
+                      }}
+                    >
+                      {action.steps.length}
+                      {' poses'}
+                    </small>
+
+                  </button>
+                );
+              },
             )}
 
           </div>
@@ -3783,7 +3971,72 @@ function PositionActionWorkspace({
                             }}
                           >
 
-                            {jointName}
+                            <div
+                              style={{
+                                display:
+                                  'flex',
+
+                                alignItems:
+                                  'baseline',
+
+                                justifyContent:
+                                  'space-between',
+
+                                gap:
+                                  10,
+                              }}
+                            >
+
+                              <span>
+                                {jointName}
+                              </span>
+
+
+                              <small
+                                title="Static Layer 05-03 position joint limit"
+                                style={{
+                                  fontWeight:
+                                    500,
+
+                                  opacity:
+                                    0.68,
+
+                                  whiteSpace:
+                                    'nowrap',
+
+                                  fontVariantNumeric:
+                                    'tabular-nums',
+                                }}
+                              >
+                                {(() => {
+
+                                  const limit =
+                                    POSITION_LIMITS_RAD[
+                                      jointName
+                                    ];
+
+
+                                  if (!limit) {
+                                    return '[— … —] rad';
+                                  }
+
+
+                                  return (
+                                    `[${
+                                      formatJointLimit(
+                                        limit[0],
+                                      )
+                                    } … ${
+                                      formatJointLimit(
+                                        limit[1],
+                                      )
+                                    }] rad`
+                                  );
+
+                                })()}
+                              </small>
+
+                            </div>
 
                           </td>
 
@@ -3836,6 +4089,24 @@ function PositionActionWorkspace({
                                         }
                                         width={
                                           110
+                                        }
+                                        min={
+                                          POSITION_LIMITS_RAD[
+                                            jointName
+                                          ]?.[0]
+                                        }
+                                        max={
+                                          POSITION_LIMITS_RAD[
+                                            jointName
+                                          ]?.[1]
+                                        }
+                                        color={
+                                          isJointPositionOutOfRange(
+                                            jointName,
+                                            joint.position,
+                                          )
+                                            ? '#ef4444'
+                                            : undefined
                                         }
                                       />
 
