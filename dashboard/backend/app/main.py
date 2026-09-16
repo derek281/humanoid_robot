@@ -2161,6 +2161,239 @@ def calibration_exit():
 
 
 
+
+
+@app.get("/api/motions/position/joint-limits")
+def get_motions_position_joint_limits():
+    """Return the exact Layer 05-03 23-joint position limits.
+
+    The source of truth is:
+
+        ros2_ws/src/humanoid_dashboard_bridge/
+        humanoid_dashboard_bridge/
+        position_trajectory_contract.py
+
+    This endpoint intentionally does NOT use the historical
+    generic Dashboard joint-limit table.
+    """
+
+    import importlib.util
+    from pathlib import Path
+
+    project_root = (
+        Path(__file__)
+        .resolve()
+        .parents[3]
+    )
+
+    contract_path = (
+        project_root
+        /
+        "ros2_ws"
+        /
+        "src"
+        /
+        "humanoid_dashboard_bridge"
+        /
+        "humanoid_dashboard_bridge"
+        /
+        "position_trajectory_contract.py"
+    )
+
+    POSITION_COMMAND_JOINTS = None
+    POSITION_LIMITS_RAD = None
+
+    source_name = None
+
+    # ---------------------------------------------------------
+    # Prefer the source-tree contract.
+    #
+    # Loading it fresh for every request means that if the
+    # contract file changes while the backend is running,
+    # the next dashboard poll sees the new values.
+    # ---------------------------------------------------------
+
+    if contract_path.is_file():
+
+        spec = importlib.util.spec_from_file_location(
+            "_dashboard_live_position_trajectory_contract",
+            contract_path,
+        )
+
+        if (
+            spec is None
+            or
+            spec.loader is None
+        ):
+            raise RuntimeError(
+                "unable to load Layer 05-03 position contract"
+            )
+
+        module = importlib.util.module_from_spec(
+            spec
+        )
+
+        spec.loader.exec_module(
+            module
+        )
+
+        POSITION_COMMAND_JOINTS = (
+            module.POSITION_COMMAND_JOINTS
+        )
+
+        POSITION_LIMITS_RAD = (
+            module.POSITION_LIMITS_RAD
+        )
+
+        source_name = str(
+            contract_path
+        )
+
+    else:
+
+        # Fallback for an installed/deployed environment
+        # where the source tree is not mounted.
+
+        from humanoid_dashboard_bridge.position_trajectory_contract import (
+            POSITION_COMMAND_JOINTS,
+            POSITION_LIMITS_RAD,
+        )
+
+        source_name = (
+            "installed:"
+            "humanoid_dashboard_bridge."
+            "position_trajectory_contract"
+        )
+
+
+    if len(POSITION_COMMAND_JOINTS) != 23:
+        raise RuntimeError(
+            "Layer 05-03 command-joint count is not 23"
+        )
+
+
+    if len(POSITION_LIMITS_RAD) != 23:
+        raise RuntimeError(
+            "Layer 05-03 position-limit count is not 23"
+        )
+
+
+    joints = []
+
+
+    for joint_name in POSITION_COMMAND_JOINTS:
+
+        if joint_name not in POSITION_LIMITS_RAD:
+            raise RuntimeError(
+                f"missing position limit for {joint_name}"
+            )
+
+
+        raw_limit = (
+            POSITION_LIMITS_RAD[
+                joint_name
+            ]
+        )
+
+
+        # Expected contract representation:
+        #
+        #     joint_name: (minimum, maximum)
+        #
+        # The dictionary form is also accepted defensively.
+
+        if isinstance(
+            raw_limit,
+            dict,
+        ):
+
+            lower = (
+                raw_limit.get(
+                    "min"
+                )
+                if
+                "min"
+                in
+                raw_limit
+                else
+                raw_limit.get(
+                    "lower"
+                )
+            )
+
+            upper = (
+                raw_limit.get(
+                    "max"
+                )
+                if
+                "max"
+                in
+                raw_limit
+                else
+                raw_limit.get(
+                    "upper"
+                )
+            )
+
+        else:
+
+            if (
+                not hasattr(
+                    raw_limit,
+                    "__len__",
+                )
+                or
+                len(raw_limit) != 2
+            ):
+                raise RuntimeError(
+                    f"invalid position-limit structure for "
+                    f"{joint_name}: {raw_limit!r}"
+                )
+
+            lower = raw_limit[0]
+            upper = raw_limit[1]
+
+
+        lower = float(
+            lower
+        )
+
+        upper = float(
+            upper
+        )
+
+
+        joints.append({
+            "joint_name":
+                joint_name,
+
+            "q_min":
+                lower,
+
+            "q_max":
+                upper,
+        })
+
+
+    return {
+        "schema_version":
+            "humanoid.dashboard."
+            "position-joint-limits.v1",
+
+        "source":
+            source_name,
+
+        "contract":
+            "Layer 05-03",
+
+        "joint_count":
+            len(joints),
+
+        "joints":
+            joints,
+    }
+
+
 @app.post("/api/calibration/command")
 def calibration(
     c: CalibrationCommand,
