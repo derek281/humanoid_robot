@@ -101,6 +101,7 @@ def generate_launch_description() -> LaunchDescription:
             "app.main:app",
             "--host",
             backend_host,
+            "--no-access-log",
             "--port",
             backend_port,
         ],
