@@ -1,98 +1,2011 @@
-# Layer 03-02 — Full Node Source Bundle
+# Humanoid Robot
 
-**Project:** ASIMOV v1 humanoid robot  
-**Prepared:** 2026-08-04  
-**Layer:** 03-02 — Robot State Publisher and TF Architecture  
-**Status represented:** `LAYER_03_02_TF_ACCEPTED`
+A practical ROS 2 Humble humanoid-robot platform for simulation, real hardware control, sensing, perception, SLAM, safety monitoring, shutdown coordination, and a browser-based engineering dashboard.
 
-## Important scope statement
+This repository is designed so the same overall architecture can be used during:
 
-This archive contains the complete source package developed for Layer 03-02:
+- WSL2 development
+- MuJoCo simulation
+- virtual NanoPC / Jetson testing
+- real NanoPC T6 deployment
+- real Jetson Orin NX deployment
+- real ENCOS motor control
 
-- `humanoid_state_to_joint_state`
-- deterministic adapter validation
-- integrated validated-state-to-TF launch
-- end-to-end TF validation
-- live MuJoCo-to-TF validation
-- final Layer 03-02 closure audit
+---
 
-Layer 03-03 implementation source is **not** included because Layer 03-03 had not yet been implemented at this closure point. Only the ownership boundary was defined:
+## 1. What this project does
 
-```text
-Layer 03-02 owns:
-  pelvis_link -> articulated body links
+The project combines several major systems into one robot platform:
 
-Layer 03-03 will own:
-  odom -> base_footprint -> pelvis_link
+- **23-joint humanoid position control**
+- **ENCOS motor control over USB-CAN**
+- **ROS 2 control + JointTrajectoryController**
+- **MuJoCo simulation**
+- **Intel RealSense D435i**
+- **SLAMTEC LPX-T1M4 LiDAR**
+- **Seeed ReSpeaker XVF3800 microphone array**
+- **speaker output**
+- **IMU**
+- **BMS / power monitoring**
+- **physical E-stop**
+- **Futaba RC shutdown request**
+- **state estimation**
+- **fall observation**
+- **thermal monitoring**
+- **SLAM and perception**
+- **FastAPI backend**
+- **React dashboard**
+- **distributed NanoPC / Jetson / WinDevPC architecture**
+- **offline deployment workflow**
 
-SLAM/localization owns:
-  map -> odom
+The main goal is to make the robot easy to develop, test, validate, and finally deploy to physical hardware.
+
+---
+
+# 2. Quick Start
+
+## 2.1 Open the ROS 2 workspace
+
+```bash
+cd ~/robot_project/humanoid_robot/ros2_ws
 ```
 
-## Production runtime path
+## 2.2 Load ROS 2 Humble
 
-```text
-/humanoid/state/synchronized
-  -> /humanoid_state_to_joint_state
-  -> /humanoid/state/joint_states_validated
-  -> /asimov_robot_state_publisher
-  -> /tf + /tf_static + /robot_description
+```bash
+source /opt/ros/humble/setup.bash
 ```
 
-## Required existing project dependencies
+## 2.3 Load this workspace
 
-This package expects these project packages/files to already exist in the workspace:
+```bash
+source ~/robot_project/humanoid_robot/ros2_ws/install/setup.bash
+```
 
-- `humanoid_control_msgs/msg/HumanoidState`
-- `humanoid_description/config/asimov_urdf_joint_frame_contract.json`
-- `humanoid_description/urdf/asimov/asimov.urdf.xacro`
+## 2.4 Configure ROS 2 networking
 
-Snapshots of the accepted message and joint-contract interfaces are included under `supporting_contract_snapshot/` for checking. They are references, not automatic replacements for the user's current project files.
+```bash
+export ROS_DOMAIN_ID=20
+export ROS_LOCALHOST_ONLY=0
+```
 
-## Accepted parameters
+## 2.5 Start the dashboard bringup
+
+```bash
+ros2 launch humanoid_bringup \
+  windevpc_dashboard_bringup.launch.py \
+  enable_backend:=true \
+  enable_frontend:=false \
+  enable_ros_bridge:=true \
+  enable_telemetry_receivers:=true
+```
+
+Open:
 
 ```text
-input_topic: /humanoid/state/synchronized
-output_topic: /humanoid/state/joint_states_validated
-expected_frame_id: pelvis_link
-max_transport_age_sec: 0.150
-max_source_joint_age_sec: 0.100
-max_source_skew_sec: 0.020
-future_tolerance_sec: 0.050
-position_limit_tolerance_rad: 0.005
+http://127.0.0.1:8000
+```
+
+---
+
+# 3. Recommended terminal setup
+
+For normal development, it is easier to use separate terminals.
+
+## Terminal A — Main bringup
+
+```bash
+cd ~/robot_project/humanoid_robot/ros2_ws
+
+source /opt/ros/humble/setup.bash
+source ~/robot_project/humanoid_robot/ros2_ws/install/setup.bash
+
+export ROS_DOMAIN_ID=20
+export ROS_LOCALHOST_ONLY=0
+
+ros2 launch humanoid_bringup \
+  windevpc_dashboard_bringup.launch.py \
+  enable_backend:=true \
+  enable_frontend:=false \
+  enable_ros_bridge:=true \
+  enable_telemetry_receivers:=true
+```
+
+Keep this terminal running.
+
+## Terminal B — ROS validation
+
+```bash
+cd ~/robot_project/humanoid_robot/ros2_ws
+
+source /opt/ros/humble/setup.bash
+source ~/robot_project/humanoid_robot/ros2_ws/install/setup.bash
+
+export ROS_DOMAIN_ID=20
+export ROS_LOCALHOST_ONLY=0
+
+ros2 node list
+```
+
+## Terminal C — Topic monitoring
+
+Example:
+
+```bash
+ros2 topic echo \
+  /dashboard_bridge/position_action/state \
+  std_msgs/msg/String
+```
+
+## Browser
+
+```text
+http://127.0.0.1:8000
+```
+
+---
+
+# 4. Project directory
+
+Main project:
+
+```text
+/home/member1/robot_project/humanoid_robot
+```
+
+ROS 2 workspace:
+
+```text
+/home/member1/robot_project/humanoid_robot/ros2_ws
+```
+
+Dashboard backend:
+
+```text
+/home/member1/robot_project/humanoid_robot/dashboard/backend
+```
+
+Dashboard frontend:
+
+```text
+/home/member1/robot_project/humanoid_robot/dashboard/frontend
+```
+
+Database:
+
+```text
+dashboard/backend/data/dashboard.db
+```
+
+---
+
+# 5. Main architecture
+
+The project is designed as a distributed robot system.
+
+```text
+                         ┌──────────────────────────┐
+                         │      Windows Dev PC      │
+                         │                          │
+                         │ React Dashboard          │
+                         │ FastAPI Backend          │
+                         │ Development / Testing    │
+                         └────────────┬─────────────┘
+                                      │
+                                      │ ROS 2 DDS
+                                      │
+             ┌────────────────────────┼────────────────────────┐
+             │                        │                        │
+             ▼                        ▼                        ▼
+   ┌──────────────────┐    ┌────────────────────┐   ┌──────────────────┐
+   │    NanoPC T6     │    │  Jetson Orin NX   │   │     Sensors      │
+   │                  │    │                    │   │                  │
+   │ Motor control    │    │ Perception         │   │ RealSense D435i │
+   │ ENCOS driver     │    │ Object detection   │   │ LPX-T1M4 LiDAR  │
+   │ ros2_control     │    │ Face recognition   │   │ XVF3800 mic     │
+   │ Power            │    │ Emotion detection  │   │ Speaker         │
+   │ Shutdown         │    │ STT / TTS          │   │ IMU             │
+   │ Safety support   │    │ SLAM               │   │ BMS             │
+   └────────┬─────────┘    └────────────────────┘   └──────────────────┘
+            │
+            │ USB-CAN × 2
+            ▼
+   ┌──────────────────┐
+   │   ENCOS Motors   │
+   │                  │
+   │ 23 command joints│
+   │ Position control │
+   └──────────────────┘
+```
+
+---
+
+# 6. Main computers
+
+## Windows Dev PC
+
+Used for:
+
+- software development
+- WSL2
+- Docker builds
+- dashboard
+- simulation
+- Git
+- offline package preparation
+
+## NanoPC T6
+
+Planned role:
+
+- ENCOS hardware control
+- ros2_control
+- motor communication
+- power monitoring
+- shutdown coordination
+- Futaba interface
+- hardware GPIO
+- low-level robot control
+
+Target OS:
+
+```text
+Ubuntu 22.04 ARM64
+```
+
+## Jetson Orin NX
+
+Planned role:
+
+- perception
+- RealSense processing
+- object detection
+- face recognition
+- emotion recognition
+- speech recognition
+- text-to-speech
+- SLAM
+- AI workloads
+
+Target platform:
+
+```text
+JetPack 6.2.2
+```
+
+---
+
+# 7. ROS 2 configuration
+
+ROS version:
+
+```text
+ROS 2 Humble
+```
+
+Ubuntu:
+
+```text
+Ubuntu 22.04
+```
+
+ROS domain:
+
+```text
+20
+```
+
+Environment:
+
+```bash
+source /opt/ros/humble/setup.bash
+source ~/robot_project/humanoid_robot/ros2_ws/install/setup.bash
+
+export ROS_DOMAIN_ID=20
+export ROS_LOCALHOST_ONLY=0
+```
+
+---
+
+# 8. Build the workspace
+
+## Build everything
+
+```bash
+cd ~/robot_project/humanoid_robot/ros2_ws
+
+source /opt/ros/humble/setup.bash
+
+colcon build \
+  --symlink-install
+```
+
+Then:
+
+```bash
+source ~/robot_project/humanoid_robot/ros2_ws/install/setup.bash
+```
+
+## Build one package
+
+Example:
+
+```bash
+colcon build \
+  --packages-select humanoid_dashboard_bridge \
+  --symlink-install
+```
+
+---
+
+# 9. Robot joints
+
+The robot currently uses:
+
+```text
+23 command joints
+25 state joints
+```
+
+The two extra state-only joints are wrist-yaw joints.
+
+## Left leg
+
+```text
+left_hip_yaw_joint
+left_hip_roll_joint
+left_hip_pitch_joint
+left_knee_joint
+left_ankle_pitch_joint
+left_ankle_roll_joint
+```
+
+## Right leg
+
+```text
+right_hip_yaw_joint
+right_hip_roll_joint
+right_hip_pitch_joint
+right_knee_joint
+right_ankle_pitch_joint
+right_ankle_roll_joint
+```
+
+## Waist
+
+```text
+waist_yaw_joint
+```
+
+## Left arm
+
+```text
+left_shoulder_pitch_joint
+left_shoulder_roll_joint
+left_shoulder_yaw_joint
+left_elbow_joint
+```
+
+## Right arm
+
+```text
+right_shoulder_pitch_joint
+right_shoulder_roll_joint
+right_shoulder_yaw_joint
+right_elbow_joint
+```
+
+## Neck
+
+```text
+neck_yaw_joint
+neck_pitch_joint
+```
+
+## State-only joints
+
+```text
+left_wrist_yaw
+right_wrist_yaw
+```
+
+---
+
+# 10. Motor control
+
+The production controller is:
+
+```text
+JointTrajectoryController
+```
+
+The robot uses **position control**.
+
+Simulation:
+
+```text
+MuJoCo position actuators
+```
+
+Real robot:
+
+```text
+ENCOS internal position control
+```
+
+Control chain:
+
+```text
+Dashboard / Motion Generator
+          ↓
+JointTrajectory
+          ↓
+JointTrajectoryController
+          ↓
+ros2_control
+          ↓
+ENCOS SystemInterface
+          ↓
+USB-CAN
+          ↓
+ENCOS servo motors
+```
+
+---
+
+# 11. ENCOS motor driver
+
+ROS 2 hardware plugin:
+
+```text
+encos_driver/EncosSystemInterface
+```
+
+The real robot is planned to use:
+
+```text
+2 × USB-CAN adapters
+```
+
+Example configuration:
+
+```text
+robot1_2usbcan.yaml
+```
+
+The driver accepts:
+
+```text
+desired position
+desired velocity
+```
+
+and should preserve velocity information from the JointTrajectoryController.
+
+---
+
+# 12. Controllers
+
+Check controllers:
+
+```bash
+ros2 control list_controllers
+```
+
+Typical active controllers:
+
+```text
+joint_state_broadcaster
+pelvis_imu_broadcaster
+position_trajectory_controller
+```
+
+Check interfaces:
+
+```bash
+ros2 control list_hardware_interfaces
+```
+
+Expected command interfaces:
+
+```text
+23 position command interfaces
+```
+
+---
+
+# 13. Main trajectory action
+
+Controller action:
+
+```text
+/position_trajectory_controller/follow_joint_trajectory
+```
+
+Safety-gated application action:
+
+```text
+/humanoid/control/follow_joint_trajectory
+```
+
+Inspect:
+
+```bash
+ros2 action info \
+  /humanoid/control/follow_joint_trajectory
+```
+
+---
+
+# 14. Bumpless motion entry
+
+A very important control rule is:
+
+```text
+q_des(t0) = q_actual(t0)
+```
+
+In simple terms:
+
+> When starting a new motion, begin from the robot's current measured pose.
+
+Do not suddenly jump directly to the first stored pose.
+
+Preferred behavior:
+
+```text
+current measured pose
+        ↓
+smooth bounded transition
+        ↓
+first action pose
+```
+
+This reduces large startup transients.
+
+---
+
+# 15. Motion editor
+
+The dashboard Motion page supports:
+
+- actions
+- poses
+- creating poses
+- deleting poses
+- editing joint values
+- changing transition duration
+- previewing poses
+- executing one pose
+- executing an action
+- stopping an action
+- sequential pose execution
+
+A motion action is basically:
+
+```text
+Action
+├── Pose 1
+├── Pose 2
+├── Pose 3
+└── ...
+```
+
+Each pose contains all 23 command-joint positions.
+
+---
+
+# 16. Single-pose execution
+
+Single pose command path:
+
+```text
+Dashboard
+   ↓
+FastAPI
+   ↓
+/dashboard_bridge/position_trajectory/command
+   ↓
+dashboard_position_trajectory_client
+   ↓
+/humanoid/control/follow_joint_trajectory
+   ↓
+JointTrajectoryController
+```
+
+Main topics:
+
+```text
+/dashboard_bridge/position_trajectory/command
+/dashboard_bridge/position_trajectory/state
+/dashboard_bridge/position_trajectory/cancel
+```
+
+Node:
+
+```text
+/dashboard_position_trajectory_client
+```
+
+---
+
+# 17. Multi-pose action execution
+
+Action path:
+
+```text
+Motions Dashboard
+      ↓
+FastAPI
+      ↓
+/dashboard_bridge/position_action/command
+      ↓
+dashboard_position_action_client
+      ↓
+Pose 1
+      ↓
+dashboard_position_trajectory_client
+      ↓
+JTC
+      ↓
+Pose 2
+      ↓
+...
+```
+
+Node:
+
+```text
+/dashboard_position_action_client
+```
+
+Topics:
+
+```text
+/dashboard_bridge/position_action/command
+/dashboard_bridge/position_action/state
+/dashboard_bridge/position_action/cancel
+```
+
+Current pose handoff delay:
+
+```text
+0.10 s
+```
+
+---
+
+# 18. STOP button and cancellation
+
+The dashboard has a STOP button for position actions.
+
+The cancellation path is:
+
+```text
+STOP button
+    ↓
+POST /api/motions/position/cancel-action
+    ↓
+FastAPI
+    ↓
+/dashboard_bridge/position_action/cancel
+    ↓
+dashboard_position_action_client
+    ↓
+/dashboard_bridge/position_trajectory/cancel
+    ↓
+dashboard_position_trajectory_client
+    ↓
+cancel_goal_async()
+    ↓
+FollowJointTrajectory goal cancellation
+```
+
+Test the cancel API:
+
+```bash
+curl -sS \
+  -X POST \
+  http://127.0.0.1:8000/api/motions/position/cancel-action \
+  -H 'Content-Type: application/json' \
+  -d '{"request_id":"manual-stop-test"}' \
+| python3 -m json.tool
+```
+
+Monitor action cancel:
+
+```bash
+ros2 topic echo \
+  /dashboard_bridge/position_action/cancel \
+  std_msgs/msg/String
+```
+
+Monitor trajectory cancel:
+
+```bash
+ros2 topic echo \
+  /dashboard_bridge/position_trajectory/cancel \
+  std_msgs/msg/String
+```
+
+---
+
+# 19. Safety philosophy
+
+The project intentionally separates:
+
+```text
+physical safety
+software command authorization
+robot monitoring
+dashboard operation
+```
+
+These are not the same thing.
+
+---
+
+# 20. Software motor-command authorization
+
+The software trajectory gate uses:
+
+```text
+JOINT_LIMIT_ONLY
+```
+
+That means trajectory commands are authorized based on joint-limit status.
+
+Do **not** use these as software motor-command interlocks:
+
+```text
+E-stop
+fall state
+thermal status
+```
+
+---
+
+# 21. Physical E-stop
+
+The physical E-stop is the real authority for motor-power removal.
+
+```text
+Physical E-stop
+      ↓
+joint power removed electrically
+```
+
+Important rule:
+
+```text
+depends_on_ros = false
+```
+
+The physical E-stop must still work if ROS 2 is not running.
+
+---
+
+# 22. Fall detector
+
+Node:
+
+```text
+/fall_state_detector_node
+```
+
+Topic:
+
+```text
+/humanoid/state/fall
+```
+
+Current policy:
+
+```text
+observation only
+```
+
+It is not used to authorize or block trajectory commands.
+
+---
+
+# 23. Thermal monitoring
+
+Node:
+
+```text
+/thermal_safety_node
+```
+
+Thermal monitoring is used for:
+
+```text
+dashboard warning
+manual operator response
+```
+
+It is not part of the trajectory authorization gate.
+
+When unsafe, the dashboard should clearly highlight:
+
+- the affected joint
+- temperature
+- joint tab / joint status area
+
+---
+
+# 24. Joint-limit checker
+
+Node:
+
+```text
+/joint_limit_checker_node
+```
+
+Typical status topic:
+
+```text
+/humanoid/safety/joint_limit_status
+```
+
+This is the main software condition used for trajectory authorization.
+
+---
+
+# 25. Position trajectory safety gate
+
+Node:
+
+```text
+/position_trajectory_safety_gate_node
+```
+
+Status topic:
+
+```text
+/humanoid/safety/position_trajectory_gate_status
+```
+
+Authorization policy:
+
+```text
+JOINT_LIMIT_ONLY
+```
+
+---
+
+# 26. State topics
+
+Important robot-state topics include:
+
+```text
+/joint_states
+
+/humanoid/state/contact
+/humanoid/state/fall
+/humanoid/state/floating_base
+```
+
+Important safety/status topics include:
+
+```text
+/humanoid/safety/joint_limit_status
+/humanoid/safety/position_trajectory_gate_status
+/humanoid/safety/estop_status
+```
+
+---
+
+# 27. State-estimation nodes
+
+Typical nodes include:
+
+```text
+/humanoid_floating_base_estimator
+/humanoid_odometry_publisher
+/humanoid_odom_tf_publisher
+/humanoid_pelvis_tf_publisher
+/humanoid_state_aggregator
+/humanoid_state_input_router
+/humanoid_state_to_joint_state
+```
+
+---
+
+# 28. IMU
+
+Primary broadcaster:
+
+```text
+/pelvis_imu_broadcaster
+```
+
+Typical target frequency:
+
+```text
+~250 Hz
+```
+
+Typical measured value during validation:
+
+```text
+249.9 Hz
+```
+
+Dashboard endpoints:
+
+```text
+/api/imu/status
+/api/imu/orientation
+```
+
+---
+
+# 29. Intel RealSense D435i
+
+Camera:
+
+```text
+Intel RealSense D435i
+```
+
+RGB configuration:
+
+```text
+1280 × 720
+30 FPS
+RGB8
+```
+
+Depth configuration:
+
+```text
+848 × 480
+30 FPS
+Z16
+```
+
+Launch files include:
+
+```text
+layer02_03_realsense.launch.py
+layer02_03_realsense_acceptance.launch.py
+```
+
+Dashboard endpoints:
+
+```text
+/api/realsense/rgb/frame
+/api/realsense/depth/frame
+```
+
+---
+
+# 30. LiDAR
+
+LiDAR:
+
+```text
+SLAMTEC LPX-T1M4
+```
+
+Nominal range:
+
+```text
+40 m
+```
+
+Driver:
+
+```text
+sllidar_ros2
+```
+
+Primary topic:
+
+```text
+/lidar/scan
+```
+
+Typical configuration:
+
+```yaml
+udp_ip: 192.168.11.2
+udp_port: 8089
+frame_id: lidar_link
+scan_mode: Sensitivity
+```
+
+Dashboard endpoints:
+
+```text
+/api/lidar/status
+/api/lidar/scan
+```
+
+---
+
+# 31. Microphone array
+
+Hardware:
+
+```text
+Seeed ReSpeaker XVF3800 USB 4-MIC Array
+```
+
+Topics:
+
+```text
+/microphone_array/audio/asr
+/microphone_array/audio/raw
+/microphone_array/doa
+/microphone_array/vad
+```
+
+Typical ASR rate:
+
+```text
+~50 Hz
+```
+
+Dashboard:
+
+```text
+/api/microphone/telemetry
+```
+
+---
+
+# 32. Speaker
+
+Playback topic:
+
+```text
+/speaker/audio/playback
+```
+
+Main nodes:
+
+```text
+/speaker_output
+/speaker_supervisor
+```
+
+Dashboard supports:
+
+- gain
+- mute
+- stop playback
+- playback state
+- device status
+- PCM status
+
+---
+
+# 33. Battery / BMS
+
+Typical values shown in the dashboard:
+
+```text
+battery percentage
+voltage
+current
+temperature
+state
+BMS health
+```
+
+Bridge:
+
+```text
+/dashboard_bms_snapshot_bridge
+```
+
+---
+
+# 34. Power controls
+
+Physical robot controls include:
+
+```text
+E-stop button
+Power button
+Shutdown button
+Boot lamp
+```
+
+Purpose:
+
+```text
+E-stop
+└── physically removes motor power
+
+Power button
+└── switches system / battery power
+
+Shutdown button
+└── graceful computer shutdown request
+
+Boot lamp
+└── indicates robot computer ready
+```
+
+---
+
+# 35. Futaba RC
+
+Hardware:
+
+```text
+Futaba T6K transmitter
+Futaba R7208SB receiver
+```
+
+Interface:
+
+```text
+PWM input capture
+```
+
+Shutdown channel:
+
+```text
+Channel 6
+```
+
+Pulse range:
+
+```text
+800–2200 µs
+```
+
+Publish rate:
+
+```text
+50 Hz
+```
+
+Topics:
+
+```text
+/humanoid/hardware/futaba_state
+/humanoid/hardware/rc_shutdown_request
+```
+
+The RC can request graceful shutdown.
+
+It is **not** the physical E-stop.
+
+---
+
+# 36. MuJoCo simulation
+
+MuJoCo is the main dynamic simulation environment.
+
+Model dimensions:
+
+```text
+nq = 32
+nv = 31
+```
+
+The project also uses browser-side MuJoCo/WASM for dashboard visualization.
+
+Example model:
+
+```text
+/mujoco/asimo/xmls/asimov_integration.xml
+```
+
+---
+
+# 37. Dashboard
+
+The dashboard is made from:
+
+```text
+React + TypeScript frontend
+FastAPI backend
+ROS 2 bridge nodes
+```
+
+Main pages:
+
+```text
+Overview
+Motions
+Joints
+Calibration
+Sensors
+Safety
+Perception
+SLAM
+Log
+Settings
+```
+
+---
+
+# 38. Dashboard layout
+
+Overview layout:
+
+```text
+Row 1
+├── RGB / object stream
+├── Depth stream
+└── Battery / BMS
+
+Row 2
+├── Distributed Health
+├── NanoPC T6
+└── Jetson Orin NX
+
+Row 3
+├── IMU
+├── Joint status
+└── LiDAR
+
+Row 4
+└── XVF3800 microphone array
+```
+
+Robot image:
+
+```text
+dashboard/frontend/robot1.png
+```
+
+Use this project image instead of a generic humanoid image.
+
+---
+
+# 39. Dashboard backend
+
+Backend directory:
+
+```text
+dashboard/backend
+```
+
+Start manually:
+
+```bash
+cd ~/robot_project/humanoid_robot/dashboard/backend
+
+python3 -m uvicorn \
+  app.main:app \
+  --host 0.0.0.0 \
+  --port 8000
+```
+
+Dashboard URL:
+
+```text
+http://127.0.0.1:8000
+```
+
+---
+
+# 40. Dashboard frontend
+
+Frontend directory:
+
+```text
+dashboard/frontend
+```
+
+Build:
+
+```bash
+cd ~/robot_project/humanoid_robot/dashboard/frontend
+
+npm run build
+```
+
+Validate:
+
+```bash
+test -f dist/index.html \
+&& echo "PASS: frontend built"
+```
+
+Production runtime normally uses:
+
+```text
+FastAPI on port 8000
+```
+
+Vite port `4173` is mainly for development/preview and is not needed in the normal production dashboard runtime.
+
+---
+
+# 41. Important dashboard bridge nodes
+
+Typical nodes:
+
+```text
+/dashboard_joint_state_http_forwarder
+/dashboard_position_action_state_http_forwarder
+/dashboard_realsense_rgb_snapshot
+/dashboard_realsense_depth_snapshot
+/dashboard_lidar_snapshot_bridge
+/dashboard_imu_snapshot_bridge
+/dashboard_microphone_snapshot_bridge
+/dashboard_speaker_snapshot_bridge
+/dashboard_bms_snapshot_bridge
+/dashboard_nanopc_compute_snapshot_bridge
+/dashboard_jetson_compute_snapshot_bridge
+/dashboard_distributed_health_snapshot_bridge
+/humanoid_dashboard_bridge
+```
+
+---
+
+# 42. Dashboard API checks
+
+Check backend:
+
+```bash
+curl -sS \
+  http://127.0.0.1:8000/api/telemetry \
+| python3 -m json.tool
+```
+
+Check IMU:
+
+```bash
+curl -sS \
+  http://127.0.0.1:8000/api/imu/status \
+| python3 -m json.tool
+```
+
+Check LiDAR:
+
+```bash
+curl -sS \
+  http://127.0.0.1:8000/api/lidar/status \
+| python3 -m json.tool
+```
+
+---
+
+# 43. Duplicate ROS nodes
+
+Do not run manual copies of nodes that are already started by bringup.
+
+Especially important:
+
+```text
+/dashboard_position_action_client
+/dashboard_position_trajectory_client
+/humanoid_odom_tf_publisher
+```
+
+Check:
+
+```bash
+ros2 node list | sort
+```
+
+If ROS reports duplicate node names, inspect process ownership:
+
+```bash
+ps -eo pid,ppid,tty,lstart,cmd \
+| grep -E \
+'[d]ashboard_position_action_client|[d]ashboard_position_trajectory_client'
+```
+
+Preferred cleanup:
+
+> Go to the terminal where the manual node was started and press `Ctrl+C`.
+
+Avoid broad commands such as:
+
+```text
+pkill -f ...
+```
+
+because they can stop unrelated processes or terminals.
+
+---
+
+# 44. Shutdown system
+
+Typical nodes:
+
+```text
+/shutdown_coordinator_node
+/shutdown_motion_inhibit_node
+/nanopc_shutdown_agent_node
+/jetson_shutdown_agent_node
+```
+
+The goal is to coordinate a clean shutdown across the robot's distributed computers.
+
+---
+
+# 45. Docker
+
+Main image families:
+
+```text
+humanoid/nanopc-t6
+humanoid/jetson-orin-nx
+humanoid/windevpc-dashboard
+```
+
+List images:
+
+```bash
+docker images
+```
+
+Save an image:
+
+```bash
+docker save \
+  -o humanoid_image.tar \
+  humanoid/nanopc-t6:real-arm64
+```
+
+Load an image:
+
+```bash
+docker load \
+  -i humanoid_image.tar
+```
+
+---
+
+# 46. Offline development
+
+The project is designed to support offline robot-site installation.
+
+Preferred workflow:
+
+```text
+Internet-connected Windows PC
+        ↓
+download packages
+        ↓
+store in offline package library
+        ↓
+install from local files in WSL2 / Docker
+        ↓
+deploy to robot
+```
+
+Main package library:
+
+```text
+D:\01.complete\00.MyProject\robot_project\02_OFFLINE_PACKAGE_LIBRARY
+```
+
+---
+
+# 47. Offline ROS 2 packages
+
+AMD64:
+
+```text
+D:\01.complete\00.MyProject\robot_project\
+02_OFFLINE_PACKAGE_LIBRARY\
+01_APT_DEB\
+UBUNTU2204_AMD64_ROS2_HUMBLE\
+debs
+```
+
+ARM64:
+
+```text
+D:\01.complete\00.MyProject\robot_project\
+02_OFFLINE_PACKAGE_LIBRARY\
+01_APT_DEB\
+UBUNTU2204_ARM64_ROS2_HUMBLE\
+debs
+```
+
+---
+
+# 48. Offline Python wheels
+
+```text
+D:\01.complete\00.MyProject\robot_project\
+02_OFFLINE_PACKAGE_LIBRARY\
+02_PYTHON_WHEELS\
+UBUNTU2204_AMD64\
+PY310
+```
+
+---
+
+# 49. Offline Node.js / NPM
+
+Node.js:
+
+```text
+D:\01.complete\00.MyProject\robot_project\
+02_OFFLINE_PACKAGE_LIBRARY\
+03_NODEJS\
+UBUNTU2204_AMD64
+```
+
+NPM cache:
+
+```text
+D:\01.complete\00.MyProject\robot_project\
+02_OFFLINE_PACKAGE_LIBRARY\
+03_NPM\
+UBUNTU2204_AMD64\
+humanoid_dashboard_frontend
+```
+
+---
+
+# 50. Offline Docker images
+
+```text
+D:\01.complete\00.MyProject\robot_project\
+02_OFFLINE_PACKAGE_LIBRARY\
+02_DOCKER_IMAGES
+```
+
+---
+
+# 51. Virtual machines
+
+VirtualBox Ubuntu 22.04 VMs are used while real NanoPC and Jetson hardware are unavailable.
+
+Typical network:
+
+```text
+192.168.142.0/24
+```
+
+Example addresses used during development:
+
+```text
+NanoPC VM : 192.168.142.250
+Windows PC: 192.168.142.231
+Gitea     : 192.168.142.227
+```
+
+---
+
+# 52. Git
+
+Remote repository:
+
+```text
+http://192.168.142.227:3000/RobotDevelopmentTeam/humanoid_robot.git
+```
+
+Check:
+
+```bash
+git remote -v
+```
+
+Typical workflow:
+
+```bash
+git status
+git add .
+git commit -m "describe the change"
+git pull --rebase
+git push
+```
+
+---
+
+# 53. Useful ROS 2 commands
+
+## Nodes
+
+```bash
+ros2 node list
+```
+
+## Topics
+
+```bash
+ros2 topic list
+```
+
+## Topic details
+
+```bash
+ros2 topic info \
+  /dashboard_bridge/position_action/cancel \
+  --verbose
+```
+
+## Node details
+
+```bash
+ros2 node info \
+  /dashboard_position_action_client
+```
+
+## Controllers
+
+```bash
+ros2 control list_controllers
+```
+
+## Hardware interfaces
+
+```bash
+ros2 control list_hardware_interfaces
+```
+
+## Actions
+
+```bash
+ros2 action list
+```
+
+---
+
+# 54. Important topics
+
+```text
+/joint_states
+
+/humanoid/state/contact
+/humanoid/state/fall
+/humanoid/state/floating_base
+
+/humanoid/safety/joint_limit_status
+/humanoid/safety/position_trajectory_gate_status
+/humanoid/safety/estop_status
+
+/humanoid/control/follow_joint_trajectory
+
+/dashboard_bridge/position_action/command
+/dashboard_bridge/position_action/state
+/dashboard_bridge/position_action/cancel
+
+/dashboard_bridge/position_trajectory/command
+/dashboard_bridge/position_trajectory/state
+/dashboard_bridge/position_trajectory/cancel
+
+/lidar/scan
+
+/microphone_array/audio/asr
+/microphone_array/audio/raw
+/microphone_array/doa
+/microphone_array/vad
+
+/speaker/audio/playback
+
+/humanoid/hardware/futaba_state
+/humanoid/hardware/rc_shutdown_request
+```
+
+---
+
+# 55. Important nodes
+
+Depending on which launch file is running, the ROS graph may include:
+
+```text
+/asimov_robot_state_publisher
+/bms_driver_node
+/contact_state_builder_node
+/controller_manager
+
+/dashboard_bms_snapshot_bridge
+/dashboard_distributed_health_snapshot_bridge
+/dashboard_imu_snapshot_bridge
+/dashboard_jetson_compute_snapshot_bridge
+/dashboard_joint_state_http_forwarder
+/dashboard_lidar_snapshot_bridge
+/dashboard_microphone_snapshot_bridge
+/dashboard_nanopc_compute_snapshot_bridge
+/dashboard_position_action_client
+/dashboard_position_action_state_http_forwarder
+/dashboard_position_trajectory_client
+/dashboard_realsense_depth_snapshot
+/dashboard_realsense_rgb_snapshot
+/dashboard_speaker_snapshot_bridge
+/dashboard_thermal_status_snapshot_bridge
+
+/fall_state_detector_node
+
+/humanoid_dashboard_bridge
+/humanoid_floating_base_estimator
+/humanoid_odom_tf_publisher
+/humanoid_odometry_publisher
+/humanoid_pelvis_tf_publisher
+/humanoid_pipeline_watchdog
+/humanoid_state_aggregator
+/humanoid_state_input_router
+/humanoid_state_to_joint_state
+
+/jetson_shutdown_agent_node
+/joint_limit_checker_node
+/joint_state_broadcaster
+/mujoco_control_description_publisher
+/mujoco_ros2_control_node
+/nanopc_shutdown_agent_node
+/pelvis_imu_broadcaster
+/position_trajectory_controller
+/position_trajectory_safety_gate_node
+/power_monitor_node
+/shutdown_coordinator_node
+/shutdown_motion_inhibit_node
+/thermal_safety_node
+```
+
+---
+
+# 56. Validation checklist before motion
+
+Before moving the robot:
+
+- confirm controller is active
+- confirm joint-limit checker is OK
+- confirm measured joint positions are valid
+- confirm all 23 command joints are present
+- confirm joint order is correct
+- confirm there are no duplicate action clients
+- confirm there are no duplicate trajectory clients
+- confirm current pose is used as motion start
+- confirm STOP works
+- use a small safe pose first
+- keep the physical E-stop accessible
+
+---
+
+# 57. Recommended motion test order
+
+Use this order when validating new motion code:
+
+```text
+1. No-motion communication test
+2. STOP with no active goal
+3. Tiny single pose
+4. Slow single pose
+5. STOP during active pose
+6. Two-pose action
+7. Multi-pose action
+8. Bumpless first-pose transition
+9. Standing motion
+10. Walking preparation
+11. Walking sequence
+```
+
+Do not start with a walking test after changing motion-control code.
+
+---
+
+# 58. Current development priorities
+
+Current work includes:
+
+- reliable action STOP
+- end-to-end cancellation validation
+- duplicate-node cleanup
+- motion-start latency analysis
+- bumpless first-pose transition
+- dashboard execution-state synchronization
+- real ENCOS hardware qualification
+- NanoPC deployment
+- Jetson deployment
+- sensor integration
+- SLAM integration
+- perception integration
+- distributed health monitoring
+
+---
+
+# 59. Known issue: action startup delay
+
+If a motion takes a long time to start, inspect:
+
+```text
+Dashboard button
+    ↓
+FastAPI
+    ↓
+ros2 topic publication
+    ↓
+DDS discovery
+    ↓
+position_action_client
+    ↓
+position_trajectory_client
+    ↓
+FollowJointTrajectory goal
+    ↓
+controller
+```
+
+The internal action pose handoff delay is only:
+
+```text
+0.10 s
+```
+
+So a multi-second delay is likely caused somewhere else in the chain.
+
+A future improvement is to replace short-lived `ros2 topic pub --once` subprocess calls with persistent ROS publishers where appropriate.
+
+---
+
+# 60. Known issue: large first motion
+
+If the robot suddenly moves a large distance when an action starts, the most likely reason is:
+
+```text
+current robot pose != first saved pose
+```
+
+Preferred behavior:
+
+```text
+q_actual
+   ↓
+smooth limited transition
+   ↓
+first saved action pose
+```
+
+---
+
+# 61. Project design rules
+
+The most important architectural rules are:
+
+1. Use ROS 2 DDS for robot communication.
+2. Use JointTrajectoryController for production position control.
+3. Use 23 command joints.
+4. Start motion from measured state.
+5. Keep the physical E-stop independent of ROS.
+6. Use joint-limit status for software trajectory authorization.
+7. Keep thermal monitoring separate from motor authorization.
+8. Keep fall detection observation-only.
+9. Treat the dashboard as an engineering interface, not the physical safety authority.
+10. Keep the system deployable offline.
+11. Test in simulation before real hardware where practical.
+12. Avoid duplicate ROS nodes.
+
+---
+
+# 62. Project goal
+
+The final goal is a full humanoid robotics platform where the same software architecture can move smoothly from:
+
+```text
+development
+    ↓
+simulation
+    ↓
+virtual target computers
+    ↓
+real NanoPC / Jetson
+    ↓
+real ENCOS motors
+    ↓
+full robot operation
+```
+
+The project is intended to combine:
+
+```text
+23-joint position control
+ENCOS servo hardware
+state estimation
+balance
+vision
+depth sensing
+LiDAR
+SLAM
+speech
+audio
+perception
+human interaction
+distributed computing
+hardware power management
+physical safety
+web-based engineering tools
+offline deployment
+```
+
+while keeping the control system understandable, testable, and maintainable.
+
+---
+
+# 63. Quick reference
+
+## Workspace
+
+```bash
+cd ~/robot_project/humanoid_robot/ros2_ws
+```
+
+## Environment
+
+```bash
+source /opt/ros/humble/setup.bash
+source ~/robot_project/humanoid_robot/ros2_ws/install/setup.bash
+
+export ROS_DOMAIN_ID=20
+export ROS_LOCALHOST_ONLY=0
 ```
 
 ## Build
 
 ```bash
-cd ~/robot_project/humanoid_robot/ros2_ws
-source /opt/ros/humble/setup.bash
-colcon build --packages-select humanoid_state_processing --symlink-install
-source install/setup.bash
+colcon build --symlink-install
 ```
 
-## Launch
+## Dashboard
 
-System clock:
+```text
+http://127.0.0.1:8000
+```
+
+## Nodes
 
 ```bash
-ros2 launch humanoid_state_processing asimov_validated_tf_pipeline.launch.py use_sim_time:=false
+ros2 node list
 ```
 
-MuJoCo simulation clock:
+## Topics
 
 ```bash
-ros2 launch humanoid_state_processing asimov_validated_tf_pipeline.launch.py use_sim_time:=true
+ros2 topic list
 ```
 
-## Primary executable
+## Controllers
 
 ```bash
-ros2 run humanoid_state_processing humanoid_state_to_joint_state
+ros2 control list_controllers
 ```
 
-## Final closure audit
+## Hardware interfaces
 
 ```bash
-python3 src/humanoid_state_processing/tools/finalize_layer_03_02_tf.py
+ros2 control list_hardware_interfaces
 ```
+
+## Cancel a position action
+
+```bash
+curl -sS \
+  -X POST \
+  http://127.0.0.1:8000/api/motions/position/cancel-action \
+  -H 'Content-Type: application/json' \
+  -d '{"request_id":"manual-stop"}'
+```
+
+---
+
+# 64. Repository
+
+Git server:
+
+```text
+http://192.168.142.227:3000/RobotDevelopmentTeam/humanoid_robot.git
+```
+
+---
+
+# 65. Maintainer
+
+```text
+Humanoid Robot Development Team
+```
+
+---
+
+## Final note
+
+This project is still evolving. Some nodes, topics, endpoints, and target-computer responsibilities may change as real hardware replaces simulation and virtual machines.
+
+When changing control, motion, or safety-related code:
+
+> validate the communication path first, use a small motion second, and only then move to larger robot behaviors.
