@@ -25,6 +25,8 @@ rosidl_generate_interfaces(
 
   "srv/ResolveAction.srv"
   "srv/GetMotionLibraryStatus.srv"
+  "srv/StartAction.srv"
+  "srv/StopAction.srv"
 )
 
 ament_export_dependencies(

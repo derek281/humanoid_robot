@@ -50,6 +50,11 @@ setup(
                 "humanoid_motion_library."
                 "motion_library_server:main"
             ),
+            (
+                "motion_action_executor = "
+                "humanoid_motion_library."
+                "action_executor:main"
+            ),
         ],
     },
 )
