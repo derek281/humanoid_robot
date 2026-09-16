@@ -18,9 +18,9 @@ This adapter does NOT bypass the ROS-side Layer 05-03 safety contract.
 from __future__ import annotations
 
 import json
+import threading
+import time
 import math
-import shlex
-import subprocess
 import uuid
 
 from fastapi import (
@@ -45,13 +45,28 @@ ROS_TOPIC = (
 )
 
 
-ROS_SETUP = (
-    "source /opt/ros/humble/setup.bash"
-    " && "
-    "source "
-    "/home/member1/robot_project/humanoid_robot/"
-    "ros2_ws/install/setup.bash"
-)
+# ============================================================
+# Persistent ROS publisher
+#
+# Previous implementation started:
+#
+#     bash -> source ROS -> ros2 topic pub --once
+#
+# for EVERY Dashboard pose click.
+#
+# That introduced ROS CLI process startup and DDS discovery
+# latency for every pose command.
+#
+# The publisher below is created once and then reused.
+# ============================================================
+
+_ROS_LOCK = threading.Lock()
+
+_ROS_NODE = None
+_ROS_PUBLISHER = None
+_ROS_RCLPY = None
+_ROS_STRING_TYPE = None
+
 
 
 POSITION_COMMAND_JOINTS = (
@@ -261,75 +276,174 @@ def _preflight(
     }
 
 
+def _get_ros_publisher():
+    """Create the ROS publisher once and reuse it.
+
+    No ros2 CLI subprocess is started per request.
+    """
+
+    global _ROS_NODE
+    global _ROS_PUBLISHER
+    global _ROS_RCLPY
+    global _ROS_STRING_TYPE
+
+
+    with _ROS_LOCK:
+
+        if (
+            _ROS_NODE is not None
+            and
+            _ROS_PUBLISHER is not None
+        ):
+            return (
+                _ROS_NODE,
+                _ROS_PUBLISHER,
+                _ROS_STRING_TYPE,
+            )
+
+
+        try:
+
+            import rclpy
+
+            from std_msgs.msg import String
+
+        except Exception as exc:
+
+            raise HTTPException(
+                status_code=503,
+                detail={
+                    "error":
+                        "ros_python_import_failed",
+
+                    "message":
+                        str(
+                            exc
+                        ),
+                },
+            ) from exc
+
+
+        try:
+
+            if not rclpy.ok():
+
+                rclpy.init(
+                    args=None,
+                )
+
+
+            node = rclpy.create_node(
+                "dashboard_position_pose_api_publisher"
+            )
+
+
+            publisher = node.create_publisher(
+                String,
+                ROS_TOPIC,
+                10,
+            )
+
+
+            _ROS_RCLPY = rclpy
+            _ROS_STRING_TYPE = String
+            _ROS_NODE = node
+            _ROS_PUBLISHER = publisher
+
+
+            # On the very first command only, give DDS a very
+            # short opportunity to discover the persistent
+            # position-trajectory subscriber.
+            #
+            # This is bounded to 0.5 s, instead of launching
+            # ros2 topic pub and potentially waiting seconds.
+            deadline = (
+                time.monotonic()
+                +
+                0.5
+            )
+
+
+            while (
+                publisher.get_subscription_count()
+                == 0
+                and
+                time.monotonic()
+                <
+                deadline
+            ):
+
+                time.sleep(
+                    0.01
+                )
+
+
+            return (
+                node,
+                publisher,
+                String,
+            )
+
+
+        except HTTPException:
+            raise
+
+        except Exception as exc:
+
+            raise HTTPException(
+                status_code=503,
+                detail={
+                    "error":
+                        "persistent_ros_publisher_init_failed",
+
+                    "message":
+                        str(
+                            exc
+                        ),
+                },
+            ) from exc
+
+
+
 def _publish_ros_command(
-    payload,
+    payload: dict,
 ):
+    """Immediately publish one pose command.
 
-    payload_json = json.dumps(
-        payload,
-        separators=(
-            ",",
-            ":",
-        ),
-    )
+    The publisher is persistent, so this path avoids:
 
+        shell startup
+        ROS environment sourcing
+        ros2 CLI startup
+        repeated DDS discovery
+    """
 
-    ros_message = json.dumps(
-        {
-            "data":
-                payload_json,
-        },
-        separators=(
-            ",",
-            ":",
-        ),
-    )
-
-
-    command = (
-        ROS_SETUP
-        +
-        " && "
-        "ros2 topic pub --once "
-        +
-        shlex.quote(
-            ROS_TOPIC
-        )
-        +
-        " std_msgs/msg/String "
-        +
-        shlex.quote(
-            ros_message
-        )
-    )
+    (
+        _node,
+        publisher,
+        String,
+    ) = _get_ros_publisher()
 
 
     try:
 
-        result = subprocess.run(
-            [
-                "/bin/bash",
-                "-lc",
-                command,
-            ],
-            text=True,
-            capture_output=True,
-            timeout=8.0,
+        ros_message = String()
+
+        ros_message.data = json.dumps(
+            payload,
+            separators=(
+                ",",
+                ":",
+            ),
         )
 
 
-    except subprocess.TimeoutExpired as exc:
-
-        raise HTTPException(
-            status_code=503,
-            detail={
-                "error":
-                    "position_trajectory_publish_timeout",
-            },
-        ) from exc
+        publisher.publish(
+            ros_message
+        )
 
 
-    if result.returncode != 0:
+    except Exception as exc:
 
         raise HTTPException(
             status_code=503,
@@ -337,12 +451,13 @@ def _publish_ros_command(
                 "error":
                     "position_trajectory_publish_failed",
 
-                "stderr":
-                    result.stderr[
-                        -1500:
-                    ],
+                "message":
+                    str(
+                        exc
+                    ),
             },
-        )
+        ) from exc
+
 
 
 @router.get(
