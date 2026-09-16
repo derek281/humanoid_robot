@@ -25,6 +25,11 @@ from app.pose_ros_execution_api import (
     execute_saved_pose,
 )
 from pydantic import BaseModel, Field
+from .position_action_execution_api import (
+    position_action_execution_status,
+    execute_position_action,
+    cancel_position_action,
+)
 
 import inspect
 
@@ -92,6 +97,12 @@ from app.position_action_state_api import (
 app = FastAPI(
     title="Humanoid Dashboard API",
     version="0.2.0",
+)
+
+app.add_api_route(
+    "/api/motions/position/cancel-action",
+    cancel_position_action,
+    methods=["POST"],
 )
 
 # Dashboard 02-77 error handlers
