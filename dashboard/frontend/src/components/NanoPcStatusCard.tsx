@@ -476,28 +476,6 @@ export function NanoPcStatusCard() {
           </strong>
         </div>
 
-
-        <div>
-          <span>
-            Physical NanoPC
-          </span>
-
-          <strong>
-            false
-          </strong>
-        </div>
-
-
-        <div>
-          <span>
-            Physical transport
-          </span>
-
-          <strong>
-            false
-          </strong>
-        </div>
-
       </div>
 
 
