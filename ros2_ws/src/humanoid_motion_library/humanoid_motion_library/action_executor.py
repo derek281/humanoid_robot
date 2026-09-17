@@ -7,6 +7,9 @@ import sqlite3
 import threading
 import time
 import uuid
+from pathlib import Path
+
+import yaml
 
 import rclpy
 
@@ -103,6 +106,16 @@ class ActionExecutor(Node):
         # Disabled by default. With bias_max_rad=0.0 this path
         # cannot modify trajectory positions.
         self.declare_parameter(
+            "friction_compensation_config_path",
+            (
+                "/home/member1/robot_project/"
+                "humanoid_robot/ros2_ws/src/"
+                "humanoid_motion_library/config/"
+                "friction_compensation.yaml"
+            ),
+        )
+
+        self.declare_parameter(
             "friction_compensation_enabled",
             False,
         )
@@ -158,6 +171,8 @@ class ActionExecutor(Node):
                 position_deadband_rad=0.0005,
             )
         )
+
+        self._load_friction_compensation_config()
 
         self._lock = threading.RLock()
 
@@ -423,6 +438,188 @@ class ActionExecutor(Node):
         )
 
 
+    def _load_friction_compensation_config(
+        self,
+    ):
+
+        config_path = str(
+            self.get_parameter(
+                "friction_compensation_config_path"
+            ).value
+        )
+
+        path = Path(
+            config_path
+        )
+
+        if not path.is_file():
+            raise ValueError(
+                "friction compensation config "
+                f"does not exist: {config_path}"
+            )
+
+        with path.open(
+            "r",
+            encoding="utf-8",
+        ) as stream:
+            data = yaml.safe_load(
+                stream
+            )
+
+        if not isinstance(data, dict):
+            raise ValueError(
+                "friction compensation config "
+                "must be a mapping"
+            )
+
+        if (
+            data.get("schema")
+            !=
+            "humanoid.friction-compensation.v1"
+        ):
+            raise ValueError(
+                "invalid friction compensation schema"
+            )
+
+        global_enabled = bool(
+            data.get(
+                "enabled",
+                False,
+            )
+        )
+
+        defaults = data.get(
+            "defaults",
+            {},
+        )
+
+        joints = data.get(
+            "joints",
+            {},
+        )
+
+        if not isinstance(joints, dict):
+            raise ValueError(
+                "friction compensation joints "
+                "must be a mapping"
+            )
+
+        missing = [
+            name
+            for name in COMMAND_JOINTS
+            if name not in joints
+        ]
+
+        extra = [
+            name
+            for name in joints
+            if name not in COMMAND_JOINTS
+        ]
+
+        if missing:
+            raise ValueError(
+                "friction compensation config "
+                f"missing joints: {missing}"
+            )
+
+        if extra:
+            raise ValueError(
+                "friction compensation config "
+                f"contains unexpected joints: {extra}"
+            )
+
+        configs = {}
+
+        for joint_name in COMMAND_JOINTS:
+
+            joint_cfg = joints[
+                joint_name
+            ]
+
+            if not isinstance(
+                joint_cfg,
+                dict,
+            ):
+                raise ValueError(
+                    f"invalid config for {joint_name}"
+                )
+
+            joint_enabled = bool(
+                joint_cfg.get(
+                    "enabled",
+                    defaults.get(
+                        "enabled",
+                        False,
+                    ),
+                )
+            )
+
+            configs[joint_name] = (
+                FrictionCompensationConfig(
+                    enabled=(
+                        global_enabled
+                        and
+                        joint_enabled
+                    ),
+                    bias_max_rad=float(
+                        joint_cfg.get(
+                            "bias_max_rad",
+                            defaults.get(
+                                "bias_max_rad",
+                                0.0,
+                            ),
+                        )
+                    ),
+                    velocity_scale_rad_s=float(
+                        joint_cfg.get(
+                            "velocity_scale_rad_s",
+                            defaults.get(
+                                "velocity_scale_rad_s",
+                                0.01,
+                            ),
+                        )
+                    ),
+                    velocity_deadband_rad_s=float(
+                        joint_cfg.get(
+                            "velocity_deadband_rad_s",
+                            defaults.get(
+                                "velocity_deadband_rad_s",
+                                0.0005,
+                            ),
+                        )
+                    ),
+                    position_deadband_rad=float(
+                        joint_cfg.get(
+                            "position_deadband_rad",
+                            defaults.get(
+                                "position_deadband_rad",
+                                0.0005,
+                            ),
+                        )
+                    ),
+                )
+            )
+
+        self._friction_compensation_configs = (
+            configs
+        )
+
+        enabled_joints = [
+            name
+            for name, cfg
+            in configs.items()
+            if cfg.enabled
+        ]
+
+        self.get_logger().info(
+            "friction compensation config loaded: "
+            f"joint_count={len(configs)} "
+            f"global_enabled={global_enabled} "
+            f"enabled_joint_count="
+            f"{len(enabled_joints)}"
+        )
+
+
     def _build_trajectory(
         self,
         steps,
@@ -437,18 +634,6 @@ class ActionExecutor(Node):
         cumulative = 0.0
 
         previous_positions = None
-
-        compensation_joint_index = None
-
-        if (
-            self._friction_compensation_joint
-            in COMMAND_JOINTS
-        ):
-            compensation_joint_index = (
-                COMMAND_JOINTS.index(
-                    self._friction_compensation_joint
-                )
-            )
 
         for step_index, step in enumerate(steps):
 
@@ -466,60 +651,56 @@ class ActionExecutor(Node):
                 original_positions
             )
 
-            # Internal segment velocity is used only for
-            # friction compensation.
-            #
-            # We intentionally do NOT populate
-            # JointTrajectoryPoint.velocities here, so this
-            # change does not alter existing JTC interpolation
-            # semantics.
-            if (
-                previous_positions is not None
-                and
-                compensation_joint_index is not None
-                and
-                duration > 0.0
-            ):
+            # The first point is intentionally left
+            # uncompensated because no previous trajectory
+            # point exists from which to calculate dq_des.
+            if previous_positions is not None:
 
-                joint_index = (
-                    compensation_joint_index
-                )
+                for joint_index, joint_name in enumerate(
+                    COMMAND_JOINTS
+                ):
 
-                dq_des_rad_s = (
-                    (
-                        original_positions[joint_index]
-                        -
-                        previous_positions[joint_index]
-                    )
-                    /
-                    duration
-                )
-
-                result = (
-                    compensate_position_velocity_only(
-                        q_des_rad=(
+                    dq_des_rad_s = (
+                        (
                             original_positions[
                                 joint_index
                             ]
-                        ),
-                        dq_des_rad_s=(
-                            dq_des_rad_s
-                        ),
-                        config=(
-                            self._friction_compensation_config
-                        ),
+                            -
+                            previous_positions[
+                                joint_index
+                            ]
+                        )
+                        /
+                        duration
                     )
-                )
 
-                output_positions[
-                    joint_index
-                ] = (
-                    result.q_compensated_rad
-                )
+                    config = (
+                        self._friction_compensation_configs[
+                            joint_name
+                        ]
+                    )
 
-            point = (
-                JointTrajectoryPoint()
-            )
+                    result = (
+                        compensate_position_velocity_only(
+                            q_des_rad=(
+                                original_positions[
+                                    joint_index
+                                ]
+                            ),
+                            dq_des_rad_s=(
+                                dq_des_rad_s
+                            ),
+                            config=config,
+                        )
+                    )
+
+                    output_positions[
+                        joint_index
+                    ] = (
+                        result.q_compensated_rad
+                    )
+
+            point = JointTrajectoryPoint()
 
             point.positions = (
                 output_positions
@@ -557,9 +738,9 @@ class ActionExecutor(Node):
                 point
             )
 
-            # Use the original database pose as the reference for
-            # the next segment. Never accumulate compensation bias
-            # from one trajectory point into the next.
+            # Always use original database positions for
+            # calculating the next segment velocity.
+            # Never accumulate friction bias.
             previous_positions = (
                 original_positions
             )
