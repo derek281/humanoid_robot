@@ -171,6 +171,22 @@ class StandingPositionBalanceNode(Node):
             0.05
         )
 
+
+        self.declare_parameter(
+            'pitch_kp',
+            0.20
+        )
+
+        self.declare_parameter(
+            'pitch_kd',
+            0.02
+        )
+
+        self.declare_parameter(
+            'pitch_control_output_limit_rad',
+            0.05
+        )
+
         self.declare_parameter(
             'joint_state_timeout_sec',
             0.10
@@ -268,6 +284,15 @@ class StandingPositionBalanceNode(Node):
         self.roll_control_output_rad = 0.0
 
         self.roll_control_output_saturated = False
+
+
+        self.pitch_control_p_term_rad = 0.0
+        self.pitch_control_d_term_rad = 0.0
+
+        self.pitch_control_output_unclamped_rad = 0.0
+        self.pitch_control_output_rad = 0.0
+
+        self.pitch_control_output_saturated = False
 
         self.orientation_reference_initialized = False
         self.nominal_reference_initialized = False
@@ -1017,6 +1042,125 @@ class StandingPositionBalanceNode(Node):
         )
 
 
+    def update_pitch_pd_controller(self):
+
+        #
+        # Section 05-06.12:
+        #
+        # Compute pitch PD output only.
+        #
+        # DO NOT apply this output to joints yet.
+        #
+        self.pitch_control_p_term_rad = 0.0
+        self.pitch_control_d_term_rad = 0.0
+
+        self.pitch_control_output_unclamped_rad = 0.0
+        self.pitch_control_output_rad = 0.0
+
+        self.pitch_control_output_saturated = False
+
+        #
+        # Only calculate while ACTIVE.
+        #
+        if self.balance_state != BALANCE_STATE_ACTIVE:
+            return
+
+        if not self.orientation_reference_initialized:
+            return
+
+        if not self.imu_orientation_valid:
+            return
+
+        if not self.imu_angular_velocity_valid:
+            return
+
+        kp = float(
+            self.get_parameter(
+                'pitch_kp'
+            ).value
+        )
+
+        kd = float(
+            self.get_parameter(
+                'pitch_kd'
+            ).value
+        )
+
+        output_limit = abs(
+            float(
+                self.get_parameter(
+                    'pitch_control_output_limit_rad'
+                ).value
+            )
+        )
+
+        #
+        # P:
+        #
+        # e_theta = theta_ref - theta
+        #
+        p_term = (
+            kp
+            * self.pitch_error_filtered_rad
+        )
+
+        #
+        # D:
+        #
+        # desired pitch rate = 0
+        #
+        # rate error = -pitch_rate
+        #
+        d_term = (
+            -kd
+            * self.pitch_rate
+        )
+
+        if not (
+            math.isfinite(p_term)
+            and math.isfinite(d_term)
+        ):
+            return
+
+        raw_output = (
+            p_term
+            + d_term
+        )
+
+        if not math.isfinite(raw_output):
+            return
+
+        if output_limit > 0.0:
+
+            output = max(
+                -output_limit,
+                min(
+                    output_limit,
+                    raw_output,
+                ),
+            )
+
+        else:
+
+            output = raw_output
+
+        self.pitch_control_p_term_rad = p_term
+        self.pitch_control_d_term_rad = d_term
+
+        self.pitch_control_output_unclamped_rad = (
+            raw_output
+        )
+
+        self.pitch_control_output_rad = (
+            output
+        )
+
+        self.pitch_control_output_saturated = (
+            abs(output - raw_output)
+            > 1.0e-12
+        )
+
+
     def set_balance_state(
         self,
         new_state: str,
@@ -1533,6 +1677,46 @@ class StandingPositionBalanceNode(Node):
             'roll_control_applied_to_joints':
                 False,
 
+
+            'pitch_kp':
+                float(
+                    self.get_parameter(
+                        'pitch_kp'
+                    ).value
+                ),
+
+            'pitch_kd':
+                float(
+                    self.get_parameter(
+                        'pitch_kd'
+                    ).value
+                ),
+
+            'pitch_control_p_term_rad':
+                self.pitch_control_p_term_rad,
+
+            'pitch_control_d_term_rad':
+                self.pitch_control_d_term_rad,
+
+            'pitch_control_output_unclamped_rad':
+                self.pitch_control_output_unclamped_rad,
+
+            'pitch_control_output_rad':
+                self.pitch_control_output_rad,
+
+            'pitch_control_output_limit_rad':
+                float(
+                    self.get_parameter(
+                        'pitch_control_output_limit_rad'
+                    ).value
+                ),
+
+            'pitch_control_output_saturated':
+                self.pitch_control_output_saturated,
+
+            'pitch_control_applied_to_joints':
+                False,
+
             'joint_state_valid':
                 bool(joint_valid),
 
@@ -1727,6 +1911,7 @@ class StandingPositionBalanceNode(Node):
         self.update_pitch_error_estimate()
 
         self.update_roll_pd_controller()
+        self.update_pitch_pd_controller()
 
         if (
             self.initialized
