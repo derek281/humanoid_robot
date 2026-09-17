@@ -144,6 +144,17 @@ class StandingPositionBalanceNode(Node):
             0.25
         )
 
+
+        self.declare_parameter(
+            'pitch_error_deadband_rad',
+            0.001
+        )
+
+        self.declare_parameter(
+            'pitch_error_limit_rad',
+            0.25
+        )
+
         self.declare_parameter(
             'joint_state_timeout_sec',
             0.10
@@ -225,6 +236,13 @@ class StandingPositionBalanceNode(Node):
 
         self.roll_error_deadband_active = False
         self.roll_error_saturated = False
+
+
+        self.pitch_error_raw_rad = 0.0
+        self.pitch_error_filtered_rad = 0.0
+
+        self.pitch_error_deadband_active = False
+        self.pitch_error_saturated = False
 
         self.orientation_reference_initialized = False
         self.nominal_reference_initialized = False
@@ -765,6 +783,98 @@ class StandingPositionBalanceNode(Node):
         )
 
 
+    def update_pitch_error_estimate(self):
+
+        #
+        # Pitch error is meaningful only after
+        # orientation reference initialization.
+        #
+        if not self.orientation_reference_initialized:
+
+            self.pitch_error_raw_rad = 0.0
+            self.pitch_error_filtered_rad = 0.0
+
+            self.pitch_error_deadband_active = False
+            self.pitch_error_saturated = False
+
+            return
+
+        raw_error = (
+            float(self.pitch_reference)
+            - float(self.pitch)
+        )
+
+        if not math.isfinite(raw_error):
+
+            self.pitch_error_raw_rad = 0.0
+            self.pitch_error_filtered_rad = 0.0
+
+            self.pitch_error_deadband_active = False
+            self.pitch_error_saturated = False
+
+            return
+
+        self.pitch_error_raw_rad = raw_error
+
+        deadband = abs(
+            float(
+                self.get_parameter(
+                    'pitch_error_deadband_rad'
+                ).value
+            )
+        )
+
+        limit = abs(
+            float(
+                self.get_parameter(
+                    'pitch_error_limit_rad'
+                ).value
+            )
+        )
+
+        #
+        # Deadband.
+        #
+        if abs(raw_error) <= deadband:
+
+            filtered_error = 0.0
+            self.pitch_error_deadband_active = True
+
+        else:
+
+            filtered_error = math.copysign(
+                abs(raw_error) - deadband,
+                raw_error,
+            )
+
+            self.pitch_error_deadband_active = False
+
+        #
+        # Diagnostic pitch-error limit.
+        #
+        if limit > 0.0:
+
+            limited_error = max(
+                -limit,
+                min(
+                    limit,
+                    filtered_error,
+                ),
+            )
+
+        else:
+            limited_error = filtered_error
+
+        self.pitch_error_saturated = (
+            abs(limited_error - filtered_error)
+            > 1.0e-12
+        )
+
+        self.pitch_error_filtered_rad = (
+            limited_error
+        )
+
+
     def set_balance_state(
         self,
         new_state: str,
@@ -1203,12 +1313,43 @@ class StandingPositionBalanceNode(Node):
                 self.roll_error_saturated,
 
             'pitch_error_rad':
-                (
-                    self.pitch_reference
-                    - self.pitch
-                    if self.orientation_reference_initialized
-                    else 0.0
+                self.pitch_error_raw_rad,
+
+            'pitch_error_raw_rad':
+                self.pitch_error_raw_rad,
+
+            'pitch_error_filtered_rad':
+                self.pitch_error_filtered_rad,
+
+            'pitch_error_deg':
+                math.degrees(
+                    self.pitch_error_raw_rad
                 ),
+
+            'pitch_error_filtered_deg':
+                math.degrees(
+                    self.pitch_error_filtered_rad
+                ),
+
+            'pitch_error_deadband_rad':
+                float(
+                    self.get_parameter(
+                        'pitch_error_deadband_rad'
+                    ).value
+                ),
+
+            'pitch_error_limit_rad':
+                float(
+                    self.get_parameter(
+                        'pitch_error_limit_rad'
+                    ).value
+                ),
+
+            'pitch_error_deadband_active':
+                self.pitch_error_deadband_active,
+
+            'pitch_error_saturated':
+                self.pitch_error_saturated,
 
             'joint_state_valid':
                 bool(joint_valid),
@@ -1401,6 +1542,7 @@ class StandingPositionBalanceNode(Node):
         )
 
         self.update_roll_error_estimate()
+        self.update_pitch_error_estimate()
 
         if (
             self.initialized
