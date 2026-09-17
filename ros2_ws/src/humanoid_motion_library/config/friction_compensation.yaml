@@ -1,0 +1,27 @@
+schema: humanoid.friction-compensation.v1
+owner: layer_09_07_07C
+
+# Keep disabled until real ENCOS breakaway testing is complete.
+enabled: false
+
+mode: position_bias
+
+defaults:
+  enabled: false
+
+  # Initially zero. Do not tune this from MuJoCo.
+  bias_max_rad: 0.0
+
+  velocity_scale_rad_s: 0.01
+
+  velocity_deadband_rad_s: 0.0005
+  position_deadband_rad: 0.0005
+
+joints:
+
+  left_elbow_joint:
+    enabled: false
+    bias_max_rad: 0.0
+    velocity_scale_rad_s: 0.01
+    velocity_deadband_rad_s: 0.0005
+    position_deadband_rad: 0.0005

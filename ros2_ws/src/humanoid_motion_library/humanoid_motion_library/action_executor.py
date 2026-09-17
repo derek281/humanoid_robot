@@ -26,6 +26,13 @@ from humanoid_motion_interfaces.srv import (
     StopAction,
 )
 
+from humanoid_motion_library.friction_compensation import (
+    FrictionCompensationConfig,
+    compensate_position_velocity_only,
+)
+
+
+
 
 COMMAND_JOINTS = [
     "left_hip_pitch_joint",
@@ -88,6 +95,68 @@ class ActionExecutor(Node):
             self.get_parameter(
                 "public_action"
             ).value
+        )
+
+        # Layer 09-07.07.07C:
+        # low-speed friction compensation.
+        #
+        # Disabled by default. With bias_max_rad=0.0 this path
+        # cannot modify trajectory positions.
+        self.declare_parameter(
+            "friction_compensation_enabled",
+            False,
+        )
+
+        self.declare_parameter(
+            "friction_compensation_joint",
+            "left_elbow_joint",
+        )
+
+        self.declare_parameter(
+            "friction_compensation_bias_max_rad",
+            0.0,
+        )
+
+        self.declare_parameter(
+            "friction_compensation_velocity_scale_rad_s",
+            0.01,
+        )
+
+        self.declare_parameter(
+            "friction_compensation_velocity_deadband_rad_s",
+            0.0005,
+        )
+
+        self._friction_compensation_joint = str(
+            self.get_parameter(
+                "friction_compensation_joint"
+            ).value
+        )
+
+        self._friction_compensation_config = (
+            FrictionCompensationConfig(
+                enabled=bool(
+                    self.get_parameter(
+                        "friction_compensation_enabled"
+                    ).value
+                ),
+                bias_max_rad=float(
+                    self.get_parameter(
+                        "friction_compensation_bias_max_rad"
+                    ).value
+                ),
+                velocity_scale_rad_s=float(
+                    self.get_parameter(
+                        "friction_compensation_velocity_scale_rad_s"
+                    ).value
+                ),
+                velocity_deadband_rad_s=float(
+                    self.get_parameter(
+                        "friction_compensation_velocity_deadband_rad_s"
+                    ).value
+                ),
+                position_deadband_rad=0.0005,
+            )
         )
 
         self._lock = threading.RLock()
@@ -367,18 +436,93 @@ class ActionExecutor(Node):
 
         cumulative = 0.0
 
-        for step in steps:
+        previous_positions = None
 
-            cumulative += float(
+        compensation_joint_index = None
+
+        if (
+            self._friction_compensation_joint
+            in COMMAND_JOINTS
+        ):
+            compensation_joint_index = (
+                COMMAND_JOINTS.index(
+                    self._friction_compensation_joint
+                )
+            )
+
+        for step_index, step in enumerate(steps):
+
+            duration = float(
                 step["duration"]
             )
+
+            cumulative += duration
+
+            original_positions = list(
+                step["positions"]
+            )
+
+            output_positions = list(
+                original_positions
+            )
+
+            # Internal segment velocity is used only for
+            # friction compensation.
+            #
+            # We intentionally do NOT populate
+            # JointTrajectoryPoint.velocities here, so this
+            # change does not alter existing JTC interpolation
+            # semantics.
+            if (
+                previous_positions is not None
+                and
+                compensation_joint_index is not None
+                and
+                duration > 0.0
+            ):
+
+                joint_index = (
+                    compensation_joint_index
+                )
+
+                dq_des_rad_s = (
+                    (
+                        original_positions[joint_index]
+                        -
+                        previous_positions[joint_index]
+                    )
+                    /
+                    duration
+                )
+
+                result = (
+                    compensate_position_velocity_only(
+                        q_des_rad=(
+                            original_positions[
+                                joint_index
+                            ]
+                        ),
+                        dq_des_rad_s=(
+                            dq_des_rad_s
+                        ),
+                        config=(
+                            self._friction_compensation_config
+                        ),
+                    )
+                )
+
+                output_positions[
+                    joint_index
+                ] = (
+                    result.q_compensated_rad
+                )
 
             point = (
                 JointTrajectoryPoint()
             )
 
-            point.positions = list(
-                step["positions"]
+            point.positions = (
+                output_positions
             )
 
             seconds = int(
@@ -411,6 +555,13 @@ class ActionExecutor(Node):
 
             trajectory.points.append(
                 point
+            )
+
+            # Use the original database pose as the reference for
+            # the next segment. Never accumulate compensation bias
+            # from one trajectory point into the next.
+            previous_positions = (
+                original_positions
             )
 
         return trajectory
