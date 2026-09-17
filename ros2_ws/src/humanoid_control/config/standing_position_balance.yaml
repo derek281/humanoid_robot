@@ -76,6 +76,11 @@ standing_position_balance_node:
     command_source_selected: false
 
 
+    joint_limit_interlock_enabled: true
+    joint_limit_status_topic: "/humanoid/safety/joint_limit_status"
+    joint_limit_status_timeout_sec: 0.50
+
+
 
 
 

@@ -321,6 +321,22 @@ class StandingPositionBalanceNode(Node):
             False
         )
 
+
+        self.declare_parameter(
+            'joint_limit_interlock_enabled',
+            True
+        )
+
+        self.declare_parameter(
+            'joint_limit_status_topic',
+            '/humanoid/safety/joint_limit_status'
+        )
+
+        self.declare_parameter(
+            'joint_limit_status_timeout_sec',
+            0.50
+        )
+
         self.declare_parameter(
             'joint_state_timeout_sec',
             0.10
@@ -558,6 +574,18 @@ class StandingPositionBalanceNode(Node):
 
         self.source_transfer_max_position_jump_rad = 0.0
 
+
+        self.joint_limit_status_received = False
+        self.joint_limit_status_valid = False
+        self.joint_limit_status_name = 'UNKNOWN'
+        self.joint_limit_status_reason = 'NOT_RECEIVED'
+
+        self.joint_limit_status_last_time_sec = None
+        self.joint_limit_status_age_sec = float('inf')
+
+        self.joint_limit_interlock_authorized = False
+        self.joint_limit_interlock_reason = 'NOT_EVALUATED'
+
         self.orientation_reference_initialized = False
         self.nominal_reference_initialized = False
 
@@ -616,6 +644,17 @@ class StandingPositionBalanceNode(Node):
         status_topic = self.get_parameter(
             'status_topic'
         ).value
+
+        self.joint_limit_status_sub = self.create_subscription(
+            String,
+            str(
+                self.get_parameter(
+                    'joint_limit_status_topic'
+                ).value
+            ),
+            self.joint_limit_status_callback,
+            10,
+        )
 
         self.create_subscription(
             JointState,
@@ -3002,12 +3041,20 @@ class StandingPositionBalanceNode(Node):
                 BALANCE_STATE_HOLD,
                 BALANCE_STATE_ACTIVE,
             )
+            and self.joint_limit_interlock_authorized
         )
 
         if not self.command_source_eligible:
-            self.command_source_reason = (
-                'BALANCE_STATE_NOT_ELIGIBLE'
-            )
+
+            if not self.joint_limit_interlock_authorized:
+                self.command_source_reason = (
+                    'JOINT_LIMIT_INTERLOCK_BLOCKED'
+                )
+            else:
+                self.command_source_reason = (
+                    'BALANCE_STATE_NOT_ELIGIBLE'
+                )
+
             return
 
         #
@@ -3041,6 +3088,148 @@ class StandingPositionBalanceNode(Node):
             self.command_source_reason = 'SELECTED'
         else:
             self.command_source_reason = 'AVAILABLE_NOT_SELECTED'
+
+
+    def joint_limit_status_callback(self, msg):
+
+        self.joint_limit_status_received = True
+        self.joint_limit_status_valid = False
+        self.joint_limit_status_reason = 'INVALID_MESSAGE'
+
+        now_sec = (
+            self.get_clock().now().nanoseconds
+            * 1.0e-9
+        )
+
+        self.joint_limit_status_last_time_sec = (
+            now_sec
+        )
+
+        try:
+            data = json.loads(
+                msg.data
+            )
+        except Exception:
+            self.joint_limit_status_name = 'INVALID'
+            self.joint_limit_status_reason = (
+                'JSON_DECODE_ERROR'
+            )
+            return
+
+        status_name = str(
+            data.get(
+                'limit_status_name',
+                'UNKNOWN',
+            )
+        ).upper()
+
+        valid_names = {
+            'UNKNOWN',
+            'OK',
+            'WARNING',
+            'VIOLATION',
+            'INVALID',
+        }
+
+        if status_name not in valid_names:
+            self.joint_limit_status_name = 'INVALID'
+            self.joint_limit_status_reason = (
+                'UNKNOWN_STATUS_NAME'
+            )
+            return
+
+        self.joint_limit_status_name = (
+            status_name
+        )
+
+        self.joint_limit_status_valid = True
+        self.joint_limit_status_reason = 'OK'
+
+
+    def update_joint_limit_interlock(self):
+
+        self.joint_limit_interlock_authorized = False
+        self.joint_limit_interlock_reason = (
+            'NOT_AUTHORIZED'
+        )
+
+        enabled = bool(
+            self.get_parameter(
+                'joint_limit_interlock_enabled'
+            ).value
+        )
+
+        if not enabled:
+            self.joint_limit_interlock_reason = (
+                'INTERLOCK_DISABLED'
+            )
+            return
+
+        if not self.joint_limit_status_received:
+            self.joint_limit_interlock_reason = (
+                'STATUS_NOT_RECEIVED'
+            )
+            return
+
+        if not self.joint_limit_status_valid:
+            self.joint_limit_interlock_reason = (
+                'STATUS_INVALID'
+            )
+            return
+
+        if (
+            self.joint_limit_status_last_time_sec
+            is None
+        ):
+            self.joint_limit_interlock_reason = (
+                'STATUS_TIMESTAMP_MISSING'
+            )
+            return
+
+        now_sec = (
+            self.get_clock().now().nanoseconds
+            * 1.0e-9
+        )
+
+        age_sec = (
+            now_sec
+            - self.joint_limit_status_last_time_sec
+        )
+
+        self.joint_limit_status_age_sec = (
+            age_sec
+        )
+
+        timeout_sec = float(
+            self.get_parameter(
+                'joint_limit_status_timeout_sec'
+            ).value
+        )
+
+        if (
+            not math.isfinite(age_sec)
+            or age_sec < 0.0
+            or age_sec > timeout_sec
+        ):
+            self.joint_limit_interlock_reason = (
+                'STATUS_STALE'
+            )
+            return
+
+        #
+        # JOINT_LIMIT_ONLY software authorization.
+        #
+        if self.joint_limit_status_name != 'OK':
+            self.joint_limit_interlock_reason = (
+                'JOINT_LIMIT_'
+                + self.joint_limit_status_name
+            )
+            return
+
+        self.joint_limit_interlock_authorized = True
+        self.joint_limit_interlock_reason = (
+            'JOINT_LIMIT_OK'
+        )
 
 
     def update_bumpless_source_transfer(self):
@@ -4475,6 +4664,48 @@ class StandingPositionBalanceNode(Node):
 
             'source_transfer_affects_safety_authorization':
                 False,
+
+
+            'joint_limit_interlock_enabled':
+                bool(
+                    self.get_parameter(
+                        'joint_limit_interlock_enabled'
+                    ).value
+                ),
+
+            'joint_limit_status_received':
+                self.joint_limit_status_received,
+
+            'joint_limit_status_valid':
+                self.joint_limit_status_valid,
+
+            'joint_limit_status_name':
+                self.joint_limit_status_name,
+
+            'joint_limit_status_reason':
+                self.joint_limit_status_reason,
+
+            'joint_limit_status_age_sec':
+                self.joint_limit_status_age_sec,
+
+            'joint_limit_status_timeout_sec':
+                float(
+                    self.get_parameter(
+                        'joint_limit_status_timeout_sec'
+                    ).value
+                ),
+
+            'joint_limit_interlock_authorized':
+                self.joint_limit_interlock_authorized,
+
+            'joint_limit_interlock_reason':
+                self.joint_limit_interlock_reason,
+
+            'joint_limit_interlock_policy':
+                'JOINT_LIMIT_ONLY',
+
+            'joint_limit_interlock_is_final_authority':
+                False,
         }
 
         msg = String()
@@ -4591,6 +4822,7 @@ class StandingPositionBalanceNode(Node):
             #
             self.publish_candidate()
 
+        self.update_joint_limit_interlock()
         self.update_command_source_arbitration_status()
         self.update_bumpless_source_transfer()
 
