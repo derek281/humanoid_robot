@@ -300,6 +300,27 @@ class StandingPositionBalanceNode(Node):
             0.10
         )
 
+
+        self.declare_parameter(
+            'command_source_arbitration_enabled',
+            True
+        )
+
+        self.declare_parameter(
+            'command_source_name',
+            'STANDING_BALANCE'
+        )
+
+        self.declare_parameter(
+            'command_source_priority',
+            50
+        )
+
+        self.declare_parameter(
+            'command_source_selected',
+            False
+        )
+
         self.declare_parameter(
             'joint_state_timeout_sec',
             0.10
@@ -520,6 +541,12 @@ class StandingPositionBalanceNode(Node):
 
         self.balance_diagnostic_warnings = []
         self.balance_diagnostic_errors = []
+
+
+        self.command_source_selected = False
+        self.command_source_available = False
+        self.command_source_eligible = False
+        self.command_source_reason = 'NOT_EVALUATED'
 
         self.orientation_reference_initialized = False
         self.nominal_reference_initialized = False
@@ -2915,6 +2942,77 @@ class StandingPositionBalanceNode(Node):
         self.balance_diagnostic_ok = True
 
 
+    def update_command_source_arbitration_status(self):
+
+        self.command_source_available = False
+        self.command_source_eligible = False
+        self.command_source_selected = False
+        self.command_source_reason = 'NOT_EVALUATED'
+
+        enabled = bool(
+            self.get_parameter(
+                'command_source_arbitration_enabled'
+            ).value
+        )
+
+        requested_selected = bool(
+            self.get_parameter(
+                'command_source_selected'
+            ).value
+        )
+
+        if not enabled:
+            self.command_source_reason = (
+                'ARBITRATION_DISABLED'
+            )
+            return
+
+        #
+        # Candidate source exists only when the entire
+        # reference/message pipeline is healthy.
+        #
+        self.command_source_available = bool(
+            self.initialized
+            and self.reference_generator_valid
+            and self.candidate_message_valid
+        )
+
+        if not self.command_source_available:
+            self.command_source_reason = (
+                'CANDIDATE_NOT_AVAILABLE'
+            )
+            return
+
+        #
+        # Standing balance can only be considered eligible
+        # while the state machine is HOLD or ACTIVE.
+        #
+        self.command_source_eligible = bool(
+            self.balance_state in (
+                BALANCE_STATE_HOLD,
+                BALANCE_STATE_ACTIVE,
+            )
+        )
+
+        if not self.command_source_eligible:
+            self.command_source_reason = (
+                'BALANCE_STATE_NOT_ELIGIBLE'
+            )
+            return
+
+        #
+        # Explicit source selection only.
+        #
+        self.command_source_selected = bool(
+            requested_selected
+        )
+
+        if self.command_source_selected:
+            self.command_source_reason = 'SELECTED'
+        else:
+            self.command_source_reason = 'AVAILABLE_NOT_SELECTED'
+
+
     def set_balance_state(
         self,
         new_state: str,
@@ -4116,6 +4214,43 @@ class StandingPositionBalanceNode(Node):
 
             'diagnostics_affect_command_authorization':
                 False,
+
+
+            'command_source_arbitration_enabled':
+                bool(
+                    self.get_parameter(
+                        'command_source_arbitration_enabled'
+                    ).value
+                ),
+
+            'command_source_name':
+                str(
+                    self.get_parameter(
+                        'command_source_name'
+                    ).value
+                ),
+
+            'command_source_priority':
+                int(
+                    self.get_parameter(
+                        'command_source_priority'
+                    ).value
+                ),
+
+            'command_source_available':
+                self.command_source_available,
+
+            'command_source_eligible':
+                self.command_source_eligible,
+
+            'command_source_selected':
+                self.command_source_selected,
+
+            'command_source_reason':
+                self.command_source_reason,
+
+            'arbitration_affects_safety_authorization':
+                False,
         }
 
         msg = String()
@@ -4231,6 +4366,8 @@ class StandingPositionBalanceNode(Node):
             # initial measured standing pose.
             #
             self.publish_candidate()
+
+        self.update_command_source_arbitration_status()
 
         self.update_balance_diagnostics(
             joint_valid,

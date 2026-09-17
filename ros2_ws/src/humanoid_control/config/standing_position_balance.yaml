@@ -70,6 +70,12 @@ standing_position_balance_node:
     reference_acceleration_limit_rad_s2: 2.00
     reference_limiter_dt_max_sec: 0.10
 
+    command_source_arbitration_enabled: true
+    command_source_name: "STANDING_BALANCE"
+    command_source_priority: 50
+    command_source_selected: false
+
+
 
 
 
