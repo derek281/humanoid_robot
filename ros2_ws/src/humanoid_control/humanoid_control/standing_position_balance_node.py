@@ -548,6 +548,16 @@ class StandingPositionBalanceNode(Node):
         self.command_source_eligible = False
         self.command_source_reason = 'NOT_EVALUATED'
 
+
+        self.previous_command_source_selected = False
+
+        self.source_transfer_pending = False
+        self.source_transfer_initialized = False
+        self.source_transfer_count = 0
+        self.source_transfer_reason = 'NOT_REQUESTED'
+
+        self.source_transfer_max_position_jump_rad = 0.0
+
         self.orientation_reference_initialized = False
         self.nominal_reference_initialized = False
 
@@ -3003,14 +3013,206 @@ class StandingPositionBalanceNode(Node):
         #
         # Explicit source selection only.
         #
-        self.command_source_selected = bool(
+        current_selected = bool(
             requested_selected
+        )
+
+        #
+        # Rising edge means this source is taking ownership.
+        #
+        if (
+            current_selected
+            and not self.previous_command_source_selected
+        ):
+            self.source_transfer_pending = True
+            self.source_transfer_reason = (
+                'SOURCE_SELECTION_RISING_EDGE'
+            )
+
+        self.command_source_selected = (
+            current_selected
+        )
+
+        self.previous_command_source_selected = (
+            current_selected
         )
 
         if self.command_source_selected:
             self.command_source_reason = 'SELECTED'
         else:
             self.command_source_reason = 'AVAILABLE_NOT_SELECTED'
+
+
+    def update_bumpless_source_transfer(self):
+
+        if not self.source_transfer_pending:
+            return
+
+        self.source_transfer_initialized = False
+        self.source_transfer_max_position_jump_rad = 0.0
+
+        #
+        # Fail closed if the measured command-joint map does
+        # not exist. Never crash the balance node.
+        #
+        measured_map = getattr(
+            self,
+            'q_actual',
+            None,
+        )
+
+        if not isinstance(measured_map, dict):
+            self.source_transfer_reason = (
+                'Q_ACTUAL_NOT_AVAILABLE'
+            )
+            return
+
+        if not measured_map:
+            self.source_transfer_reason = (
+                'Q_ACTUAL_EMPTY'
+            )
+            return
+
+        for joint_name in self.command_joints:
+
+            if joint_name not in measured_map:
+                self.source_transfer_reason = (
+                    'Q_ACTUAL_MISSING:' + joint_name
+                )
+                return
+
+            measured_value = float(
+                measured_map[
+                    joint_name
+                ]
+            )
+
+            if not math.isfinite(
+                measured_value
+            ):
+                self.source_transfer_reason = (
+                    'Q_ACTUAL_NONFINITE:' + joint_name
+                )
+                return
+
+        jumps = []
+
+        for joint_name in self.command_joints:
+
+            measured = float(
+                measured_map[
+                    joint_name
+                ]
+            )
+
+            previous = float(
+                self.limited_reference_positions.get(
+                    joint_name,
+                    measured,
+                )
+            )
+
+            jumps.append(
+                abs(
+                    measured
+                    - previous
+                )
+            )
+
+        if jumps:
+            self.source_transfer_max_position_jump_rad = max(
+                jumps
+            )
+
+        #
+        # Re-seed the standing reference at the measured pose.
+        #
+        self.q_nominal = {
+            joint_name:
+                float(
+                    measured_map[
+                        joint_name
+                    ]
+                )
+            for joint_name
+            in self.command_joints
+        }
+
+        self.q_reference = dict(
+            self.q_nominal
+        )
+
+        self.limited_reference_positions = dict(
+            self.q_nominal
+        )
+
+        self.limited_reference_velocities = {
+            joint_name: 0.0
+            for joint_name
+            in self.command_joints
+        }
+
+        self.limited_reference_accelerations = {
+            joint_name: 0.0
+            for joint_name
+            in self.command_joints
+        }
+
+        #
+        # Orientation reference reset is also guarded.
+        #
+        current_roll = getattr(
+            self,
+            'roll_rad',
+            None,
+        )
+
+        current_pitch = getattr(
+            self,
+            'pitch_rad',
+            None,
+        )
+
+        if (
+            current_roll is not None
+            and current_pitch is not None
+        ):
+
+            current_roll = float(
+                current_roll
+            )
+
+            current_pitch = float(
+                current_pitch
+            )
+
+            if (
+                math.isfinite(current_roll)
+                and math.isfinite(current_pitch)
+            ):
+                self.roll_reference_rad = (
+                    current_roll
+                )
+
+                self.pitch_reference_rad = (
+                    current_pitch
+                )
+
+        self.reference_limiter_initialized = True
+
+        self.reference_limiter_last_time_sec = (
+            self.get_clock().now().nanoseconds
+            * 1.0e-9
+        )
+
+        self.source_transfer_initialized = True
+        self.source_transfer_pending = False
+
+        self.source_transfer_count += 1
+
+        self.source_transfer_reason = (
+            'TRANSFER_COMPLETE'
+        )
 
 
     def set_balance_state(
@@ -4251,6 +4453,28 @@ class StandingPositionBalanceNode(Node):
 
             'arbitration_affects_safety_authorization':
                 False,
+
+
+            'source_transfer_pending':
+                self.source_transfer_pending,
+
+            'source_transfer_initialized':
+                self.source_transfer_initialized,
+
+            'source_transfer_count':
+                self.source_transfer_count,
+
+            'source_transfer_reason':
+                self.source_transfer_reason,
+
+            'source_transfer_max_position_jump_rad':
+                self.source_transfer_max_position_jump_rad,
+
+            'source_transfer_bumpless_policy':
+                'RESEED_FROM_Q_ACTUAL',
+
+            'source_transfer_affects_safety_authorization':
+                False,
         }
 
         msg = String()
@@ -4368,6 +4592,7 @@ class StandingPositionBalanceNode(Node):
             self.publish_candidate()
 
         self.update_command_source_arbitration_status()
+        self.update_bumpless_source_transfer()
 
         self.update_balance_diagnostics(
             joint_valid,
