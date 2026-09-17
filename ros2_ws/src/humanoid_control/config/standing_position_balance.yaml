@@ -1,6 +1,8 @@
 standing_position_balance_node:
   ros__parameters:
 
+    use_sim_time: false
+
     update_rate_hz: 100.0
 
     joint_state_topic: "/joint_states"
@@ -16,8 +18,8 @@ standing_position_balance_node:
     require_joint_state: true
     require_imu: true
 
-    joint_state_timeout_sec: 0.10
-    imu_timeout_sec: 0.10
+    joint_state_timeout_sec: 0.25
+    imu_timeout_sec: 0.25
 
     initialize_from_measured_position: true
 

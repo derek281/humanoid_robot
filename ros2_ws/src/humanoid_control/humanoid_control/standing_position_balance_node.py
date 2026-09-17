@@ -2,1005 +2,632 @@
 
 import json
 import math
+from typing import Dict, List, Optional
 
 import rclpy
 from rclpy.node import Node
 
+from sensor_msgs.msg import JointState, Imu
 from std_msgs.msg import String
-from trajectory_msgs.msg import JointTrajectory
-from trajectory_msgs.msg import JointTrajectoryPoint
+from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
-from humanoid_control_msgs.msg import ContactState
-from humanoid_control_msgs.msg import FallState
-from humanoid_control_msgs.msg import FloatingBaseState
-from humanoid_control_msgs.msg import HumanoidState
-from humanoid_control_msgs.msg import JointPositionCorrection
-from humanoid_control_msgs.msg import PowerState
+
+COMMAND_JOINTS = [
+    'left_hip_yaw_joint',
+    'left_hip_roll_joint',
+    'left_hip_pitch_joint',
+    'left_knee_joint',
+    'left_ankle_pitch_joint',
+    'left_ankle_roll_joint',
+
+    'right_hip_yaw_joint',
+    'right_hip_roll_joint',
+    'right_hip_pitch_joint',
+    'right_knee_joint',
+    'right_ankle_pitch_joint',
+    'right_ankle_roll_joint',
+
+    'left_shoulder_pitch_joint',
+    'left_shoulder_roll_joint',
+    'left_shoulder_yaw_joint',
+    'left_elbow_joint',
+
+    'right_shoulder_pitch_joint',
+    'right_shoulder_roll_joint',
+    'right_shoulder_yaw_joint',
+    'right_elbow_joint',
+
+    'neck_yaw_joint',
+    'neck_pitch_joint',
+    'waist_yaw_joint',
+]
+
+
+def quaternion_to_roll_pitch(x: float, y: float, z: float, w: float):
+    sinr_cosp = 2.0 * (w * x + y * z)
+    cosr_cosp = 1.0 - 2.0 * (x * x + y * y)
+    roll = math.atan2(sinr_cosp, cosr_cosp)
+
+    sinp = 2.0 * (w * y - z * x)
+
+    if abs(sinp) >= 1.0:
+        pitch = math.copysign(math.pi / 2.0, sinp)
+    else:
+        pitch = math.asin(sinp)
+
+    return roll, pitch
 
 
 class StandingPositionBalanceNode(Node):
 
-    JOINT_NAMES = [
-        # Left leg
-        "left_hip_pitch_joint",
-        "left_hip_roll_joint",
-        "left_hip_yaw_joint",
-        "left_knee_joint",
-        "left_ankle_pitch_joint",
-        "left_ankle_roll_joint",
-
-        # Right leg
-        "right_hip_pitch_joint",
-        "right_hip_roll_joint",
-        "right_hip_yaw_joint",
-        "right_knee_joint",
-        "right_ankle_pitch_joint",
-        "right_ankle_roll_joint",
-
-        # Waist / neck
-        "waist_yaw_joint",
-        "neck_yaw_joint",
-        "neck_pitch_joint",
-
-        # Right arm
-        "right_shoulder_pitch_joint",
-        "right_shoulder_roll_joint",
-        "right_shoulder_yaw_joint",
-        "right_elbow_joint",
-
-        # Left arm
-        "left_shoulder_pitch_joint",
-        "left_shoulder_roll_joint",
-        "left_shoulder_yaw_joint",
-        "left_elbow_joint",
-    ]
-
-    LEFT_ANKLE_PITCH = 4
-    LEFT_ANKLE_ROLL = 5
-
-    RIGHT_ANKLE_PITCH = 10
-    RIGHT_ANKLE_ROLL = 11
-
-    POWER_HEALTH_NORMAL = 1
-
     def __init__(self):
-        super().__init__("standing_position_balance_node")
+        super().__init__('standing_position_balance_node')
 
-        # ----------------------------------------------------------
-        # Parameters
-        # ----------------------------------------------------------
-
-        self.declare_parameter("enabled", False)
-
-        self.declare_parameter("control_rate_hz", 20.0)
-        self.declare_parameter("input_timeout_sec", 0.75)
-        self.declare_parameter("candidate_horizon_sec", 0.10)
+        self.declare_parameter('update_rate_hz', 100.0)
 
         self.declare_parameter(
-            "synchronized_state_topic",
-            "/humanoid/state/synchronized",
-        )
-        self.declare_parameter(
-            "floating_base_topic",
-            "/humanoid/state/floating_base",
-        )
-        self.declare_parameter(
-            "contact_topic",
-            "/humanoid/state/contact",
-        )
-        self.declare_parameter(
-            "fall_topic",
-            "/humanoid/state/fall",
-        )
-        self.declare_parameter(
-            "power_topic",
-            "/humanoid/state/power",
-        )
-        self.declare_parameter(
-            "joint_limit_topic",
-            "/humanoid/safety/joint_limit_status",
-        )
-        self.declare_parameter(
-            "thermal_topic",
-            "/humanoid/safety/thermal_status",
-        )
-        self.declare_parameter(
-            "estop_topic",
-            "/humanoid/safety/estop_status",
+            'joint_state_topic',
+            '/joint_states'
         )
 
         self.declare_parameter(
-            "candidate_topic",
-            "/humanoid/control/standing_position_reference_candidate",
-        )
-        self.declare_parameter(
-            "correction_topic",
-            "/humanoid/control/standing_position_correction",
+            'imu_topic',
+            '/pelvis_imu_broadcaster/imu'
         )
 
         self.declare_parameter(
-            "status_topic",
-            "/humanoid/control/standing_position_balance_status",
+            'candidate_topic',
+            '/humanoid/control/standing_position_reference_candidate'
         )
-
-        self.declare_parameter("target_pelvis_roll_rad", 0.0)
-        self.declare_parameter("target_pelvis_pitch_rad", 0.0)
-
-        self.declare_parameter("pitch_angle_gain", 0.0)
-        self.declare_parameter("pitch_rate_gain", 0.0)
-
-        self.declare_parameter("roll_angle_gain", 0.0)
-        self.declare_parameter("roll_rate_gain", 0.0)
 
         self.declare_parameter(
-            "maximum_pitch_correction_rad",
-            0.01,
+            'status_topic',
+            '/humanoid/control/standing_position_balance_status'
         )
+
         self.declare_parameter(
-            "maximum_roll_correction_rad",
-            0.01,
+            'control_mode',
+            'HOLD'
         )
 
-        self._control_rate_hz = float(
-            self.get_parameter("control_rate_hz").value
+        self.declare_parameter(
+            'enable_balance',
+            False
         )
 
-        self._input_timeout_sec = float(
-            self.get_parameter("input_timeout_sec").value
+        self.declare_parameter(
+            'joint_state_timeout_sec',
+            0.10
         )
 
-        self._candidate_horizon_sec = float(
-            self.get_parameter("candidate_horizon_sec").value
+        self.declare_parameter(
+            'imu_timeout_sec',
+            0.10
         )
 
-        # ----------------------------------------------------------
-        # Runtime state
-        # ----------------------------------------------------------
+        self.declare_parameter(
+            'candidate_time_from_start_sec',
+            0.05
+        )
 
-        self._state = None
-        self._floating_base = None
-        self._contact = None
-        self._fall = None
-        self._power = None
+        self.declare_parameter(
+            'max_abs_correction_rad',
+            0.0
+        )
 
-        self._joint_limit = None
-        self._thermal = None
-        self._estop = None
+        self.command_joints = COMMAND_JOINTS
 
-        self._rx_time = {}
+        self.latest_joint_state: Optional[JointState] = None
+        self.latest_imu: Optional[Imu] = None
 
-        self._nominal = None
+        self.last_joint_state_time = None
+        self.last_imu_time = None
 
-        self._sequence = 0
+        self.initialized = False
 
-        # ----------------------------------------------------------
-        # Publishers
-        # ----------------------------------------------------------
+        self.q_actual: Dict[str, float] = {}
+        self.q_reference: Dict[str, float] = {}
 
-        self._candidate_pub = self.create_publisher(
+        self.joint_state_error = 'NOT_RECEIVED'
+        self.joint_state_missing_joints: List[str] = []
+        self.joint_state_duplicate_joints: List[str] = []
+        self.joint_state_nonfinite_joints: List[str] = []
+        self.joint_state_message_joint_count = 0
+
+        self.roll = 0.0
+        self.pitch = 0.0
+        self.roll_rate = 0.0
+        self.pitch_rate = 0.0
+
+        self.imu_error = 'NOT_RECEIVED'
+        self.imu_quaternion_norm = 0.0
+        self.imu_orientation_valid = False
+        self.imu_angular_velocity_valid = False
+
+        joint_topic = self.get_parameter(
+            'joint_state_topic'
+        ).value
+
+        imu_topic = self.get_parameter(
+            'imu_topic'
+        ).value
+
+        candidate_topic = self.get_parameter(
+            'candidate_topic'
+        ).value
+
+        status_topic = self.get_parameter(
+            'status_topic'
+        ).value
+
+        self.create_subscription(
+            JointState,
+            joint_topic,
+            self.joint_state_callback,
+            20,
+        )
+
+        self.create_subscription(
+            Imu,
+            imu_topic,
+            self.imu_callback,
+            20,
+        )
+
+        self.candidate_pub = self.create_publisher(
             JointTrajectory,
-            str(self.get_parameter("candidate_topic").value),
+            candidate_topic,
             10,
         )
 
-        self._correction_pub = self.create_publisher(
-            JointPositionCorrection,
-            str(self.get_parameter("correction_topic").value),
-            10,
-        )
-
-        self._status_pub = self.create_publisher(
+        self.status_pub = self.create_publisher(
             String,
-            str(self.get_parameter("status_topic").value),
+            status_topic,
             10,
         )
 
-        # ----------------------------------------------------------
-        # Subscribers
-        # ----------------------------------------------------------
-
-        self.create_subscription(
-            HumanoidState,
-            str(
-                self.get_parameter(
-                    "synchronized_state_topic"
-                ).value
-            ),
-            self._state_cb,
-            10,
+        update_rate = float(
+            self.get_parameter(
+                'update_rate_hz'
+            ).value
         )
 
-        self.create_subscription(
-            FloatingBaseState,
-            str(
-                self.get_parameter(
-                    "floating_base_topic"
-                ).value
-            ),
-            self._floating_base_cb,
-            10,
-        )
+        if update_rate <= 0.0:
+            update_rate = 100.0
 
-        self.create_subscription(
-            ContactState,
-            str(self.get_parameter("contact_topic").value),
-            self._contact_cb,
-            10,
-        )
-
-        self.create_subscription(
-            FallState,
-            str(self.get_parameter("fall_topic").value),
-            self._fall_cb,
-            10,
-        )
-
-        self.create_subscription(
-            PowerState,
-            str(self.get_parameter("power_topic").value),
-            self._power_cb,
-            10,
-        )
-
-        self.create_subscription(
-            String,
-            str(self.get_parameter("joint_limit_topic").value),
-            self._joint_limit_cb,
-            10,
-        )
-
-        self.create_subscription(
-            String,
-            str(self.get_parameter("thermal_topic").value),
-            self._thermal_cb,
-            10,
-        )
-
-        self.create_subscription(
-            String,
-            str(self.get_parameter("estop_topic").value),
-            self._estop_cb,
-            10,
-        )
-
-        self._timer = self.create_timer(
-            1.0 / self._control_rate_hz,
-            self._control_cycle,
+        self.create_timer(
+            1.0 / update_rate,
+            self.update,
         )
 
         self.get_logger().info(
-            "Standing position balance node started in "
-            "shadow-candidate architecture."
+            'standing_position_balance_node started in HOLD mode'
         )
 
-    # --------------------------------------------------------------
-    # Time helpers
-    # --------------------------------------------------------------
-
-    def _now_sec(self):
-        return self.get_clock().now().nanoseconds * 1.0e-9
-
-    def _mark_rx(self, key):
-        self._rx_time[key] = self._now_sec()
-
-    def _fresh(self, key):
-        stamp = self._rx_time.get(key)
-
-        if stamp is None:
-            return False
-
-        age = self._now_sec() - stamp
-
-        return (
-            math.isfinite(age)
-            and age >= 0.0
-            and age <= self._input_timeout_sec
+        self.get_logger().info(
+            'Balance corrections are DISABLED'
         )
 
-    # --------------------------------------------------------------
-    # Callbacks
-    # --------------------------------------------------------------
+    def joint_state_callback(self, msg: JointState):
 
-    def _state_cb(self, msg):
-        self._state = msg
-        self._mark_rx("state")
+        now = self.get_clock().now()
 
-    def _floating_base_cb(self, msg):
-        self._floating_base = msg
-        self._mark_rx("floating_base")
+        self.latest_joint_state = msg
+        self.last_joint_state_time = now
 
-    def _contact_cb(self, msg):
-        self._contact = msg
-        self._mark_rx("contact")
+        self.joint_state_message_joint_count = len(msg.name)
 
-    def _fall_cb(self, msg):
-        self._fall = msg
-        self._mark_rx("fall")
+        self.joint_state_missing_joints = []
+        self.joint_state_duplicate_joints = []
+        self.joint_state_nonfinite_joints = []
 
-    def _power_cb(self, msg):
-        self._power = msg
-        self._mark_rx("power")
+        #
+        # Basic array validation.
+        #
+        if len(msg.name) == 0:
+            self.joint_state_error = 'EMPTY_MESSAGE'
+            return
 
-    @staticmethod
-    def _parse_json_message(msg):
-        try:
-            value = json.loads(msg.data)
-            if isinstance(value, dict):
-                return value
-        except Exception:
-            pass
+        if len(msg.name) != len(msg.position):
+            self.joint_state_error = 'NAME_POSITION_SIZE_MISMATCH'
+            return
 
-        return None
+        #
+        # Reject duplicate joint names.
+        #
+        seen = set()
+        duplicates = []
 
-    def _joint_limit_cb(self, msg):
-        self._joint_limit = self._parse_json_message(msg)
-        self._mark_rx("joint_limit")
+        for name in msg.name:
+            if name in seen:
+                duplicates.append(name)
+            else:
+                seen.add(name)
 
-    def _thermal_cb(self, msg):
-        self._thermal = self._parse_json_message(msg)
-        self._mark_rx("thermal")
-
-    def _estop_cb(self, msg):
-        self._estop = self._parse_json_message(msg)
-        self._mark_rx("estop")
-
-    # --------------------------------------------------------------
-    # Utilities
-    # --------------------------------------------------------------
-
-    @staticmethod
-    def _clamp(value, maximum):
-        maximum = abs(float(maximum))
-
-        return max(
-            -maximum,
-            min(maximum, float(value)),
-        )
-
-    @staticmethod
-    def _quaternion_roll_pitch(q):
-        x = float(q.x)
-        y = float(q.y)
-        z = float(q.z)
-        w = float(q.w)
-
-        sinr_cosp = 2.0 * (w * x + y * z)
-        cosr_cosp = 1.0 - 2.0 * (x * x + y * y)
-
-        roll = math.atan2(
-            sinr_cosp,
-            cosr_cosp,
-        )
-
-        sinp = 2.0 * (w * y - z * x)
-
-        if abs(sinp) >= 1.0:
-            pitch = math.copysign(
-                math.pi / 2.0,
-                sinp,
+        if duplicates:
+            self.joint_state_duplicate_joints = sorted(
+                set(duplicates)
             )
-        else:
-            pitch = math.asin(sinp)
+            self.joint_state_error = 'DUPLICATE_JOINT_NAMES'
+            return
 
-        return roll, pitch
-
-    def _extract_command_positions(self):
-        if self._state is None:
-            return None
-
-        names = list(self._state.joint_names)
-        positions = list(self._state.position)
-
-        if len(names) != len(positions):
-            return None
-
-        table = {}
-
-        for name, position in zip(names, positions):
-            value = float(position)
-
-            if not math.isfinite(value):
-                return None
-
-            table[name] = value
-
-        try:
-            return [
-                table[name]
-                for name in self.JOINT_NAMES
-            ]
-        except KeyError:
-            return None
-
-    # --------------------------------------------------------------
-    # Validity
-    # --------------------------------------------------------------
-
-    def _evaluate_inputs(self):
-
-        state_valid = (
-            self._fresh("state")
-            and self._state is not None
-            and bool(self._state.joint_state_valid)
-            and bool(self._state.imu_valid)
-            and bool(self._state.synchronized)
-        )
-
-        floating_base_valid = (
-            self._fresh("floating_base")
-            and self._floating_base is not None
-            and bool(
-                self._floating_base.complete_state_valid
+        #
+        # Build name-based state map.
+        #
+        state = {
+            name: float(position)
+            for name, position in zip(
+                msg.name,
+                msg.position
             )
-        )
-
-        contact_valid = (
-            self._fresh("contact")
-            and self._contact is not None
-            and bool(self._contact.synchronized_inputs)
-            and bool(self._contact.estimate_valid)
-            and bool(self._contact.left_contact)
-            and bool(self._contact.right_contact)
-        )
-
-        upright_value = getattr(
-            FallState,
-            "STATE_UPRIGHT",
-            1,
-        )
-
-        fall_valid = (
-            self._fresh("fall")
-            and self._fall is not None
-            and bool(self._fall.inputs_synchronized)
-            and bool(self._fall.estimate_valid)
-            and int(self._fall.state) == int(upright_value)
-        )
-
-        power_valid = (
-            self._fresh("power")
-            and self._power is not None
-            and bool(self._power.input_fresh)
-            and bool(self._power.state_valid)
-            and int(self._power.health_state)
-            == self.POWER_HEALTH_NORMAL
-        )
-
-        joint_limit_valid = (
-            self._fresh("joint_limit")
-            and isinstance(self._joint_limit, dict)
-            and bool(
-                self._joint_limit.get(
-                    "contract_valid",
-                    False,
-                )
-            )
-            and bool(
-                self._joint_limit.get(
-                    "joint_state_valid",
-                    False,
-                )
-            )
-            and bool(
-                self._joint_limit.get(
-                    "state_synchronized",
-                    False,
-                )
-            )
-            and self._joint_limit.get(
-                "limit_status_name"
-            ) == "OK"
-        )
-
-        thermal_valid = (
-            self._fresh("thermal")
-            and isinstance(self._thermal, dict)
-            and bool(
-                self._thermal.get(
-                    "contract_valid",
-                    False,
-                )
-            )
-            and self._thermal.get(
-                "thermal_status_name"
-            ) == "OK"
-        )
-
-        estop_valid = (
-            self._fresh("estop")
-            and isinstance(self._estop, dict)
-            and bool(
-                self._estop.get(
-                    "contract_valid",
-                    False,
-                )
-            )
-            and self._estop.get(
-                "estop_status_name"
-            ) == "CLEAR"
-            and bool(
-                self._estop.get(
-                    "passes_estop_gate",
-                    False,
-                )
-            )
-        )
-
-        checks = {
-            "state_valid": state_valid,
-            "floating_base_valid": floating_base_valid,
-            "contact_valid": contact_valid,
-            "fall_valid": fall_valid,
-            "power_valid": power_valid,
-            "joint_limit_valid": joint_limit_valid,
-            "thermal_valid": thermal_valid,
-            "estop_valid": estop_valid,
         }
 
-        return checks
+        #
+        # Verify all 23 command joints are present.
+        #
+        missing = [
+            joint
+            for joint in self.command_joints
+            if joint not in state
+        ]
 
-    # --------------------------------------------------------------
-    # Publishers
-    # --------------------------------------------------------------
+        if missing:
+            self.joint_state_missing_joints = missing
+            self.joint_state_error = 'MISSING_COMMAND_JOINTS'
+            return
 
-    def _publish_candidate(self, positions):
+        #
+        # Reject NaN and +/-Inf.
+        #
+        nonfinite = [
+            joint
+            for joint in self.command_joints
+            if not math.isfinite(state[joint])
+        ]
+
+        if nonfinite:
+            self.joint_state_nonfinite_joints = nonfinite
+            self.joint_state_error = 'NONFINITE_POSITION'
+            return
+
+        #
+        # Extract exactly the 23 command joints in the
+        # contract-defined JTC order.
+        #
+        self.q_actual = {
+            joint: state[joint]
+            for joint in self.command_joints
+        }
+
+        self.joint_state_error = 'OK'
+
+        #
+        # Bumpless first initialization.
+        #
+        if not self.initialized:
+
+            self.q_reference = dict(
+                self.q_actual
+            )
+
+            self.initialized = True
+
+            self.get_logger().info(
+                'Bumpless initialization complete: '
+                'q_reference := q_actual'
+            )
+
+
+    def imu_callback(self, msg: Imu):
+
+        now = self.get_clock().now()
+
+        self.latest_imu = msg
+        self.last_imu_time = now
+
+        self.imu_error = 'VALIDATING'
+        self.imu_orientation_valid = False
+        self.imu_angular_velocity_valid = False
+
+        q = msg.orientation
+
+        quaternion_values = [
+            float(q.x),
+            float(q.y),
+            float(q.z),
+            float(q.w),
+        ]
+
+        #
+        # Reject NaN / Inf quaternion components.
+        #
+        if not all(
+            math.isfinite(value)
+            for value in quaternion_values
+        ):
+            self.imu_error = 'NONFINITE_QUATERNION'
+            return
+
+        norm_sq = sum(
+            value * value
+            for value in quaternion_values
+        )
+
+        self.imu_quaternion_norm = math.sqrt(norm_sq)
+
+        #
+        # A zero quaternion is invalid.
+        #
+        if self.imu_quaternion_norm < 1.0e-9:
+            self.imu_error = 'ZERO_QUATERNION'
+            return
+
+        #
+        # Normalize quaternion before Euler conversion.
+        #
+        qx = quaternion_values[0] / self.imu_quaternion_norm
+        qy = quaternion_values[1] / self.imu_quaternion_norm
+        qz = quaternion_values[2] / self.imu_quaternion_norm
+        qw = quaternion_values[3] / self.imu_quaternion_norm
+
+        self.roll, self.pitch = (
+            quaternion_to_roll_pitch(
+                qx,
+                qy,
+                qz,
+                qw,
+            )
+        )
+
+        if not (
+            math.isfinite(self.roll)
+            and math.isfinite(self.pitch)
+        ):
+            self.imu_error = 'NONFINITE_ORIENTATION'
+            return
+
+        self.imu_orientation_valid = True
+
+        wx = float(msg.angular_velocity.x)
+        wy = float(msg.angular_velocity.y)
+
+        if not (
+            math.isfinite(wx)
+            and math.isfinite(wy)
+        ):
+            self.imu_error = 'NONFINITE_ANGULAR_VELOCITY'
+            return
+
+        self.roll_rate = wx
+        self.pitch_rate = wy
+
+        self.imu_angular_velocity_valid = True
+
+        self.imu_error = 'OK'
+
+
+    def input_age(
+        self,
+        timestamp
+    ) -> Optional[float]:
+
+        if timestamp is None:
+            return None
+
+        dt_ns = (
+            self.get_clock().now()
+            - timestamp
+        ).nanoseconds
+
+        return float(dt_ns) * 1e-9
+
+    def publish_candidate(self):
+
+        if not self.initialized:
+            return
 
         msg = JointTrajectory()
 
-        msg.header.stamp = (
-            self.get_clock().now().to_msg()
-        )
-
         msg.joint_names = list(
-            self.JOINT_NAMES
+            self.command_joints
         )
 
         point = JointTrajectoryPoint()
 
         point.positions = [
-            float(value)
-            for value in positions
+            self.q_reference[joint]
+            for joint in self.command_joints
         ]
 
-        total_ns = int(
-            self._candidate_horizon_sec
-            * 1_000_000_000
+        point.velocities = [
+            0.0
+            for _ in self.command_joints
+        ]
+
+        point.accelerations = [
+            0.0
+            for _ in self.command_joints
+        ]
+
+        duration = float(
+            self.get_parameter(
+                'candidate_time_from_start_sec'
+            ).value
         )
 
-        point.time_from_start.sec = (
-            total_ns // 1_000_000_000
+        sec = int(duration)
+        nanosec = int(
+            (duration - sec) * 1e9
         )
 
-        point.time_from_start.nanosec = (
-            total_ns % 1_000_000_000
-        )
+        point.time_from_start.sec = sec
+        point.time_from_start.nanosec = nanosec
 
-        msg.points = [point]
+        msg.points.append(point)
 
-        self._candidate_pub.publish(msg)
+        self.candidate_pub.publish(msg)
 
-    def _publish_correction(
+    def publish_status(
         self,
-        position_delta,
-        valid,
-        status_message,
+        joint_valid: bool,
+        imu_valid: bool,
     ):
 
-        msg = JointPositionCorrection()
-
-        msg.header.stamp = (
-            self.get_clock().now().to_msg()
-        )
-
-        msg.sequence = int(
-            self._sequence
-        )
-
-        msg.joint_names = list(
-            self.JOINT_NAMES
-        )
-
-        if valid:
-
-            values = [
-                float(value)
-                for value in position_delta
-            ]
-
-        else:
-
-            # Fail closed:
-            # an invalid correction is always explicitly zero.
-            values = [
-                0.0
-            ] * len(self.JOINT_NAMES)
-
-        msg.position_delta = values
-
-        msg.valid = bool(valid)
-
-        msg.source = (
-            "standing_position_balance"
-        )
-
-        msg.status_message = str(
-            status_message
-        )
-
-        self._correction_pub.publish(
-            msg
-        )
-
-    def _publish_status(self, payload):
-
-        msg = String()
-
-        msg.data = json.dumps(
-            payload,
-            sort_keys=True,
-            separators=(",", ":"),
-        )
-
-        self._status_pub.publish(msg)
-
-    # --------------------------------------------------------------
-    # Main control cycle
-    # --------------------------------------------------------------
-
-    def _control_cycle(self):
-
-        self._sequence += 1
-
-        enabled = bool(
-            self.get_parameter("enabled").value
-        )
-
-        checks = self._evaluate_inputs()
-
-        all_valid = all(
-            checks.values()
-        )
-
-        pelvis_roll = 0.0
-        pelvis_pitch = 0.0
-
-        roll_rate = 0.0
-        pitch_rate = 0.0
-
-        pitch_request = 0.0
-        roll_request = 0.0
-
-        left_pitch_delta = 0.0
-        right_pitch_delta = 0.0
-
-        left_roll_delta = 0.0
-        right_roll_delta = 0.0
-
-        candidate_published = False
-        captured_this_cycle = False
-
-        if not enabled:
-
-            self._nominal = None
-            mode = "DISABLED"
-            reason = "Balance enable parameter is false."
-
-        elif not all_valid:
-
-            # Fail closed.
-            #
-            # Discard the old nominal pose so that after recovery
-            # the node captures the CURRENT measured configuration.
-            self._nominal = None
-
-            mode = "WAITING_FOR_VALID_STATE"
-
-            failed = [
-                name
-                for name, valid in checks.items()
-                if not valid
-            ]
-
-            reason = (
-                "Waiting for valid inputs: "
-                + ",".join(failed)
-            )
-
-        else:
-
-            current_positions = (
-                self._extract_command_positions()
-            )
-
-            if current_positions is None:
-
-                self._nominal = None
-
-                mode = "WAITING_FOR_VALID_STATE"
-                reason = (
-                    "Could not extract all 23 command "
-                    "joint positions."
-                )
-
-            else:
-
-                if self._nominal is None:
-
-                    self._nominal = list(
-                        current_positions
-                    )
-
-                    captured_this_cycle = True
-
-                reference = list(
-                    self._nominal
-                )
-
-                q = self._state.pelvis_orientation
-
-                pelvis_roll, pelvis_pitch = (
-                    self._quaternion_roll_pitch(q)
-                )
-
-                roll_rate = float(
-                    self._state
-                    .pelvis_angular_velocity
-                    .x
-                )
-
-                pitch_rate = float(
-                    self._state
-                    .pelvis_angular_velocity
-                    .y
-                )
-
-                target_roll = float(
-                    self.get_parameter(
-                        "target_pelvis_roll_rad"
-                    ).value
-                )
-
-                target_pitch = float(
-                    self.get_parameter(
-                        "target_pelvis_pitch_rad"
-                    ).value
-                )
-
-                roll_error = (
-                    target_roll
-                    - pelvis_roll
-                )
-
-                pitch_error = (
-                    target_pitch
-                    - pelvis_pitch
-                )
-
-                # --------------------------------------------------
-                # First healthy cycle must be exactly bumpless.
-                # --------------------------------------------------
-
-                if not captured_this_cycle:
-
-                    pitch_request = (
-                        float(
-                            self.get_parameter(
-                                "pitch_angle_gain"
-                            ).value
-                        )
-                        * pitch_error
-                        -
-                        float(
-                            self.get_parameter(
-                                "pitch_rate_gain"
-                            ).value
-                        )
-                        * pitch_rate
-                    )
-
-                    roll_request = (
-                        float(
-                            self.get_parameter(
-                                "roll_angle_gain"
-                            ).value
-                        )
-                        * roll_error
-                        -
-                        float(
-                            self.get_parameter(
-                                "roll_rate_gain"
-                            ).value
-                        )
-                        * roll_rate
-                    )
-
-                    pitch_request = self._clamp(
-                        pitch_request,
-                        self.get_parameter(
-                            "maximum_pitch_correction_rad"
-                        ).value,
-                    )
-
-                    roll_request = self._clamp(
-                        roll_request,
-                        self.get_parameter(
-                            "maximum_roll_correction_rad"
-                        ).value,
-                    )
-
-                # --------------------------------------------------
-                # Historical sign mapping retained only as a
-                # SHADOW position-reference candidate.
-                #
-                # This mapping will be experimentally verified
-                # before any JTC connection.
-                # --------------------------------------------------
-
-                left_pitch_delta = (
-                    -pitch_request
-                )
-
-                right_pitch_delta = (
-                    +pitch_request
-                )
-
-                left_roll_delta = (
-                    +roll_request
-                )
-
-                right_roll_delta = (
-                    +roll_request
-                )
-
-                reference[
-                    self.LEFT_ANKLE_PITCH
-                ] += left_pitch_delta
-
-                reference[
-                    self.RIGHT_ANKLE_PITCH
-                ] += right_pitch_delta
-
-                reference[
-                    self.LEFT_ANKLE_ROLL
-                ] += left_roll_delta
-
-                reference[
-                    self.RIGHT_ANKLE_ROLL
-                ] += right_roll_delta
-
-                if all(
-                    math.isfinite(float(v))
-                    for v in reference
-                ):
-
-                    self._publish_candidate(
-                        reference
-                    )
-
-                    candidate_published = True
-
-                    mode = "SHADOW_BALANCE"
-
-                    if captured_this_cycle:
-                        reason = (
-                            "Nominal pose captured; "
-                            "first candidate is bumpless."
-                        )
-                    else:
-                        reason = (
-                            "Shadow position-reference "
-                            "candidate valid."
-                        )
-
-                else:
-
-                    self._nominal = None
-
-                    mode = "WAITING_FOR_VALID_STATE"
-
-                    reason = (
-                        "Non-finite candidate reference."
-                    )
-
-        correction = [
-            0.0
-        ] * len(self.JOINT_NAMES)
-
-        correction[
-            self.LEFT_ANKLE_PITCH
-        ] = left_pitch_delta
-
-        correction[
-            self.LEFT_ANKLE_ROLL
-        ] = left_roll_delta
-
-        correction[
-            self.RIGHT_ANKLE_PITCH
-        ] = right_pitch_delta
-
-        correction[
-            self.RIGHT_ANKLE_ROLL
-        ] = right_roll_delta
-
-        correction_valid = bool(
-            candidate_published
-        )
-
-        self._publish_correction(
-            correction,
-            valid=correction_valid,
-            status_message=reason,
-        )
-
         status = {
-            "schema_version": 1,
-            "sequence": self._sequence,
+            'schema': 1,
 
-            "mode": mode,
-            "enabled": enabled,
+            'mode': 'HOLD',
 
-            "shadow_only": True,
+            'balance_enabled': False,
 
-            "nominal_captured":
-                self._nominal is not None,
+            'initialized':
+                bool(self.initialized),
 
-            "nominal_captured_this_cycle":
-                captured_this_cycle,
+            'joint_state_valid':
+                bool(joint_valid),
 
-            "candidate_published":
-                candidate_published,
+            'joint_state_error':
+                self.joint_state_error,
 
-            "correction_published":
-                True,
+            'joint_state_message_joint_count':
+                self.joint_state_message_joint_count,
 
-            "correction_valid":
-                correction_valid,
+            'command_joint_count':
+                len(self.command_joints),
 
-            "correction_joint_count":
-                len(self.JOINT_NAMES),
+            'joint_state_missing_joints':
+                self.joint_state_missing_joints,
 
-            "command_joint_count":
-                len(self.JOINT_NAMES),
+            'joint_state_duplicate_joints':
+                self.joint_state_duplicate_joints,
 
-            "pelvis_roll_rad":
-                pelvis_roll,
+            'joint_state_nonfinite_joints':
+                self.joint_state_nonfinite_joints,
 
-            "pelvis_pitch_rad":
-                pelvis_pitch,
+            'imu_valid':
+                bool(imu_valid),
 
-            "roll_rate_rad_s":
-                roll_rate,
+            'imu_error':
+                self.imu_error,
 
-            "pitch_rate_rad_s":
-                pitch_rate,
+            'imu_orientation_valid':
+                self.imu_orientation_valid,
 
-            "pitch_request_rad":
-                pitch_request,
+            'imu_angular_velocity_valid':
+                self.imu_angular_velocity_valid,
 
-            "roll_request_rad":
-                roll_request,
+            'imu_quaternion_norm':
+                self.imu_quaternion_norm,
 
-            "left_ankle_pitch_delta_rad":
-                left_pitch_delta,
+            'roll_rad':
+                self.roll,
 
-            "right_ankle_pitch_delta_rad":
-                right_pitch_delta,
+            'pitch_rad':
+                self.pitch,
 
-            "left_ankle_roll_delta_rad":
-                left_roll_delta,
+            'roll_deg':
+                math.degrees(self.roll),
 
-            "right_ankle_roll_delta_rad":
-                right_roll_delta,
+            'pitch_deg':
+                math.degrees(self.pitch),
 
-            **checks,
+            'roll_rate_rad_s':
+                self.roll_rate,
 
-            "all_required_inputs_valid":
-                all_valid,
+            'pitch_rate_rad_s':
+                self.pitch_rate,
 
-            "reason": reason,
+            'command_joint_count':
+                len(self.command_joints),
+
+            'roll_rad':
+                self.roll,
+
+            'pitch_rad':
+                self.pitch,
+
+            'roll_rate_rad_s':
+                self.roll_rate,
+
+            'pitch_rate_rad_s':
+                self.pitch_rate,
+
+            'max_abs_correction_rad':
+                0.0,
+
+            'candidate_is_command':
+                False,
+
+            'direct_jtc_output':
+                False,
         }
 
-        self._publish_status(status)
+        msg = String()
+        msg.data = json.dumps(
+            status,
+            separators=(',', ':'),
+        )
+
+        self.status_pub.publish(msg)
+
+    def update(self):
+
+        joint_age = self.input_age(
+            self.last_joint_state_time
+        )
+
+        imu_age = self.input_age(
+            self.last_imu_time
+        )
+
+        joint_timeout = float(
+            self.get_parameter(
+                'joint_state_timeout_sec'
+            ).value
+        )
+
+        imu_timeout = float(
+            self.get_parameter(
+                'imu_timeout_sec'
+            ).value
+        )
+
+        joint_valid = (
+            joint_age is not None
+            and joint_age <= joint_timeout
+            and self.joint_state_error == 'OK'
+            and len(self.q_actual)
+            == len(self.command_joints)
+        )
+
+        imu_valid = (
+            imu_age is not None
+            and imu_age <= imu_timeout
+            and self.imu_error == 'OK'
+            and self.imu_orientation_valid
+            and self.imu_angular_velocity_valid
+        )
+
+        if (
+            self.initialized
+            and joint_valid
+            and imu_valid
+        ):
+            #
+            # 05-06.03:
+            # HOLD ONLY.
+            #
+            # No balance law is applied.
+            #
+            # q_ref remains equal to the
+            # initial measured standing pose.
+            #
+            self.publish_candidate()
+
+        self.publish_status(
+            joint_valid,
+            imu_valid,
+        )
 
 
 def main(args=None):
@@ -1016,9 +643,12 @@ def main(args=None):
         pass
 
     finally:
+
         node.destroy_node()
-        rclpy.shutdown()
+
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
