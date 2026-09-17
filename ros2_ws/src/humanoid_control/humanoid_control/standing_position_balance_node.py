@@ -155,6 +155,22 @@ class StandingPositionBalanceNode(Node):
             0.25
         )
 
+
+        self.declare_parameter(
+            'roll_kp',
+            0.20
+        )
+
+        self.declare_parameter(
+            'roll_kd',
+            0.02
+        )
+
+        self.declare_parameter(
+            'roll_control_output_limit_rad',
+            0.05
+        )
+
         self.declare_parameter(
             'joint_state_timeout_sec',
             0.10
@@ -243,6 +259,15 @@ class StandingPositionBalanceNode(Node):
 
         self.pitch_error_deadband_active = False
         self.pitch_error_saturated = False
+
+
+        self.roll_control_p_term_rad = 0.0
+        self.roll_control_d_term_rad = 0.0
+
+        self.roll_control_output_unclamped_rad = 0.0
+        self.roll_control_output_rad = 0.0
+
+        self.roll_control_output_saturated = False
 
         self.orientation_reference_initialized = False
         self.nominal_reference_initialized = False
@@ -875,6 +900,123 @@ class StandingPositionBalanceNode(Node):
         )
 
 
+    def update_roll_pd_controller(self):
+
+        #
+        # Section 05-06.11:
+        #
+        # Compute roll PD output only.
+        #
+        # DO NOT apply this output to joints yet.
+        #
+        self.roll_control_p_term_rad = 0.0
+        self.roll_control_d_term_rad = 0.0
+
+        self.roll_control_output_unclamped_rad = 0.0
+        self.roll_control_output_rad = 0.0
+
+        self.roll_control_output_saturated = False
+
+        #
+        # Controller output is computed only while ACTIVE.
+        #
+        if self.balance_state != BALANCE_STATE_ACTIVE:
+            return
+
+        if not self.orientation_reference_initialized:
+            return
+
+        if not self.imu_orientation_valid:
+            return
+
+        if not self.imu_angular_velocity_valid:
+            return
+
+        kp = float(
+            self.get_parameter(
+                'roll_kp'
+            ).value
+        )
+
+        kd = float(
+            self.get_parameter(
+                'roll_kd'
+            ).value
+        )
+
+        output_limit = abs(
+            float(
+                self.get_parameter(
+                    'roll_control_output_limit_rad'
+                ).value
+            )
+        )
+
+        #
+        # P term:
+        #
+        # e_phi = phi_ref - phi
+        #
+        p_term = (
+            kp
+            * self.roll_error_filtered_rad
+        )
+
+        #
+        # D term:
+        #
+        # desired roll rate = 0
+        #
+        # rate error = -roll_rate
+        #
+        d_term = (
+            -kd
+            * self.roll_rate
+        )
+
+        if not (
+            math.isfinite(p_term)
+            and math.isfinite(d_term)
+        ):
+            return
+
+        raw_output = (
+            p_term
+            + d_term
+        )
+
+        if not math.isfinite(raw_output):
+            return
+
+        if output_limit > 0.0:
+
+            output = max(
+                -output_limit,
+                min(
+                    output_limit,
+                    raw_output,
+                ),
+            )
+
+        else:
+
+            output = raw_output
+
+        self.roll_control_p_term_rad = p_term
+        self.roll_control_d_term_rad = d_term
+
+        self.roll_control_output_unclamped_rad = (
+            raw_output
+        )
+
+        self.roll_control_output_rad = output
+
+        self.roll_control_output_saturated = (
+            abs(output - raw_output)
+            > 1.0e-12
+        )
+
+
     def set_balance_state(
         self,
         new_state: str,
@@ -1351,6 +1493,46 @@ class StandingPositionBalanceNode(Node):
             'pitch_error_saturated':
                 self.pitch_error_saturated,
 
+
+            'roll_kp':
+                float(
+                    self.get_parameter(
+                        'roll_kp'
+                    ).value
+                ),
+
+            'roll_kd':
+                float(
+                    self.get_parameter(
+                        'roll_kd'
+                    ).value
+                ),
+
+            'roll_control_p_term_rad':
+                self.roll_control_p_term_rad,
+
+            'roll_control_d_term_rad':
+                self.roll_control_d_term_rad,
+
+            'roll_control_output_unclamped_rad':
+                self.roll_control_output_unclamped_rad,
+
+            'roll_control_output_rad':
+                self.roll_control_output_rad,
+
+            'roll_control_output_limit_rad':
+                float(
+                    self.get_parameter(
+                        'roll_control_output_limit_rad'
+                    ).value
+                ),
+
+            'roll_control_output_saturated':
+                self.roll_control_output_saturated,
+
+            'roll_control_applied_to_joints':
+                False,
+
             'joint_state_valid':
                 bool(joint_valid),
 
@@ -1543,6 +1725,8 @@ class StandingPositionBalanceNode(Node):
 
         self.update_roll_error_estimate()
         self.update_pitch_error_estimate()
+
+        self.update_roll_pd_controller()
 
         if (
             self.initialized
