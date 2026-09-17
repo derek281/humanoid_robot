@@ -120,3 +120,72 @@ transition_acceptance:
 
   raw_motor_coordinates_in_motion_db_allowed:
     false
+
+encos_ros2_control_contract:
+
+  plugin:
+    class:
+      encos_driver/EncosSystemInterface
+
+    hardware_type:
+      system
+
+  command_interfaces:
+
+    count:
+      23
+
+    per_joint:
+      - position
+
+    required_state:
+      available_and_claimed
+
+  state_interfaces:
+
+    required_joint_count:
+      23
+
+    per_joint:
+      - position
+      - velocity
+
+    minimum_total:
+      46
+
+  controller:
+
+    name:
+      position_trajectory_controller
+
+    command_interface:
+      position
+
+    state_interfaces:
+      - position
+      - velocity
+
+  transport:
+
+    production:
+      adapter_count: 2
+      type: USB_CAN
+
+    validation:
+      virtual_can_allowed: true
+
+  calibration_boundary:
+
+    raw_encoder_values_exposed_above_hardware_layer:
+      false
+
+    controller_coordinates:
+      robot_joint_coordinates
+
+    calibration:
+      reserved_for_later_development
+
+  physical_motion:
+
+    permitted_in_this_subsection:
+      false
