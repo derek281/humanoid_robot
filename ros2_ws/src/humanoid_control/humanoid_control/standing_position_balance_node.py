@@ -122,6 +122,22 @@ class StandingPositionBalanceNode(Node):
         )
 
         self.declare_parameter(
+            'initialization_require_double_support',
+            True
+        )
+
+        self.declare_parameter(
+            'initialization_require_stationary',
+            True
+        )
+
+        self.declare_parameter(
+            'initialization_minimum_contact_confidence',
+            0.50
+        )
+
+
+        self.declare_parameter(
             'candidate_time_from_start_sec',
             0.05
         )
@@ -144,6 +160,7 @@ class StandingPositionBalanceNode(Node):
         self.initialized = False
 
         self.q_actual: Dict[str, float] = {}
+        self.q_nominal: Dict[str, float] = {}
         self.q_reference: Dict[str, float] = {}
 
         self.joint_state_error = 'NOT_RECEIVED'
@@ -156,6 +173,14 @@ class StandingPositionBalanceNode(Node):
         self.pitch = 0.0
         self.roll_rate = 0.0
         self.pitch_rate = 0.0
+
+        self.roll_reference = 0.0
+        self.pitch_reference = 0.0
+
+        self.orientation_reference_initialized = False
+        self.nominal_reference_initialized = False
+
+        self.initialization_reason = 'WAITING_FOR_VALID_INPUTS'
 
         self.imu_error = 'NOT_RECEIVED'
         self.imu_quaternion_norm = 0.0
@@ -348,20 +373,13 @@ class StandingPositionBalanceNode(Node):
         self.joint_state_error = 'OK'
 
         #
-        # Bumpless first initialization.
+        # Do not initialize the complete standing reference
+        # here.
         #
-        if not self.initialized:
-
-            self.q_reference = dict(
-                self.q_actual
-            )
-
-            self.initialized = True
-
-            self.get_logger().info(
-                'Bumpless initialization complete: '
-                'q_reference := q_actual'
-            )
+        # 05-06.07 requires joint state + IMU + valid
+        # double-support contact before freezing the
+        # nominal standing reference.
+        #
 
 
     def imu_callback(self, msg: Imu):
@@ -583,6 +601,120 @@ class StandingPositionBalanceNode(Node):
 
         return float(dt_ns) * 1e-9
 
+    def try_initialize_nominal_reference(
+        self,
+        joint_valid: bool,
+        imu_valid: bool,
+        contact_valid: bool,
+    ):
+
+        if self.initialized:
+            return
+
+        if not joint_valid:
+            self.initialization_reason = (
+                'WAITING_FOR_JOINT_STATE'
+            )
+            return
+
+        if not imu_valid:
+            self.initialization_reason = (
+                'WAITING_FOR_IMU'
+            )
+            return
+
+        if not contact_valid:
+            self.initialization_reason = (
+                'WAITING_FOR_CONTACT'
+            )
+            return
+
+        require_double_support = bool(
+            self.get_parameter(
+                'initialization_require_double_support'
+            ).value
+        )
+
+        if require_double_support:
+
+            if not (
+                self.left_contact
+                and self.right_contact
+            ):
+                self.initialization_reason = (
+                    'WAITING_FOR_DOUBLE_SUPPORT'
+                )
+                return
+
+        require_stationary = bool(
+            self.get_parameter(
+                'initialization_require_stationary'
+            ).value
+        )
+
+        if (
+            require_stationary
+            and not self.pelvis_stationary
+        ):
+            self.initialization_reason = (
+                'WAITING_FOR_STATIONARY_PELVIS'
+            )
+            return
+
+        minimum_confidence = float(
+            self.get_parameter(
+                'initialization_minimum_contact_confidence'
+            ).value
+        )
+
+        if (
+            self.left_contact_confidence
+            < minimum_confidence
+            or self.right_contact_confidence
+            < minimum_confidence
+        ):
+            self.initialization_reason = (
+                'WAITING_FOR_CONTACT_CONFIDENCE'
+            )
+            return
+
+        #
+        # Freeze nominal measured standing pose.
+        #
+        self.q_nominal = dict(
+            self.q_actual
+        )
+
+        self.q_reference = dict(
+            self.q_nominal
+        )
+
+        #
+        # Freeze actual measured standing pelvis orientation.
+        #
+        self.roll_reference = float(
+            self.roll
+        )
+
+        self.pitch_reference = float(
+            self.pitch
+        )
+
+        self.nominal_reference_initialized = True
+        self.orientation_reference_initialized = True
+
+        self.initialized = True
+
+        self.initialization_reason = 'OK'
+
+        self.get_logger().info(
+            'Bumpless standing reference initialized: '
+            'q_nominal := q_actual, '
+            'roll_ref := roll_actual, '
+            'pitch_ref := pitch_actual'
+        )
+
+
     def publish_candidate(self):
 
         if not self.initialized:
@@ -645,6 +777,37 @@ class StandingPositionBalanceNode(Node):
 
             'initialized':
                 bool(self.initialized),
+
+            'nominal_reference_initialized':
+                self.nominal_reference_initialized,
+
+            'orientation_reference_initialized':
+                self.orientation_reference_initialized,
+
+            'initialization_reason':
+                self.initialization_reason,
+
+            'roll_reference_rad':
+                self.roll_reference,
+
+            'pitch_reference_rad':
+                self.pitch_reference,
+
+            'roll_error_rad':
+                (
+                    self.roll_reference
+                    - self.roll
+                    if self.orientation_reference_initialized
+                    else 0.0
+                ),
+
+            'pitch_error_rad':
+                (
+                    self.pitch_reference
+                    - self.pitch
+                    if self.orientation_reference_initialized
+                    else 0.0
+                ),
 
             'joint_state_valid':
                 bool(joint_valid),
@@ -822,6 +985,12 @@ class StandingPositionBalanceNode(Node):
             and contact_age <= contact_timeout
             and self.contact_error == 'OK'
             and self.contact_valid
+        )
+
+        self.try_initialize_nominal_reference(
+            joint_valid,
+            imu_valid,
+            contact_valid,
         )
 
         if (

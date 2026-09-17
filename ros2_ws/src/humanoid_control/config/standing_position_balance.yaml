@@ -28,6 +28,14 @@ standing_position_balance_node:
 
     initialize_from_measured_position: true
 
+    initialize_orientation_reference_from_measured: true
+
+    initialization_require_double_support: true
+    initialization_require_stationary: true
+
+    initialization_minimum_contact_confidence: 0.50
+
+
     command_joints:
       - left_hip_yaw_joint
       - left_hip_roll_joint
