@@ -93,6 +93,31 @@ class ActionExecutor(Node):
         self._lock = threading.RLock()
 
         self._goal_handle = None
+
+        # Action execution state.
+        #
+        # IDLE
+        #   No trajectory is being submitted/executed.
+        #
+        # SUBMITTING
+        #   send_goal_async() has been called but the
+        #   FollowJointTrajectory goal handle is not available yet.
+        #
+        # RUNNING
+        #   The public trajectory goal has been accepted.
+        #
+        # CANCELING
+        #   STOP has been accepted and cancellation is in progress.
+        self._execution_state = "IDLE"
+
+        # True while waiting for the asynchronous goal response.
+        self._submission_pending = False
+
+        # STOP may arrive before _goal_handle exists.
+        # Remember it here and apply it immediately after the
+        # trajectory goal is accepted.
+        self._pending_cancel = False
+
         self._active_request_id = None
         self._active_action_id = None
         self._active_action_name = None
@@ -399,7 +424,10 @@ class ActionExecutor(Node):
 
         with self._lock:
 
-            if self._goal_handle is not None:
+            if (
+                self._goal_handle is not None
+                or self._submission_pending
+            ):
 
                 response.accepted = False
                 response.request_id = ""
@@ -484,6 +512,10 @@ class ActionExecutor(Node):
                 accepted=True,
             )
 
+            self._execution_state = "SUBMITTING"
+            self._submission_pending = True
+            self._pending_cancel = False
+
             self._publish_state(
                 stage="SUBMITTING",
                 reason=(
@@ -563,15 +595,38 @@ class ActionExecutor(Node):
             "joint-limit safety gate"
         )
 
-        self._publish_state(
-            stage="RUNNING",
-            reason=(
-                "trajectory accepted by "
-                "joint-limit safety gate"
-            ),
-            active=True,
-            accepted=True,
-        )
+        self._submission_pending = False
+
+        if self._pending_cancel:
+            self._pending_cancel = False
+            self._execution_state = "CANCELING"
+
+            self._publish_state(
+                stage="CANCELING",
+                accepted=True,
+                active=True,
+                reason=(
+                    "pending STOP applied immediately "
+                    "after trajectory goal acceptance"
+                ),
+            )
+
+            # The goal handle now exists, so the previously
+            # requested STOP can finally be forwarded.
+            self._goal_handle.cancel_goal_async()
+
+        else:
+            self._execution_state = "RUNNING"
+
+            self._publish_state(
+                stage="RUNNING",
+                reason=(
+                    "trajectory accepted by "
+                    "joint-limit safety gate"
+                ),
+                active=True,
+                accepted=True,
+            )
 
         result_future = (
             goal_handle.get_result_async()
@@ -692,6 +747,29 @@ class ActionExecutor(Node):
         with self._lock:
 
             if self._goal_handle is None:
+                if self._submission_pending:
+                    self._pending_cancel = True
+                    self._execution_state = "CANCELING"
+
+                    self._publish_state(
+                        stage="CANCELING",
+                        accepted=True,
+                        active=True,
+                        reason=(
+                            f"STOP requested by "
+                            f"{request.source} while "
+                            "trajectory submission is pending"
+                        ),
+                    )
+
+                    response.accepted = True
+                    response.reason = (
+                        "STOP accepted while trajectory "
+                        "submission is pending"
+                    )
+
+                    return response
+
 
                 response.accepted = False
                 response.reason = (
@@ -704,6 +782,8 @@ class ActionExecutor(Node):
                 "STOP requested "
                 f"source={request.source}"
             )
+
+            self._execution_state = "CANCELING"
 
             self._publish_state(
                 stage="CANCELING",
@@ -761,6 +841,9 @@ class ActionExecutor(Node):
         with self._lock:
 
             self._goal_handle = None
+            self._execution_state = "IDLE"
+            self._submission_pending = False
+            self._pending_cancel = False
             self._active_request_id = None
             self._active_action_id = None
             self._active_action_name = None
