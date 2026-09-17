@@ -193,6 +193,22 @@ class StandingPositionBalanceNode(Node):
             0.06
         )
 
+
+        self.declare_parameter(
+            'ankle_roll_strategy_enabled',
+            True
+        )
+
+        self.declare_parameter(
+            'ankle_roll_gain',
+            0.50
+        )
+
+        self.declare_parameter(
+            'ankle_roll_correction_limit_rad',
+            0.03
+        )
+
         self.declare_parameter(
             'joint_state_timeout_sec',
             0.10
@@ -309,6 +325,13 @@ class StandingPositionBalanceNode(Node):
 
         self.combined_control_scale = 1.0
         self.combined_control_saturated = False
+
+
+        self.left_ankle_roll_correction_rad = 0.0
+        self.right_ankle_roll_correction_rad = 0.0
+
+        self.ankle_roll_strategy_saturated = False
+        self.ankle_roll_strategy_active = False
 
         self.orientation_reference_initialized = False
         self.nominal_reference_initialized = False
@@ -1280,6 +1303,129 @@ class StandingPositionBalanceNode(Node):
         )
 
 
+    def update_ankle_roll_strategy(self):
+
+        #
+        # Reset each cycle.
+        #
+        self.left_ankle_roll_correction_rad = 0.0
+        self.right_ankle_roll_correction_rad = 0.0
+
+        self.ankle_roll_strategy_saturated = False
+        self.ankle_roll_strategy_active = False
+
+        #
+        # Keep q_reference equal to nominal outside ACTIVE.
+        #
+        if self.q_nominal:
+            self.q_reference = dict(
+                self.q_nominal
+            )
+
+        if self.balance_state != BALANCE_STATE_ACTIVE:
+            return
+
+        enabled = bool(
+            self.get_parameter(
+                'ankle_roll_strategy_enabled'
+            ).value
+        )
+
+        if not enabled:
+            return
+
+        if not self.q_nominal:
+            return
+
+        gain = float(
+            self.get_parameter(
+                'ankle_roll_gain'
+            ).value
+        )
+
+        limit = abs(
+            float(
+                self.get_parameter(
+                    'ankle_roll_correction_limit_rad'
+                ).value
+            )
+        )
+
+        raw_correction = (
+            gain
+            * float(
+                self.combined_roll_output_rad
+            )
+        )
+
+        if not math.isfinite(raw_correction):
+            return
+
+        if limit > 0.0:
+
+            correction = max(
+                -limit,
+                min(
+                    limit,
+                    raw_correction,
+                ),
+            )
+
+        else:
+
+            correction = raw_correction
+
+        self.ankle_roll_strategy_saturated = (
+            abs(
+                correction
+                - raw_correction
+            )
+            > 1.0e-12
+        )
+
+        #
+        # Initial ankle-roll strategy:
+        #
+        # same-sign correction to both ankle-roll joints.
+        #
+        self.left_ankle_roll_correction_rad = (
+            correction
+        )
+
+        self.right_ankle_roll_correction_rad = (
+            correction
+        )
+
+        self.ankle_roll_strategy_active = True
+
+        #
+        # Candidate reference is always constructed from
+        # the frozen nominal pose plus the bounded
+        # balance correction.
+        #
+        self.q_reference = dict(
+            self.q_nominal
+        )
+
+        self.q_reference[
+            'left_ankle_roll_joint'
+        ] = (
+            self.q_nominal[
+                'left_ankle_roll_joint'
+            ]
+            + correction
+        )
+
+        self.q_reference[
+            'right_ankle_roll_joint'
+        ] = (
+            self.q_nominal[
+                'right_ankle_roll_joint'
+            ]
+            + correction
+        )
+
+
     def set_balance_state(
         self,
         new_state: str,
@@ -1865,6 +2011,43 @@ class StandingPositionBalanceNode(Node):
             'combined_control_applied_to_joints':
                 False,
 
+
+            'ankle_roll_strategy_enabled':
+                bool(
+                    self.get_parameter(
+                        'ankle_roll_strategy_enabled'
+                    ).value
+                ),
+
+            'ankle_roll_strategy_active':
+                self.ankle_roll_strategy_active,
+
+            'ankle_roll_gain':
+                float(
+                    self.get_parameter(
+                        'ankle_roll_gain'
+                    ).value
+                ),
+
+            'ankle_roll_correction_limit_rad':
+                float(
+                    self.get_parameter(
+                        'ankle_roll_correction_limit_rad'
+                    ).value
+                ),
+
+            'left_ankle_roll_correction_rad':
+                self.left_ankle_roll_correction_rad,
+
+            'right_ankle_roll_correction_rad':
+                self.right_ankle_roll_correction_rad,
+
+            'ankle_roll_strategy_saturated':
+                self.ankle_roll_strategy_saturated,
+
+            'ankle_roll_strategy_applied_to_candidate':
+                self.ankle_roll_strategy_active,
+
             'joint_state_valid':
                 bool(joint_valid),
 
@@ -1971,7 +2154,14 @@ class StandingPositionBalanceNode(Node):
                 False,
 
             'max_abs_correction_rad':
-                0.0,
+                max(
+                    abs(
+                        self.left_ankle_roll_correction_rad
+                    ),
+                    abs(
+                        self.right_ankle_roll_correction_rad
+                    ),
+                ),
 
             'candidate_is_command':
                 False,
@@ -2062,6 +2252,7 @@ class StandingPositionBalanceNode(Node):
         self.update_pitch_pd_controller()
 
         self.update_combined_balance_controller()
+        self.update_ankle_roll_strategy()
 
         if (
             self.initialized
