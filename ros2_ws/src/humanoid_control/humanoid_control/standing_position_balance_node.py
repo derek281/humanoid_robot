@@ -496,6 +496,20 @@ class StandingPositionBalanceNode(Node):
         self.reference_generator_error = 'NOT_GENERATED'
         self.reference_generator_joint_count = 0
 
+
+        self.candidate_message_valid = False
+        self.candidate_message_error = 'NOT_BUILT'
+
+        self.candidate_message_joint_count = 0
+        self.candidate_message_point_count = 0
+
+        self.candidate_message_position_count = 0
+        self.candidate_message_velocity_count = 0
+        self.candidate_message_acceleration_count = 0
+        self.candidate_message_effort_count = 0
+
+        self.candidate_message_time_from_start_sec = 0.0
+
         self.orientation_reference_initialized = False
         self.nominal_reference_initialized = False
 
@@ -3048,7 +3062,95 @@ class StandingPositionBalanceNode(Node):
 
     def publish_candidate(self):
 
+        self.candidate_message_valid = False
+        self.candidate_message_error = 'NOT_BUILT'
+
+        self.candidate_message_joint_count = 0
+        self.candidate_message_point_count = 0
+
+        self.candidate_message_position_count = 0
+        self.candidate_message_velocity_count = 0
+        self.candidate_message_acceleration_count = 0
+        self.candidate_message_effort_count = 0
+
+        self.candidate_message_time_from_start_sec = 0.0
+
+        #
+        # Candidate publication is fail-closed.
+        #
         if not self.initialized:
+            self.candidate_message_error = (
+                'NODE_NOT_INITIALIZED'
+            )
+            return
+
+        if not self.reference_generator_valid:
+            self.candidate_message_error = (
+                'REFERENCE_GENERATOR_INVALID'
+            )
+            return
+
+        if len(self.command_joints) != 23:
+            self.candidate_message_error = (
+                'COMMAND_JOINT_COUNT_NOT_23'
+            )
+            return
+
+        if len(self.generated_reference_positions) != 23:
+            self.candidate_message_error = (
+                'POSITION_COUNT_NOT_23'
+            )
+            return
+
+        if len(self.generated_reference_velocities) != 23:
+            self.candidate_message_error = (
+                'VELOCITY_COUNT_NOT_23'
+            )
+            return
+
+        if len(self.generated_reference_accelerations) != 23:
+            self.candidate_message_error = (
+                'ACCELERATION_COUNT_NOT_23'
+            )
+            return
+
+        #
+        # Validate finite numeric vectors.
+        #
+        for value in self.generated_reference_positions:
+            if not math.isfinite(float(value)):
+                self.candidate_message_error = (
+                    'NONFINITE_POSITION'
+                )
+                return
+
+        for value in self.generated_reference_velocities:
+            if not math.isfinite(float(value)):
+                self.candidate_message_error = (
+                    'NONFINITE_VELOCITY'
+                )
+                return
+
+        for value in self.generated_reference_accelerations:
+            if not math.isfinite(float(value)):
+                self.candidate_message_error = (
+                    'NONFINITE_ACCELERATION'
+                )
+                return
+
+        duration = float(
+            self.get_parameter(
+                'candidate_time_from_start_sec'
+            ).value
+        )
+
+        if (
+            not math.isfinite(duration)
+            or duration <= 0.0
+        ):
+            self.candidate_message_error = (
+                'INVALID_TIME_FROM_START'
+            )
             return
 
         msg = JointTrajectory()
@@ -3058,9 +3160,6 @@ class StandingPositionBalanceNode(Node):
         )
 
         point = JointTrajectoryPoint()
-
-        if not self.reference_generator_valid:
-            return
 
         point.positions = list(
             self.generated_reference_positions
@@ -3074,23 +3173,92 @@ class StandingPositionBalanceNode(Node):
             self.generated_reference_accelerations
         )
 
-        duration = float(
-            self.get_parameter(
-                'candidate_time_from_start_sec'
-            ).value
-        )
+        #
+        # Standing balance is position-based.
+        # No effort command is generated.
+        #
+        point.effort = []
 
         sec = int(duration)
+
         nanosec = int(
-            (duration - sec) * 1e9
+            round(
+                (duration - sec)
+                * 1.0e9
+            )
         )
+
+        #
+        # Normalize any rounding overflow.
+        #
+        if nanosec >= 1000000000:
+            sec += 1
+            nanosec -= 1000000000
 
         point.time_from_start.sec = sec
         point.time_from_start.nanosec = nanosec
 
         msg.points.append(point)
 
-        self.candidate_pub.publish(msg)
+        #
+        # Final message contract checks.
+        #
+        self.candidate_message_joint_count = len(
+            msg.joint_names
+        )
+
+        self.candidate_message_point_count = len(
+            msg.points
+        )
+
+        self.candidate_message_position_count = len(
+            point.positions
+        )
+
+        self.candidate_message_velocity_count = len(
+            point.velocities
+        )
+
+        self.candidate_message_acceleration_count = len(
+            point.accelerations
+        )
+
+        self.candidate_message_effort_count = len(
+            point.effort
+        )
+
+        self.candidate_message_time_from_start_sec = (
+            float(
+                point.time_from_start.sec
+            )
+            +
+            float(
+                point.time_from_start.nanosec
+            )
+            * 1.0e-9
+        )
+
+        self.candidate_message_valid = (
+            self.candidate_message_joint_count == 23
+            and self.candidate_message_point_count == 1
+            and self.candidate_message_position_count == 23
+            and self.candidate_message_velocity_count == 23
+            and self.candidate_message_acceleration_count == 23
+            and self.candidate_message_effort_count == 0
+            and self.candidate_message_time_from_start_sec > 0.0
+        )
+
+        if not self.candidate_message_valid:
+            self.candidate_message_error = (
+                'MESSAGE_CONTRACT_INVALID'
+            )
+            return
+
+        self.candidate_message_error = 'OK'
+
+        self.candidate_pub.publish(
+            msg
+        )
 
     def publish_status(
         self,
@@ -3623,6 +3791,34 @@ class StandingPositionBalanceNode(Node):
                 len(
                     self.generated_reference_accelerations
                 ),
+
+
+            'candidate_message_valid':
+                self.candidate_message_valid,
+
+            'candidate_message_error':
+                self.candidate_message_error,
+
+            'candidate_message_joint_count':
+                self.candidate_message_joint_count,
+
+            'candidate_message_point_count':
+                self.candidate_message_point_count,
+
+            'candidate_message_position_count':
+                self.candidate_message_position_count,
+
+            'candidate_message_velocity_count':
+                self.candidate_message_velocity_count,
+
+            'candidate_message_acceleration_count':
+                self.candidate_message_acceleration_count,
+
+            'candidate_message_effort_count':
+                self.candidate_message_effort_count,
+
+            'candidate_message_time_from_start_sec':
+                self.candidate_message_time_from_start_sec,
 
             'joint_state_valid':
                 bool(joint_valid),
