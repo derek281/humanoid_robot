@@ -27,6 +27,10 @@ standing_position_balance_node:
 
     active_require_double_support: true
 
+    roll_error_deadband_rad: 0.001
+    roll_error_limit_rad: 0.25
+
+
 
     require_joint_state: true
     require_imu: true

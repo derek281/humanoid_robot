@@ -133,6 +133,17 @@ class StandingPositionBalanceNode(Node):
             True
         )
 
+
+        self.declare_parameter(
+            'roll_error_deadband_rad',
+            0.001
+        )
+
+        self.declare_parameter(
+            'roll_error_limit_rad',
+            0.25
+        )
+
         self.declare_parameter(
             'joint_state_timeout_sec',
             0.10
@@ -208,6 +219,12 @@ class StandingPositionBalanceNode(Node):
 
         self.roll_reference = 0.0
         self.pitch_reference = 0.0
+
+        self.roll_error_raw_rad = 0.0
+        self.roll_error_filtered_rad = 0.0
+
+        self.roll_error_deadband_active = False
+        self.roll_error_saturated = False
 
         self.orientation_reference_initialized = False
         self.nominal_reference_initialized = False
@@ -645,6 +662,109 @@ class StandingPositionBalanceNode(Node):
 
         return float(dt_ns) * 1e-9
 
+    def update_roll_error_estimate(self):
+
+        #
+        # Roll error is meaningful only after
+        # bumpless orientation reference capture.
+        #
+        if not self.orientation_reference_initialized:
+
+            self.roll_error_raw_rad = 0.0
+            self.roll_error_filtered_rad = 0.0
+
+            self.roll_error_deadband_active = False
+            self.roll_error_saturated = False
+
+            return
+
+        raw_error = (
+            float(self.roll_reference)
+            - float(self.roll)
+        )
+
+        if not math.isfinite(raw_error):
+
+            self.roll_error_raw_rad = 0.0
+            self.roll_error_filtered_rad = 0.0
+
+            self.roll_error_deadband_active = False
+            self.roll_error_saturated = False
+
+            return
+
+        self.roll_error_raw_rad = raw_error
+
+        deadband = abs(
+            float(
+                self.get_parameter(
+                    'roll_error_deadband_rad'
+                ).value
+            )
+        )
+
+        limit = abs(
+            float(
+                self.get_parameter(
+                    'roll_error_limit_rad'
+                ).value
+            )
+        )
+
+        #
+        # Deadband:
+        #
+        # Preserve zero around the nominal standing pose
+        # so IMU numerical noise does not later create
+        # unnecessary ankle/hip activity.
+        #
+        if abs(raw_error) <= deadband:
+
+            filtered_error = 0.0
+            self.roll_error_deadband_active = True
+
+        else:
+
+            #
+            # Remove the deadband offset continuously:
+            #
+            # e_db = sign(e) * (|e| - deadband)
+            #
+            filtered_error = math.copysign(
+                abs(raw_error) - deadband,
+                raw_error,
+            )
+
+            self.roll_error_deadband_active = False
+
+        #
+        # Diagnostic/error limiting.
+        #
+        # This is NOT yet a joint correction limit.
+        #
+        if limit > 0.0:
+
+            limited_error = max(
+                -limit,
+                min(
+                    limit,
+                    filtered_error,
+                ),
+            )
+
+        else:
+            limited_error = filtered_error
+
+        self.roll_error_saturated = (
+            abs(limited_error - filtered_error)
+            > 1.0e-12
+        )
+
+        self.roll_error_filtered_rad = (
+            limited_error
+        )
+
+
     def set_balance_state(
         self,
         new_state: str,
@@ -1044,12 +1164,43 @@ class StandingPositionBalanceNode(Node):
                 self.pitch_reference,
 
             'roll_error_rad':
-                (
-                    self.roll_reference
-                    - self.roll
-                    if self.orientation_reference_initialized
-                    else 0.0
+                self.roll_error_raw_rad,
+
+            'roll_error_raw_rad':
+                self.roll_error_raw_rad,
+
+            'roll_error_filtered_rad':
+                self.roll_error_filtered_rad,
+
+            'roll_error_deg':
+                math.degrees(
+                    self.roll_error_raw_rad
                 ),
+
+            'roll_error_filtered_deg':
+                math.degrees(
+                    self.roll_error_filtered_rad
+                ),
+
+            'roll_error_deadband_rad':
+                float(
+                    self.get_parameter(
+                        'roll_error_deadband_rad'
+                    ).value
+                ),
+
+            'roll_error_limit_rad':
+                float(
+                    self.get_parameter(
+                        'roll_error_limit_rad'
+                    ).value
+                ),
+
+            'roll_error_deadband_active':
+                self.roll_error_deadband_active,
+
+            'roll_error_saturated':
+                self.roll_error_saturated,
 
             'pitch_error_rad':
                 (
@@ -1248,6 +1399,8 @@ class StandingPositionBalanceNode(Node):
             imu_valid,
             contact_valid,
         )
+
+        self.update_roll_error_estimate()
 
         if (
             self.initialized
