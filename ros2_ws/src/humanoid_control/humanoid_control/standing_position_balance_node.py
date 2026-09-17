@@ -10,6 +10,7 @@ from rclpy.node import Node
 from sensor_msgs.msg import JointState, Imu
 from std_msgs.msg import String
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
+from humanoid_control_msgs.msg import ContactState
 
 
 COMMAND_JOINTS = [
@@ -76,6 +77,11 @@ class StandingPositionBalanceNode(Node):
         )
 
         self.declare_parameter(
+            'contact_topic',
+            '/humanoid/state/contact'
+        )
+
+        self.declare_parameter(
             'candidate_topic',
             '/humanoid/control/standing_position_reference_candidate'
         )
@@ -106,6 +112,16 @@ class StandingPositionBalanceNode(Node):
         )
 
         self.declare_parameter(
+            'contact_timeout_sec',
+            0.25
+        )
+
+        self.declare_parameter(
+            'minimum_contact_confidence',
+            0.50
+        )
+
+        self.declare_parameter(
             'candidate_time_from_start_sec',
             0.05
         )
@@ -119,9 +135,11 @@ class StandingPositionBalanceNode(Node):
 
         self.latest_joint_state: Optional[JointState] = None
         self.latest_imu: Optional[Imu] = None
+        self.latest_contact: Optional[ContactState] = None
 
         self.last_joint_state_time = None
         self.last_imu_time = None
+        self.last_contact_time = None
 
         self.initialized = False
 
@@ -144,12 +162,33 @@ class StandingPositionBalanceNode(Node):
         self.imu_orientation_valid = False
         self.imu_angular_velocity_valid = False
 
+        self.contact_error = 'NOT_RECEIVED'
+        self.contact_valid = False
+
+        self.support_mode = 0
+
+        self.left_contact = False
+        self.right_contact = False
+
+        self.left_contact_confidence = 0.0
+        self.right_contact_confidence = 0.0
+
+        self.contact_estimate_valid = False
+        self.contact_synchronized_inputs = False
+        self.pelvis_stationary = False
+
+        self.contact_status_message = ''
+
         joint_topic = self.get_parameter(
             'joint_state_topic'
         ).value
 
         imu_topic = self.get_parameter(
             'imu_topic'
+        ).value
+
+        contact_topic = self.get_parameter(
+            'contact_topic'
         ).value
 
         candidate_topic = self.get_parameter(
@@ -171,6 +210,13 @@ class StandingPositionBalanceNode(Node):
             Imu,
             imu_topic,
             self.imu_callback,
+            20,
+        )
+
+        self.create_subscription(
+            ContactState,
+            contact_topic,
+            self.contact_callback,
             20,
         )
 
@@ -406,6 +452,122 @@ class StandingPositionBalanceNode(Node):
         self.imu_error = 'OK'
 
 
+    def contact_callback(self, msg: ContactState):
+
+        now = self.get_clock().now()
+
+        self.latest_contact = msg
+        self.last_contact_time = now
+
+        self.contact_error = 'VALIDATING'
+        self.contact_valid = False
+
+        self.support_mode = int(
+            msg.support_mode
+        )
+
+        self.left_contact = bool(
+            msg.left_contact
+        )
+
+        self.right_contact = bool(
+            msg.right_contact
+        )
+
+        self.left_contact_confidence = float(
+            msg.left_contact_confidence
+        )
+
+        self.right_contact_confidence = float(
+            msg.right_contact_confidence
+        )
+
+        self.contact_estimate_valid = bool(
+            msg.estimate_valid
+        )
+
+        self.contact_synchronized_inputs = bool(
+            msg.synchronized_inputs
+        )
+
+        self.pelvis_stationary = bool(
+            msg.pelvis_stationary
+        )
+
+        self.contact_status_message = str(
+            msg.status_message
+        )
+
+        #
+        # Reject non-finite confidence values.
+        #
+        if not (
+            math.isfinite(
+                self.left_contact_confidence
+            )
+            and math.isfinite(
+                self.right_contact_confidence
+            )
+        ):
+            self.contact_error = (
+                'NONFINITE_CONTACT_CONFIDENCE'
+            )
+            return
+
+        #
+        # Contact estimator itself must declare
+        # the estimate valid.
+        #
+        if not self.contact_estimate_valid:
+            self.contact_error = (
+                'ESTIMATE_INVALID'
+            )
+            return
+
+        #
+        # Inputs used by the contact estimator must
+        # be synchronized.
+        #
+        if not self.contact_synchronized_inputs:
+            self.contact_error = (
+                'INPUTS_NOT_SYNCHRONIZED'
+            )
+            return
+
+        minimum_confidence = float(
+            self.get_parameter(
+                'minimum_contact_confidence'
+            ).value
+        )
+
+        #
+        # For a foot declared in contact, require
+        # adequate confidence.
+        #
+        if (
+            self.left_contact
+            and self.left_contact_confidence
+            < minimum_confidence
+        ):
+            self.contact_error = (
+                'LEFT_CONTACT_LOW_CONFIDENCE'
+            )
+            return
+
+        if (
+            self.right_contact
+            and self.right_contact_confidence
+            < minimum_confidence
+        ):
+            self.contact_error = (
+                'RIGHT_CONTACT_LOW_CONFIDENCE'
+            )
+            return
+
+        self.contact_valid = True
+        self.contact_error = 'OK'
+
+
     def input_age(
         self,
         timestamp
@@ -471,6 +633,7 @@ class StandingPositionBalanceNode(Node):
         self,
         joint_valid: bool,
         imu_valid: bool,
+        contact_valid: bool,
     ):
 
         status = {
@@ -552,6 +715,42 @@ class StandingPositionBalanceNode(Node):
             'pitch_rate_rad_s':
                 self.pitch_rate,
 
+            'contact_valid':
+                bool(contact_valid),
+
+            'contact_error':
+                self.contact_error,
+
+            'support_mode':
+                self.support_mode,
+
+            'left_contact':
+                self.left_contact,
+
+            'right_contact':
+                self.right_contact,
+
+            'left_contact_confidence':
+                self.left_contact_confidence,
+
+            'right_contact_confidence':
+                self.right_contact_confidence,
+
+            'contact_estimate_valid':
+                self.contact_estimate_valid,
+
+            'contact_synchronized_inputs':
+                self.contact_synchronized_inputs,
+
+            'pelvis_stationary':
+                self.pelvis_stationary,
+
+            'contact_status_message':
+                self.contact_status_message,
+
+            'contact_used_for_command_authorization':
+                False,
+
             'max_abs_correction_rad':
                 0.0,
 
@@ -580,6 +779,10 @@ class StandingPositionBalanceNode(Node):
             self.last_imu_time
         )
 
+        contact_age = self.input_age(
+            self.last_contact_time
+        )
+
         joint_timeout = float(
             self.get_parameter(
                 'joint_state_timeout_sec'
@@ -589,6 +792,12 @@ class StandingPositionBalanceNode(Node):
         imu_timeout = float(
             self.get_parameter(
                 'imu_timeout_sec'
+            ).value
+        )
+
+        contact_timeout = float(
+            self.get_parameter(
+                'contact_timeout_sec'
             ).value
         )
 
@@ -608,10 +817,18 @@ class StandingPositionBalanceNode(Node):
             and self.imu_angular_velocity_valid
         )
 
+        contact_valid = (
+            contact_age is not None
+            and contact_age <= contact_timeout
+            and self.contact_error == 'OK'
+            and self.contact_valid
+        )
+
         if (
             self.initialized
             and joint_valid
             and imu_valid
+            and contact_valid
         ):
             #
             # 05-06.03:
@@ -627,6 +844,7 @@ class StandingPositionBalanceNode(Node):
         self.publish_status(
             joint_valid,
             imu_valid,
+            contact_valid,
         )
 
 
