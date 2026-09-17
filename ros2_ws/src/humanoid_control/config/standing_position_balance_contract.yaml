@@ -1,81 +1,198 @@
-standing_position_balance_contract:
-
+standing_position_balance:
   schema_version: 1
-  robot_name: "Humanoid"
+
+  layer: "05-06"
+  section: "05-06.01"
 
   architecture:
-    controller_owner: "layer_05_06"
+    control_mode: "position"
+    standing_only: true
 
-    actuator_command_type: "joint_position"
-    command_joint_count: 23
-
-    whole_body_control_enabled: false
-    whole_body_qp_enabled: false
-    impedance_control_enabled: false
-    direct_effort_output_allowed: false
+    balance_controller_node:
+      name: "standing_position_balance_node"
 
     final_controller:
-      type: "JointTrajectoryController"
-      name: "/position_trajectory_controller"
+      name: "position_trajectory_controller"
+      type: "joint_trajectory_controller/JointTrajectoryController"
 
-  initial_scope:
-    standing_only: true
-    required_support: "DOUBLE"
+    candidate_topic:
+      name: "/humanoid/control/standing_position_reference_candidate"
+      type: "trajectory_msgs/msg/JointTrajectory"
 
-    walking_enabled: false
-    single_support_enabled: false
-    swing_foot_enabled: false
-    stepping_recovery_enabled: false
+    status_topic:
+      name: "/humanoid/control/standing_position_balance_status"
+      type: "std_msgs/msg/String"
 
-  nominal_reference:
-    source: "current_measured_joint_configuration"
-    capture_on_authorization: true
-    bumpless_takeover_required: true
+    active_wbc_required: false
+    effort_control_required: false
+    torque_command_output_allowed: false
+    direct_hardware_command_allowed: false
 
-  command_contract:
-    exactly_23_joints: true
-    partial_joint_commands_allowed: false
+  joints:
+    command_joint_count: 23
+    state_joint_count: 25
+
+    command_joints:
+      - left_hip_yaw_joint
+      - left_hip_roll_joint
+      - left_hip_pitch_joint
+      - left_knee_joint
+      - left_ankle_pitch_joint
+      - left_ankle_roll_joint
+
+      - right_hip_yaw_joint
+      - right_hip_roll_joint
+      - right_hip_pitch_joint
+      - right_knee_joint
+      - right_ankle_pitch_joint
+      - right_ankle_roll_joint
+
+      - left_shoulder_pitch_joint
+      - left_shoulder_roll_joint
+      - left_shoulder_yaw_joint
+      - left_elbow_joint
+
+      - right_shoulder_pitch_joint
+      - right_shoulder_roll_joint
+      - right_shoulder_yaw_joint
+      - right_elbow_joint
+
+      - neck_yaw_joint
+      - neck_pitch_joint
+      - waist_yaw_joint
 
     state_only_joints:
       - left_wrist_yaw_joint
       - right_wrist_yaw_joint
 
-  balance_correction:
-    ankle_enabled: true
+  initialization:
+    bumpless_transfer: true
+    initialize_reference_from_measured_position: true
+    initial_balance_correction_zero: true
 
-    hip_enabled_initially: false
-    knee_enabled_initially: false
+  balance_correction_ownership:
+    ankle_pitch:
+      enabled: true
+      joints:
+        - left_ankle_pitch_joint
+        - right_ankle_pitch_joint
 
-    target_pelvis_roll_rad: 0.0
-    target_pelvis_pitch_rad: 0.0
+    ankle_roll:
+      enabled: true
+      joints:
+        - left_ankle_roll_joint
+        - right_ankle_roll_joint
 
-  mandatory_inputs:
-    synchronized_state_topic: "/humanoid/state/synchronized"
-    floating_base_topic: "/humanoid/state/floating_base"
-    contact_state_topic: "/humanoid/state/contact"
-    fall_state_topic: "/humanoid/state/fall"
+    hip_pitch:
+      enabled: true
+      bounded: true
+      joints:
+        - left_hip_pitch_joint
+        - right_hip_pitch_joint
 
-    power_state_topic: "/humanoid/state/power"
-    joint_limit_status_topic: "/humanoid/safety/joint_limit_status"
-    thermal_status_topic: "/humanoid/safety/thermal_status"
-    estop_status_topic: "/humanoid/safety/estop_status"
+    hip_roll:
+      enabled: true
+      bounded: true
+      joints:
+        - left_hip_roll_joint
+        - right_hip_roll_joint
 
-  shadow_output:
-    candidate_topic: "/humanoid/control/standing_position_reference_candidate"
-    correction_topic: "/humanoid/control/standing_position_correction"
-    status_topic: "/humanoid/control/standing_position_balance_status"
+    knee:
+      enabled: true
+      bounded: true
+      joints:
+        - left_knee_joint
+        - right_knee_joint
 
-    direct_jtc_connection_allowed: false
+    hip_yaw:
+      enabled: false
 
-  safety:
-    fail_closed: true
+    waist_yaw:
+      enabled: false
 
-    require_power_valid: true
-    require_joint_limit_ok: true
-    require_thermal_ok: true
-    require_estop_clear: true
-    require_upright: true
-    require_double_support: true
+    arms:
+      enabled: false
 
-    stale_command_reuse_allowed: false
-    automatic_rearm_allowed: false
+    neck:
+      enabled: false
+
+  state_inputs:
+    joint_states:
+      topic: "/joint_states"
+      required: true
+
+    pelvis_imu:
+      required: true
+
+    floating_base:
+      required_for_later_dynamic_balance: false
+
+    contact_state:
+      topic: "/humanoid/state/contact"
+      available_as_state_input: true
+
+    force_torque:
+      mandatory: false
+
+    cop:
+      mandatory: false
+
+  command_authorization:
+    software_interlock:
+      joint_limit_status: true
+
+      estop_status: false
+      fall_status: false
+      thermal_status: false
+      contact_status: false
+
+    physical_estop:
+      hardware_power_authority: true
+      depends_on_balance_controller: false
+
+    thermal_safety:
+      dashboard_observation_only: true
+      trajectory_blocking: false
+
+    fall_state:
+      observation_or_recovery_state_only: true
+      trajectory_blocking: false
+
+  command_source_arbitration:
+    simultaneous_independent_jtc_commanders_allowed: false
+
+    candidate_sources:
+      - dashboard_pose
+      - dashboard_action
+      - standing_position_balance
+
+    balance_hold_mode_required: true
+    bumpless_source_transfer_required: true
+
+  output_requirements:
+    complete_23_joint_reference: true
+
+    include_positions: true
+    preserve_velocity_field_capability: true
+    preserve_acceleration_field_capability: true
+
+    bounded_position_correction: true
+    bounded_reference_velocity: true
+    bounded_reference_acceleration: true
+
+  acceptance:
+    mujoco_before_encos: true
+
+    require:
+      - exact_23_command_joints
+      - wrist_yaw_not_commanded
+      - bumpless_initialization
+      - bounded_balance_corrections
+      - no_direct_effort_output
+      - no_direct_hardware_output
+      - no_active_wbc_dependency
+      - single_effective_command_source
+      - joint_limit_software_interlock_preserved
+      - physical_estop_authority_preserved
+      - thermal_not_used_as_trajectory_interlock
+      - fall_not_used_as_trajectory_interlock
