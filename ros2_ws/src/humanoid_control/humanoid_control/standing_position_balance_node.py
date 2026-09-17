@@ -425,6 +425,11 @@ class StandingPositionBalanceNode(Node):
         self.knee_compensation_saturated = False
         self.knee_compensation_active = False
 
+
+        self.balance_joint_corrections = {}
+        self.balance_corrected_joint_count = 0
+        self.balance_allocation_valid = False
+
         self.orientation_reference_initialized = False
         self.nominal_reference_initialized = False
 
@@ -1936,6 +1941,112 @@ class StandingPositionBalanceNode(Node):
         )
 
 
+    def update_joint_correction_allocation(self):
+
+        #
+        # Layer 05-06.19
+        #
+        # Build one canonical balance correction map.
+        #
+        self.balance_joint_corrections = {}
+
+        self.balance_corrected_joint_count = 0
+        self.balance_allocation_valid = False
+
+        if not self.q_nominal:
+            return
+
+        #
+        # Explicit correction ownership.
+        #
+        correction_map = {
+            'left_hip_roll_joint':
+                self.left_hip_roll_correction_rad,
+
+            'left_hip_pitch_joint':
+                self.left_hip_pitch_correction_rad,
+
+            'left_knee_joint':
+                self.left_knee_correction_rad,
+
+            'left_ankle_pitch_joint':
+                self.left_ankle_pitch_correction_rad,
+
+            'left_ankle_roll_joint':
+                self.left_ankle_roll_correction_rad,
+
+            'right_hip_roll_joint':
+                self.right_hip_roll_correction_rad,
+
+            'right_hip_pitch_joint':
+                self.right_hip_pitch_correction_rad,
+
+            'right_knee_joint':
+                self.right_knee_correction_rad,
+
+            'right_ankle_pitch_joint':
+                self.right_ankle_pitch_correction_rad,
+
+            'right_ankle_roll_joint':
+                self.right_ankle_roll_correction_rad,
+        }
+
+        #
+        # Validate map entries before constructing q_reference.
+        #
+        for joint_name, correction in correction_map.items():
+
+            if joint_name not in self.q_nominal:
+                return
+
+            if not math.isfinite(
+                float(correction)
+            ):
+                return
+
+        #
+        # Always rebuild q_reference from frozen nominal.
+        #
+        self.q_reference = dict(
+            self.q_nominal
+        )
+
+        #
+        # Apply only explicit allocation entries.
+        #
+        for joint_name, correction in correction_map.items():
+
+            correction = float(
+                correction
+            )
+
+            self.balance_joint_corrections[
+                joint_name
+            ] = correction
+
+            self.q_reference[
+                joint_name
+            ] = (
+                float(
+                    self.q_nominal[
+                        joint_name
+                    ]
+                )
+                + correction
+            )
+
+        self.balance_corrected_joint_count = sum(
+            1
+            for correction
+            in self.balance_joint_corrections.values()
+            if abs(
+                float(correction)
+            ) > 1.0e-12
+        )
+
+        self.balance_allocation_valid = True
+
+
     def set_balance_state(
         self,
         new_state: str,
@@ -2706,6 +2817,21 @@ class StandingPositionBalanceNode(Node):
             'knee_compensation_applied_to_candidate':
                 self.knee_compensation_active,
 
+
+            'balance_allocation_valid':
+                self.balance_allocation_valid,
+
+            'balance_allocation_joint_count':
+                len(
+                    self.balance_joint_corrections
+                ),
+
+            'balance_corrected_joint_count':
+                self.balance_corrected_joint_count,
+
+            'balance_joint_corrections':
+                self.balance_joint_corrections,
+
             'joint_state_valid':
                 bool(joint_valid),
 
@@ -2939,6 +3065,8 @@ class StandingPositionBalanceNode(Node):
         self.update_hip_roll_strategy()
         self.update_hip_pitch_strategy()
         self.update_knee_compensation_strategy()
+
+        self.update_joint_correction_allocation()
 
         if (
             self.initialized
