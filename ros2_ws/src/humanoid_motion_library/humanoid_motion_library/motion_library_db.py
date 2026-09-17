@@ -40,6 +40,17 @@ COMMAND_JOINTS = [
 ]
 
 
+STATE_ONLY_JOINTS = [
+    "left_wrist_yaw_joint",
+    "right_wrist_yaw_joint",
+]
+
+EXPECTED_STATE_JOINTS = (
+    COMMAND_JOINTS
+    + STATE_ONLY_JOINTS
+)
+
+
 class MotionLibraryError(RuntimeError):
     pass
 
