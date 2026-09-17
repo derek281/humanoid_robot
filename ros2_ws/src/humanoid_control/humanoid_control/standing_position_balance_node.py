@@ -510,6 +510,17 @@ class StandingPositionBalanceNode(Node):
 
         self.candidate_message_time_from_start_sec = 0.0
 
+
+        self.balance_diagnostic_level = 'UNKNOWN'
+        self.balance_diagnostic_reason = 'NOT_EVALUATED'
+        self.balance_diagnostic_ok = False
+
+        self.balance_diagnostic_warning_count = 0
+        self.balance_diagnostic_error_count = 0
+
+        self.balance_diagnostic_warnings = []
+        self.balance_diagnostic_errors = []
+
         self.orientation_reference_initialized = False
         self.nominal_reference_initialized = False
 
@@ -2760,6 +2771,150 @@ class StandingPositionBalanceNode(Node):
         self.reference_generator_error = 'OK'
 
 
+    def update_balance_diagnostics(
+        self,
+        joint_valid: bool,
+        imu_valid: bool,
+        contact_valid: bool,
+    ):
+
+        self.balance_diagnostic_level = 'UNKNOWN'
+        self.balance_diagnostic_reason = 'NOT_EVALUATED'
+
+        self.balance_diagnostic_ok = False
+
+        self.balance_diagnostic_warnings = []
+        self.balance_diagnostic_errors = []
+
+        #
+        # Required-input health
+        #
+        if not joint_valid:
+            self.balance_diagnostic_errors.append(
+                'JOINT_STATE_INVALID'
+            )
+
+        if not imu_valid:
+            self.balance_diagnostic_errors.append(
+                'IMU_INVALID'
+            )
+
+        if not contact_valid:
+            self.balance_diagnostic_errors.append(
+                'CONTACT_INVALID'
+            )
+
+        #
+        # State-machine health
+        #
+        if self.balance_state == BALANCE_STATE_FAULT:
+            self.balance_diagnostic_errors.append(
+                'BALANCE_STATE_FAULT'
+            )
+
+        #
+        # Internal pipeline health
+        #
+        if self.initialized:
+
+            if not self.balance_allocation_valid:
+                self.balance_diagnostic_errors.append(
+                    'BALANCE_ALLOCATION_INVALID'
+                )
+
+            if not self.candidate_position_envelope_valid:
+                self.balance_diagnostic_errors.append(
+                    'POSITION_ENVELOPE_INVALID'
+                )
+
+            if not self.reference_limiter_valid:
+                self.balance_diagnostic_errors.append(
+                    'REFERENCE_LIMITER_INVALID'
+                )
+
+            if not self.reference_generator_valid:
+                self.balance_diagnostic_errors.append(
+                    'REFERENCE_GENERATOR_INVALID'
+                )
+
+            if not self.candidate_message_valid:
+                self.balance_diagnostic_errors.append(
+                    'CANDIDATE_MESSAGE_INVALID'
+                )
+
+        #
+        # Saturation is diagnostic WARNING, not authorization.
+        #
+        if self.final_correction_saturated:
+            self.balance_diagnostic_warnings.append(
+                'FINAL_POSITION_CORRECTION_SATURATED'
+            )
+
+        if self.reference_velocity_saturated:
+            self.balance_diagnostic_warnings.append(
+                'REFERENCE_VELOCITY_SATURATED'
+            )
+
+        if self.reference_acceleration_saturated:
+            self.balance_diagnostic_warnings.append(
+                'REFERENCE_ACCELERATION_SATURATED'
+            )
+
+        if self.roll_control_output_saturated:
+            self.balance_diagnostic_warnings.append(
+                'ROLL_CONTROLLER_SATURATED'
+            )
+
+        if self.pitch_control_output_saturated:
+            self.balance_diagnostic_warnings.append(
+                'PITCH_CONTROLLER_SATURATED'
+            )
+
+        if self.combined_control_saturated:
+            self.balance_diagnostic_warnings.append(
+                'COMBINED_CONTROLLER_SATURATED'
+            )
+
+        self.balance_diagnostic_warning_count = len(
+            self.balance_diagnostic_warnings
+        )
+
+        self.balance_diagnostic_error_count = len(
+            self.balance_diagnostic_errors
+        )
+
+        #
+        # Overall level
+        #
+        if self.balance_diagnostic_error_count > 0:
+
+            self.balance_diagnostic_level = 'ERROR'
+
+            self.balance_diagnostic_reason = (
+                self.balance_diagnostic_errors[0]
+            )
+
+            self.balance_diagnostic_ok = False
+
+            return
+
+        if self.balance_diagnostic_warning_count > 0:
+
+            self.balance_diagnostic_level = 'WARN'
+
+            self.balance_diagnostic_reason = (
+                self.balance_diagnostic_warnings[0]
+            )
+
+            self.balance_diagnostic_ok = True
+
+            return
+
+        self.balance_diagnostic_level = 'OK'
+        self.balance_diagnostic_reason = 'OK'
+        self.balance_diagnostic_ok = True
+
+
     def set_balance_state(
         self,
         new_state: str,
@@ -3933,6 +4088,34 @@ class StandingPositionBalanceNode(Node):
 
             'direct_jtc_output':
                 False,
+
+
+            'balance_diagnostic_level':
+                self.balance_diagnostic_level,
+
+            'balance_diagnostic_reason':
+                self.balance_diagnostic_reason,
+
+            'balance_diagnostic_ok':
+                self.balance_diagnostic_ok,
+
+            'balance_diagnostic_warning_count':
+                self.balance_diagnostic_warning_count,
+
+            'balance_diagnostic_error_count':
+                self.balance_diagnostic_error_count,
+
+            'balance_diagnostic_warnings':
+                self.balance_diagnostic_warnings,
+
+            'balance_diagnostic_errors':
+                self.balance_diagnostic_errors,
+
+            'software_authorization_policy':
+                'JOINT_LIMIT_ONLY',
+
+            'diagnostics_affect_command_authorization':
+                False,
         }
 
         msg = String()
@@ -4048,6 +4231,12 @@ class StandingPositionBalanceNode(Node):
             # initial measured standing pose.
             #
             self.publish_candidate()
+
+        self.update_balance_diagnostics(
+            joint_valid,
+            imu_valid,
+            contact_valid,
+        )
 
         self.publish_status(
             joint_valid,
