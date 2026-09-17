@@ -1335,6 +1335,448 @@ class MotionLibraryDB:
 
 
     # ==========================================================
+    # Initial-Pose contract
+    # ==========================================================
+
+    def validate_initial_pose_contract(
+        self,
+    ) -> dict[str, Any]:
+
+        initial = self.get_initial_pose()
+
+        if initial["joint_names"] != COMMAND_JOINTS:
+            raise MotionLibraryError(
+                "initial pose joint order does not match "
+                "canonical 23-joint command contract"
+            )
+
+        if len(initial["positions"]) != len(COMMAND_JOINTS):
+            raise MotionLibraryError(
+                "initial pose must contain exactly "
+                "23 positions"
+            )
+
+        for index, value in enumerate(
+            initial["positions"]
+        ):
+            if not math.isfinite(float(value)):
+                raise MotionLibraryError(
+                    f"initial pose position[{index}] "
+                    "is not finite"
+                )
+
+        with self._connect() as con:
+
+            explicit_usage = con.execute(
+                """
+                SELECT COUNT(*)
+                FROM action_steps
+                WHERE pose_id = ?
+                """,
+                (int(initial["id"]),),
+            ).fetchone()[0]
+
+        if explicit_usage != 0:
+            raise MotionLibraryError(
+                "canonical initial pose must not appear "
+                "explicitly in action_steps"
+            )
+
+        return {
+            "valid": True,
+            "pose_id": initial["id"],
+            "pose_name": initial["name"],
+            "joint_count": len(
+                initial["joint_names"]
+            ),
+            "position_count": len(
+                initial["positions"]
+            ),
+            "explicit_action_step_usage":
+                int(explicit_usage),
+        }
+
+
+    # ==========================================================
+    # Full database integrity validation
+    # ==========================================================
+
+    def validate_database_integrity(
+        self,
+    ) -> dict[str, Any]:
+
+        errors: list[str] = []
+
+        # ------------------------------------------------------
+        # SQLite integrity / foreign keys
+        # ------------------------------------------------------
+
+        with self._connect() as con:
+
+            integrity = con.execute(
+                "PRAGMA integrity_check"
+            ).fetchone()[0]
+
+            if integrity != "ok":
+                errors.append(
+                    f"sqlite integrity_check failed: {integrity}"
+                )
+
+            foreign_key_errors = con.execute(
+                "PRAGMA foreign_key_check"
+            ).fetchall()
+
+            if foreign_key_errors:
+                errors.append(
+                    "sqlite foreign_key_check failed: "
+                    f"{len(foreign_key_errors)} violation(s)"
+                )
+
+        # ------------------------------------------------------
+        # Initial Pose contract
+        # ------------------------------------------------------
+
+        try:
+            initial_result = (
+                self.validate_initial_pose_contract()
+            )
+
+        except MotionLibraryError as exc:
+            errors.append(
+                f"initial pose contract: {exc}"
+            )
+            initial_result = None
+
+        # ------------------------------------------------------
+        # All poses
+        # ------------------------------------------------------
+
+        pose_count = 0
+
+        try:
+            poses = self.list_poses()
+            pose_count = len(poses)
+
+            for pose in poses:
+
+                try:
+                    if (
+                        pose["joint_names"]
+                        != COMMAND_JOINTS
+                    ):
+                        raise MotionLibraryError(
+                            "joint order mismatch"
+                        )
+
+                    self._validate_positions(
+                        pose["positions"]
+                    )
+
+                    self._validate_duration(
+                        pose[
+                            "transition_duration_sec"
+                        ]
+                    )
+
+                except MotionLibraryError as exc:
+                    errors.append(
+                        f"pose {pose['id']} "
+                        f"{pose['name']!r}: {exc}"
+                    )
+
+        except Exception as exc:
+            errors.append(
+                f"pose validation failed: {exc}"
+            )
+
+        # ------------------------------------------------------
+        # All actions and action steps
+        # ------------------------------------------------------
+
+        action_count = 0
+        step_count = 0
+
+        try:
+            actions = self.list_actions()
+            action_count = len(actions)
+
+            for action in actions:
+
+                action_id = action["id"]
+
+                try:
+                    steps = self.list_action_steps(
+                        action_id
+                    )
+
+                    step_count += len(steps)
+
+                    sequences = [
+                        step["sequence"]
+                        for step in steps
+                    ]
+
+                    expected = list(
+                        range(
+                            1,
+                            len(steps) + 1,
+                        )
+                    )
+
+                    if sequences != expected:
+                        errors.append(
+                            f"action {action_id} "
+                            f"{action['name']!r}: "
+                            "non-contiguous sequence "
+                            f"{sequences}"
+                        )
+
+                    for step in steps:
+
+                        try:
+                            self._validate_duration(
+                                step[
+                                    "transition_duration_sec"
+                                ]
+                            )
+
+                            if step[
+                                "interpolation"
+                            ] not in (
+                                "linear",
+                                "cubic",
+                            ):
+                                raise MotionLibraryError(
+                                    "invalid interpolation "
+                                    f"{step['interpolation']!r}"
+                                )
+
+                            pose = self.get_pose(
+                                step["pose_id"]
+                            )
+
+                            if pose["is_initial"]:
+                                raise MotionLibraryError(
+                                    "Initial Pose must not "
+                                    "appear in action_steps"
+                                )
+
+                        except MotionLibraryError as exc:
+                            errors.append(
+                                f"action {action_id} "
+                                f"sequence "
+                                f"{step['sequence']}: "
+                                f"{exc}"
+                            )
+
+                except Exception as exc:
+                    errors.append(
+                        f"action {action_id} "
+                        f"{action['name']!r}: "
+                        f"validation failed: {exc}"
+                    )
+
+        except Exception as exc:
+            errors.append(
+                f"action validation failed: {exc}"
+            )
+
+        result = {
+            "valid": len(errors) == 0,
+            "database_path": self.database_path,
+            "pose_count": pose_count,
+            "action_count": action_count,
+            "action_step_count": step_count,
+            "initial_pose": initial_result,
+            "errors": errors,
+        }
+
+        if errors:
+            raise MotionLibraryError(
+                "motion database integrity validation failed:\n"
+                + "\n".join(
+                    f"- {error}"
+                    for error in errors
+                )
+            )
+
+        return result
+
+
+    # ==========================================================
+    # Backup / Restore
+    # ==========================================================
+
+    def backup_database(
+        self,
+        backup_path: str,
+    ) -> str:
+
+        backup_path = str(
+            Path(backup_path).expanduser()
+        )
+
+        destination = Path(backup_path)
+
+        destination.parent.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
+
+        if destination.resolve() == Path(
+            self.database_path
+        ).resolve():
+            raise MotionLibraryError(
+                "backup path must differ from source database"
+            )
+
+        with sqlite3.connect(
+            self.database_path
+        ) as src:
+
+            with sqlite3.connect(
+                backup_path
+            ) as dst:
+
+                src.backup(dst)
+
+        backup_library = MotionLibraryDB(
+            backup_path
+        )
+
+        backup_library.validate_database_integrity()
+
+        return backup_path
+
+
+    def restore_database(
+        self,
+        backup_path: str,
+    ) -> None:
+
+        backup_path = str(
+            Path(backup_path).expanduser()
+        )
+
+        if not Path(backup_path).is_file():
+            raise MotionLibraryError(
+                f"backup database not found: "
+                f"{backup_path}"
+            )
+
+        backup_library = MotionLibraryDB(
+            backup_path
+        )
+
+        backup_library.validate_database_integrity()
+
+        source = Path(
+            self.database_path
+        )
+
+        restore_temp = source.with_suffix(
+            source.suffix + ".restore_tmp"
+        )
+
+        if restore_temp.exists():
+            restore_temp.unlink()
+
+        with sqlite3.connect(
+            backup_path
+        ) as src:
+
+            with sqlite3.connect(
+                str(restore_temp)
+            ) as dst:
+
+                src.backup(dst)
+
+        restored = MotionLibraryDB(
+            str(restore_temp)
+        )
+
+        restored.validate_database_integrity()
+
+        restore_temp.replace(
+            source
+        )
+
+
+    # ==========================================================
+    # Deployment
+    # ==========================================================
+
+    def deploy_database(
+        self,
+        destination_path: str,
+    ) -> str:
+
+        destination_path = str(
+            Path(destination_path).expanduser()
+        )
+
+        destination = Path(
+            destination_path
+        )
+
+        source = Path(
+            self.database_path
+        )
+
+        if source.resolve() == destination.resolve():
+            raise MotionLibraryError(
+                "deployment destination must differ "
+                "from development database"
+            )
+
+        # Validate source before deployment.
+        self.validate_database_integrity()
+
+        destination.parent.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
+
+        temp_path = destination.with_suffix(
+            destination.suffix + ".deploy_tmp"
+        )
+
+        if temp_path.exists():
+            temp_path.unlink()
+
+        # Use SQLite backup so deployment is consistent
+        # even if the source database is open.
+        with sqlite3.connect(
+            self.database_path
+        ) as src:
+
+            with sqlite3.connect(
+                str(temp_path)
+            ) as dst:
+
+                src.backup(dst)
+
+        # Validate the temporary deployed copy.
+        deployed = MotionLibraryDB(
+            str(temp_path)
+        )
+
+        deployed.validate_database_integrity()
+
+        # Atomic replacement.
+        temp_path.replace(
+            destination
+        )
+
+        # Final validation after replacement.
+        MotionLibraryDB(
+            str(destination)
+        ).validate_database_integrity()
+
+        return str(destination)
+
+
+    # ==========================================================
     # Helpers
     # ==========================================================
 
