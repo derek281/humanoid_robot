@@ -17,13 +17,24 @@ standing_position_balance_node:
 
     enable_balance: false
 
+    initial_state: "INIT"
+
+    allow_active_state: true
+
+    automatic_fault_recovery: true
+
+    fault_recovery_require_valid_inputs: true
+
+    active_require_double_support: true
+
+
     require_joint_state: true
     require_imu: true
     require_contact: true
 
-    joint_state_timeout_sec: 0.25
-    imu_timeout_sec: 0.25
-    contact_timeout_sec: 0.25
+    joint_state_timeout_sec: 1.00
+    imu_timeout_sec: 1.00
+    contact_timeout_sec: 1.00
     minimum_contact_confidence: 0.50
 
     initialize_from_measured_position: true

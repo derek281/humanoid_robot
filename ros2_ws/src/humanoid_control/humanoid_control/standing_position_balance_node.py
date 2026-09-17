@@ -13,6 +13,12 @@ from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 from humanoid_control_msgs.msg import ContactState
 
 
+BALANCE_STATE_INIT = 'INIT'
+BALANCE_STATE_HOLD = 'HOLD'
+BALANCE_STATE_ACTIVE = 'ACTIVE'
+BALANCE_STATE_FAULT = 'FAULT'
+
+
 COMMAND_JOINTS = [
     'left_hip_yaw_joint',
     'left_hip_roll_joint',
@@ -101,6 +107,32 @@ class StandingPositionBalanceNode(Node):
             False
         )
 
+
+        self.declare_parameter(
+            'initial_state',
+            'INIT'
+        )
+
+        self.declare_parameter(
+            'allow_active_state',
+            True
+        )
+
+        self.declare_parameter(
+            'automatic_fault_recovery',
+            True
+        )
+
+        self.declare_parameter(
+            'fault_recovery_require_valid_inputs',
+            True
+        )
+
+        self.declare_parameter(
+            'active_require_double_support',
+            True
+        )
+
         self.declare_parameter(
             'joint_state_timeout_sec',
             0.10
@@ -181,6 +213,18 @@ class StandingPositionBalanceNode(Node):
         self.nominal_reference_initialized = False
 
         self.initialization_reason = 'WAITING_FOR_VALID_INPUTS'
+
+
+        self.balance_state = BALANCE_STATE_INIT
+        self.previous_balance_state = BALANCE_STATE_INIT
+
+        self.balance_state_reason = 'NODE_START'
+
+        self.balance_requested = False
+
+        self.balance_state_transition_count = 0
+
+        self.fault_latched = False
 
         self.imu_error = 'NOT_RECEIVED'
         self.imu_quaternion_norm = 0.0
@@ -601,6 +645,192 @@ class StandingPositionBalanceNode(Node):
 
         return float(dt_ns) * 1e-9
 
+    def set_balance_state(
+        self,
+        new_state: str,
+        reason: str,
+    ):
+
+        valid_states = {
+            BALANCE_STATE_INIT,
+            BALANCE_STATE_HOLD,
+            BALANCE_STATE_ACTIVE,
+            BALANCE_STATE_FAULT,
+        }
+
+        if new_state not in valid_states:
+            return
+
+        if new_state == self.balance_state:
+            self.balance_state_reason = reason
+            return
+
+        self.previous_balance_state = (
+            self.balance_state
+        )
+
+        self.balance_state = new_state
+        self.balance_state_reason = reason
+
+        self.balance_state_transition_count += 1
+
+        self.get_logger().info(
+            'Balance state transition: '
+            f'{self.previous_balance_state} '
+            f'-> {self.balance_state} '
+            f'({reason})'
+        )
+
+    def update_balance_state_machine(
+        self,
+        joint_valid: bool,
+        imu_valid: bool,
+        contact_valid: bool,
+    ):
+
+        all_inputs_valid = (
+            joint_valid
+            and imu_valid
+            and contact_valid
+        )
+
+        #
+        # INIT
+        #
+        if self.balance_state == BALANCE_STATE_INIT:
+
+            if (
+                all_inputs_valid
+                and self.initialized
+            ):
+                self.set_balance_state(
+                    BALANCE_STATE_HOLD,
+                    'INITIALIZATION_COMPLETE',
+                )
+
+            return
+
+        #
+        # Any runtime input failure while initialized
+        # forces balance logic into FAULT.
+        #
+        if not all_inputs_valid:
+
+            self.fault_latched = True
+
+            self.set_balance_state(
+                BALANCE_STATE_FAULT,
+                'REQUIRED_INPUT_INVALID',
+            )
+
+            return
+
+        #
+        # FAULT
+        #
+        if self.balance_state == BALANCE_STATE_FAULT:
+
+            automatic_recovery = bool(
+                self.get_parameter(
+                    'automatic_fault_recovery'
+                ).value
+            )
+
+            if (
+                automatic_recovery
+                and all_inputs_valid
+                and self.initialized
+            ):
+                self.fault_latched = False
+
+                self.set_balance_state(
+                    BALANCE_STATE_HOLD,
+                    'FAULT_RECOVERED',
+                )
+
+            return
+
+        #
+        # Determine whether ACTIVE is requested.
+        #
+        self.balance_requested = bool(
+            self.get_parameter(
+                'enable_balance'
+            ).value
+        )
+
+        #
+        # HOLD
+        #
+        if self.balance_state == BALANCE_STATE_HOLD:
+
+            if not self.balance_requested:
+                return
+
+            allow_active = bool(
+                self.get_parameter(
+                    'allow_active_state'
+                ).value
+            )
+
+            if not allow_active:
+                return
+
+            require_double_support = bool(
+                self.get_parameter(
+                    'active_require_double_support'
+                ).value
+            )
+
+            if (
+                require_double_support
+                and not (
+                    self.left_contact
+                    and self.right_contact
+                )
+            ):
+                return
+
+            self.set_balance_state(
+                BALANCE_STATE_ACTIVE,
+                'BALANCE_REQUESTED',
+            )
+
+            return
+
+        #
+        # ACTIVE
+        #
+        if self.balance_state == BALANCE_STATE_ACTIVE:
+
+            if not self.balance_requested:
+
+                self.set_balance_state(
+                    BALANCE_STATE_HOLD,
+                    'BALANCE_DISABLED',
+                )
+
+                return
+
+            require_double_support = bool(
+                self.get_parameter(
+                    'active_require_double_support'
+                ).value
+            )
+
+            if (
+                require_double_support
+                and not (
+                    self.left_contact
+                    and self.right_contact
+                )
+            ):
+                self.set_balance_state(
+                    BALANCE_STATE_HOLD,
+                    'DOUBLE_SUPPORT_LOST',
+                )
+
+
     def try_initialize_nominal_reference(
         self,
         joint_valid: bool,
@@ -771,9 +1001,29 @@ class StandingPositionBalanceNode(Node):
         status = {
             'schema': 1,
 
-            'mode': 'HOLD',
+            'mode':
+                self.balance_state,
 
-            'balance_enabled': False,
+            'previous_mode':
+                self.previous_balance_state,
+
+            'balance_enabled':
+                bool(
+                    self.balance_state
+                    == BALANCE_STATE_ACTIVE
+                ),
+
+            'balance_requested':
+                self.balance_requested,
+
+            'balance_state_reason':
+                self.balance_state_reason,
+
+            'balance_state_transition_count':
+                self.balance_state_transition_count,
+
+            'fault_latched':
+                self.fault_latched,
 
             'initialized':
                 bool(self.initialized),
@@ -993,11 +1243,21 @@ class StandingPositionBalanceNode(Node):
             contact_valid,
         )
 
+        self.update_balance_state_machine(
+            joint_valid,
+            imu_valid,
+            contact_valid,
+        )
+
         if (
             self.initialized
             and joint_valid
             and imu_valid
             and contact_valid
+            and self.balance_state in (
+                BALANCE_STATE_HOLD,
+                BALANCE_STATE_ACTIVE,
+            )
         ):
             #
             # 05-06.03:
