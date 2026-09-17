@@ -257,6 +257,22 @@ class StandingPositionBalanceNode(Node):
             0.02
         )
 
+
+        self.declare_parameter(
+            'knee_compensation_enabled',
+            True
+        )
+
+        self.declare_parameter(
+            'knee_pitch_gain',
+            -0.125
+        )
+
+        self.declare_parameter(
+            'knee_correction_limit_rad',
+            0.015
+        )
+
         self.declare_parameter(
             'joint_state_timeout_sec',
             0.10
@@ -401,6 +417,13 @@ class StandingPositionBalanceNode(Node):
 
         self.hip_pitch_strategy_saturated = False
         self.hip_pitch_strategy_active = False
+
+
+        self.left_knee_correction_rad = 0.0
+        self.right_knee_correction_rad = 0.0
+
+        self.knee_compensation_saturated = False
+        self.knee_compensation_active = False
 
         self.orientation_reference_initialized = False
         self.nominal_reference_initialized = False
@@ -1809,6 +1832,110 @@ class StandingPositionBalanceNode(Node):
         )
 
 
+    def update_knee_compensation_strategy(self):
+
+        self.left_knee_correction_rad = 0.0
+        self.right_knee_correction_rad = 0.0
+
+        self.knee_compensation_saturated = False
+        self.knee_compensation_active = False
+
+        if self.balance_state != BALANCE_STATE_ACTIVE:
+            return
+
+        enabled = bool(
+            self.get_parameter(
+                'knee_compensation_enabled'
+            ).value
+        )
+
+        if not enabled:
+            return
+
+        if not self.q_nominal:
+            return
+
+        gain = float(
+            self.get_parameter(
+                'knee_pitch_gain'
+            ).value
+        )
+
+        limit = abs(
+            float(
+                self.get_parameter(
+                    'knee_correction_limit_rad'
+                ).value
+            )
+        )
+
+        raw_correction = (
+            gain
+            * float(
+                self.combined_pitch_output_rad
+            )
+        )
+
+        if not math.isfinite(raw_correction):
+            return
+
+        if limit > 0.0:
+
+            correction = max(
+                -limit,
+                min(
+                    limit,
+                    raw_correction,
+                ),
+            )
+
+        else:
+
+            correction = raw_correction
+
+        self.knee_compensation_saturated = (
+            abs(
+                correction
+                - raw_correction
+            )
+            > 1.0e-12
+        )
+
+        self.left_knee_correction_rad = (
+            correction
+        )
+
+        self.right_knee_correction_rad = (
+            correction
+        )
+
+        self.knee_compensation_active = True
+
+        #
+        # Do NOT reset q_reference here.
+        #
+        # Previous strategies have already contributed
+        # ankle and hip corrections this cycle.
+        #
+        self.q_reference[
+            'left_knee_joint'
+        ] = (
+            self.q_nominal[
+                'left_knee_joint'
+            ]
+            + correction
+        )
+
+        self.q_reference[
+            'right_knee_joint'
+        ] = (
+            self.q_nominal[
+                'right_knee_joint'
+            ]
+            + correction
+        )
+
+
     def set_balance_state(
         self,
         new_state: str,
@@ -2542,6 +2669,43 @@ class StandingPositionBalanceNode(Node):
             'hip_pitch_strategy_applied_to_candidate':
                 self.hip_pitch_strategy_active,
 
+
+            'knee_compensation_enabled':
+                bool(
+                    self.get_parameter(
+                        'knee_compensation_enabled'
+                    ).value
+                ),
+
+            'knee_compensation_active':
+                self.knee_compensation_active,
+
+            'knee_pitch_gain':
+                float(
+                    self.get_parameter(
+                        'knee_pitch_gain'
+                    ).value
+                ),
+
+            'knee_correction_limit_rad':
+                float(
+                    self.get_parameter(
+                        'knee_correction_limit_rad'
+                    ).value
+                ),
+
+            'left_knee_correction_rad':
+                self.left_knee_correction_rad,
+
+            'right_knee_correction_rad':
+                self.right_knee_correction_rad,
+
+            'knee_compensation_saturated':
+                self.knee_compensation_saturated,
+
+            'knee_compensation_applied_to_candidate':
+                self.knee_compensation_active,
+
             'joint_state_valid':
                 bool(joint_valid),
 
@@ -2673,6 +2837,12 @@ class StandingPositionBalanceNode(Node):
                     abs(
                         self.right_hip_pitch_correction_rad
                     ),
+                    abs(
+                        self.left_knee_correction_rad
+                    ),
+                    abs(
+                        self.right_knee_correction_rad
+                    ),
                 ),
 
             'candidate_is_command':
@@ -2768,6 +2938,7 @@ class StandingPositionBalanceNode(Node):
         self.update_ankle_pitch_strategy()
         self.update_hip_roll_strategy()
         self.update_hip_pitch_strategy()
+        self.update_knee_compensation_strategy()
 
         if (
             self.initialized
