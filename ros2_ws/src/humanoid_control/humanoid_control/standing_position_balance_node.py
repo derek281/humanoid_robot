@@ -337,6 +337,42 @@ class StandingPositionBalanceNode(Node):
             0.50
         )
 
+
+        self.declare_parameter(
+            'static_qualification_duration_sec',
+            30.0
+        )
+
+        self.declare_parameter(
+            'static_roll_error_limit_rad',
+            0.01
+        )
+
+        self.declare_parameter(
+            'static_pitch_error_limit_rad',
+            0.01
+        )
+
+        self.declare_parameter(
+            'static_combined_correction_limit_rad',
+            0.02
+        )
+
+        self.declare_parameter(
+            'static_joint_correction_limit_rad',
+            0.02
+        )
+
+        self.declare_parameter(
+            'static_reference_velocity_limit_rad_s',
+            0.10
+        )
+
+        self.declare_parameter(
+            'static_reference_acceleration_limit_rad_s2',
+            1.00
+        )
+
         self.declare_parameter(
             'joint_state_timeout_sec',
             0.10
@@ -585,6 +621,25 @@ class StandingPositionBalanceNode(Node):
 
         self.joint_limit_interlock_authorized = False
         self.joint_limit_interlock_reason = 'NOT_EVALUATED'
+
+
+        self.static_qualification_active = False
+        self.static_qualification_complete = False
+        self.static_qualification_pass = False
+
+        self.static_qualification_start_time_sec = None
+        self.static_qualification_elapsed_sec = 0.0
+
+        self.static_qualification_reason = 'NOT_STARTED'
+
+        self.static_qualification_ready_previous = False
+
+        self.static_qualification_max_abs_roll_error_rad = 0.0
+        self.static_qualification_max_abs_pitch_error_rad = 0.0
+        self.static_qualification_max_combined_correction_rad = 0.0
+        self.static_qualification_max_joint_correction_rad = 0.0
+        self.static_qualification_max_reference_velocity_rad_s = 0.0
+        self.static_qualification_max_reference_acceleration_rad_s2 = 0.0
 
         self.orientation_reference_initialized = False
         self.nominal_reference_initialized = False
@@ -3232,6 +3287,272 @@ class StandingPositionBalanceNode(Node):
         )
 
 
+    def update_static_standing_qualification(self):
+
+        ready = bool(
+            self.balance_state == BALANCE_STATE_ACTIVE
+            and self.command_source_selected
+            and self.command_source_available
+            and self.command_source_eligible
+            and self.joint_limit_interlock_authorized
+            and self.reference_limiter_valid
+            and self.reference_generator_valid
+            and self.candidate_message_valid
+            and self.candidate_position_envelope_valid
+            and self.balance_diagnostic_level == 'OK'
+        )
+
+        #
+        # Leaving qualification conditions.
+        #
+        if not ready:
+
+            #
+            # Only an actually-running, incomplete test is aborted.
+            # A completed PASS/FAIL result must remain latched.
+            #
+            if (
+                self.static_qualification_active
+                and not self.static_qualification_complete
+            ):
+                self.static_qualification_active = False
+                self.static_qualification_complete = True
+                self.static_qualification_pass = False
+                self.static_qualification_reason = (
+                    'QUALIFICATION_ABORTED'
+                )
+
+            #
+            # Re-arm for the next not-ready -> ready transition.
+            #
+            self.static_qualification_ready_previous = False
+
+            return
+
+        #
+        # Start only on a rising edge of qualification readiness.
+        #
+        if not self.static_qualification_ready_previous:
+
+            now_sec = (
+                self.get_clock().now().nanoseconds
+                * 1.0e-9
+            )
+
+            self.static_qualification_active = True
+            self.static_qualification_complete = False
+            self.static_qualification_pass = False
+
+            self.static_qualification_start_time_sec = (
+                now_sec
+            )
+
+            self.static_qualification_elapsed_sec = 0.0
+
+            self.static_qualification_reason = 'RUNNING'
+
+            self.static_qualification_max_abs_roll_error_rad = 0.0
+            self.static_qualification_max_abs_pitch_error_rad = 0.0
+            self.static_qualification_max_combined_correction_rad = 0.0
+            self.static_qualification_max_joint_correction_rad = 0.0
+            self.static_qualification_max_reference_velocity_rad_s = 0.0
+            self.static_qualification_max_reference_acceleration_rad_s2 = 0.0
+
+            self.static_qualification_ready_previous = True
+
+        #
+        # A completed result stays latched while readiness remains true.
+        #
+        if self.static_qualification_complete:
+            return
+
+        if not self.static_qualification_active:
+            return
+
+        now_sec = (
+            self.get_clock().now().nanoseconds
+            * 1.0e-9
+        )
+
+        self.static_qualification_elapsed_sec = (
+            now_sec
+            - self.static_qualification_start_time_sec
+        )
+
+        abs_roll = abs(
+            float(
+                self.roll_error_filtered_rad
+            )
+        )
+
+        abs_pitch = abs(
+            float(
+                self.pitch_error_filtered_rad
+            )
+        )
+
+        combined_correction = math.hypot(
+            float(
+                self.combined_roll_output_rad
+            ),
+            float(
+                self.combined_pitch_output_rad
+            ),
+        )
+
+        joint_correction = abs(
+            float(
+                self.final_max_abs_correction_rad
+            )
+        )
+
+        reference_velocity = abs(
+            float(
+                self.reference_max_abs_velocity_rad_s
+            )
+        )
+
+        reference_acceleration = abs(
+            float(
+                self.reference_max_abs_acceleration_rad_s2
+            )
+        )
+
+        self.static_qualification_max_abs_roll_error_rad = max(
+            self.static_qualification_max_abs_roll_error_rad,
+            abs_roll,
+        )
+
+        self.static_qualification_max_abs_pitch_error_rad = max(
+            self.static_qualification_max_abs_pitch_error_rad,
+            abs_pitch,
+        )
+
+        self.static_qualification_max_combined_correction_rad = max(
+            self.static_qualification_max_combined_correction_rad,
+            combined_correction,
+        )
+
+        self.static_qualification_max_joint_correction_rad = max(
+            self.static_qualification_max_joint_correction_rad,
+            joint_correction,
+        )
+
+        self.static_qualification_max_reference_velocity_rad_s = max(
+            self.static_qualification_max_reference_velocity_rad_s,
+            reference_velocity,
+        )
+
+        self.static_qualification_max_reference_acceleration_rad_s2 = max(
+            self.static_qualification_max_reference_acceleration_rad_s2,
+            reference_acceleration,
+        )
+
+        roll_limit = float(
+            self.get_parameter(
+                'static_roll_error_limit_rad'
+            ).value
+        )
+
+        pitch_limit = float(
+            self.get_parameter(
+                'static_pitch_error_limit_rad'
+            ).value
+        )
+
+        combined_limit = float(
+            self.get_parameter(
+                'static_combined_correction_limit_rad'
+            ).value
+        )
+
+        joint_limit = float(
+            self.get_parameter(
+                'static_joint_correction_limit_rad'
+            ).value
+        )
+
+        velocity_limit = float(
+            self.get_parameter(
+                'static_reference_velocity_limit_rad_s'
+            ).value
+        )
+
+        acceleration_limit = float(
+            self.get_parameter(
+                'static_reference_acceleration_limit_rad_s2'
+            ).value
+        )
+
+        if abs_roll > roll_limit:
+            self.static_qualification_active = False
+            self.static_qualification_complete = True
+            self.static_qualification_pass = False
+            self.static_qualification_reason = (
+                'ROLL_ERROR_LIMIT_EXCEEDED'
+            )
+            return
+
+        if abs_pitch > pitch_limit:
+            self.static_qualification_active = False
+            self.static_qualification_complete = True
+            self.static_qualification_pass = False
+            self.static_qualification_reason = (
+                'PITCH_ERROR_LIMIT_EXCEEDED'
+            )
+            return
+
+        if combined_correction > combined_limit:
+            self.static_qualification_active = False
+            self.static_qualification_complete = True
+            self.static_qualification_pass = False
+            self.static_qualification_reason = (
+                'COMBINED_CORRECTION_LIMIT_EXCEEDED'
+            )
+            return
+
+        if joint_correction > joint_limit:
+            self.static_qualification_active = False
+            self.static_qualification_complete = True
+            self.static_qualification_pass = False
+            self.static_qualification_reason = (
+                'JOINT_CORRECTION_LIMIT_EXCEEDED'
+            )
+            return
+
+        if reference_velocity > velocity_limit:
+            self.static_qualification_active = False
+            self.static_qualification_complete = True
+            self.static_qualification_pass = False
+            self.static_qualification_reason = (
+                'REFERENCE_VELOCITY_LIMIT_EXCEEDED'
+            )
+            return
+
+        if reference_acceleration > acceleration_limit:
+            self.static_qualification_active = False
+            self.static_qualification_complete = True
+            self.static_qualification_pass = False
+            self.static_qualification_reason = (
+                'REFERENCE_ACCELERATION_LIMIT_EXCEEDED'
+            )
+            return
+
+        duration = float(
+            self.get_parameter(
+                'static_qualification_duration_sec'
+            ).value
+        )
+
+        if (
+            self.static_qualification_elapsed_sec
+            >= duration
+        ):
+            self.static_qualification_active = False
+            self.static_qualification_complete = True
+            self.static_qualification_pass = True
+            self.static_qualification_reason = 'PASS'
+
     def update_bumpless_source_transfer(self):
 
         if not self.source_transfer_pending:
@@ -4706,6 +5027,50 @@ class StandingPositionBalanceNode(Node):
 
             'joint_limit_interlock_is_final_authority':
                 False,
+
+
+            'static_qualification_ready_previous':
+                self.static_qualification_ready_previous,
+
+            'static_qualification_active':
+                self.static_qualification_active,
+
+            'static_qualification_complete':
+                self.static_qualification_complete,
+
+            'static_qualification_pass':
+                self.static_qualification_pass,
+
+            'static_qualification_reason':
+                self.static_qualification_reason,
+
+            'static_qualification_elapsed_sec':
+                self.static_qualification_elapsed_sec,
+
+            'static_qualification_duration_sec':
+                float(
+                    self.get_parameter(
+                        'static_qualification_duration_sec'
+                    ).value
+                ),
+
+            'static_qualification_max_abs_roll_error_rad':
+                self.static_qualification_max_abs_roll_error_rad,
+
+            'static_qualification_max_abs_pitch_error_rad':
+                self.static_qualification_max_abs_pitch_error_rad,
+
+            'static_qualification_max_combined_correction_rad':
+                self.static_qualification_max_combined_correction_rad,
+
+            'static_qualification_max_joint_correction_rad':
+                self.static_qualification_max_joint_correction_rad,
+
+            'static_qualification_max_reference_velocity_rad_s':
+                self.static_qualification_max_reference_velocity_rad_s,
+
+            'static_qualification_max_reference_acceleration_rad_s2':
+                self.static_qualification_max_reference_acceleration_rad_s2,
         }
 
         msg = String()
@@ -4831,6 +5196,8 @@ class StandingPositionBalanceNode(Node):
             imu_valid,
             contact_valid,
         )
+
+        self.update_static_standing_qualification()
 
         self.publish_status(
             joint_valid,
