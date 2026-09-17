@@ -487,6 +487,15 @@ class StandingPositionBalanceNode(Node):
 
         self.reference_limiter_valid = False
 
+
+        self.generated_reference_positions = []
+        self.generated_reference_velocities = []
+        self.generated_reference_accelerations = []
+
+        self.reference_generator_valid = False
+        self.reference_generator_error = 'NOT_GENERATED'
+        self.reference_generator_joint_count = 0
+
         self.orientation_reference_initialized = False
         self.nominal_reference_initialized = False
 
@@ -2603,6 +2612,140 @@ class StandingPositionBalanceNode(Node):
         self.reference_limiter_valid = True
 
 
+    def update_23_joint_reference_generator(self):
+
+        self.generated_reference_positions = []
+        self.generated_reference_velocities = []
+        self.generated_reference_accelerations = []
+
+        self.reference_generator_valid = False
+        self.reference_generator_error = 'NOT_GENERATED'
+        self.reference_generator_joint_count = 0
+
+        if not self.reference_limiter_valid:
+            self.reference_generator_error = (
+                'REFERENCE_LIMITER_INVALID'
+            )
+            return
+
+        if len(self.command_joints) != 23:
+            self.reference_generator_error = (
+                'COMMAND_JOINT_COUNT_NOT_23'
+            )
+            return
+
+        #
+        # State-only wrists must never become command joints.
+        #
+        forbidden_command_joints = {
+            'left_wrist_yaw_joint',
+            'right_wrist_yaw_joint',
+        }
+
+        if any(
+            joint_name in forbidden_command_joints
+            for joint_name in self.command_joints
+        ):
+            self.reference_generator_error = (
+                'STATE_ONLY_WRIST_IN_COMMAND_SET'
+            )
+            return
+
+        positions = []
+        velocities = []
+        accelerations = []
+
+        for joint_name in self.command_joints:
+
+            if joint_name not in self.limited_reference_positions:
+                self.reference_generator_error = (
+                    'MISSING_POSITION:' + joint_name
+                )
+                return
+
+            if joint_name not in self.limited_reference_velocities:
+                self.reference_generator_error = (
+                    'MISSING_VELOCITY:' + joint_name
+                )
+                return
+
+            if joint_name not in self.limited_reference_accelerations:
+                self.reference_generator_error = (
+                    'MISSING_ACCELERATION:' + joint_name
+                )
+                return
+
+            position = float(
+                self.limited_reference_positions[
+                    joint_name
+                ]
+            )
+
+            velocity = float(
+                self.limited_reference_velocities[
+                    joint_name
+                ]
+            )
+
+            acceleration = float(
+                self.limited_reference_accelerations[
+                    joint_name
+                ]
+            )
+
+            if not math.isfinite(position):
+                self.reference_generator_error = (
+                    'NONFINITE_POSITION:' + joint_name
+                )
+                return
+
+            if not math.isfinite(velocity):
+                self.reference_generator_error = (
+                    'NONFINITE_VELOCITY:' + joint_name
+                )
+                return
+
+            if not math.isfinite(acceleration):
+                self.reference_generator_error = (
+                    'NONFINITE_ACCELERATION:' + joint_name
+                )
+                return
+
+            positions.append(
+                position
+            )
+
+            velocities.append(
+                velocity
+            )
+
+            accelerations.append(
+                acceleration
+            )
+
+        self.generated_reference_positions = positions
+        self.generated_reference_velocities = velocities
+        self.generated_reference_accelerations = accelerations
+
+        self.reference_generator_joint_count = len(
+            positions
+        )
+
+        self.reference_generator_valid = (
+            self.reference_generator_joint_count == 23
+            and len(velocities) == 23
+            and len(accelerations) == 23
+        )
+
+        if not self.reference_generator_valid:
+            self.reference_generator_error = (
+                'REFERENCE_VECTOR_SIZE_INVALID'
+            )
+            return
+
+        self.reference_generator_error = 'OK'
+
+
     def set_balance_state(
         self,
         new_state: str,
@@ -2916,30 +3059,20 @@ class StandingPositionBalanceNode(Node):
 
         point = JointTrajectoryPoint()
 
-        point.positions = [
-            self.q_reference[joint]
-            for joint in self.command_joints
-        ]
+        if not self.reference_generator_valid:
+            return
 
-        point.velocities = [
-            float(
-                self.limited_reference_velocities.get(
-                    joint_name,
-                    0.0,
-                )
-            )
-            for joint_name in self.command_joints
-        ]
+        point.positions = list(
+            self.generated_reference_positions
+        )
 
-        point.accelerations = [
-            float(
-                self.limited_reference_accelerations.get(
-                    joint_name,
-                    0.0,
-                )
-            )
-            for joint_name in self.command_joints
-        ]
+        point.velocities = list(
+            self.generated_reference_velocities
+        )
+
+        point.accelerations = list(
+            self.generated_reference_accelerations
+        )
 
         duration = float(
             self.get_parameter(
@@ -3466,6 +3599,31 @@ class StandingPositionBalanceNode(Node):
             'reference_max_abs_acceleration_rad_s2':
                 self.reference_max_abs_acceleration_rad_s2,
 
+
+            'reference_generator_valid':
+                self.reference_generator_valid,
+
+            'reference_generator_error':
+                self.reference_generator_error,
+
+            'reference_generator_joint_count':
+                self.reference_generator_joint_count,
+
+            'reference_generator_position_count':
+                len(
+                    self.generated_reference_positions
+                ),
+
+            'reference_generator_velocity_count':
+                len(
+                    self.generated_reference_velocities
+                ),
+
+            'reference_generator_acceleration_count':
+                len(
+                    self.generated_reference_accelerations
+                ),
+
             'joint_state_valid':
                 bool(joint_valid),
 
@@ -3672,6 +3830,7 @@ class StandingPositionBalanceNode(Node):
         self.update_joint_correction_allocation()
         self.update_final_position_correction_limits()
         self.update_reference_rate_limiter()
+        self.update_23_joint_reference_generator()
 
         if (
             self.initialized
