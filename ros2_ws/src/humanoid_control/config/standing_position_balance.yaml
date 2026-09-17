@@ -55,6 +55,11 @@ standing_position_balance_node:
     hip_roll_gain: 0.25
     hip_roll_correction_limit_rad: 0.02
 
+    hip_pitch_strategy_enabled: true
+    hip_pitch_gain: 0.25
+    hip_pitch_correction_limit_rad: 0.02
+
+
 
 
 
