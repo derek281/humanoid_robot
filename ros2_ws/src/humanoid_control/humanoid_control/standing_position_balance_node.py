@@ -187,6 +187,12 @@ class StandingPositionBalanceNode(Node):
             0.05
         )
 
+
+        self.declare_parameter(
+            'combined_control_limit_rad',
+            0.06
+        )
+
         self.declare_parameter(
             'joint_state_timeout_sec',
             0.10
@@ -293,6 +299,16 @@ class StandingPositionBalanceNode(Node):
         self.pitch_control_output_rad = 0.0
 
         self.pitch_control_output_saturated = False
+
+
+        self.combined_roll_output_rad = 0.0
+        self.combined_pitch_output_rad = 0.0
+
+        self.combined_control_norm_unclamped_rad = 0.0
+        self.combined_control_norm_rad = 0.0
+
+        self.combined_control_scale = 1.0
+        self.combined_control_saturated = False
 
         self.orientation_reference_initialized = False
         self.nominal_reference_initialized = False
@@ -1161,6 +1177,109 @@ class StandingPositionBalanceNode(Node):
         )
 
 
+    def update_combined_balance_controller(self):
+
+        #
+        # Section 05-06.13:
+        #
+        # Combine validated roll and pitch PD outputs.
+        #
+        # Still diagnostic-only.
+        #
+        self.combined_roll_output_rad = 0.0
+        self.combined_pitch_output_rad = 0.0
+
+        self.combined_control_norm_unclamped_rad = 0.0
+        self.combined_control_norm_rad = 0.0
+
+        self.combined_control_scale = 1.0
+        self.combined_control_saturated = False
+
+        if self.balance_state != BALANCE_STATE_ACTIVE:
+            return
+
+        roll_output = float(
+            self.roll_control_output_rad
+        )
+
+        pitch_output = float(
+            self.pitch_control_output_rad
+        )
+
+        if not (
+            math.isfinite(roll_output)
+            and math.isfinite(pitch_output)
+        ):
+            return
+
+        raw_norm = math.hypot(
+            roll_output,
+            pitch_output,
+        )
+
+        if not math.isfinite(raw_norm):
+            return
+
+        limit = abs(
+            float(
+                self.get_parameter(
+                    'combined_control_limit_rad'
+                ).value
+            )
+        )
+
+        scale = 1.0
+
+        if (
+            limit > 0.0
+            and raw_norm > limit
+            and raw_norm > 1.0e-12
+        ):
+            scale = (
+                limit
+                / raw_norm
+            )
+
+        combined_roll = (
+            roll_output
+            * scale
+        )
+
+        combined_pitch = (
+            pitch_output
+            * scale
+        )
+
+        combined_norm = math.hypot(
+            combined_roll,
+            combined_pitch,
+        )
+
+        self.combined_roll_output_rad = (
+            combined_roll
+        )
+
+        self.combined_pitch_output_rad = (
+            combined_pitch
+        )
+
+        self.combined_control_norm_unclamped_rad = (
+            raw_norm
+        )
+
+        self.combined_control_norm_rad = (
+            combined_norm
+        )
+
+        self.combined_control_scale = (
+            scale
+        )
+
+        self.combined_control_saturated = (
+            scale < (1.0 - 1.0e-12)
+        )
+
+
     def set_balance_state(
         self,
         new_state: str,
@@ -1717,6 +1836,35 @@ class StandingPositionBalanceNode(Node):
             'pitch_control_applied_to_joints':
                 False,
 
+
+            'combined_roll_output_rad':
+                self.combined_roll_output_rad,
+
+            'combined_pitch_output_rad':
+                self.combined_pitch_output_rad,
+
+            'combined_control_norm_unclamped_rad':
+                self.combined_control_norm_unclamped_rad,
+
+            'combined_control_norm_rad':
+                self.combined_control_norm_rad,
+
+            'combined_control_limit_rad':
+                float(
+                    self.get_parameter(
+                        'combined_control_limit_rad'
+                    ).value
+                ),
+
+            'combined_control_scale':
+                self.combined_control_scale,
+
+            'combined_control_saturated':
+                self.combined_control_saturated,
+
+            'combined_control_applied_to_joints':
+                False,
+
             'joint_state_valid':
                 bool(joint_valid),
 
@@ -1912,6 +2060,8 @@ class StandingPositionBalanceNode(Node):
 
         self.update_roll_pd_controller()
         self.update_pitch_pd_controller()
+
+        self.update_combined_balance_controller()
 
         if (
             self.initialized
