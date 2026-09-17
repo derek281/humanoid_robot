@@ -578,8 +578,22 @@ class ActionExecutor(Node):
 
         if not goal_handle.accepted:
 
+            self._submission_pending = False
+            self._execution_state = "IDLE"
+
             self.get_logger().error(
-                "trajectory goal rejected"
+                "trajectory goal rejected by "
+                "joint-limit safety gate"
+            )
+
+            self._publish_state(
+                stage="REJECTED",
+                reason=(
+                    "trajectory goal rejected by "
+                    "joint-limit safety gate"
+                ),
+                active=False,
+                accepted=False,
             )
 
             self._clear_active()
