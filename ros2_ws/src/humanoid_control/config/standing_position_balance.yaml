@@ -63,6 +63,10 @@ standing_position_balance_node:
     knee_pitch_gain: -0.125
     knee_correction_limit_rad: 0.015
 
+    final_balance_correction_limit_rad: 0.03
+    require_finite_candidate_positions: true
+
+
 
 
 

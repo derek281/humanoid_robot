@@ -273,6 +273,17 @@ class StandingPositionBalanceNode(Node):
             0.015
         )
 
+
+        self.declare_parameter(
+            'final_balance_correction_limit_rad',
+            0.03
+        )
+
+        self.declare_parameter(
+            'require_finite_candidate_positions',
+            True
+        )
+
         self.declare_parameter(
             'joint_state_timeout_sec',
             0.10
@@ -429,6 +440,17 @@ class StandingPositionBalanceNode(Node):
         self.balance_joint_corrections = {}
         self.balance_corrected_joint_count = 0
         self.balance_allocation_valid = False
+
+
+        self.final_limited_joint_corrections = {}
+
+        self.final_correction_saturated = False
+        self.final_correction_saturated_joints = []
+
+        self.candidate_position_envelope_valid = False
+        self.candidate_position_nonfinite_joints = []
+
+        self.final_max_abs_correction_rad = 0.0
 
         self.orientation_reference_initialized = False
         self.nominal_reference_initialized = False
@@ -2047,6 +2069,158 @@ class StandingPositionBalanceNode(Node):
         self.balance_allocation_valid = True
 
 
+    def update_final_position_correction_limits(self):
+
+        #
+        # Layer 05-06.20
+        #
+        # Final defensive shaping of the 10-joint balance
+        # correction vector.
+        #
+        self.final_limited_joint_corrections = {}
+
+        self.final_correction_saturated = False
+        self.final_correction_saturated_joints = []
+
+        self.candidate_position_envelope_valid = False
+        self.candidate_position_nonfinite_joints = []
+
+        self.final_max_abs_correction_rad = 0.0
+
+        if not self.balance_allocation_valid:
+            return
+
+        if not self.q_nominal:
+            return
+
+        final_limit = abs(
+            float(
+                self.get_parameter(
+                    'final_balance_correction_limit_rad'
+                ).value
+            )
+        )
+
+        #
+        # Begin again from the frozen nominal pose.
+        #
+        final_reference = dict(
+            self.q_nominal
+        )
+
+        for (
+            joint_name,
+            raw_correction
+        ) in self.balance_joint_corrections.items():
+
+            raw_correction = float(
+                raw_correction
+            )
+
+            if not math.isfinite(
+                raw_correction
+            ):
+                return
+
+            if final_limit > 0.0:
+
+                limited_correction = max(
+                    -final_limit,
+                    min(
+                        final_limit,
+                        raw_correction,
+                    ),
+                )
+
+            else:
+
+                limited_correction = (
+                    raw_correction
+                )
+
+            if (
+                abs(
+                    limited_correction
+                    - raw_correction
+                )
+                > 1.0e-12
+            ):
+                self.final_correction_saturated = True
+
+                self.final_correction_saturated_joints.append(
+                    joint_name
+                )
+
+            self.final_limited_joint_corrections[
+                joint_name
+            ] = limited_correction
+
+            final_reference[
+                joint_name
+            ] = (
+                float(
+                    self.q_nominal[
+                        joint_name
+                    ]
+                )
+                + limited_correction
+            )
+
+        #
+        # Validate the entire 23-joint candidate,
+        # including joints not controlled by balance.
+        #
+        require_finite = bool(
+            self.get_parameter(
+                'require_finite_candidate_positions'
+            ).value
+        )
+
+        if require_finite:
+
+            for joint_name in self.command_joints:
+
+                if joint_name not in final_reference:
+
+                    self.candidate_position_nonfinite_joints.append(
+                        joint_name
+                    )
+
+                    continue
+
+                position = float(
+                    final_reference[
+                        joint_name
+                    ]
+                )
+
+                if not math.isfinite(
+                    position
+                ):
+                    self.candidate_position_nonfinite_joints.append(
+                        joint_name
+                    )
+
+        if self.candidate_position_nonfinite_joints:
+            return
+
+        self.q_reference = (
+            final_reference
+        )
+
+        if self.final_limited_joint_corrections:
+
+            self.final_max_abs_correction_rad = max(
+                abs(
+                    float(correction)
+                )
+                for correction
+                in self.final_limited_joint_corrections.values()
+            )
+
+        self.candidate_position_envelope_valid = True
+
+
     def set_balance_state(
         self,
         new_state: str,
@@ -2832,6 +3006,35 @@ class StandingPositionBalanceNode(Node):
             'balance_joint_corrections':
                 self.balance_joint_corrections,
 
+
+            'final_balance_correction_limit_rad':
+                float(
+                    self.get_parameter(
+                        'final_balance_correction_limit_rad'
+                    ).value
+                ),
+
+            'final_correction_saturated':
+                self.final_correction_saturated,
+
+            'final_correction_saturated_joints':
+                self.final_correction_saturated_joints,
+
+            'final_limited_joint_corrections':
+                self.final_limited_joint_corrections,
+
+            'candidate_position_envelope_valid':
+                self.candidate_position_envelope_valid,
+
+            'candidate_position_nonfinite_joints':
+                self.candidate_position_nonfinite_joints,
+
+            'final_max_abs_correction_rad':
+                self.final_max_abs_correction_rad,
+
+            'absolute_joint_limit_authority':
+                'JOINT_LIMIT_CHECKER',
+
             'joint_state_valid':
                 bool(joint_valid),
 
@@ -2938,38 +3141,7 @@ class StandingPositionBalanceNode(Node):
                 False,
 
             'max_abs_correction_rad':
-                max(
-                    abs(
-                        self.left_ankle_roll_correction_rad
-                    ),
-                    abs(
-                        self.right_ankle_roll_correction_rad
-                    ),
-                    abs(
-                        self.left_ankle_pitch_correction_rad
-                    ),
-                    abs(
-                        self.right_ankle_pitch_correction_rad
-                    ),
-                    abs(
-                        self.left_hip_roll_correction_rad
-                    ),
-                    abs(
-                        self.right_hip_roll_correction_rad
-                    ),
-                    abs(
-                        self.left_hip_pitch_correction_rad
-                    ),
-                    abs(
-                        self.right_hip_pitch_correction_rad
-                    ),
-                    abs(
-                        self.left_knee_correction_rad
-                    ),
-                    abs(
-                        self.right_knee_correction_rad
-                    ),
-                ),
+                self.final_max_abs_correction_rad,
 
             'candidate_is_command':
                 False,
@@ -3067,6 +3239,7 @@ class StandingPositionBalanceNode(Node):
         self.update_knee_compensation_strategy()
 
         self.update_joint_correction_allocation()
+        self.update_final_position_correction_limits()
 
         if (
             self.initialized
