@@ -284,6 +284,22 @@ class StandingPositionBalanceNode(Node):
             True
         )
 
+
+        self.declare_parameter(
+            'reference_velocity_limit_rad_s',
+            0.50
+        )
+
+        self.declare_parameter(
+            'reference_acceleration_limit_rad_s2',
+            2.00
+        )
+
+        self.declare_parameter(
+            'reference_limiter_dt_max_sec',
+            0.10
+        )
+
         self.declare_parameter(
             'joint_state_timeout_sec',
             0.10
@@ -451,6 +467,25 @@ class StandingPositionBalanceNode(Node):
         self.candidate_position_nonfinite_joints = []
 
         self.final_max_abs_correction_rad = 0.0
+
+
+        self.limited_reference_positions = {}
+        self.limited_reference_velocities = {}
+        self.limited_reference_accelerations = {}
+
+        self.reference_limiter_initialized = False
+        self.reference_limiter_last_time_sec = None
+
+        self.reference_velocity_saturated = False
+        self.reference_acceleration_saturated = False
+
+        self.reference_velocity_saturated_joints = []
+        self.reference_acceleration_saturated_joints = []
+
+        self.reference_max_abs_velocity_rad_s = 0.0
+        self.reference_max_abs_acceleration_rad_s2 = 0.0
+
+        self.reference_limiter_valid = False
 
         self.orientation_reference_initialized = False
         self.nominal_reference_initialized = False
@@ -2221,6 +2256,353 @@ class StandingPositionBalanceNode(Node):
         self.candidate_position_envelope_valid = True
 
 
+    def update_reference_rate_limiter(self):
+
+        self.reference_velocity_saturated = False
+        self.reference_acceleration_saturated = False
+
+        self.reference_velocity_saturated_joints = []
+        self.reference_acceleration_saturated_joints = []
+
+        self.reference_max_abs_velocity_rad_s = 0.0
+        self.reference_max_abs_acceleration_rad_s2 = 0.0
+
+        self.reference_limiter_valid = False
+
+        if not self.candidate_position_envelope_valid:
+            return
+
+        if not self.q_reference:
+            return
+
+        now_sec = (
+            self.get_clock().now().nanoseconds
+            * 1.0e-9
+        )
+
+        #
+        # Bumpless limiter initialization:
+        #
+        # Start exactly from the current target reference
+        # with zero reference velocity and acceleration.
+        #
+        if (
+            not self.reference_limiter_initialized
+            or not self.limited_reference_positions
+            or self.reference_limiter_last_time_sec is None
+        ):
+
+            self.limited_reference_positions = {
+                joint_name:
+                    float(
+                        self.q_reference[
+                            joint_name
+                        ]
+                    )
+                for joint_name
+                in self.command_joints
+            }
+
+            self.limited_reference_velocities = {
+                joint_name: 0.0
+                for joint_name
+                in self.command_joints
+            }
+
+            self.limited_reference_accelerations = {
+                joint_name: 0.0
+                for joint_name
+                in self.command_joints
+            }
+
+            self.reference_limiter_initialized = True
+            self.reference_limiter_last_time_sec = now_sec
+
+            self.q_reference = dict(
+                self.limited_reference_positions
+            )
+
+            self.reference_limiter_valid = True
+            return
+
+        dt = (
+            now_sec
+            - self.reference_limiter_last_time_sec
+        )
+
+        dt_max = abs(
+            float(
+                self.get_parameter(
+                    'reference_limiter_dt_max_sec'
+                ).value
+            )
+        )
+
+        #
+        # Reject unusable dt values.
+        #
+        if not math.isfinite(dt):
+            return
+
+        if dt <= 1.0e-6:
+            return
+
+        if (
+            dt_max > 0.0
+            and dt > dt_max
+        ):
+            dt = dt_max
+
+        velocity_limit = abs(
+            float(
+                self.get_parameter(
+                    'reference_velocity_limit_rad_s'
+                ).value
+            )
+        )
+
+        acceleration_limit = abs(
+            float(
+                self.get_parameter(
+                    'reference_acceleration_limit_rad_s2'
+                ).value
+            )
+        )
+
+        new_positions = {}
+        new_velocities = {}
+        new_accelerations = {}
+
+        for joint_name in self.command_joints:
+
+            target_position = float(
+                self.q_reference[
+                    joint_name
+                ]
+            )
+
+            previous_position = float(
+                self.limited_reference_positions[
+                    joint_name
+                ]
+            )
+
+            previous_velocity = float(
+                self.limited_reference_velocities[
+                    joint_name
+                ]
+            )
+
+            if not (
+                math.isfinite(target_position)
+                and math.isfinite(previous_position)
+                and math.isfinite(previous_velocity)
+            ):
+                return
+
+            position_error = (
+                target_position
+                - previous_position
+            )
+
+            requested_velocity = (
+                position_error
+                / dt
+            )
+
+            velocity_limited = (
+                requested_velocity
+            )
+
+            if velocity_limit > 0.0:
+
+                velocity_limited = max(
+                    -velocity_limit,
+                    min(
+                        velocity_limit,
+                        requested_velocity,
+                    ),
+                )
+
+            if (
+                abs(
+                    velocity_limited
+                    - requested_velocity
+                )
+                > 1.0e-12
+            ):
+                self.reference_velocity_saturated = True
+
+                self.reference_velocity_saturated_joints.append(
+                    joint_name
+                )
+
+            requested_acceleration = (
+                velocity_limited
+                - previous_velocity
+            ) / dt
+
+            acceleration_limited = (
+                requested_acceleration
+            )
+
+            if acceleration_limit > 0.0:
+
+                acceleration_limited = max(
+                    -acceleration_limit,
+                    min(
+                        acceleration_limit,
+                        requested_acceleration,
+                    ),
+                )
+
+            if (
+                abs(
+                    acceleration_limited
+                    - requested_acceleration
+                )
+                > 1.0e-12
+            ):
+                self.reference_acceleration_saturated = True
+
+                self.reference_acceleration_saturated_joints.append(
+                    joint_name
+                )
+
+            new_velocity = (
+                previous_velocity
+                + acceleration_limited
+                * dt
+            )
+
+            #
+            # Keep the final velocity inside the configured
+            # velocity envelope as a defensive second check.
+            #
+            if velocity_limit > 0.0:
+
+                new_velocity = max(
+                    -velocity_limit,
+                    min(
+                        velocity_limit,
+                        new_velocity,
+                    ),
+                )
+
+            new_position = (
+                previous_position
+                + new_velocity
+                * dt
+            )
+
+            #
+            # Prevent overshoot past target.
+            #
+            if position_error > 0.0:
+
+                if new_position > target_position:
+
+                    new_position = target_position
+
+                    new_velocity = (
+                        target_position
+                        - previous_position
+                    ) / dt
+
+                    acceleration_limited = (
+                        new_velocity
+                        - previous_velocity
+                    ) / dt
+
+            elif position_error < 0.0:
+
+                if new_position < target_position:
+
+                    new_position = target_position
+
+                    new_velocity = (
+                        target_position
+                        - previous_position
+                    ) / dt
+
+                    acceleration_limited = (
+                        new_velocity
+                        - previous_velocity
+                    ) / dt
+
+            else:
+
+                new_position = target_position
+
+                #
+                # Allow acceleration limiter to bring residual
+                # velocity toward zero rather than introducing
+                # a position step.
+                #
+                if abs(previous_velocity) < 1.0e-12:
+                    new_velocity = 0.0
+                    acceleration_limited = 0.0
+
+            if not (
+                math.isfinite(new_position)
+                and math.isfinite(new_velocity)
+                and math.isfinite(acceleration_limited)
+            ):
+                return
+
+            new_positions[
+                joint_name
+            ] = new_position
+
+            new_velocities[
+                joint_name
+            ] = new_velocity
+
+            new_accelerations[
+                joint_name
+            ] = acceleration_limited
+
+        self.limited_reference_positions = (
+            new_positions
+        )
+
+        self.limited_reference_velocities = (
+            new_velocities
+        )
+
+        self.limited_reference_accelerations = (
+            new_accelerations
+        )
+
+        self.reference_limiter_last_time_sec = now_sec
+
+        self.q_reference = dict(
+            self.limited_reference_positions
+        )
+
+        if self.limited_reference_velocities:
+
+            self.reference_max_abs_velocity_rad_s = max(
+                abs(
+                    float(value)
+                )
+                for value
+                in self.limited_reference_velocities.values()
+            )
+
+        if self.limited_reference_accelerations:
+
+            self.reference_max_abs_acceleration_rad_s2 = max(
+                abs(
+                    float(value)
+                )
+                for value
+                in self.limited_reference_accelerations.values()
+            )
+
+        self.reference_limiter_valid = True
+
+
     def set_balance_state(
         self,
         new_state: str,
@@ -2540,13 +2922,23 @@ class StandingPositionBalanceNode(Node):
         ]
 
         point.velocities = [
-            0.0
-            for _ in self.command_joints
+            float(
+                self.limited_reference_velocities.get(
+                    joint_name,
+                    0.0,
+                )
+            )
+            for joint_name in self.command_joints
         ]
 
         point.accelerations = [
-            0.0
-            for _ in self.command_joints
+            float(
+                self.limited_reference_accelerations.get(
+                    joint_name,
+                    0.0,
+                )
+            )
+            for joint_name in self.command_joints
         ]
 
         duration = float(
@@ -3035,6 +3427,45 @@ class StandingPositionBalanceNode(Node):
             'absolute_joint_limit_authority':
                 'JOINT_LIMIT_CHECKER',
 
+
+            'reference_limiter_initialized':
+                self.reference_limiter_initialized,
+
+            'reference_limiter_valid':
+                self.reference_limiter_valid,
+
+            'reference_velocity_limit_rad_s':
+                float(
+                    self.get_parameter(
+                        'reference_velocity_limit_rad_s'
+                    ).value
+                ),
+
+            'reference_acceleration_limit_rad_s2':
+                float(
+                    self.get_parameter(
+                        'reference_acceleration_limit_rad_s2'
+                    ).value
+                ),
+
+            'reference_velocity_saturated':
+                self.reference_velocity_saturated,
+
+            'reference_velocity_saturated_joints':
+                self.reference_velocity_saturated_joints,
+
+            'reference_acceleration_saturated':
+                self.reference_acceleration_saturated,
+
+            'reference_acceleration_saturated_joints':
+                self.reference_acceleration_saturated_joints,
+
+            'reference_max_abs_velocity_rad_s':
+                self.reference_max_abs_velocity_rad_s,
+
+            'reference_max_abs_acceleration_rad_s2':
+                self.reference_max_abs_acceleration_rad_s2,
+
             'joint_state_valid':
                 bool(joint_valid),
 
@@ -3240,6 +3671,7 @@ class StandingPositionBalanceNode(Node):
 
         self.update_joint_correction_allocation()
         self.update_final_position_correction_limits()
+        self.update_reference_rate_limiter()
 
         if (
             self.initialized
