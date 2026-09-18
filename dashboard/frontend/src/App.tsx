@@ -126,7 +126,7 @@ export default function App(){
   const refreshLibraries=async()=>{try{const [p,a,t]=await Promise.all([api.poses(),api.actions(),api.telemetry()]);setPoses(p);setActions(a);setTelemetry(t);setOnline(true)}catch{setOnline(false)}};
   useEffect(()=>{refreshLibraries();let ws:WebSocket|undefined;try{ws=telemetryWebSocket(t=>{setTelemetry(t);setOnline(true)});ws.onerror=()=>setOnline(false)}catch{setOnline(false)}return()=>ws?.close()},[]);
   return (
-    <div className="app-shell operations-shell">
+    <div className={`app-shell operations-shell ${tab === 'Overview' ? 'overview-active' : ''}`}>
       <header className="ops-topbar">
         <div className="ops-brand">
           <div className="ops-brand-mark">H</div>

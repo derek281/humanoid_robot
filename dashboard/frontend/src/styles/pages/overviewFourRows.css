@@ -857,3 +857,445 @@
   padding-right: 80px;
   box-sizing: border-box;
 }
+
+
+/* ==========================================================
+   OVERVIEW_STYLE_PASS_01_DARK_SERIES
+   Visual-only Overview redesign.
+   Layout/card positions intentionally preserved.
+   ========================================================== */
+
+.operations-shell.overview-active {
+  --ov-bg-0: #020710;
+  --ov-bg-1: #05111d;
+  --ov-panel: rgba(5, 18, 30, 0.82);
+  --ov-panel-strong: rgba(5, 20, 34, 0.94);
+  --ov-line: rgba(74, 191, 238, 0.23);
+  --ov-line-strong: rgba(60, 205, 255, 0.52);
+  --ov-cyan: #35cfff;
+  --ov-cyan-soft: #82e5ff;
+  --ov-text: #e8f7ff;
+  --ov-muted: #7f9db1;
+  --ov-good: #28e7a6;
+  --ov-warn: #ffc857;
+  --ov-danger: #ff5f6d;
+
+  min-height: 100vh;
+  color: var(--ov-text);
+
+  background-color: var(--ov-bg-0);
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(0, 6, 12, 0.10),
+      rgba(0, 5, 10, 0.44)
+    ),
+    url("/overview-dark-series.svg");
+  background-size: cover;
+  background-position: center center;
+  background-attachment: fixed;
+}
+
+/* ---------- top command bar ---------- */
+
+.operations-shell.overview-active .ops-topbar {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(5, 21, 35, 0.94),
+      rgba(3, 13, 23, 0.90)
+    ) !important;
+
+  border-bottom:
+    1px solid
+    rgba(64, 198, 248, 0.26) !important;
+
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.30),
+    inset 0 -1px 0 rgba(89, 214, 255, 0.07);
+
+  backdrop-filter:
+    blur(18px)
+    saturate(132%);
+}
+
+.operations-shell.overview-active .ops-brand-mark {
+  border:
+    1px solid
+    rgba(66, 206, 255, 0.70) !important;
+
+  color:
+    #79e2ff !important;
+
+  background:
+    radial-gradient(
+      circle at 35% 30%,
+      rgba(48, 210, 255, 0.22),
+      rgba(4, 27, 45, 0.88) 60%
+    ) !important;
+
+  box-shadow:
+    0 0 22px rgba(26, 184, 239, 0.16),
+    inset 0 0 18px rgba(48, 200, 255, 0.07);
+}
+
+.operations-shell.overview-active .ops-brand h1 {
+  color: #f2fbff !important;
+  letter-spacing: -0.02em;
+}
+
+.operations-shell.overview-active .ops-brand p {
+  color: #72a7c3 !important;
+}
+
+.operations-shell.overview-active .ops-network-chip {
+  border:
+    1px solid
+    rgba(69, 183, 226, 0.22) !important;
+
+  background:
+    rgba(5, 25, 40, 0.72) !important;
+
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.025);
+}
+
+.operations-shell.overview-active .ops-network-chip strong {
+  color: #dff7ff !important;
+}
+
+.operations-shell.overview-active .ops-network-chip small {
+  color: #7199ad !important;
+}
+
+.operations-shell.overview-active .ops-network-chip.is-good {
+  border-color:
+    rgba(36, 221, 161, 0.30) !important;
+
+  background:
+    rgba(5, 38, 34, 0.72) !important;
+}
+
+.operations-shell.overview-active .ops-network-chip.is-warn {
+  border-color:
+    rgba(255, 196, 78, 0.35) !important;
+}
+
+.operations-shell.overview-active .ops-stop-button {
+  border:
+    1px solid
+    rgba(255, 91, 106, 0.56) !important;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(125, 20, 34, 0.93),
+      rgba(77, 10, 22, 0.93)
+    ) !important;
+
+  box-shadow:
+    0 0 18px rgba(255, 58, 79, 0.14);
+
+  color: #fff4f5 !important;
+}
+
+/* ---------- sidebar ---------- */
+
+.operations-shell.overview-active .ops-sidebar {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(4, 17, 29, 0.94),
+      rgba(2, 10, 18, 0.92)
+    ) !important;
+
+  border-right:
+    1px solid
+    rgba(66, 190, 236, 0.20) !important;
+
+  box-shadow:
+    12px 0 36px rgba(0, 0, 0, 0.18);
+
+  backdrop-filter:
+    blur(16px);
+}
+
+.operations-shell.overview-active .ops-nav button {
+  border: 1px solid transparent !important;
+  color: #87a7ba !important;
+  background: transparent !important;
+
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.operations-shell.overview-active .ops-nav button:hover {
+  color: #d9f4ff !important;
+
+  border-color:
+    rgba(68, 191, 235, 0.18) !important;
+
+  background:
+    rgba(22, 107, 150, 0.12) !important;
+
+  transform: translateX(2px);
+}
+
+.operations-shell.overview-active .ops-nav button.active {
+  color: #ecfbff !important;
+
+  border-color:
+    rgba(53, 207, 255, 0.46) !important;
+
+  background:
+    linear-gradient(
+      90deg,
+      rgba(14, 130, 191, 0.44),
+      rgba(9, 73, 110, 0.22)
+    ) !important;
+
+  box-shadow:
+    inset 3px 0 0 #35cfff,
+    0 0 20px rgba(18, 162, 222, 0.10);
+}
+
+.operations-shell.overview-active .ops-nav-icon {
+  color: #55d5ff !important;
+}
+
+.operations-shell.overview-active .ops-sidebar-foot {
+  border-top:
+    1px solid
+    rgba(71, 188, 231, 0.16) !important;
+
+  color: #8cb0c2 !important;
+}
+
+/* ---------- main overview surface ---------- */
+
+.operations-shell.overview-active .ops-main {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(0, 5, 10, 0.13),
+      rgba(0, 5, 10, 0.22)
+    ) !important;
+}
+
+.operations-shell.overview-active .overview-four-layout {
+  color: var(--ov-text);
+}
+
+.operations-shell.overview-active
+.overview-four-layout
+.overview-reused-card {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.operations-shell.overview-active
+.overview-four-layout
+:is(
+  .overview-v3-card,
+  .overview-media-card,
+  .dashboard-card,
+  .imu-card,
+  .lidar-card,
+  .microphone-card
+) {
+  border:
+    1px solid
+    var(--ov-line) !important;
+
+  background:
+    linear-gradient(
+      150deg,
+      rgba(7, 24, 39, 0.92),
+      rgba(3, 14, 25, 0.86)
+    ) !important;
+
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.025);
+
+  border-radius:
+    13px !important;
+
+  backdrop-filter:
+    blur(12px)
+    saturate(120%);
+}
+
+.operations-shell.overview-active
+.overview-reused-card
+> * {
+  border-color:
+    var(--ov-line) !important;
+
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.20) !important;
+}
+
+/* ---------- stream cards ---------- */
+
+.operations-shell.overview-active .overview-media-card {
+  overflow: hidden;
+
+  border-color:
+    rgba(58, 197, 248, 0.34) !important;
+}
+
+.operations-shell.overview-active .overview-media-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(0, 7, 12, 0.08) 0%,
+      transparent 46%,
+      rgba(0, 5, 9, 0.55) 100%
+    );
+
+  box-shadow:
+    inset 0 0 0 1px rgba(111, 224, 255, 0.04);
+}
+
+.operations-shell.overview-active .overview-media-top,
+.operations-shell.overview-active .overview-media-bottom {
+  z-index: 3;
+}
+
+.operations-shell.overview-active .overview-media-top strong {
+  color: #eefcff !important;
+
+  text-shadow:
+    0 1px 12px rgba(0, 0, 0, 0.70);
+}
+
+.operations-shell.overview-active .overview-media-top span,
+.operations-shell.overview-active .overview-media-bottom {
+  color: #9cc5d8 !important;
+}
+
+.operations-shell.overview-active .overview-media-live.live {
+  color: var(--ov-good) !important;
+
+  text-shadow:
+    0 0 12px rgba(40, 231, 166, 0.32);
+}
+
+/* ---------- card headings / values ---------- */
+
+.operations-shell.overview-active
+.overview-four-layout
+h2,
+.operations-shell.overview-active
+.overview-four-layout
+h3,
+.operations-shell.overview-active
+.overview-four-layout
+.dashboard-card-title,
+.operations-shell.overview-active
+.overview-four-layout
+.card-title {
+  color: #eaf9ff !important;
+  letter-spacing: -0.01em;
+}
+
+.operations-shell.overview-active
+.overview-four-layout
+.dashboard-muted,
+.operations-shell.overview-active
+.overview-four-layout
+small {
+  color: var(--ov-muted) !important;
+}
+
+.operations-shell.overview-active
+.overview-four-layout
+strong {
+  color: #e9f9ff;
+}
+
+/* ---------- status semantics ---------- */
+
+.operations-shell.overview-active .state-good,
+.operations-shell.overview-active .is-good,
+.operations-shell.overview-active .overview-bms-health.is-good {
+  color: var(--ov-good) !important;
+}
+
+.operations-shell.overview-active .state-wait,
+.operations-shell.overview-active .is-warn {
+  color: var(--ov-warn) !important;
+}
+
+.operations-shell.overview-active .state-fault,
+.operations-shell.overview-active .is-fault {
+  color: var(--ov-danger) !important;
+}
+
+/* ---------- controls / polish ---------- */
+
+.operations-shell.overview-active
+.overview-four-layout
+button,
+.operations-shell.overview-active
+.overview-four-layout
+select,
+.operations-shell.overview-active
+.overview-four-layout
+input {
+  border-color:
+    rgba(64, 184, 229, 0.23) !important;
+
+  background-color:
+    rgba(4, 18, 30, 0.78) !important;
+
+  color: #dff7ff !important;
+}
+
+.operations-shell.overview-active
+.overview-four-layout
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.operations-shell.overview-active
+.overview-four-layout
+::-webkit-scrollbar-thumb {
+  background:
+    rgba(60, 184, 229, 0.30);
+
+  border-radius: 999px;
+}
+
+@media (min-width: 1200px) {
+  .operations-shell.overview-active
+  .overview-four-layout {
+    animation:
+      overviewFadeIn 260ms ease-out both;
+  }
+}
+
+@keyframes overviewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
