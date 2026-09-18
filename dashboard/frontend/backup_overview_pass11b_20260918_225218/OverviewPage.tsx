@@ -34,7 +34,7 @@ export function OverviewPage({ t,
 
         <DepthOverviewCard />
 
-        <BatteryOverviewCard t={t} />
+        <JointOverviewCard t={t} />
       </div>
 
       {/* ROW 2 */}
@@ -50,6 +50,12 @@ export function OverviewPage({ t,
         <div className="overview-reused-card">
           <JetsonComputeCard />
         </div>
+
+        <div className="overview-reused-card">
+          <BatteryOverviewCard t={t} />
+        </div>
+
+        
       </div>
 
       {/* ROW 3 */}
@@ -65,16 +71,12 @@ export function OverviewPage({ t,
         <div className="overview-reused-card">
           <LidarScanCard />
         </div>
-      </div>
 
-      {/* ROW 4 */}
-      <div className="overview-four-row overview-row-4">
         <div className="overview-reused-card overview-xvf">
           <MicrophoneArrayCard />
         </div>
-
-        <JointOverviewCard t={t} />
       </div>
+
 
     </div>
   );

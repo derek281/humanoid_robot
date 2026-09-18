@@ -1,68 +1,169 @@
+/* ==========================================================
+   OVERVIEW ROW LAYOUT
+   ========================================================== */
+
 .overview-four-layout {
-  min-width: 1120px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 
-  display: grid;
-
-  gap: 10px;
+  width: 100%;
+  min-width: 0;
 }
 
 
-/* ==========================================================
-   ROWS
-   ========================================================== */
+/* Common row behavior */
 
 .overview-four-row {
   display: grid;
 
-  gap: 10px;
+  gap: 12px;
+
+  width: 100%;
+  min-width: 0;
 
   align-items: stretch;
 }
 
 
-/* Object Detection | Depth | BMS */
+/* Every direct card in the same row gets equal height */
 
-.overview-row-1 {
-  grid-template-columns:
-    minmax(0, 1.9fr)
-    minmax(0, 1.9fr)
-    minmax(280px, 0.2fr);
-
-  height: 350px;
+.overview-four-row > * {
+  min-width: 0;
+  height: 100%;
 }
 
 
-/* Distributed Health | NanoPC | Jetson */
+/* Reused component wrapper */
 
-.overview-row-2 {
+.overview-reused-card {
+  display: flex;
+
+  min-width: 0;
+  min-height: 0;
+
+  height: 100%;
+}
+
+
+.overview-reused-card > * {
+  flex: 1 1 auto;
+
+  width: 100%;
+  min-width: 0;
+
+  height: 100%;
+  min-height: 0;
+
+  box-sizing: border-box;
+}
+
+
+
+/* ==========================================================
+   ROW 1
+   RGB + DEPTH + JOINT STATUS
+   ========================================================== */
+
+.overview-row-1 {
   grid-template-columns:
-    minmax(0, 1.4fr)
-    minmax(260px, 1fr)
-    minmax(260px, 1fr);
+    minmax(0, 1.35fr)
+    minmax(0, 1.25fr)
+    minmax(240px, 0.75fr);
 
   height: 330px;
 }
 
 
-/* IMU | Joint | LiDAR */
+/* ==========================================================
+   ROW 2
+   DISTRIBUTED + NANOPC + JETSON + BMS
 
-.overview-row-3 {
+   Requested relationship:
+
+   Distributed = 75
+   NanoPC      = 50
+   Jetson      = 50
+   BMS         = 50
+   ========================================================== */
+
+.overview-row-2 {
   grid-template-columns:
-    minmax(0, 1.7fr)
+    minmax(0, 1.5fr)
+    minmax(0, 1fr)
+    minmax(0, 1fr)
     minmax(0, 1fr);
 
-  height: 500px;
+  height: 232px;
 }
 
 
-/* XVF */
+/* ==========================================================
+   ROW 3
+   IMU + LIDAR + RESPEAKER
 
-.overview-row-4 {
+   IMU receives more horizontal space because it contains:
+   - attitude circle
+   - angle
+   - linear acceleration
+   - angular acceleration / angular motion data
+   ========================================================== */
+
+.overview-row-3 {
   grid-template-columns:
-    minmax(0, 1.6fr)
-    minmax(320px, 0.5fr);
+    minmax(0, 1.45fr)
+    minmax(0, 0.9fr)
+    minmax(0, 0.9fr);
 
-  height: 450px;
+  height: 300px;
+}
+
+
+
+/* ==========================================================
+   RESPONSIVE
+   ========================================================== */
+
+@media (max-width: 1200px) {
+
+  .overview-row-1 {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 1fr)
+      minmax(220px, 0.75fr);
+  }
+
+
+  .overview-row-2 {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    height: auto;
+  }
+
+
+  .overview-row-2 > * {
+    min-height: 220px;
+  }
+
+}
+
+
+@media (max-width: 900px) {
+
+  .overview-row-1,
+  .overview-row-2,
+  .overview-row-3 {
+    grid-template-columns: 1fr;
+
+    height: auto;
+  }
+
+
+  .overview-four-row > * {
+    min-height: 220px;
+  }
+
 }
 
 
@@ -2967,13 +3068,19 @@ a {
 
 
 .operations-shell.overview-active
-.overview-row-3
-.imu-attitude-svg {
-  width:
-    min(100%, 142px) !important;
+.overview-row-3 .imu-attitude-svg {
+  display: block;
 
-  margin:
-    3px auto 2px !important;
+  width: min(100%, 220px);
+  height: 220px;
+
+  min-width: 0;
+  min-height: 0;
+
+  max-width: 220px;
+  max-height: 220px;
+
+  margin: auto;
 }
 
 
@@ -4399,5 +4506,1286 @@ svg {
     min-height: 0 !important;
     max-height: none !important;
   }
+}
+
+/* OVERVIEW_STYLE_FINAL_ROW_PLACEMENT_20260918 */
+/* ==========================================================
+   FINAL OVERVIEW ROW PLACEMENT
+
+   JSX contract:
+   ROW 1 = Object Detection | Depth | Joint Status
+   ROW 2 = Distributed Health | NanoPC | Jetson | Battery
+   ROW 3 = IMU | LiDAR | ReSpeaker
+
+   Notes:
+   - "overview-bms-*" class names are legacy internal CSS names
+     used by BatteryOverviewCard. The visible card is Battery.
+   - This block intentionally sits at the END of the file so
+     it overrides Pass 01-07C geometry rules.
+   ========================================================== */
+
+
+/* ==========================================================
+   SHARED ROW / CARD STRETCH
+   ========================================================== */
+
+.operations-shell.overview-active
+.overview-four-row {
+  display: grid !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  gap: 12px !important;
+  align-items: stretch !important;
+}
+
+.operations-shell.overview-active
+.overview-four-row > * {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.operations-shell.overview-active
+.overview-reused-card {
+  display: flex !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  align-self: stretch !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active
+.overview-reused-card > * {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  max-height: none !important;
+  box-sizing: border-box !important;
+}
+
+
+/* ==========================================================
+   ROW 1
+   Object Detection | Depth | Joint Status
+   ========================================================== */
+
+.operations-shell.overview-active
+.overview-row-1 {
+  grid-template-columns:
+    minmax(0, 1.35fr)
+    minmax(0, 1.25fr)
+    minmax(230px, 0.75fr) !important;
+
+  height: 330px !important;
+  min-height: 330px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-1 > * {
+  height: 330px !important;
+  min-height: 330px !important;
+  max-height: 330px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-1
+.overview-media-card,
+.operations-shell.overview-active
+.overview-row-1
+.overview-v3-card {
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active
+.overview-row-1
+.overview-media-image {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center !important;
+}
+
+
+/* ==========================================================
+   ROW 2
+   Distributed Health | NanoPC | Jetson | Battery
+
+   Width relationship:
+   Distributed = 75
+   NanoPC      = 50
+   Jetson      = 50
+   Battery     = 50
+   ========================================================== */
+
+.operations-shell.overview-active
+.overview-row-2 {
+  grid-template-columns:
+    minmax(0, 1.5fr)
+    minmax(0, 1fr)
+    minmax(0, 1fr)
+    minmax(0, 1fr) !important;
+
+  height: 232px !important;
+  min-height: 232px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-2 > *,
+.operations-shell.overview-active
+.overview-row-2
+.overview-reused-card,
+.operations-shell.overview-active
+.overview-row-2
+.overview-reused-card > * {
+  height: 232px !important;
+  min-height: 232px !important;
+  max-height: 232px !important;
+}
+
+/* Distributed Health */
+.operations-shell.overview-active
+.overview-row-2
+.distributed-health-card {
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active
+.overview-row-2
+.distributed-health-flow {
+  flex: 0 0 auto !important;
+  gap: 6px !important;
+  margin-bottom: 7px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-2
+:is(.distributed-health-node, .distributed-health-link) {
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 4px 7px !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+}
+
+.operations-shell.overview-active
+.overview-row-2
+.distributed-health-metrics {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  align-items: stretch !important;
+  margin-bottom: 6px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-2
+.distributed-health-metrics > div {
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 5px 7px !important;
+  box-sizing: border-box !important;
+  justify-content: center !important;
+}
+
+/* NanoPC + Jetson */
+.operations-shell.overview-active
+.overview-row-2
+:is(.nanopc-compute-card, .nanopc-status-card, .jetson-compute-card) {
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active
+.overview-row-2
+:is(.nanopc-resource-grid, .jetson-progress-list) {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  align-content: stretch !important;
+  grid-auto-rows: 1fr !important;
+  gap: 8px 12px !important;
+}
+
+/*
+ * BatteryOverviewCard still uses legacy overview-bms-* CSS
+ * class names internally. Make it visible in Row 2.
+ */
+.operations-shell.overview-active
+.overview-row-2
+.overview-bms-harmonic {
+  display: flex !important;
+  flex-direction: column !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  width: 100% !important;
+  height: 232px !important;
+  min-height: 232px !important;
+  max-height: 232px !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active
+.overview-row-2
+.overview-bms-header {
+  flex: 0 0 auto !important;
+}
+
+.operations-shell.overview-active
+.overview-row-2
+.overview-bms-harmonic-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  grid-template-columns:
+    minmax(82px, 0.75fr)
+    minmax(0, 1.25fr) !important;
+  gap: 8px !important;
+  padding: 8px 10px 10px !important;
+  align-items: center !important;
+}
+
+.operations-shell.overview-active
+.overview-row-2
+.overview-bms-gauge {
+  width: 86px !important;
+  height: 86px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-2
+.overview-bms-gauge-center {
+  width: 62px !important;
+  height: 62px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-2
+.overview-bms-gauge-center > strong {
+  font-size: 17px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-2
+.overview-bms-metric-list {
+  min-width: 0 !important;
+  grid-template-rows: repeat(4, minmax(0, 1fr)) !important;
+  padding-left: 9px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-2
+.overview-bms-metric-row {
+  min-width: 0 !important;
+  gap: 6px !important;
+  padding: 1px 0 !important;
+}
+
+
+/* ==========================================================
+   ROW 3
+   IMU | LiDAR | ReSpeaker
+   ========================================================== */
+
+.operations-shell.overview-active
+.overview-row-3 {
+  grid-template-columns:
+    minmax(0, 1.4fr)
+    minmax(0, 1fr)
+    minmax(0, 1fr) !important;
+
+  height: 300px !important;
+  min-height: 300px !important;
+  align-items: stretch !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3 > *,
+.operations-shell.overview-active
+.overview-row-3
+.overview-reused-card,
+.operations-shell.overview-active
+.overview-row-3
+.overview-reused-card > * {
+  height: 300px !important;
+  min-height: 300px !important;
+  max-height: 300px !important;
+}
+
+
+/* ---------- IMU ---------- */
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card {
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 10px !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-header {
+  flex: 0 0 auto !important;
+  margin-bottom: 6px !important;
+  padding-bottom: 6px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-subtitle {
+  display: none !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-main-grid {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: grid !important;
+  grid-template-columns:
+    minmax(180px, 0.88fr)
+    minmax(0, 1.12fr) !important;
+  gap: 10px !important;
+  align-items: stretch !important;
+  margin-bottom: 6px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-attitude-panel {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 7px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-attitude-svg {
+  display: block !important;
+  width: min(100%, 210px) !important;
+  height: 210px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 210px !important;
+  max-height: 210px !important;
+  margin: auto !important;
+}
+
+/* Keep Roll / Pitch / Yaw visible. */
+.operations-shell.overview-active
+.overview-row-3
+.imu-numeric-panel {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  padding: 7px !important;
+  box-sizing: border-box !important;
+}
+
+/*
+ * Pass 07C introduced a dedicated compact motion strip.
+ * Keep it visible under the attitude/numeric section.
+ */
+.operations-shell.overview-active
+.overview-row-3
+.imu-overview-motion-grid {
+  flex: 0 0 72px !important;
+  min-height: 72px !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-overview-motion-block {
+  min-width: 0 !important;
+  padding: 6px 8px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+}
+
+
+/* ---------- LiDAR ---------- */
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-card {
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 10px !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-card-header {
+  flex: 0 0 auto !important;
+  margin-bottom: 5px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  display: grid !important;
+  place-items: center !important;
+  overflow: hidden !important;
+  margin: 0 auto 5px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization > svg {
+  width: auto !important;
+  height: 100% !important;
+  max-width: 90% !important;
+  max-height: 205px !important;
+}
+
+
+/* ---------- ReSpeaker / XVF3800 ---------- */
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-card {
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 10px !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-card-header {
+  flex: 0 0 auto !important;
+  margin-bottom: 5px !important;
+  padding-bottom: 5px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-main-grid {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: grid !important;
+  grid-template-columns:
+    minmax(105px, 0.72fr)
+    minmax(0, 1.28fr) !important;
+  gap: 8px !important;
+  align-items: stretch !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+:is(.microphone-doa-panel, .microphone-level-panel) {
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 6px !important;
+  box-sizing: border-box !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-compass-ring {
+  width: 92px !important;
+  height: 92px !important;
+}
+
+
+/* ==========================================================
+   RESPONSIVE
+   ========================================================== */
+
+@media (max-width: 1200px) {
+  .operations-shell.overview-active
+  .overview-row-2 {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr)) !important;
+
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .operations-shell.overview-active
+  .overview-row-2 > *,
+  .operations-shell.overview-active
+  .overview-row-2
+  .overview-reused-card,
+  .operations-shell.overview-active
+  .overview-row-2
+  .overview-reused-card > * {
+    height: 232px !important;
+    min-height: 232px !important;
+    max-height: 232px !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .operations-shell.overview-active
+  .overview-row-1,
+  .operations-shell.overview-active
+  .overview-row-2,
+  .operations-shell.overview-active
+  .overview-row-3 {
+    grid-template-columns: 1fr !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .operations-shell.overview-active
+  .overview-four-row > *,
+  .operations-shell.overview-active
+  .overview-reused-card,
+  .operations-shell.overview-active
+  .overview-reused-card > * {
+    height: auto !important;
+    min-height: 220px !important;
+    max-height: none !important;
+  }
+}
+
+
+/* ==========================================================
+   OVERVIEW_STYLE_PASS_11_INSTRUMENT_PANEL
+   ========================================================== */
+
+
+/* Battery card — visible label is "Battery". */
+.operations-shell.overview-active
+.overview-row-2
+.overview-bms-harmonic {
+  background:
+    radial-gradient(
+      circle at 28% 53%,
+      rgba(33, 210, 220, .07),
+      transparent 35%
+    ),
+    linear-gradient(
+      145deg,
+      rgba(7, 27, 43, .95),
+      rgba(3, 14, 24, .98)
+    ) !important;
+}
+
+
+/* Use vertical space better in compute cards. */
+.operations-shell.overview-active
+.overview-row-2
+:is(
+  .nanopc-resource-grid,
+  .jetson-progress-list
+) {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  align-content: space-evenly !important;
+  justify-content: stretch !important;
+}
+
+.operations-shell.overview-active
+.overview-row-2
+:is(
+  .nanopc-progress-track,
+  .jetson-progress-track
+) {
+  height: 13px !important;
+}
+
+
+/* ==========================================================
+   IMU — large attitude left, telemetry stack right
+   ========================================================== */
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact {
+  display: grid !important;
+
+  grid-template-columns:
+    minmax(225px, .92fr)
+    minmax(0, 1.08fr) !important;
+
+  grid-template-rows:
+    auto
+    78px
+    minmax(0, 1fr) !important;
+
+  column-gap: 10px !important;
+  row-gap: 8px !important;
+
+  padding: 10px !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-card-header {
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+
+  margin: 0 !important;
+  padding-bottom: 6px !important;
+}
+
+
+/*
+ * Let the attitude and numeric children participate directly
+ * in the parent card's grid.
+ */
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-main-grid {
+  display: contents !important;
+}
+
+
+/* Large attitude instrument */
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-attitude-panel {
+  grid-column: 1 !important;
+  grid-row: 2 / 4 !important;
+
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+
+  height: 100% !important;
+  min-height: 0 !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+
+  padding: 7px 8px !important;
+
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-attitude-svg {
+  display: block !important;
+
+  width: min(100%, 224px) !important;
+  height: 224px !important;
+
+  min-width: 0 !important;
+  min-height: 0 !important;
+
+  max-width: 224px !important;
+  max-height: 224px !important;
+
+  flex: 0 0 auto !important;
+
+  margin: auto !important;
+}
+
+
+/* Angle values: Roll / Pitch / Yaw */
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+:is(
+  .imu-numeric-panel,
+  .imu-data-panel
+) {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 78px !important;
+
+  display: grid !important;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr)) !important;
+
+  grid-template-rows:
+    1fr !important;
+
+  gap: 7px !important;
+  align-items: stretch !important;
+
+  padding: 0 !important;
+
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-value-grid {
+  display: contents !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-value-grid
+> div {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 78px !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+
+  padding: 8px !important;
+  box-sizing: border-box !important;
+
+  border:
+    1px solid rgba(80, 178, 220, .16) !important;
+
+  border-radius: 9px !important;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(17, 32, 49, .68),
+      rgba(7, 18, 30, .78)
+    ) !important;
+}
+
+
+/* Acceleration telemetry on right side */
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-grid {
+  grid-column: 2 !important;
+  grid-row: 3 !important;
+
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+
+  display: grid !important;
+
+  grid-template-columns:
+    1fr !important;
+
+  grid-template-rows:
+    repeat(2, minmax(0, 1fr)) !important;
+
+  gap: 7px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block {
+  min-width: 0 !important;
+  min-height: 0 !important;
+
+  padding: 7px 9px !important;
+
+  border:
+    1px solid rgba(76, 184, 226, .16) !important;
+
+  border-radius: 9px !important;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(11, 29, 44, .72),
+      rgba(5, 17, 29, .82)
+    ) !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block
+.imu-data-title {
+  color: #8fb2c6 !important;
+  font-size: 10px !important;
+  font-weight: 750 !important;
+  letter-spacing: .07em !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block
+.imu-vector-grid {
+  display: grid !important;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr)) !important;
+
+  gap: 8px !important;
+  margin-top: 5px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block
+.imu-vector-grid
+> div {
+  min-width: 0 !important;
+
+  display: grid !important;
+
+  grid-template-columns:
+    auto minmax(0, 1fr) !important;
+
+  align-items: baseline !important;
+  gap: 5px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block
+.imu-vector-grid
+strong {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block
+.imu-unit {
+  margin-top: 3px !important;
+
+  color: #7d9caf !important;
+  text-align: right !important;
+  font-size: 10px !important;
+}
+
+
+/* Hide old detailed sections only in compact Overview. */
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-data-section,
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-quaternion-section {
+  display: none !important;
+}
+
+
+/* LiDAR — enlarge radar modestly. */
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization {
+  width: 100% !important;
+  flex: 1 1 auto !important;
+
+  display: grid !important;
+  place-items: center !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization
+> svg {
+  width: auto !important;
+  height: min(100%, 225px) !important;
+
+  max-width: 96% !important;
+  max-height: 225px !important;
+}
+
+
+/* ReSpeaker — better DOA / levels balance. */
+.operations-shell.overview-active
+.overview-row-3
+.microphone-main-grid {
+  grid-template-columns:
+    minmax(138px, .78fr)
+    minmax(0, 1.22fr) !important;
+
+  gap: 9px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-compass-ring {
+  width: 108px !important;
+  height: 108px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-level-track {
+  height: 9px !important;
+}
+
+
+@media (max-width: 1180px) {
+
+  .operations-shell.overview-active
+  .overview-row-3
+  .imu-card-compact {
+    grid-template-columns:
+      minmax(190px, .9fr)
+      minmax(0, 1.1fr) !important;
+  }
+
+  .operations-shell.overview-active
+  .overview-row-3
+  .imu-card-compact
+  .imu-attitude-svg {
+    width: 196px !important;
+    height: 196px !important;
+
+    max-width: 196px !important;
+    max-height: 196px !important;
+  }
+
+}
+
+
+/* ==========================================================
+   OVERVIEW_STYLE_PASS_11B_ROBOT_FRAME_ACCEL
+   ========================================================== */
+
+/* Show canonical robot frame convention. */
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-subtitle {
+  display: block !important;
+  margin-top: 2px !important;
+  color: #799eb3 !important;
+  font-size: 9px !important;
+  font-weight: 650 !important;
+  letter-spacing: .045em !important;
+}
+
+
+/* IMU: large attitude left + angle/acceleration right. */
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact {
+  display: grid !important;
+
+  grid-template-columns:
+    minmax(215px, .90fr)
+    minmax(0, 1.10fr) !important;
+
+  grid-template-rows:
+    auto
+    76px
+    minmax(0, 1fr) !important;
+
+  column-gap: 10px !important;
+  row-gap: 8px !important;
+
+  padding: 10px !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-card-header {
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+
+  margin: 0 !important;
+  padding-bottom: 5px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-main-grid {
+  display: contents !important;
+}
+
+
+/* Large fixed-center attitude instrument. */
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-attitude-panel {
+  grid-column: 1 !important;
+  grid-row: 2 / 4 !important;
+
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+
+  height: 100% !important;
+  min-height: 0 !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+
+  padding: 6px 8px !important;
+
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-attitude-svg {
+  display: block !important;
+
+  width: min(100%, 212px) !important;
+  height: 212px !important;
+
+  min-width: 0 !important;
+  min-height: 0 !important;
+
+  max-width: 212px !important;
+  max-height: 212px !important;
+
+  flex: 0 0 auto !important;
+  margin: auto !important;
+}
+
+
+/* Roll / Pitch / Yaw panel. */
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+:is(
+  .imu-numeric-panel,
+  .imu-data-panel
+) {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+
+  min-width: 0 !important;
+  min-height: 0 !important;
+
+  height: 76px !important;
+
+  display: grid !important;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr)) !important;
+
+  grid-template-rows:
+    1fr !important;
+
+  gap: 7px !important;
+  align-items: stretch !important;
+
+  padding: 0 !important;
+
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-value-grid {
+  display: contents !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-value-grid
+> div {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 76px !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+
+  padding: 7px 8px !important;
+  box-sizing: border-box !important;
+
+  border:
+    1px solid rgba(80, 178, 220, .16) !important;
+
+  border-radius: 9px !important;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(17, 32, 49, .68),
+      rgba(7, 18, 30, .78)
+    ) !important;
+}
+
+
+/* Linear + Angular Acceleration on right. */
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-grid {
+  grid-column: 2 !important;
+  grid-row: 3 !important;
+
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+
+  display: grid !important;
+
+  grid-template-columns:
+    1fr !important;
+
+  grid-template-rows:
+    repeat(2, minmax(0, 1fr)) !important;
+
+  gap: 7px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block {
+  min-width: 0 !important;
+  min-height: 0 !important;
+
+  padding: 6px 8px !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+
+  border:
+    1px solid rgba(76, 184, 226, .16) !important;
+
+  border-radius: 9px !important;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(11, 29, 44, .72),
+      rgba(5, 17, 29, .82)
+    ) !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block
+.imu-data-title {
+  color: #94b9cd !important;
+  font-size: 10px !important;
+  font-weight: 750 !important;
+  letter-spacing: .065em !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block
+.imu-vector-grid {
+  display: grid !important;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr)) !important;
+
+  gap: 7px !important;
+  margin-top: 4px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block
+.imu-vector-grid
+> div {
+  min-width: 0 !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block
+.imu-vector-grid
+span {
+  color: #6f93a8 !important;
+  font-size: 8px !important;
+  font-weight: 700 !important;
+  letter-spacing: .025em !important;
+  white-space: nowrap !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block
+.imu-vector-grid
+strong {
+  color: #e5f7ff !important;
+  font-size: 11px !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block
+.imu-unit {
+  margin-top: 3px !important;
+
+  color: #6d91a5 !important;
+  text-align: right !important;
+  font-size: 8px !important;
+  white-space: nowrap !important;
+}
+
+
+/* Old detailed sections stay on full Sensors page only. */
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-data-section,
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-quaternion-section {
+  display: none !important;
 }
 

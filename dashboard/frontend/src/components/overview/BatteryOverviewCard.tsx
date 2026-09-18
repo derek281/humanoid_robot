@@ -24,7 +24,7 @@ export function BatteryOverviewCard({
     <section className="overview-v3-card overview-bms-harmonic">
       <header className="overview-v3-header overview-bms-header">
         <div className="overview-bms-title">
-          <strong>Battery / BMS</strong>
+          <strong>Battery</strong>
           <span>Power System</span>
         </div>
 

@@ -296,6 +296,202 @@ export function ImuOrientationCard({
   );
 
 
+    /* OVERVIEW_PASS11B_ROBOT_FRAME_ANGULAR_ACCELERATION
+   *
+   * Canonical frame:
+   *   pelvis_link
+   *
+   * Robot axes:
+   *   +X = forward
+   *   +Y = left
+   *   +Z = up
+   *
+   * Angular acceleration is display-only:
+   *
+   *   alpha = delta(omega) / delta(t)
+   *
+   * omega is the canonical IMU angular_velocity_rad_s.
+   * dt uses imu.timestamp_unix.
+   */
+  const previousGyroSample =
+    useRef<{
+      omega: [
+        number,
+        number,
+        number,
+      ];
+      timestampUnix: number;
+      frameCount: number;
+    } | null>(
+      null
+    );
+
+  const [
+    angularAcceleration,
+    setAngularAcceleration,
+  ] =
+    useState<
+      [
+        number,
+        number,
+        number,
+      ]
+      |
+      null
+    >(
+      null
+    );
+
+  useEffect(
+    () => {
+
+      const gyro =
+        imu?.angular_velocity_rad_s;
+
+      const timestampUnix =
+        imu?.timestamp_unix;
+
+      const frameCount =
+        imu?.frame_count;
+
+      if (
+        !gyro
+        ||
+        typeof timestampUnix !== "number"
+        ||
+        !Number.isFinite(timestampUnix)
+        ||
+        typeof frameCount !== "number"
+        ||
+        !Number.isFinite(gyro.x)
+        ||
+        !Number.isFinite(gyro.y)
+        ||
+        !Number.isFinite(gyro.z)
+      ) {
+        return;
+      }
+
+      const current = {
+        omega: [
+          gyro.x,
+          gyro.y,
+          gyro.z,
+        ] as [
+          number,
+          number,
+          number,
+        ],
+        timestampUnix,
+        frameCount,
+      };
+
+      const previous =
+        previousGyroSample.current;
+
+      if (
+        previous
+        &&
+        current.frameCount
+          !==
+        previous.frameCount
+      ) {
+
+        const dt =
+          current.timestampUnix
+          -
+          previous.timestampUnix;
+
+        if (
+          dt > 0.005
+          &&
+          dt < 1.0
+        ) {
+
+          const raw: [
+            number,
+            number,
+            number,
+          ] = [
+            (
+              current.omega[0]
+              -
+              previous.omega[0]
+            ) / dt,
+
+            (
+              current.omega[1]
+              -
+              previous.omega[1]
+            ) / dt,
+
+            (
+              current.omega[2]
+              -
+              previous.omega[2]
+            ) / dt,
+          ];
+
+          setAngularAcceleration(
+            old => {
+
+              if (!old) {
+                return raw;
+              }
+
+              const alpha =
+                0.25;
+
+              return [
+                old[0]
+                +
+                alpha
+                *
+                (
+                  raw[0]
+                  -
+                  old[0]
+                ),
+
+                old[1]
+                +
+                alpha
+                *
+                (
+                  raw[1]
+                  -
+                  old[1]
+                ),
+
+                old[2]
+                +
+                alpha
+                *
+                (
+                  raw[2]
+                  -
+                  old[2]
+                ),
+              ];
+            }
+          );
+        }
+      }
+
+      previousGyroSample.current =
+        current;
+
+    },
+    [
+      imu?.timestamp_unix,
+      imu?.frame_count,
+      imu?.angular_velocity_rad_s.x,
+      imu?.angular_velocity_rad_s.y,
+      imu?.angular_velocity_rad_s.z,
+    ]
+  );
+
+
 const online =
     status?.ok === true
     &&
@@ -357,7 +553,7 @@ const online =
           <div
             className="dashboard-muted imu-subtitle"
           >
-            Pelvis IMU · Orientation · Gyro · Acceleration
+            pelvis_link · +X FORWARD · +Y LEFT · +Z UP
           </div>
 
         </div>
@@ -986,57 +1182,100 @@ const online =
       {compact && (
         <div className="imu-overview-motion-grid">
 
-          <div className="imu-overview-motion-block">
-            <div className="imu-data-title">
-              Linear Velocity
-            </div>
+        <div className="imu-overview-motion-block">
 
-            <div className="imu-vector-grid">
-              <span>
-                X
-                <b>{fixed(linearVelocity?.[0], 3)}</b>
-              </span>
-              <span>
-                Y
-                <b>{fixed(linearVelocity?.[1], 3)}</b>
-              </span>
-              <span>
-                Z
-                <b>{fixed(linearVelocity?.[2], 3)}</b>
-              </span>
-            </div>
-
-            <div className="dashboard-muted imu-unit">
-              m/s
-            </div>
+          <div className="imu-data-title">
+            LINEAR ACCELERATION
           </div>
 
-          <div className="imu-overview-motion-block">
-            <div className="imu-data-title">
-              Angular Velocity
+          <div className="imu-vector-grid">
+
+            <div>
+              <span>X · FWD</span>
+              <strong>
+                {fixed(
+                  imu?.linear_acceleration_m_s2.x,
+                  3
+                )}
+              </strong>
             </div>
 
-            <div className="imu-vector-grid">
-              <span>
-                X
-                <b>{fixed(imu?.angular_velocity_rad_s.x, 3)}</b>
-              </span>
-              <span>
-                Y
-                <b>{fixed(imu?.angular_velocity_rad_s.y, 3)}</b>
-              </span>
-              <span>
-                Z
-                <b>{fixed(imu?.angular_velocity_rad_s.z, 3)}</b>
-              </span>
+            <div>
+              <span>Y · LEFT</span>
+              <strong>
+                {fixed(
+                  imu?.linear_acceleration_m_s2.y,
+                  3
+                )}
+              </strong>
             </div>
 
-            <div className="dashboard-muted imu-unit">
-              rad/s
+            <div>
+              <span>Z · UP</span>
+              <strong>
+                {fixed(
+                  imu?.linear_acceleration_m_s2.z,
+                  3
+                )}
+              </strong>
             </div>
+
+          </div>
+
+          <div className="imu-unit">
+            m/s² · pelvis_link
           </div>
 
         </div>
+
+
+        <div className="imu-overview-motion-block">
+
+          <div className="imu-data-title">
+            ANGULAR ACCELERATION
+          </div>
+
+          <div className="imu-vector-grid">
+
+            <div>
+              <span>αX · ROLL</span>
+              <strong>
+                {fixed(
+                  angularAcceleration?.[0],
+                  3
+                )}
+              </strong>
+            </div>
+
+            <div>
+              <span>αY · PITCH</span>
+              <strong>
+                {fixed(
+                  angularAcceleration?.[1],
+                  3
+                )}
+              </strong>
+            </div>
+
+            <div>
+              <span>αZ · YAW</span>
+              <strong>
+                {fixed(
+                  angularAcceleration?.[2],
+                  3
+                )}
+              </strong>
+            </div>
+
+          </div>
+
+          <div className="imu-unit">
+            rad/s² · pelvis_link
+          </div>
+
+        </div>
+
+      </div>
       )}
 
 <div
