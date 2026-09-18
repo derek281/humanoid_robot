@@ -373,6 +373,34 @@ class StandingPositionBalanceNode(Node):
             1.00
         )
 
+
+        self.declare_parameter(
+            'positive_roll_test_target_rad',
+            0.03
+        )
+
+
+        self.declare_parameter(
+            'positive_roll_test_detection_error_rad',
+            0.01
+        )
+
+        self.declare_parameter(
+            'positive_roll_test_recovery_error_rad',
+            0.01
+        )
+
+        self.declare_parameter(
+            'positive_roll_test_timeout_sec',
+            5.0
+        )
+
+
+        self.declare_parameter(
+            'start_positive_roll_test',
+            False
+        )
+
         self.declare_parameter(
             'joint_state_timeout_sec',
             0.10
@@ -640,6 +668,24 @@ class StandingPositionBalanceNode(Node):
         self.static_qualification_max_joint_correction_rad = 0.0
         self.static_qualification_max_reference_velocity_rad_s = 0.0
         self.static_qualification_max_reference_acceleration_rad_s2 = 0.0
+
+
+        self.positive_roll_test_active = False
+        self.positive_roll_test_complete = False
+        self.positive_roll_test_pass = False
+        self.positive_roll_test_reason = 'NOT_STARTED'
+
+        self.positive_roll_test_start_time_sec = None
+        self.positive_roll_test_elapsed_sec = 0.0
+
+        self.positive_roll_test_peak_error_rad = 0.0
+        self.positive_roll_test_peak_control_rad = 0.0
+
+        self.positive_roll_test_disturbance_detected = False
+        self.positive_roll_test_initial_error_sign_ok = False
+        self.positive_roll_test_control_sign_ok = False
+        self.positive_roll_test_recovered = False
+        self.previous_start_positive_roll_test = False
 
         self.orientation_reference_initialized = False
         self.nominal_reference_initialized = False
@@ -3553,6 +3599,152 @@ class StandingPositionBalanceNode(Node):
             self.static_qualification_pass = True
             self.static_qualification_reason = 'PASS'
 
+    def update_positive_roll_test(self):
+
+        if not self.positive_roll_test_active:
+            return
+
+        if self.balance_state != BALANCE_STATE_ACTIVE:
+            self.positive_roll_test_active = False
+            self.positive_roll_test_complete = True
+            self.positive_roll_test_pass = False
+            self.positive_roll_test_reason = (
+                'BALANCE_NOT_ACTIVE'
+            )
+            return
+
+        now_sec = (
+            self.get_clock().now().nanoseconds
+            * 1.0e-9
+        )
+
+        if self.positive_roll_test_start_time_sec is None:
+            self.positive_roll_test_start_time_sec = (
+                now_sec
+            )
+
+        self.positive_roll_test_elapsed_sec = (
+            now_sec
+            - self.positive_roll_test_start_time_sec
+        )
+
+        roll_error = float(
+            self.roll_error_raw_rad
+        )
+
+        roll_control = float(
+            self.roll_control_output_rad
+        )
+
+        self.positive_roll_test_peak_error_rad = max(
+            self.positive_roll_test_peak_error_rad,
+            abs(roll_error),
+        )
+
+        self.positive_roll_test_peak_control_rad = max(
+            self.positive_roll_test_peak_control_rad,
+            abs(roll_control),
+        )
+
+        detection_limit = float(
+            self.get_parameter(
+                'positive_roll_test_detection_error_rad'
+            ).value
+        )
+
+        #
+        # Positive physical pelvis roll:
+        #
+        #   measured_roll > roll_reference
+        #
+        # therefore:
+        #
+        #   error = reference - measured < 0
+        #
+        # Require a meaningful magnitude so numerical
+        # noise at nominal standing cannot trigger the test.
+        #
+        if roll_error <= -detection_limit:
+
+            self.positive_roll_test_disturbance_detected = (
+                True
+            )
+
+            self.positive_roll_test_initial_error_sign_ok = (
+                True
+            )
+
+        #
+        # Once a real positive-roll disturbance has been
+        # detected, the roll controller should command in
+        # the negative error direction.
+        #
+        if (
+            self.positive_roll_test_disturbance_detected
+            and roll_control < 0.0
+        ):
+            self.positive_roll_test_control_sign_ok = True
+
+        recovery_limit = float(
+            self.get_parameter(
+                'positive_roll_test_recovery_error_rad'
+            ).value
+        )
+
+        #
+        # Recovery is valid only AFTER:
+        #
+        # 1. a real disturbance was detected,
+        # 2. error sign was correct,
+        # 3. controller sign was correct.
+        #
+        if (
+            self.positive_roll_test_disturbance_detected
+            and self.positive_roll_test_initial_error_sign_ok
+            and self.positive_roll_test_control_sign_ok
+            and abs(roll_error) <= recovery_limit
+        ):
+
+            self.positive_roll_test_recovered = True
+
+            self.positive_roll_test_active = False
+            self.positive_roll_test_complete = True
+            self.positive_roll_test_pass = True
+            self.positive_roll_test_reason = 'PASS'
+
+            return
+
+        timeout_sec = float(
+            self.get_parameter(
+                'positive_roll_test_timeout_sec'
+            ).value
+        )
+
+        if (
+            self.positive_roll_test_elapsed_sec
+            > timeout_sec
+        ):
+
+            self.positive_roll_test_active = False
+            self.positive_roll_test_complete = True
+            self.positive_roll_test_pass = False
+
+            if not self.positive_roll_test_disturbance_detected:
+                self.positive_roll_test_reason = (
+                    'DISTURBANCE_NOT_DETECTED'
+                )
+
+            elif not self.positive_roll_test_control_sign_ok:
+                self.positive_roll_test_reason = (
+                    'CONTROL_SIGN_NOT_CONFIRMED'
+                )
+
+            else:
+                self.positive_roll_test_reason = (
+                    'RECOVERY_TIMEOUT'
+                )
+
+
     def update_bumpless_source_transfer(self):
 
         if not self.source_transfer_pending:
@@ -5071,6 +5263,40 @@ class StandingPositionBalanceNode(Node):
 
             'static_qualification_max_reference_acceleration_rad_s2':
                 self.static_qualification_max_reference_acceleration_rad_s2,
+
+
+            'positive_roll_test_active':
+                self.positive_roll_test_active,
+
+            'positive_roll_test_complete':
+                self.positive_roll_test_complete,
+
+            'positive_roll_test_pass':
+                self.positive_roll_test_pass,
+
+            'positive_roll_test_reason':
+                self.positive_roll_test_reason,
+
+            'positive_roll_test_elapsed_sec':
+                self.positive_roll_test_elapsed_sec,
+
+            'positive_roll_test_peak_error_rad':
+                self.positive_roll_test_peak_error_rad,
+
+            'positive_roll_test_peak_control_rad':
+                self.positive_roll_test_peak_control_rad,
+
+            'positive_roll_test_disturbance_detected':
+                self.positive_roll_test_disturbance_detected,
+
+            'positive_roll_test_initial_error_sign_ok':
+                self.positive_roll_test_initial_error_sign_ok,
+
+            'positive_roll_test_control_sign_ok':
+                self.positive_roll_test_control_sign_ok,
+
+            'positive_roll_test_recovered':
+                self.positive_roll_test_recovered,
         }
 
         msg = String()
@@ -5197,7 +5423,45 @@ class StandingPositionBalanceNode(Node):
             contact_valid,
         )
 
+        start_positive_roll_test = bool(
+            self.get_parameter(
+                'start_positive_roll_test'
+            ).value
+        )
+
+        positive_roll_start_rising_edge = bool(
+            start_positive_roll_test
+            and not self.previous_start_positive_roll_test
+        )
+
+        if positive_roll_start_rising_edge:
+
+            self.positive_roll_test_active = True
+            self.positive_roll_test_complete = False
+            self.positive_roll_test_pass = False
+
+            self.positive_roll_test_start_time_sec = (
+                self.get_clock().now().nanoseconds
+                * 1.0e-9
+            )
+
+            self.positive_roll_test_elapsed_sec = 0.0
+            self.positive_roll_test_reason = 'ARMED'
+
+            self.positive_roll_test_peak_error_rad = 0.0
+            self.positive_roll_test_peak_control_rad = 0.0
+
+            self.positive_roll_test_disturbance_detected = False
+            self.positive_roll_test_initial_error_sign_ok = False
+            self.positive_roll_test_control_sign_ok = False
+            self.positive_roll_test_recovered = False
+
+        self.previous_start_positive_roll_test = (
+            start_positive_roll_test
+        )
+
         self.update_static_standing_qualification()
+        self.update_positive_roll_test()
 
         self.publish_status(
             joint_valid,

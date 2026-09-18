@@ -38,6 +38,7 @@
 #include <nav_msgs/msg/odometry.hpp>
 #include <rclcpp/macros.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <std_srvs/srv/trigger.hpp>
 #include <rclcpp_lifecycle/node_interfaces/lifecycle_node_interface.hpp>
 #include <rclcpp_lifecycle/state.hpp>
 #include <realtime_tools/realtime_publisher.hpp>
@@ -417,6 +418,12 @@ private:
   bool override_mujoco_actuator_positions_{ false };
   bool override_urdf_joint_positions_{ false };
 
+  void apply_test_wrench_callback(
+      const std::shared_ptr<std_srvs::srv::Trigger::Request> request,
+      std::shared_ptr<std_srvs::srv::Trigger::Response> response);
+
+  void update_test_wrench_locked();
+
   // Reset world service
   rclcpp::CallbackGroup::SharedPtr reset_world_cb_group_;
   rclcpp::Service<mujoco_ros2_control_msgs::srv::ResetWorld>::SharedPtr reset_world_service_;
@@ -428,6 +435,11 @@ private:
   // Step simulation service
   rclcpp::CallbackGroup::SharedPtr step_simulation_cb_group_;
   rclcpp::Service<mujoco_ros2_control_msgs::srv::StepSimulation>::SharedPtr step_simulation_service_;
+
+  // Layer 05-06.29 simulation-only external wrench service.
+  rclcpp::CallbackGroup::SharedPtr apply_test_wrench_cb_group_;
+  rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr
+      apply_test_wrench_service_;
 
   // Pending steps to execute while paused, and synchronization for blocking callers
   std::atomic<uint32_t> pending_steps_{ 0 };
@@ -455,6 +467,9 @@ private:
   // cleanly until the next control cycle — no restore and no undo mechanism required.
   std::vector<mjtNum> xfrc_viewer_capture_;  ///< viewer-only forces (drag), used per inner step
   std::vector<mjtNum> xfrc_plugin_desired_;  ///< plugin forces, set once per control cycle
+  std::vector<mjtNum> xfrc_test_desired_;  ///< Layer 05-06.29 test-only external wrench
+  bool test_wrench_active_{ false };
+  double test_wrench_end_sim_time_{ 0.0 };
   /// Last value written to mj_data_->xfrc_applied by the physics loop (viewer + plugin).
   /// Used at the start of each outer iteration to detect whether the render thread ran
   /// (and zeroed/re-applied drag) since the last physics step.  If mj_data_->xfrc_applied
