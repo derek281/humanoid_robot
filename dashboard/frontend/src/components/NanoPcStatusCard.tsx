@@ -3,39 +3,28 @@ import {
   useState,
 } from "react";
 
-
 const API_BASE =
   import.meta.env.VITE_API_BASE
-  ||
+  ??
   `${window.location.protocol}//${window.location.hostname}:8000`;
-
 
 type NanoPcStatus = {
   online: boolean;
-  runtime_mode?: string;
-
   cpu_percent?: number;
   ram_percent?: number;
   disk_percent?: number;
   temperature_c?: number;
-
   uptime_sec?: number;
   observed_rate_hz?: number;
-
   simulation_only?: boolean;
-  virtual_fixture?: boolean;
-  host_metrics?: boolean;
-
   physical_nanopc?: boolean;
   physical_transport?: boolean;
   physical_output?: boolean;
 };
 
-
 function finite(
   value: unknown,
 ): value is number {
-
   return (
     typeof value === "number"
     &&
@@ -43,22 +32,28 @@ function finite(
   );
 }
 
-
 function fixed(
-  value: number | null | undefined,
+  value:
+    number
+    |
+    null
+    |
+    undefined,
   digits = 1,
 ): string {
-
   return finite(value)
     ? value.toFixed(digits)
     : "--";
 }
 
-
 function clampPercent(
-  value: number | null | undefined,
+  value:
+    number
+    |
+    null
+    |
+    undefined,
 ): number {
-
   if (!finite(value)) {
     return 0;
   }
@@ -72,11 +67,12 @@ function clampPercent(
   );
 }
 
-
 function uptimeText(
-  value: number | null | undefined,
+  value:
+    number
+    |
+    undefined,
 ): string {
-
   if (!finite(value)) {
     return "--";
   }
@@ -102,7 +98,6 @@ function uptimeText(
       (seconds % 3600) / 60,
     );
 
-
   if (days > 0) {
     return `${days}d ${hours}h`;
   }
@@ -110,65 +105,61 @@ function uptimeText(
   return `${hours}h ${minutes}m`;
 }
 
-
-function MetricBar({
+function MetricTile({
   label,
   value,
   percent,
   unit,
+  tone,
 }: {
   label: string;
   value?: number;
   percent?: number;
   unit: string;
+  tone: "cyan" | "blue" | "violet" | "amber";
 }) {
+  const hasValue =
+    finite(value);
 
   const width =
-    clampPercent(
-      percent,
-    );
-
+    clampPercent(percent);
 
   return (
     <div
-      className="nanopc-metric"
+      className={
+        `nanopc-premium-metric tone-${tone}`
+      }
     >
-
-      <div
-        className="nanopc-metric-head"
-      >
+      <div className="nanopc-premium-metric-top">
         <span>
           {label}
         </span>
 
         <strong>
           {
-            finite(value)
-              ? `${value.toFixed(1)}${unit}`
+            hasValue
+              ? `${fixed(value, 1)}${unit}`
               : "--"
           }
         </strong>
       </div>
 
-
       <div
-        className="nanopc-progress-track"
+        className="nanopc-premium-progress"
+        aria-hidden="true"
       >
-        <div
-          className="nanopc-progress-fill"
+        <span
           style={{
-            width: `${width}%`,
+            width:
+              `${hasValue ? width : 0}%`,
           }}
         />
       </div>
-
     </div>
   );
 }
 
-
 export function NanoPcStatusCard() {
-
   const [
     data,
     setData,
@@ -176,7 +167,6 @@ export function NanoPcStatusCard() {
     useState<NanoPcStatus | null>(
       null,
     );
-
 
   const [
     error,
@@ -186,26 +176,20 @@ export function NanoPcStatusCard() {
       null,
     );
 
-
   useEffect(
     () => {
-
       let active = true;
-
 
       const refresh =
         async () => {
-
           try {
-
             const response =
               await fetch(
-                `${API_BASE}/api/compute/nanopc/status`,
+                `${API_BASE}/api/compute/nanopc/telemetry`,
                 {
                   cache: "no-store",
                 },
               );
-
 
             if (!response.ok) {
               throw new Error(
@@ -213,15 +197,12 @@ export function NanoPcStatusCard() {
               );
             }
 
-
             const payload =
               await response.json();
-
 
             if (!active) {
               return;
             }
-
 
             const validVirtualSource =
               payload?.simulation_only === true
@@ -232,9 +213,7 @@ export function NanoPcStatusCard() {
               &&
               payload?.physical_output === false;
 
-
             if (!validVirtualSource) {
-
               setData(
                 null,
               );
@@ -246,20 +225,19 @@ export function NanoPcStatusCard() {
               return;
             }
 
-
-            setData(payload);
+            setData({
+              ...payload,
+              online: true,
+            });
 
             setError(
               null,
             );
 
-
           } catch (exception) {
-
             if (!active) {
               return;
             }
-
 
             setData(
               null,
@@ -273,9 +251,7 @@ export function NanoPcStatusCard() {
           }
         };
 
-
       void refresh();
-
 
       const timer =
         window.setInterval(
@@ -285,9 +261,7 @@ export function NanoPcStatusCard() {
           1000,
         );
 
-
       return () => {
-
         active = false;
 
         window.clearInterval(
@@ -298,159 +272,112 @@ export function NanoPcStatusCard() {
     [],
   );
 
-
   const online =
     data?.online === true;
 
-
-  const mode =
-    data?.runtime_mode
-    ??
-    (
-      data?.physical_nanopc === true
-        ? "real"
-        : data?.virtual_fixture === true
-          ? "virtual"
-          : data?.simulation_only === true
-            ? "virtual"
-            : "unknown"
-    );
-
-
-  const sourceLabel =
-    mode === "virtual"
-      ? (
-          online
-            ? "VIRTUAL ONLINE"
-            : "VIRTUAL OFFLINE"
-        )
-      : mode === "real"
-        ? (
-            online
-              ? "REAL ONLINE"
-              : "REAL OFFLINE"
-          )
-        : (
-            online
-              ? "ONLINE"
-              : "OFFLINE"
-          );
-
   return (
     <section
-      className="dashboard-card nanopc-status-card"
+      className="dashboard-card nanopc-status-card nanopc-premium-card"
     >
+      <header className="nanopc-premium-header">
+        <div className="nanopc-premium-title">
+          <div className="nanopc-premium-title-row">
+            <span className="nanopc-premium-device-mark">
+              N
+            </span>
 
-      <header
-        className="nanopc-status-header"
-      >
+            <div>
+              <div className="dashboard-card-title">
+                NanoPC T6
+              </div>
 
-        <div>
-
-          <div
-            className="dashboard-card-title"
-          >
-            NanoPC T6
+              <div className="nanopc-premium-subtitle">
+                CONTROL / SAFETY COMPUTER
+              </div>
+            </div>
           </div>
-
-          <div
-            className="dashboard-muted"
-          >
-            Robot control / safety computer
-          </div>
-
         </div>
-
 
         <span
           className={
             online
-              ? "dashboard-status-ok"
-              : "dashboard-status-warning"
+              ? "nanopc-premium-status is-online"
+              : "nanopc-premium-status is-offline"
           }
         >
-          {sourceLabel}
-        </span>
+          <span
+            className="nanopc-premium-status-dot"
+            aria-hidden="true"
+          />
 
+          {
+            online
+              ? "VIRTUAL ONLINE"
+              : "VIRTUAL OFFLINE"
+          }
+        </span>
       </header>
 
-
-      <div
-        className="nanopc-resource-grid"
-      >
-
-        <MetricBar
+      <div className="nanopc-premium-resource-grid">
+        <MetricTile
           label="CPU"
           value={data?.cpu_percent}
           percent={data?.cpu_percent}
           unit="%"
+          tone="cyan"
         />
 
-
-        <MetricBar
+        <MetricTile
           label="RAM"
           value={data?.ram_percent}
           percent={data?.ram_percent}
           unit="%"
+          tone="blue"
         />
 
-
-        <MetricBar
+        <MetricTile
           label="DISK"
           value={data?.disk_percent}
           percent={data?.disk_percent}
           unit="%"
+          tone="violet"
         />
 
-
-        <MetricBar
+        <MetricTile
           label="CPU TEMP"
           value={data?.temperature_c}
           percent={data?.temperature_c}
           unit="°C"
+          tone="amber"
         />
-
       </div>
 
+      <div className="nanopc-premium-footer">
+        <div className="nanopc-premium-footer-item">
+          <span>
+            DDS
+          </span>
 
-      <div
-        className="nanopc-engineering-lines"
-      >
-
-        <div>
-          <span>Role</span>
-          <strong>
-            CONTROL / SAFETY
-          </strong>
-        </div>
-
-
-        <div>
-          <span>Uptime</span>
-          <strong>
-            {
-              uptimeText(
-                data?.uptime_sec,
-              )
+          <strong
+            className={
+              online
+                ? "is-good"
+                : "is-muted"
             }
-          </strong>
-        </div>
-
-
-        <div>
-          <span>ROS 2 DDS</span>
-          <strong>
+          >
             {
               online
                 ? "VISIBLE"
-                : "NOT CONNECTED"
+                : "--"
             }
           </strong>
         </div>
 
+        <div className="nanopc-premium-footer-item">
+          <span>
+            RATE
+          </span>
 
-        <div>
-          <span>Telemetry</span>
           <strong>
             {
               finite(
@@ -465,32 +392,36 @@ export function NanoPcStatusCard() {
           </strong>
         </div>
 
-
-        <div>
+        <div className="nanopc-premium-footer-item">
           <span>
-            Actuator authority
+            UPTIME
           </span>
 
           <strong>
-            TARGET OWNER
+            {
+              uptimeText(
+                data?.uptime_sec,
+              )
+            }
           </strong>
         </div>
-
       </div>
-
 
       {
         error
         &&
         (
-          <div
-            className="dashboard-muted nanopc-status-error"
-          >
-            {error}
+          <div className="nanopc-premium-error">
+            <span aria-hidden="true">
+              !
+            </span>
+
+            <strong>
+              Telemetry unavailable
+            </strong>
           </div>
         )
       }
-
     </section>
   );
 }
