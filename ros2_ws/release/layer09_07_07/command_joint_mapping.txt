@@ -1,0 +1,28 @@
+00 left_hip_pitch_joint
+01 left_hip_roll_joint
+02 left_hip_yaw_joint
+03 left_knee_joint
+04 left_ankle_pitch_joint
+05 left_ankle_roll_joint
+06 right_hip_pitch_joint
+07 right_hip_roll_joint
+08 right_hip_yaw_joint
+09 right_knee_joint
+10 right_ankle_pitch_joint
+11 right_ankle_roll_joint
+12 waist_yaw_joint
+13 neck_yaw_joint
+14 neck_pitch_joint
+15 right_shoulder_pitch_joint
+16 right_shoulder_roll_joint
+17 right_shoulder_yaw_joint
+18 right_elbow_joint
+19 left_shoulder_pitch_joint
+20 left_shoulder_roll_joint
+21 left_shoulder_yaw_joint
+22 left_elbow_joint
+
+command_joint_count=23
+duplicate_joint_count=0
+left_wrist_commanded= False
+right_wrist_commanded= False

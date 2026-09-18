@@ -20,8 +20,7 @@ from std_msgs.msg import String
 class PositionActionStateHttpForwarder(Node):
 
     ROS_TOPIC = (
-        "/dashboard_bridge/"
-        "position_action/state"
+        "/humanoid/motion/action/state"
     )
 
     HTTP_URL = (

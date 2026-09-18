@@ -3,11 +3,13 @@ cmake_minimum_required(VERSION 3.8)
 project(humanoid_motion_interfaces)
 
 find_package(
-  ament_cmake REQUIRED
+  ament_cmake
+  REQUIRED
 )
 
 find_package(
-  rosidl_default_generators REQUIRED
+  rosidl_default_generators
+  REQUIRED
 )
 
 rosidl_generate_interfaces(
@@ -25,6 +27,7 @@ rosidl_generate_interfaces(
 
   "srv/ResolveAction.srv"
   "srv/GetMotionLibraryStatus.srv"
+
   "srv/StartAction.srv"
   "srv/StopAction.srv"
 )
