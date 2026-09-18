@@ -2526,6 +2526,37 @@ app.add_api_route(
     methods=["POST"],
 )
 
+
+# OVERVIEW_PASS16H_ROBOT_STATE_BEFORE_SPA
+# IMPORTANT:
+# Register this API before the SPA catch-all route
+# @app.get("/{path:path}"), otherwise the SPA index.html
+# intercepts /api/robot/state.
+#
+# Read-only / observation-only endpoint.
+from .robot_state_api import (
+    robot_state as _robot_state_endpoint_pass16h,
+)
+
+if not any(
+    getattr(
+        route,
+        "path",
+        None,
+    )
+    == "/api/robot/state"
+    for route in app.routes
+):
+    app.add_api_route(
+        "/api/robot/state",
+        _robot_state_endpoint_pass16h,
+        methods=[
+            "GET",
+        ],
+        name="robot_state",
+    )
+
+
 if FRONTEND.exists():
     
 
@@ -2561,3 +2592,62 @@ if FRONTEND.exists():
             FRONTEND
             / "index.html"
         )
+
+# OVERVIEW_PASS16_ROBOT_STATE_API
+# Read-only whole-body state observation.
+# This route has no motion/safety-gate authority.
+from .robot_state_api import (
+    router as robot_state_router,
+)
+
+app.include_router(
+    robot_state_router
+)
+
+# OVERVIEW_PASS16E_FINAL_ROBOT_STATE_ROUTE
+# Final registration guard for the read-only Robot State API.
+# Placed at the literal end of main.py so it runs after the
+# final FastAPI app object has been constructed.
+from .robot_state_api import (
+    router as _robot_state_router_pass16e,
+)
+
+if not any(
+    getattr(
+        route,
+        "path",
+        None,
+    )
+    == "/api/robot/state"
+    for route in app.routes
+):
+    app.include_router(
+        _robot_state_router_pass16e
+    )
+
+# OVERVIEW_PASS16F_DIRECT_ROBOT_STATE_ROUTE
+# Direct registration is required in this local FastAPI/Starlette
+# environment because include_router() has previously been observed
+# to omit routes. This endpoint is read-only / observation-only.
+from .robot_state_api import (
+    robot_state as _robot_state_endpoint_pass16f,
+)
+
+if not any(
+    getattr(
+        route,
+        "path",
+        None,
+    )
+    == "/api/robot/state"
+    for route in app.routes
+):
+    app.add_api_route(
+        "/api/robot/state",
+        _robot_state_endpoint_pass16f,
+        methods=[
+            "GET",
+        ],
+        name="robot_state",
+    )
+

@@ -5475,3 +5475,1980 @@ strong {
 
 }
 
+
+/* ==========================================================
+   OVERVIEW_STYLE_PASS_11B_ROBOT_FRAME_ACCEL
+   ========================================================== */
+
+/* Show canonical robot frame convention. */
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-subtitle {
+  display: block !important;
+  margin-top: 2px !important;
+  color: #799eb3 !important;
+  font-size: 9px !important;
+  font-weight: 650 !important;
+  letter-spacing: .045em !important;
+}
+
+
+/* IMU: large attitude left + angle/acceleration right. */
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact {
+  display: grid !important;
+
+  grid-template-columns:
+    minmax(215px, .90fr)
+    minmax(0, 1.10fr) !important;
+
+  grid-template-rows:
+    auto
+    76px
+    minmax(0, 1fr) !important;
+
+  column-gap: 10px !important;
+  row-gap: 8px !important;
+
+  padding: 10px !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-card-header {
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+
+  margin: 0 !important;
+  padding-bottom: 5px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-main-grid {
+  display: contents !important;
+}
+
+
+/* Large fixed-center attitude instrument. */
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-attitude-panel {
+  grid-column: 1 !important;
+  grid-row: 2 / 4 !important;
+
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+
+  height: 100% !important;
+  min-height: 0 !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+
+  padding: 6px 8px !important;
+
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-attitude-svg {
+  display: block !important;
+
+  width: min(100%, 212px) !important;
+  height: 212px !important;
+
+  min-width: 0 !important;
+  min-height: 0 !important;
+
+  max-width: 212px !important;
+  max-height: 212px !important;
+
+  flex: 0 0 auto !important;
+  margin: auto !important;
+}
+
+
+/* Roll / Pitch / Yaw panel. */
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+:is(
+  .imu-numeric-panel,
+  .imu-data-panel
+) {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+
+  min-width: 0 !important;
+  min-height: 0 !important;
+
+  height: 76px !important;
+
+  display: grid !important;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr)) !important;
+
+  grid-template-rows:
+    1fr !important;
+
+  gap: 7px !important;
+  align-items: stretch !important;
+
+  padding: 0 !important;
+
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-value-grid {
+  display: contents !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-value-grid
+> div {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 76px !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+
+  padding: 7px 8px !important;
+  box-sizing: border-box !important;
+
+  border:
+    1px solid rgba(80, 178, 220, .16) !important;
+
+  border-radius: 9px !important;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(17, 32, 49, .68),
+      rgba(7, 18, 30, .78)
+    ) !important;
+}
+
+
+/* Linear + Angular Acceleration on right. */
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-grid {
+  grid-column: 2 !important;
+  grid-row: 3 !important;
+
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+
+  display: grid !important;
+
+  grid-template-columns:
+    1fr !important;
+
+  grid-template-rows:
+    repeat(2, minmax(0, 1fr)) !important;
+
+  gap: 7px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block {
+  min-width: 0 !important;
+  min-height: 0 !important;
+
+  padding: 6px 8px !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+
+  border:
+    1px solid rgba(76, 184, 226, .16) !important;
+
+  border-radius: 9px !important;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(11, 29, 44, .72),
+      rgba(5, 17, 29, .82)
+    ) !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block
+.imu-data-title {
+  color: #94b9cd !important;
+  font-size: 10px !important;
+  font-weight: 750 !important;
+  letter-spacing: .065em !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block
+.imu-vector-grid {
+  display: grid !important;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr)) !important;
+
+  gap: 7px !important;
+  margin-top: 4px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block
+.imu-vector-grid
+> div {
+  min-width: 0 !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block
+.imu-vector-grid
+span {
+  color: #6f93a8 !important;
+  font-size: 8px !important;
+  font-weight: 700 !important;
+  letter-spacing: .025em !important;
+  white-space: nowrap !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block
+.imu-vector-grid
+strong {
+  color: #e5f7ff !important;
+  font-size: 11px !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-overview-motion-block
+.imu-unit {
+  margin-top: 3px !important;
+
+  color: #6d91a5 !important;
+  text-align: right !important;
+  font-size: 8px !important;
+  white-space: nowrap !important;
+}
+
+
+/* Old detailed sections stay on full Sensors page only. */
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-data-section,
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-compact
+.imu-quaternion-section {
+  display: none !important;
+}
+
+
+/* ==========================================================
+   OVERVIEW_STYLE_PASS_12_LIDAR_MIC_RECOMPOSE
+
+   Keep the GOOD parts:
+   - equal outer card height
+   - current row width
+   - existing dark visual language
+
+   Fix:
+   - LiDAR uses its vertical space more deliberately
+   - ReSpeaker has balanced left/right density
+   - no oversized empty lower area
+   - DOA graphic/value stay inside their panel
+   - microphone bars use the available width
+   ========================================================== */
+
+
+/* ==========================================================
+   LIDAR
+   ========================================================== */
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-card {
+  display: flex !important;
+  flex-direction: column !important;
+
+  padding: 10px 11px !important;
+
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-card-header {
+  flex: 0 0 auto !important;
+
+  min-height: 34px !important;
+
+  margin: 0 0 7px !important;
+  padding: 0 0 7px !important;
+
+  align-items: center !important;
+}
+
+/*
+ * Use practically all remaining vertical area for the scan.
+ * The SVG remains centered and square.
+ */
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization {
+  flex: 1 1 auto !important;
+
+  width: 100% !important;
+  min-width: 0 !important;
+
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+
+  margin: 0 !important;
+  padding: 4px !important;
+
+  display: grid !important;
+  place-items: center !important;
+
+  overflow: hidden !important;
+
+  border-radius: 10px !important;
+
+  box-sizing: border-box !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization
+svg {
+  display: block !important;
+
+  width: auto !important;
+  height: 100% !important;
+
+  max-width: 98% !important;
+  max-height: 218px !important;
+
+  aspect-ratio: 1 / 1 !important;
+
+  margin: auto !important;
+}
+
+/*
+ * Distance labels should feel attached to the scan rather than
+ * floating in a separate empty strip.
+ */
+.operations-shell.overview-active
+.overview-row-3
+.lidar-legend {
+  flex: 0 0 20px !important;
+
+  min-height: 20px !important;
+
+  margin: 3px 8px 2px !important;
+
+  display: flex !important;
+  align-items: center !important;
+
+  font-size: 9px !important;
+
+  line-height: 1 !important;
+}
+
+/* Compact the HTTP status into a true footer. */
+.operations-shell.overview-active
+.overview-row-3
+.lidar-card
+.dashboard-telemetry-line {
+  flex: 0 0 26px !important;
+
+  min-height: 26px !important;
+
+  margin-top: 3px !important;
+  padding: 4px 8px !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  line-height: 1 !important;
+}
+
+
+/* ==========================================================
+   RESPEAKER XVF3800
+   ========================================================== */
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-card {
+  display: flex !important;
+  flex-direction: column !important;
+
+  padding: 10px 11px !important;
+
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-card-header {
+  flex: 0 0 auto !important;
+
+  min-height: 34px !important;
+
+  margin: 0 0 7px !important;
+  padding: 0 0 7px !important;
+
+  align-items: center !important;
+}
+
+/*
+ * A slightly narrower DOA instrument gives the channel levels
+ * enough width to read cleanly.
+ */
+.operations-shell.overview-active
+.overview-row-3
+.microphone-main-grid {
+  flex: 1 1 auto !important;
+
+  min-width: 0 !important;
+  min-height: 0 !important;
+
+  display: grid !important;
+
+  grid-template-columns:
+    minmax(142px, 0.82fr)
+    minmax(0, 1.18fr) !important;
+
+  gap: 10px !important;
+
+  align-items: stretch !important;
+}
+
+
+/* ---------- DOA ---------- */
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-doa-panel {
+  min-width: 0 !important;
+  min-height: 0 !important;
+
+  height: 100% !important;
+
+  display: grid !important;
+
+  grid-template-rows:
+    auto
+    minmax(0, 1fr)
+    auto !important;
+
+  align-items: center !important;
+
+  padding: 9px !important;
+
+  overflow: hidden !important;
+
+  box-sizing: border-box !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-section-title {
+  margin: 0 !important;
+
+  font-size: 10px !important;
+  line-height: 1.15 !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-doa-compass {
+  min-width: 0 !important;
+  min-height: 0 !important;
+
+  width: 100% !important;
+  height: 100% !important;
+
+  display: grid !important;
+  place-items: center !important;
+
+  overflow: visible !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-compass-ring {
+  width: 116px !important;
+  height: 116px !important;
+
+  max-width: 100% !important;
+  max-height: 100% !important;
+
+  margin: auto !important;
+
+  flex: 0 0 auto !important;
+}
+
+/*
+ * Keep the degree value as a proper footer instead of allowing
+ * it to overlap the arrow / lower panel edge.
+ */
+.operations-shell.overview-active
+.overview-row-3
+.microphone-doa-value {
+  position: static !important;
+
+  transform: none !important;
+
+  margin: 2px 0 0 !important;
+
+  min-height: 27px !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  font-size: 21px !important;
+  line-height: 1 !important;
+}
+
+
+/* ---------- Voice + microphone levels ---------- */
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-level-panel {
+  min-width: 0 !important;
+  min-height: 0 !important;
+
+  height: 100% !important;
+
+  display: grid !important;
+
+  grid-template-rows:
+    46px
+    auto
+    minmax(0, 1fr) !important;
+
+  gap: 8px !important;
+
+  padding: 9px !important;
+
+  box-sizing: border-box !important;
+
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-vad-row {
+  min-width: 0 !important;
+  min-height: 46px !important;
+
+  padding: 0 10px !important;
+
+  display: flex !important;
+
+  align-items: center !important;
+  justify-content: space-between !important;
+
+  border-radius: 8px !important;
+
+  box-sizing: border-box !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-level-panel
+.microphone-section-title {
+  margin: 0 !important;
+
+  align-self: end !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-levels {
+  min-width: 0 !important;
+  min-height: 0 !important;
+
+  display: grid !important;
+
+  grid-template-rows:
+    repeat(4, minmax(0, 1fr)) !important;
+
+  gap: 5px !important;
+
+  align-items: stretch !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-level-row {
+  min-width: 0 !important;
+
+  display: grid !important;
+
+  grid-template-columns:
+    48px
+    minmax(0, 1fr)
+    34px !important;
+
+  gap: 8px !important;
+
+  align-items: center !important;
+
+  margin: 0 !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-level-row
+> span:first-child {
+  white-space: nowrap !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-level-row
+> span:last-child {
+  text-align: right !important;
+
+  white-space: nowrap !important;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-level-track {
+  width: 100% !important;
+
+  height: 9px !important;
+
+  min-width: 0 !important;
+
+  border-radius: 999px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-level-fill {
+  height: 100% !important;
+
+  border-radius: inherit !important;
+}
+
+
+/* ==========================================================
+   SMALL DESKTOP FALLBACK
+   ========================================================== */
+
+@media (max-width: 1180px) {
+
+  .operations-shell.overview-active
+  .overview-row-3
+  .microphone-main-grid {
+    grid-template-columns:
+      minmax(125px, .78fr)
+      minmax(0, 1.22fr) !important;
+  }
+
+  .operations-shell.overview-active
+  .overview-row-3
+  .microphone-compass-ring {
+    width: 102px !important;
+    height: 102px !important;
+  }
+
+}
+
+
+/* ==========================================================
+   OVERVIEW_STYLE_PASS_13_LIDAR_VISUAL_PRIORITY
+
+   Goal:
+   - LiDAR card: the scan circle must be the main visual element
+   - ReSpeaker card: remove the harsh black slab feeling
+   - Keep current row heights and overall layout unchanged
+   ========================================================== */
+
+
+/* ==========================================================
+   LIDAR — scan circle is the primary content
+   ========================================================== */
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-card {
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-card-header {
+  flex: 0 0 auto !important;
+  margin-bottom: 6px !important;
+  padding-bottom: 6px !important;
+}
+
+/*
+ * Hide secondary text blocks below the legend in Overview only.
+ * Keep:
+ *   header
+ *   visualization
+ *   distance legend
+ *   HTTP/status footer
+ */
+.operations-shell.overview-active
+.overview-row-3
+.lidar-card
+> :not(.lidar-card-header):not(.lidar-visualization):not(.lidar-legend):not(.dashboard-telemetry-line) {
+  display: none !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization {
+  flex: 1 1 auto !important;
+
+  min-height: 218px !important;
+  max-height: none !important;
+
+  width: 100% !important;
+  min-width: 0 !important;
+
+  margin: 0 !important;
+  padding: 0 !important;
+
+  display: grid !important;
+  place-items: center !important;
+
+  overflow: hidden !important;
+
+  border-radius: 12px !important;
+
+  background:
+    radial-gradient(
+      circle at center,
+      rgba(35, 156, 216, 0.07) 0%,
+      rgba(10, 25, 40, 0.12) 38%,
+      rgba(3, 11, 18, 0.04) 72%,
+      transparent 100%
+    ) !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization
+svg {
+  display: block !important;
+
+  width: auto !important;
+  height: 100% !important;
+
+  max-width: 100% !important;
+  max-height: 242px !important;
+
+  aspect-ratio: 1 / 1 !important;
+
+  margin: auto !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-legend {
+  flex: 0 0 18px !important;
+
+  min-height: 18px !important;
+
+  margin: 4px 8px 3px !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 12px !important;
+
+  font-size: 10px !important;
+  line-height: 1 !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-card
+.dashboard-telemetry-line {
+  flex: 0 0 28px !important;
+
+  min-height: 28px !important;
+
+  margin-top: 3px !important;
+  padding: 5px 8px !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+
+/* ==========================================================
+   RESPEAKER — soften the black blocks
+   ========================================================== */
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-main-grid {
+  grid-template-columns:
+    minmax(144px, 0.84fr)
+    minmax(0, 1.16fr) !important;
+
+  gap: 10px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-doa-panel,
+.operations-shell.overview-active
+.overview-row-3
+.microphone-level-panel {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(22, 35, 51, 0.78),
+      rgba(12, 24, 37, 0.78)
+    ) !important;
+
+  border:
+    1px solid rgba(92, 175, 220, 0.10) !important;
+
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 8px 24px rgba(0, 0, 0, 0.14) !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-vad-row {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(14, 25, 39, 0.72),
+      rgba(8, 19, 32, 0.72)
+    ) !important;
+
+  border:
+    1px solid rgba(255, 255, 255, 0.03) !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-level-track {
+  background:
+    rgba(7, 18, 31, 0.82) !important;
+
+  border:
+    1px solid rgba(70, 150, 190, 0.10) !important;
+
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.14) !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-level-fill {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(65, 195, 240, 0.92),
+      rgba(132, 241, 193, 0.88)
+    ) !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-doa-panel {
+  padding: 10px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-compass-ring {
+  width: 118px !important;
+  height: 118px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-doa-value {
+  margin-top: 4px !important;
+  min-height: 25px !important;
+}
+
+
+/* ==========================================================
+   OVERVIEW_STYLE_PASS_14_LIDAR_DYNAMIC
+
+   Goal:
+   - Keep LiDAR values truthful
+   - Make the scan circle visually primary
+   - Make the card feel alive even when waiting / offline
+   - Improve scale-label readability
+   ========================================================== */
+
+@keyframes overview-lidar-sweep-rotate {
+  from {
+    transform:
+      translate(-50%, -50%)
+      rotate(0deg);
+  }
+  to {
+    transform:
+      translate(-50%, -50%)
+      rotate(360deg);
+  }
+}
+
+@keyframes overview-lidar-center-pulse {
+  0%, 100% {
+    opacity: 0.32;
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+  50% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+}
+
+@keyframes overview-lidar-grid-breathe {
+  0%, 100% {
+    filter:
+      drop-shadow(0 0 14px rgba(46, 184, 255, 0.10))
+      brightness(1);
+  }
+  50% {
+    filter:
+      drop-shadow(0 0 22px rgba(46, 184, 255, 0.18))
+      brightness(1.05);
+  }
+}
+
+
+/* ----------------------------------------------------------
+   Main visual zone
+   ---------------------------------------------------------- */
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization {
+  position: relative !important;
+  isolation: isolate !important;
+
+  display: grid !important;
+  place-items: center !important;
+
+  min-height: 236px !important;
+  padding: 0 !important;
+
+  border:
+    1px solid rgba(72, 157, 214, 0.14) !important;
+
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      rgba(35, 162, 230, 0.08) 0%,
+      rgba(10, 33, 52, 0.10) 36%,
+      rgba(5, 18, 30, 0.06) 64%,
+      rgba(2, 9, 16, 0.02) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(7, 20, 34, 0.26),
+      rgba(4, 14, 24, 0.18)
+    ) !important;
+}
+
+/* Rotating sweep cone */
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization::before {
+  content: "" !important;
+
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+
+  width: 76% !important;
+  aspect-ratio: 1 / 1 !important;
+
+  border-radius: 50% !important;
+
+  background:
+    conic-gradient(
+      from 0deg,
+      rgba(80, 220, 255, 0.00) 0deg,
+      rgba(80, 220, 255, 0.00) 316deg,
+      rgba(80, 220, 255, 0.10) 336deg,
+      rgba(112, 255, 214, 0.26) 348deg,
+      rgba(80, 220, 255, 0.05) 356deg,
+      rgba(80, 220, 255, 0.00) 360deg
+    ) !important;
+
+  filter: blur(1px) !important;
+  opacity: 0.72 !important;
+
+  transform: translate(-50%, -50%) rotate(0deg) !important;
+  transform-origin: center center !important;
+
+  animation:
+    overview-lidar-sweep-rotate 5.6s linear infinite !important;
+
+  z-index: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Center pulse */
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization::after {
+  content: "" !important;
+
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+
+  width: 16px !important;
+  height: 16px !important;
+
+  border-radius: 50% !important;
+
+  background:
+    radial-gradient(
+      circle,
+      rgba(164, 255, 212, 0.96) 0%,
+      rgba(98, 239, 201, 0.72) 42%,
+      rgba(80, 220, 255, 0.14) 72%,
+      rgba(80, 220, 255, 0.00) 100%
+    ) !important;
+
+  box-shadow:
+    0 0 0 1px rgba(126, 245, 206, 0.16),
+    0 0 18px rgba(102, 244, 211, 0.22) !important;
+
+  animation:
+    overview-lidar-center-pulse 2.4s ease-in-out infinite !important;
+
+  z-index: 3 !important;
+  pointer-events: none !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization
+svg {
+  position: relative !important;
+  z-index: 2 !important;
+
+  display: block !important;
+
+  width: auto !important;
+  height: 100% !important;
+
+  max-width: 100% !important;
+  max-height: 252px !important;
+
+  aspect-ratio: 1 / 1 !important;
+
+  margin: auto !important;
+
+  animation:
+    overview-lidar-grid-breathe 3.4s ease-in-out infinite !important;
+}
+
+
+/* ----------------------------------------------------------
+   Value / scale polish
+   ---------------------------------------------------------- */
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-legend {
+  flex: 0 0 18px !important;
+  min-height: 18px !important;
+
+  margin: 4px 6px 3px !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 14px !important;
+
+  color: #9bb8c9 !important;
+  font-size: 10px !important;
+  line-height: 1 !important;
+  letter-spacing: 0.015em !important;
+
+  opacity: 0.95 !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-legend
+> * {
+  white-space: nowrap !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-card
+.dashboard-telemetry-line {
+  flex: 0 0 28px !important;
+  min-height: 28px !important;
+
+  margin-top: 3px !important;
+  padding: 5px 10px !important;
+
+  border:
+    1px solid rgba(225, 191, 71, 0.22) !important;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(48, 42, 16, 0.38),
+      rgba(31, 28, 12, 0.28)
+    ) !important;
+}
+
+/* Small desktop */
+@media (max-width: 1180px) {
+
+  .operations-shell.overview-active
+  .overview-row-3
+  .lidar-visualization {
+    min-height: 214px !important;
+  }
+
+  .operations-shell.overview-active
+  .overview-row-3
+  .lidar-visualization
+  svg {
+    max-height: 226px !important;
+  }
+
+}
+
+
+/* ==========================================================
+   OVERVIEW_STYLE_PASS_14B_LIDAR_ROTATE_FOOTER
+
+   Goal:
+   - Make the bright search sweep clearly rotate all the time
+   - Keep the scan circle as the main visual
+   - Make the bottom legend / footer always visible
+   ========================================================== */
+
+@keyframes overview-lidar-sweep-rotate-strong {
+  from {
+    transform:
+      translate(-50%, -50%)
+      rotate(0deg);
+  }
+  to {
+    transform:
+      translate(-50%, -50%)
+      rotate(360deg);
+  }
+}
+
+
+/* ----------------------------------------------------------
+   Reserve explicit rows so bottom text is never clipped
+   ---------------------------------------------------------- */
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-card {
+  display: grid !important;
+
+  grid-template-rows:
+    auto
+    minmax(0, 1fr)
+    auto
+    auto !important;
+
+  row-gap: 4px !important;
+
+  min-height: 0 !important;
+
+  overflow: hidden !important;
+}
+
+
+/* ----------------------------------------------------------
+   Main scan area
+   ---------------------------------------------------------- */
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization {
+  position: relative !important;
+  isolation: isolate !important;
+
+  min-height: 0 !important;
+  height: 100% !important;
+  max-height: none !important;
+
+  padding: 0 !important;
+  margin: 0 !important;
+
+  display: grid !important;
+  place-items: center !important;
+
+  overflow: hidden !important;
+}
+
+/*
+ * Stronger rotating sweep cone.
+ * This runs regardless of connection state because it is pure CSS.
+ */
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization::before {
+  content: "" !important;
+
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+
+  width: 88% !important;
+  aspect-ratio: 1 / 1 !important;
+
+  border-radius: 50% !important;
+
+  background:
+    conic-gradient(
+      from 0deg,
+      rgba(100, 235, 255, 0.00) 0deg,
+      rgba(100, 235, 255, 0.00) 318deg,
+      rgba(100, 235, 255, 0.08) 332deg,
+      rgba(135, 255, 216, 0.34) 346deg,
+      rgba(100, 235, 255, 0.08) 356deg,
+      rgba(100, 235, 255, 0.00) 360deg
+    ) !important;
+
+  filter:
+    blur(0.5px)
+    drop-shadow(0 0 10px rgba(110, 245, 225, 0.12)) !important;
+
+  opacity: 0.92 !important;
+
+  transform:
+    translate(-50%, -50%)
+    rotate(0deg) !important;
+
+  transform-origin: center center !important;
+  will-change: transform !important;
+
+  animation:
+    overview-lidar-sweep-rotate-strong 3.8s linear infinite !important;
+
+  z-index: 1 !important;
+  pointer-events: none !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization::after {
+  z-index: 3 !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization
+svg {
+  position: relative !important;
+  z-index: 2 !important;
+
+  display: block !important;
+
+  width: auto !important;
+  height: 100% !important;
+
+  max-width: 100% !important;
+  max-height: 214px !important;
+
+  aspect-ratio: 1 / 1 !important;
+
+  margin: auto !important;
+}
+
+
+/* ----------------------------------------------------------
+   Bottom scale text / footer visibility
+   ---------------------------------------------------------- */
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-legend {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  min-height: 26px !important;
+  height: 26px !important;
+
+  margin: 0 6px !important;
+  padding: 2px 0 0 !important;
+
+  gap: 12px !important;
+
+  overflow: visible !important;
+
+  color: #a8c1cf !important;
+  font-size: 10px !important;
+  line-height: 1.05 !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-legend
+> * {
+  white-space: nowrap !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-card
+.dashboard-telemetry-line {
+  min-height: 28px !important;
+  height: 28px !important;
+
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+
+  padding: 5px 8px !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  line-height: 1 !important;
+}
+
+
+/* Small desktop fallback */
+@media (max-width: 1180px) {
+
+  .operations-shell.overview-active
+  .overview-row-3
+  .lidar-visualization
+  svg {
+    max-height: 198px !important;
+  }
+
+  .operations-shell.overview-active
+  .overview-row-3
+  .lidar-legend {
+    gap: 9px !important;
+    font-size: 9px !important;
+  }
+
+}
+
+
+/* ==========================================================
+   OVERVIEW_STYLE_PASS_15_RESPEAKER_PREMIUM
+
+   Goal:
+   - remove the heavy black-block feeling
+   - keep DOA as the visual hero
+   - keep the arrow inside the compass
+   - make 0.0° part of the instrument, not floating below it
+   - improve microphone level density and readability
+   ========================================================== */
+
+
+/* ==========================================================
+   CARD / GRID
+   ========================================================== */
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-card {
+  padding: 10px 11px !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-main-grid {
+  grid-template-columns:
+    minmax(150px, 0.88fr)
+    minmax(0, 1.12fr) !important;
+
+  gap: 10px !important;
+
+  align-items: stretch !important;
+}
+
+
+/* ==========================================================
+   SHARED PANEL MATERIAL
+   ========================================================== */
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-doa-panel,
+.operations-shell.overview-active
+.overview-row-3
+.microphone-level-panel {
+  border:
+    1px solid rgba(79, 166, 211, 0.12) !important;
+
+  border-radius: 10px !important;
+
+  background:
+    radial-gradient(
+      circle at 50% 38%,
+      rgba(54, 164, 214, 0.06),
+      transparent 42%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(19, 32, 48, 0.84),
+      rgba(9, 21, 34, 0.88)
+    ) !important;
+
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.028),
+    0 8px 24px rgba(0, 0, 0, 0.12) !important;
+}
+
+
+/* ==========================================================
+   DOA PANEL
+   ========================================================== */
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-doa-panel {
+  display: grid !important;
+
+  grid-template-rows:
+    auto
+    minmax(0, 1fr)
+    32px !important;
+
+  padding: 10px !important;
+
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-section-title {
+  color: #9cb5c6 !important;
+
+  font-size: 10px !important;
+  font-weight: 750 !important;
+  letter-spacing: 0.075em !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-doa-compass {
+  position: relative !important;
+
+  min-width: 0 !important;
+  min-height: 0 !important;
+
+  display: grid !important;
+  place-items: center !important;
+
+  overflow: visible !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-compass-ring {
+  position: relative !important;
+
+  width: 126px !important;
+  height: 126px !important;
+
+  margin: auto !important;
+
+  border:
+    1px solid rgba(120, 172, 204, 0.23) !important;
+
+  background:
+    radial-gradient(
+      circle,
+      rgba(42, 116, 154, 0.09) 0%,
+      rgba(17, 44, 65, 0.06) 50%,
+      rgba(7, 19, 31, 0.05) 72%
+    ) !important;
+
+  box-shadow:
+    0 0 28px rgba(52, 169, 226, 0.05),
+    inset 0 0 24px rgba(66, 174, 224, 0.035) !important;
+}
+
+/*
+ * Shorten and contain the pointer inside the compass.
+ * Existing component rotates this element by DOA degrees.
+ */
+.operations-shell.overview-active
+.overview-row-3
+.microphone-doa-arrow {
+  position: absolute !important;
+
+  left: 50% !important;
+  top: 50% !important;
+
+  width: 2px !important;
+  height: 48px !important;
+
+  margin-left: -1px !important;
+
+  transform-origin:
+    50% 0% !important;
+
+  border-radius: 999px !important;
+
+  background:
+    linear-gradient(
+      180deg,
+      #8cf0ff 0%,
+      #56c9ff 52%,
+      #2c88d8 100%
+    ) !important;
+
+  box-shadow:
+    0 0 10px rgba(83, 202, 255, 0.32) !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-center {
+  width: 14px !important;
+  height: 14px !important;
+
+  background:
+    radial-gradient(
+      circle,
+      #8bf0bd 0%,
+      #68dba8 68%,
+      rgba(104, 219, 168, 0.12) 100%
+    ) !important;
+
+  box-shadow:
+    0 0 16px rgba(104, 219, 168, 0.38) !important;
+}
+
+/* Degree value becomes a deliberate instrument footer. */
+.operations-shell.overview-active
+.overview-row-3
+.microphone-doa-value {
+  position: static !important;
+
+  transform: none !important;
+
+  width: auto !important;
+  min-width: 0 !important;
+
+  height: 32px !important;
+  min-height: 32px !important;
+
+  margin: 0 !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  color: #e6f6ff !important;
+
+  font-size: 22px !important;
+  font-weight: 650 !important;
+  line-height: 1 !important;
+
+  font-variant-numeric:
+    tabular-nums;
+}
+
+
+/* ==========================================================
+   LEVEL PANEL
+   ========================================================== */
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-level-panel {
+  display: grid !important;
+
+  grid-template-rows:
+    40px
+    auto
+    minmax(0, 1fr) !important;
+
+  gap: 9px !important;
+
+  padding: 10px !important;
+
+  overflow: hidden !important;
+}
+
+
+/* Replace heavy black VAD slab with a light embedded status row. */
+.operations-shell.overview-active
+.overview-row-3
+.microphone-vad-row {
+  min-height: 40px !important;
+
+  padding: 0 10px !important;
+
+  border:
+    1px solid rgba(76, 157, 199, 0.10) !important;
+
+  border-radius: 8px !important;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(20, 34, 49, 0.66),
+      rgba(12, 25, 38, 0.68)
+    ) !important;
+
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.018) !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-vad-row
+> span:first-child {
+  color: #d5e7f1 !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-vad-row
+> span:last-child {
+  color: #e8f7ff !important;
+  font-weight: 750 !important;
+}
+
+
+/* Equal-height MIC rows */
+.operations-shell.overview-active
+.overview-row-3
+.microphone-levels {
+  display: grid !important;
+
+  grid-template-rows:
+    repeat(4, minmax(0, 1fr)) !important;
+
+  gap: 4px !important;
+
+  min-height: 0 !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-level-row {
+  display: grid !important;
+
+  grid-template-columns:
+    48px
+    minmax(0, 1fr)
+    34px !important;
+
+  gap: 8px !important;
+
+  align-items: center !important;
+
+  min-width: 0 !important;
+
+  margin: 0 !important;
+
+  padding: 0 2px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-level-row
+> span:first-child {
+  color: #d3e3ec !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-level-row
+> span:last-child {
+  color: #eef8fc !important;
+
+  text-align: right !important;
+
+  font-weight: 700 !important;
+
+  font-variant-numeric:
+    tabular-nums;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-level-track {
+  width: 100% !important;
+  min-width: 0 !important;
+
+  height: 8px !important;
+
+  overflow: hidden !important;
+
+  border:
+    1px solid rgba(63, 145, 185, 0.12) !important;
+
+  border-radius: 999px !important;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(8, 21, 34, 0.86),
+      rgba(5, 15, 26, 0.90)
+    ) !important;
+
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.32) !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-level-fill {
+  height: 100% !important;
+
+  border-radius: inherit !important;
+
+  background:
+    linear-gradient(
+      90deg,
+      #2d9eea 0%,
+      #4bc9ff 54%,
+      #72e4ba 100%
+    ) !important;
+
+  box-shadow:
+    0 0 9px rgba(69, 192, 244, 0.18) !important;
+}
+
+
+/* ==========================================================
+   SMALL DESKTOP FALLBACK
+   ========================================================== */
+
+@media (max-width: 1180px) {
+
+  .operations-shell.overview-active
+  .overview-row-3
+  .microphone-main-grid {
+    grid-template-columns:
+      minmax(132px, 0.84fr)
+      minmax(0, 1.16fr) !important;
+  }
+
+  .operations-shell.overview-active
+  .overview-row-3
+  .microphone-compass-ring {
+    width: 112px !important;
+    height: 112px !important;
+  }
+
+  .operations-shell.overview-active
+  .overview-row-3
+  .microphone-doa-arrow {
+    height: 42px !important;
+  }
+
+}
+
+
+/* ==========================================================
+   OVERVIEW_STYLE_PASS_15C_RESPEAKER_FINAL
+
+   DOA UI convention:
+     0°   = TOP
+     90°  = RIGHT
+     180° = BOTTOM
+     270° = LEFT
+
+   The TSX applies +180° because the legacy line geometry
+   extends downward from the compass center before rotation.
+   ========================================================== */
+
+
+/* Force known legacy geometry so the +180° correction is stable. */
+
+.operations-shell.overview-active
+.overview-row-3
+.microphone-doa-arrow {
+  position: absolute !important;
+
+  left: 50% !important;
+  top: 50% !important;
+  bottom: auto !important;
+
+  width: 2px !important;
+  height: 48px !important;
+
+  margin-left: -1px !important;
+
+  transform-origin:
+    50% 0% !important;
+
+  border-radius: 999px !important;
+
+  background:
+    linear-gradient(
+      180deg,
+      #91efff 0%,
+      #55c9ff 45%,
+      #3e9ee9 100%
+    ) !important;
+
+  box-shadow:
+    0 0 10px
+    rgba(84, 204, 255, 0.28) !important;
+}
+
+
+/* Legacy endpoint arrowhead. */
+.operations-shell.overview-active
+.overview-row-3
+.microphone-doa-arrow::after {
+  content: "" !important;
+
+  position: absolute !important;
+
+  left: 50% !important;
+
+  top: auto !important;
+  bottom: -6px !important;
+
+  width: 9px !important;
+  height: 8px !important;
+
+  border: 0 !important;
+
+  background:
+    #69d7ff !important;
+
+  clip-path:
+    polygon(
+      50% 100%,
+      100% 0%,
+      0% 0%
+    ) !important;
+
+  transform:
+    translateX(-50%) !important;
+}
+
+
+/* No live data = no directional claim. */
+.operations-shell.overview-active
+.overview-row-3
+.microphone-doa-arrow-inactive {
+  opacity: 0 !important;
+}
+
+
+/* Keep center reference visible even while offline. */
+.operations-shell.overview-active
+.overview-row-3
+.microphone-no-data
+.microphone-center {
+  opacity: 0.78 !important;
+}
+
+
+/* Unavailable values should look intentional, not like real zeroes. */
+.operations-shell.overview-active
+.overview-row-3
+.microphone-no-data
+:is(
+  .microphone-doa-value,
+  .microphone-vad-row strong,
+  .microphone-level-row b
+) {
+  color:
+    #7895a7 !important;
+}
+
+
+/* Avoid suggesting audio activity when telemetry is absent. */
+.operations-shell.overview-active
+.overview-row-3
+.microphone-no-data
+.microphone-level-track {
+  opacity: 0.58 !important;
+}
+
+
+/* Hide verbose error block in compact Overview.
+   OFFLINE badge already communicates connectivity. */
+.operations-shell.overview-active
+.overview-row-3
+.microphone-card
+> .dashboard-status-warning:last-child {
+  display: none !important;
+}
+

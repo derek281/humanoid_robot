@@ -6,7 +6,7 @@ import { DepthOverviewCard, } from "../components/overview/DepthOverviewCard";
 
 import { BatteryOverviewCard, } from "../components/overview/BatteryOverviewCard";
 
-import { JointOverviewCard, } from "../components/overview/JointOverviewCard";
+import { RobotStateOverviewCard } from "../components/overview/RobotStateOverviewCard";
 
 import { DistributedHealthCard, } from "../components/DistributedHealthCard";
 
@@ -26,7 +26,7 @@ export function OverviewPage({ t,
 }: { t: Telemetry;
   logs?: string[];
 }) { return (
-    <div className="overview-four-layout">
+    <div className="overview-four-layout overview-premium-final">
 
       {/* ROW 1 */}
       <div className="overview-four-row overview-row-1">
@@ -34,24 +34,24 @@ export function OverviewPage({ t,
 
         <DepthOverviewCard />
 
-        <JointOverviewCard t={t} />
+        <RobotStateOverviewCard t={t} />
       </div>
 
       {/* ROW 2 */}
       <div className="overview-four-row overview-row-2">
-        <div className="overview-reused-card">
+        <div className="overview-reused-card overview-card-distributed">
           <DistributedHealthCard />
         </div>
 
-        <div className="overview-reused-card">
+        <div className="overview-reused-card overview-card-nanopc">
           <NanoPcStatusCard />
         </div>
 
-        <div className="overview-reused-card">
+        <div className="overview-reused-card overview-card-jetson">
           <JetsonComputeCard />
         </div>
 
-        <div className="overview-reused-card">
+        <div className="overview-reused-card overview-card-battery">
           <BatteryOverviewCard t={t} />
         </div>
 
