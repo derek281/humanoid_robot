@@ -101,3 +101,6 @@ vendor/
 .vite/
 !dashboard/backend/data/
 dashboard/frontend/node_modules/
+# SQLite runtime sidecar files
+*.db-shm
+*.db-wal

@@ -78,6 +78,7 @@ def validate_mode(context):
         LaunchConfiguration(
             "mode"
         )
+
         .perform(context)
         .strip()
         .lower()
@@ -102,6 +103,10 @@ def generate_launch_description():
         "mode"
     )
 
+
+    enable_compute = LaunchConfiguration(
+        "enable_compute"
+    )
     enable_actuator_backend = (
         LaunchConfiguration(
             "enable_actuator_backend"
@@ -151,6 +156,45 @@ def generate_launch_description():
     )
 
 
+
+
+    #
+    # NanoPC compute telemetry — SINGLE OWNER.
+    #
+    # This publisher belongs to the NanoPC top-level bringup.
+    #
+    #   mode:=mujoco
+    #       -> development/MuJoCo NanoPC host metrics
+    #
+    #   mode:=actual
+    #       -> physical NanoPC T6 host metrics
+    #
+    # WinDevPC must only subscribe/cache/display this topic.
+    #
+    compute_monitor = include_launch(
+        "humanoid_compute",
+        "nanopc_t6_compute.launch.py",
+        condition=IfCondition(
+            enable_compute
+        ),
+        arguments={
+            "mode":
+                mode,
+        },
+    )
+    #
+    # NanoPC compute telemetry — SINGLE OWNER.
+    #
+    # This publisher belongs to the NanoPC top-level bringup.
+    #
+    #   mode:=mujoco
+    #       -> development/MuJoCo NanoPC host metrics
+    #
+    #   mode:=actual
+    #       -> physical NanoPC T6 host metrics
+    #
+    # WinDevPC must only subscribe/cache/display this topic.
+    #
     #
     # Preserve the existing NanoPC stack.
     #
@@ -306,6 +350,15 @@ def generate_launch_description():
             ),
 
             DeclareLaunchArgument(
+                "enable_compute",
+                default_value="true",
+                description=(
+                    "Start NanoPC compute telemetry from the "
+                    "NanoPC top-level bringup."
+                ),
+            ),
+
+            DeclareLaunchArgument(
                 "enable_actuator_backend",
                 default_value="false",
                 description=(
@@ -349,6 +402,8 @@ def generate_launch_description():
             #
             mujoco_runtime,
 
+
+            compute_monitor,
             #
             # Then NanoPC state/safety consumers.
             #

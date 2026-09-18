@@ -76,4 +76,5 @@
   </export>
 
   <exec_depend>humanoid_audio_msgs</exec_depend>
+  <exec_depend>humanoid_control_msgs</exec_depend>
 </package>

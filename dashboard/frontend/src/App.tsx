@@ -1,3 +1,4 @@
+import "./styles/pages/motionsPremium.css";
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api, telemetryWebSocket } from './api';
@@ -15,6 +16,7 @@ import { JetsonComputeCard } from "./components/JetsonComputeCard";
 import { DistributedHealthCard } from "./components/DistributedHealthCard";
 import { FaultHistoryPanel, CommandHistoryPanel, RuntimeConfigPanel, BackendConnectionPanel } from "./components/OperationsPanels";
 import { CalibrationJointGraph } from "./components/CalibrationJointGraph";
+import { CalibrationWorkspaceShell } from "./components/calibration/CalibrationWorkspaceShell";
 import { OverviewPerceptionPanel } from "./components/OverviewPerceptionPanel";
 import { MotionsTab } from './tabs/MotionsTab';
 import RobotFigure from './components/robot/RobotFigure';
@@ -126,7 +128,7 @@ export default function App(){
   const refreshLibraries=async()=>{try{const [p,a,t]=await Promise.all([api.poses(),api.actions(),api.telemetry()]);setPoses(p);setActions(a);setTelemetry(t);setOnline(true)}catch{setOnline(false)}};
   useEffect(()=>{refreshLibraries();let ws:WebSocket|undefined;try{ws=telemetryWebSocket(t=>{setTelemetry(t);setOnline(true)});ws.onerror=()=>setOnline(false)}catch{setOnline(false)}return()=>ws?.close()},[]);
   return (
-    <div className="app-shell operations-shell">
+    <div className={`app-shell operations-shell ${tab === 'Overview' ? 'overview-active' : ''}`}>
       <header className="ops-topbar">
         <div className="ops-brand">
           <div className="ops-brand-mark">H</div>
@@ -256,6 +258,7 @@ export default function App(){
           )}
 
           {tab === 'Calibration' && (
+            <CalibrationWorkspaceShell>
             <div className="calibration-page-stack">
               <Calibration t={telemetry} log={log} />
               <CalibrationJointGraph telemetry={telemetry} />
@@ -267,6 +270,7 @@ export default function App(){
                 </div>
               </details>
             </div>
+            </CalibrationWorkspaceShell>
           )}
 
           {tab === 'Sensors' && (

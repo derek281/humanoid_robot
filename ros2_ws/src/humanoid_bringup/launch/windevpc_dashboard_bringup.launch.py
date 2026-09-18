@@ -225,6 +225,10 @@ def generate_launch_description() -> LaunchDescription:
             "dashboard_bms_snapshot_bridge",
         ),
         dashboard_receiver(
+            "dashboard_robot_state_snapshot_bridge",
+            "dashboard_robot_state_snapshot_bridge",
+        ),
+        dashboard_receiver(
             "dashboard_nanopc_compute_snapshot_bridge",
             "dashboard_nanopc_compute_snapshot_bridge",
         ),
