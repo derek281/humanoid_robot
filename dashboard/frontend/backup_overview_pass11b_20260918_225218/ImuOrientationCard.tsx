@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -39,11 +40,24 @@ function fixed(
 }
 
 
+/* OVERVIEW_PASS07C_MOTION_PROPS */
+type ImuOrientationCardProps = {
+  compact?: boolean;
+  basePosition?: [number, number, number];
+  telemetryTimestamp?: number;
+};
+
+type ImuBaseSample = {
+  position: [number, number, number];
+  timestamp: number;
+};
+
+
 export function ImuOrientationCard({
   compact = false,
-}: {
-  compact?: boolean;
-}) {
+  basePosition,
+  telemetryTimestamp,
+}: ImuOrientationCardProps = {}) {
 
   const [
     status,
@@ -212,7 +226,244 @@ export function ImuOrientationCard({
   );
 
 
-  const online =
+    /* OVERVIEW_PASS07C_LINEAR_VELOCITY
+   * sensor_msgs/Imu contains angular velocity and linear acceleration,
+   * not linear velocity. The Overview derives display-only base linear
+   * velocity from consecutive base-position telemetry samples.
+   */
+  const previousBaseSample =
+    useRef<ImuBaseSample | null>(null);
+
+  const [
+    linearVelocity,
+    setLinearVelocity,
+  ] = useState<[number, number, number] | null>(null);
+
+  useEffect(
+    () => {
+      if (
+        !basePosition
+        || typeof telemetryTimestamp !== "number"
+        || !Number.isFinite(telemetryTimestamp)
+      ) {
+        return;
+      }
+
+      const current: ImuBaseSample = {
+        position: [
+          basePosition[0],
+          basePosition[1],
+          basePosition[2],
+        ],
+        timestamp: telemetryTimestamp,
+      };
+
+      const previous = previousBaseSample.current;
+
+      if (previous) {
+        const dt = current.timestamp - previous.timestamp;
+
+        if (dt > 0.02 && dt < 2.0) {
+          const raw: [number, number, number] = [
+            (current.position[0] - previous.position[0]) / dt,
+            (current.position[1] - previous.position[1]) / dt,
+            (current.position[2] - previous.position[2]) / dt,
+          ];
+
+          setLinearVelocity(old => {
+            if (!old) {
+              return raw;
+            }
+
+            const alpha = 0.35;
+            return [
+              old[0] + alpha * (raw[0] - old[0]),
+              old[1] + alpha * (raw[1] - old[1]),
+              old[2] + alpha * (raw[2] - old[2]),
+            ];
+          });
+        }
+      }
+
+      previousBaseSample.current = current;
+    },
+    [
+      basePosition?.[0],
+      basePosition?.[1],
+      basePosition?.[2],
+      telemetryTimestamp,
+    ]
+  );
+
+
+  /* OVERVIEW_PASS11_ANGULAR_ACCELERATION
+   * Display only:
+   * angular acceleration = delta(angular velocity) / delta(time)
+   */
+  const previousGyroSample =
+    useRef<{
+      omega: [
+        number,
+        number,
+        number,
+      ];
+      timeSec: number;
+    } | null>(
+      null
+    );
+
+  const [
+    angularAcceleration,
+    setAngularAcceleration,
+  ] =
+    useState<
+      [
+        number,
+        number,
+        number,
+      ]
+      |
+      null
+    >(
+      null
+    );
+
+  useEffect(
+    () => {
+
+      const gyro =
+        imu?.angular_velocity_rad_s;
+
+      if (
+        !gyro
+        ||
+        !Number.isFinite(gyro.x)
+        ||
+        !Number.isFinite(gyro.y)
+        ||
+        !Number.isFinite(gyro.z)
+      ) {
+        return;
+      }
+
+      const nowSec =
+        performance.now()
+        /
+        1000.0;
+
+      const current = {
+        omega: [
+          gyro.x,
+          gyro.y,
+          gyro.z,
+        ] as [
+          number,
+          number,
+          number,
+        ],
+        timeSec:
+          nowSec,
+      };
+
+      const previous =
+        previousGyroSample.current;
+
+      if (previous) {
+
+        const dt =
+          current.timeSec
+          -
+          previous.timeSec;
+
+        if (
+          dt > 0.02
+          &&
+          dt < 0.5
+        ) {
+
+          const raw: [
+            number,
+            number,
+            number,
+          ] = [
+            (
+              current.omega[0]
+              -
+              previous.omega[0]
+            ) / dt,
+
+            (
+              current.omega[1]
+              -
+              previous.omega[1]
+            ) / dt,
+
+            (
+              current.omega[2]
+              -
+              previous.omega[2]
+            ) / dt,
+          ];
+
+          setAngularAcceleration(
+            old => {
+
+              if (!old) {
+                return raw;
+              }
+
+              const alpha =
+                0.30;
+
+              return [
+                old[0]
+                +
+                alpha
+                *
+                (
+                  raw[0]
+                  -
+                  old[0]
+                ),
+
+                old[1]
+                +
+                alpha
+                *
+                (
+                  raw[1]
+                  -
+                  old[1]
+                ),
+
+                old[2]
+                +
+                alpha
+                *
+                (
+                  raw[2]
+                  -
+                  old[2]
+                ),
+              ];
+            }
+          );
+        }
+      }
+
+      previousGyroSample.current =
+        current;
+
+    },
+    [
+      imu?.angular_velocity_rad_s.x,
+      imu?.angular_velocity_rad_s.y,
+      imu?.angular_velocity_rad_s.z,
+    ]
+  );
+
+
+const online =
     status?.ok === true
     &&
     status.online === true;
@@ -898,7 +1149,107 @@ export function ImuOrientationCard({
       </div>
 
 
-      <div
+            {/* OVERVIEW_PASS07C_MOTION_PANEL */}
+      {compact && (
+        <div className="imu-overview-motion-grid">
+
+        <div className="imu-overview-motion-block">
+
+          <div className="imu-data-title">
+            LINEAR ACCELERATION
+          </div>
+
+          <div className="imu-vector-grid">
+
+            <div>
+              <span>X</span>
+              <strong>
+                {fixed(
+                  imu?.linear_acceleration_m_s2.x,
+                  3
+                )}
+              </strong>
+            </div>
+
+            <div>
+              <span>Y</span>
+              <strong>
+                {fixed(
+                  imu?.linear_acceleration_m_s2.y,
+                  3
+                )}
+              </strong>
+            </div>
+
+            <div>
+              <span>Z</span>
+              <strong>
+                {fixed(
+                  imu?.linear_acceleration_m_s2.z,
+                  3
+                )}
+              </strong>
+            </div>
+
+          </div>
+
+          <div className="imu-unit">
+            m/s²
+          </div>
+
+        </div>
+
+
+        <div className="imu-overview-motion-block">
+
+          <div className="imu-data-title">
+            ANGULAR ACCELERATION
+          </div>
+
+          <div className="imu-vector-grid">
+
+            <div>
+              <span>X</span>
+              <strong>
+                {fixed(
+                  angularAcceleration?.[0],
+                  3
+                )}
+              </strong>
+            </div>
+
+            <div>
+              <span>Y</span>
+              <strong>
+                {fixed(
+                  angularAcceleration?.[1],
+                  3
+                )}
+              </strong>
+            </div>
+
+            <div>
+              <span>Z</span>
+              <strong>
+                {fixed(
+                  angularAcceleration?.[2],
+                  3
+                )}
+              </strong>
+            </div>
+
+          </div>
+
+          <div className="imu-unit">
+            rad/s²
+          </div>
+
+        </div>
+
+      </div>
+      )}
+
+<div
         className="dashboard-telemetry-line"
       >
 
