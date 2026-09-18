@@ -16,6 +16,7 @@ import { JetsonComputeCard } from "./components/JetsonComputeCard";
 import { DistributedHealthCard } from "./components/DistributedHealthCard";
 import { FaultHistoryPanel, CommandHistoryPanel, RuntimeConfigPanel, BackendConnectionPanel } from "./components/OperationsPanels";
 import { CalibrationJointGraph } from "./components/CalibrationJointGraph";
+import { CalibrationWorkspaceShell } from "./components/calibration/CalibrationWorkspaceShell";
 import { OverviewPerceptionPanel } from "./components/OverviewPerceptionPanel";
 import { MotionsTab } from './tabs/MotionsTab';
 import RobotFigure from './components/robot/RobotFigure';
@@ -257,6 +258,7 @@ export default function App(){
           )}
 
           {tab === 'Calibration' && (
+            <CalibrationWorkspaceShell>
             <div className="calibration-page-stack">
               <Calibration t={telemetry} log={log} />
               <CalibrationJointGraph telemetry={telemetry} />
@@ -268,6 +270,7 @@ export default function App(){
                 </div>
               </details>
             </div>
+            </CalibrationWorkspaceShell>
           )}
 
           {tab === 'Sensors' && (
