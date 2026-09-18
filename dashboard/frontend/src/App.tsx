@@ -1,3 +1,4 @@
+import "./styles/pages/motionsPremium.css";
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api, telemetryWebSocket } from './api';

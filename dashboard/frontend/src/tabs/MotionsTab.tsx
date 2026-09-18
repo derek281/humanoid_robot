@@ -2958,7 +2958,7 @@ function PositionActionWorkspace({
         }}
       >
 
-        <div>
+        <div className="motions-premium-title-block">
 
           <strong>
             Synchronized Position Motion Editor
@@ -3028,13 +3028,14 @@ function PositionActionWorkspace({
           overflow:
             'hidden',
         }}
-      >
+       className="motions-premium-editor-grid">
 
         {/* ==================================================
             LEFT ACTION SIDEBAR
            ================================================== */}
 
         <aside
+          className="motions-premium-action-sidebar"
           style={{
             borderRight:
               workspaceBorder,
@@ -3216,6 +3217,7 @@ function PositionActionWorkspace({
            ================================================== */}
 
         <main
+          className="motions-premium-workspace"
           style={{
             minWidth:
               0,
@@ -3243,6 +3245,7 @@ function PositionActionWorkspace({
                  -------------------------------------------- */}
 
               <div
+          className="motions-premium-action-header"
                 style={{
                   display:
                     'grid',
@@ -3416,6 +3419,7 @@ function PositionActionWorkspace({
                  -------------------------------------------- */}
 
               <div
+          className="motions-premium-execution-status"
                 style={{
                   display:
                     'flex',
@@ -3587,6 +3591,7 @@ function PositionActionWorkspace({
                  -------------------------------------------- */}
 
               <div
+          className="motions-premium-matrix-wrap"
                 style={{
                   overflowX:
                     'auto',

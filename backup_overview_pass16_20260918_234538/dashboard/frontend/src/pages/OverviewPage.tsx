@@ -61,11 +61,7 @@ export function OverviewPage({ t,
       {/* ROW 3 */}
       <div className="overview-four-row overview-row-3">
         <div className="overview-reused-card">
-          <ImuOrientationCard
-            compact
-            basePosition={t.base.position}
-            telemetryTimestamp={t.timestamp}
-          />
+          <ImuOrientationCard compact />
         </div>
 
         <div className="overview-reused-card">
