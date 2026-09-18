@@ -2402,3 +2402,122 @@ a {
   }
 }
 
+
+/* ==========================================================
+   OVERVIEW_STYLE_PASS_04_BALANCED_DENSITY
+
+   Corrects Pass 03:
+   - no tiny hard-fixed row heights
+   - compactness comes from information reduction
+   - important visuals remain readable
+   - font sizes remain unchanged
+   ========================================================== */
+
+.operations-shell.overview-active .overview-row-1 {
+  height: auto !important;
+  min-height: 210px !important;
+}
+
+.operations-shell.overview-active .overview-row-2 {
+  height: auto !important;
+  min-height: 172px !important;
+}
+
+.operations-shell.overview-active .overview-row-3 {
+  height: auto !important;
+  min-height: 236px !important;
+}
+
+.operations-shell.overview-active .overview-row-4 {
+  height: auto !important;
+  min-height: 202px !important;
+}
+
+.operations-shell.overview-active .overview-four-layout {
+  gap: 10px !important;
+}
+
+.operations-shell.overview-active .overview-four-row {
+  gap: 10px !important;
+}
+
+.operations-shell.overview-active
+.overview-four-layout
+:is(
+  .overview-v3-card,
+  .dashboard-card,
+  .imu-card,
+  .lidar-card,
+  .microphone-card
+) {
+  padding: 12px !important;
+}
+
+.operations-shell.overview-active .overview-media-card {
+  padding: 0 !important;
+}
+
+/* remove low-value detail instead of crushing card height */
+.operations-shell.overview-active
+.overview-media-top > div > span,
+.operations-shell.overview-active
+.overview-media-bottom {
+  display: none !important;
+}
+
+.operations-shell.overview-active
+.distributed-health-header .dashboard-muted,
+.operations-shell.overview-active
+.distributed-health-node small,
+.operations-shell.overview-active
+.distributed-health-link small {
+  display: none !important;
+}
+
+.operations-shell.overview-active
+.nanopc-status-header .dashboard-muted,
+.operations-shell.overview-active
+.nanopc-engineering-lines {
+  display: none !important;
+}
+
+.operations-shell.overview-active
+.jetson-compute-header .dashboard-muted,
+.operations-shell.overview-active
+.jetson-card-header .dashboard-muted,
+.operations-shell.overview-active
+.jetson-compute-card > .dashboard-telemetry-line {
+  display: none !important;
+}
+
+.operations-shell.overview-active
+.imu-card > .dashboard-telemetry-line,
+.operations-shell.overview-active
+.lidar-card > .dashboard-telemetry-line {
+  display: none !important;
+}
+
+.operations-shell.overview-active
+.microphone-subtitle,
+.operations-shell.overview-active
+.microphone-level-panel > .dashboard-telemetry-line {
+  display: none !important;
+}
+
+.operations-shell.overview-active
+.nanopc-progress-track,
+.operations-shell.overview-active
+.jetson-progress-track {
+  height: 16px !important;
+}
+
+.operations-shell.overview-active
+:is(
+  .imu-main-grid,
+  .imu-orientation-grid,
+  .imu-content-grid,
+  .microphone-main-grid
+) {
+  gap: 10px !important;
+}
+
