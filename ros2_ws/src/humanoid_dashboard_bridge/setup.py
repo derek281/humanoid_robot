@@ -127,7 +127,6 @@ setup(
             "dashboard_position_trajectory_client = "
             "humanoid_dashboard_bridge."
             "position_trajectory_client:main",
-            'dashboard_position_action_client = humanoid_dashboard_bridge.position_action_client:main',
             'dashboard_position_action_state_http_forwarder = humanoid_dashboard_bridge.position_action_state_http_forwarder:main',
 
             (

@@ -1,0 +1,39 @@
+schema: humanoid.encos-motor-calibration.v1
+
+version: 1
+
+calibration_complete: false
+
+reference_pose:
+  name: stand_ready
+
+joints:
+
+  left_hip_pitch_joint:        {calibrated: false}
+  left_hip_roll_joint:         {calibrated: false}
+  left_hip_yaw_joint:          {calibrated: false}
+  left_knee_joint:             {calibrated: false}
+  left_ankle_pitch_joint:      {calibrated: false}
+  left_ankle_roll_joint:       {calibrated: false}
+
+  right_hip_pitch_joint:       {calibrated: false}
+  right_hip_roll_joint:        {calibrated: false}
+  right_hip_yaw_joint:         {calibrated: false}
+  right_knee_joint:            {calibrated: false}
+  right_ankle_pitch_joint:     {calibrated: false}
+  right_ankle_roll_joint:      {calibrated: false}
+
+  waist_yaw_joint:             {calibrated: false}
+
+  neck_yaw_joint:              {calibrated: false}
+  neck_pitch_joint:            {calibrated: false}
+
+  right_shoulder_pitch_joint:  {calibrated: false}
+  right_shoulder_roll_joint:   {calibrated: false}
+  right_shoulder_yaw_joint:    {calibrated: false}
+  right_elbow_joint:           {calibrated: false}
+
+  left_shoulder_pitch_joint:   {calibrated: false}
+  left_shoulder_roll_joint:    {calibrated: false}
+  left_shoulder_yaw_joint:     {calibrated: false}
+  left_elbow_joint:            {calibrated: false}

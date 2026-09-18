@@ -1,0 +1,191 @@
+schema_version: humanoid.hardware-transition.v1
+
+owner:
+  layer: 09-07
+  package: humanoid_motion_library
+
+command_contract:
+
+  command_joint_count: 23
+
+  command_interface:
+    type: position
+
+  state_interfaces:
+    - position
+    - velocity
+
+  trajectory_controller:
+    name: position_trajectory_controller
+    type: joint_trajectory_controller/JointTrajectoryController
+
+  internal_action:
+    name: /position_trajectory_controller/follow_joint_trajectory
+    type: control_msgs/action/FollowJointTrajectory
+
+public_motion_interface:
+
+  start_service:
+    /humanoid/motion/action/start
+
+  stop_service:
+    /humanoid/motion/action/stop
+
+  public_trajectory_action:
+    /humanoid/control/follow_joint_trajectory
+
+  invariant_across_hardware_backend: true
+
+backends:
+
+  mujoco:
+
+    role: simulation
+
+    command_coordinates:
+      robot_joint_coordinates
+
+    calibration_mapping_required: false
+
+    expected_behavior:
+      position_command_direct_to_simulated_joint
+
+  encos:
+
+    role: physical_hardware
+
+    command_coordinates:
+      robot_joint_coordinates
+
+    raw_motor_coordinates_exposed_to_motion_library: false
+
+    calibration_mapping_required: true
+
+    future_calibration_layer:
+      status: reserved_for_later_development
+
+      responsibility:
+        - raw_encoder_to_robot_joint_position
+        - robot_joint_command_to_motor_command
+        - zero_offset_storage
+        - initial_pose_alignment
+
+initial_pose:
+
+  source:
+    motion_library.db
+
+  pose_name:
+    stand_ready
+
+  purpose:
+    - canonical_robot_reference
+    - future_motor_zero_reference
+
+balance_controller:
+
+  status:
+    reserved_for_later_development
+
+  integration_rule:
+    must_not_change_public_motion_api
+
+  input:
+    nominal_robot_joint_reference
+
+  output:
+    balance_corrected_robot_joint_reference
+
+safety:
+
+  software_motion_authorization:
+    joint_limit_only
+
+  estop_authorization:
+    false
+
+  fall_authorization:
+    false
+
+  thermal_authorization:
+    false
+
+transition_acceptance:
+
+  public_api_changes_allowed:
+    false
+
+  command_joint_count_changes_allowed:
+    false
+
+  raw_motor_coordinates_in_motion_db_allowed:
+    false
+
+encos_ros2_control_contract:
+
+  plugin:
+    class:
+      encos_driver/EncosSystemInterface
+
+    hardware_type:
+      system
+
+  command_interfaces:
+
+    count:
+      23
+
+    per_joint:
+      - position
+
+    required_state:
+      available_and_claimed
+
+  state_interfaces:
+
+    required_joint_count:
+      23
+
+    per_joint:
+      - position
+      - velocity
+
+    minimum_total:
+      46
+
+  controller:
+
+    name:
+      position_trajectory_controller
+
+    command_interface:
+      position
+
+    state_interfaces:
+      - position
+      - velocity
+
+  transport:
+
+    production:
+      adapter_count: 2
+      type: USB_CAN
+
+    validation:
+      virtual_can_allowed: true
+
+  calibration_boundary:
+
+    raw_encoder_values_exposed_above_hardware_layer:
+      false
+
+    controller_coordinates:
+      robot_joint_coordinates
+
+    calibration:
+      reserved_for_later_development
+
+  physical_motion:
+
+    permitted_in_this_subsection:
+      false

@@ -128,6 +128,64 @@ export const api = {
   validateAction: (id: number) => request<{ valid: boolean; errors: string[] }>(`/api/motions/actions/${id}/validate`, { method: 'POST' }),
   runAction: (id: number) => request<{ accepted: boolean; message: string; physical_output: boolean }>(`/api/motions/actions/${id}/run`, { method: 'POST' }),
 
+
+  startMotionAction: (
+    actionId: number,
+  ) =>
+    request<{
+      ok: boolean;
+      accepted: boolean;
+      request_id: string;
+      reason: string;
+      source: string;
+      service: string;
+      execution_owner: string;
+      database_path: string;
+      public_action: string;
+      authorization_policy: string;
+      action_id: number;
+      action_name: string;
+      step_count: number;
+      is_default: boolean;
+      is_protected: boolean;
+    }>(
+      `/api/motions/actions/${actionId}/start`,
+      {
+        method: 'POST',
+      },
+    ),
+
+  stopMotionAction: () =>
+    request<{
+      ok: boolean;
+      accepted: boolean;
+      reason: string;
+      source: string;
+      service: string;
+      execution_owner: string;
+    }>(
+      '/api/motions/actions/stop',
+      {
+        method: 'POST',
+      },
+    ),
+
+  motionExecutorStatus: () =>
+    request<{
+      ok: boolean;
+      start_service: string;
+      stop_service: string;
+      start_available: boolean;
+      stop_available: boolean;
+      database_path: string;
+      source: string;
+      execution_owner: string;
+      direct_action_client: boolean;
+      physical_output_owned_by_windevpc: boolean;
+    }>(
+      '/api/motions/executor/status',
+    ),
+
   executePositionPose: (payload: {
     request_id?: string;
     pose_id?: number;

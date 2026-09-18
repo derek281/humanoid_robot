@@ -18,7 +18,7 @@ Does NOT start:
     - safety authority
     - balance / walking controller authority
     - dashboard_position_trajectory_client
-    - dashboard_position_action_client
+    - motion_action_executor via StartAction/StopAction
     - distributed-health aggregator
     - virtual/fake hardware fixtures
 

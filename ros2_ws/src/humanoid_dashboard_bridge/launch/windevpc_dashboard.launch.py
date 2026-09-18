@@ -314,7 +314,6 @@ def generate_launch_description():
             ),
 
             dashboard_node(
-                "dashboard_position_action_client",
                 parameters=common_parameters,
             ),
 
