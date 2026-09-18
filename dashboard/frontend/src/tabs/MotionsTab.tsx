@@ -2371,13 +2371,6 @@ function PositionActionWorkspace({
   const stopAction =
     async () => {
 
-      if (!activeActionRequestId) {
-        log(
-          'STOP ignored: no active action request',
-        );
-
-        return;
-      }
 
       try {
         setActionExecutionStage(
@@ -2388,12 +2381,10 @@ function PositionActionWorkspace({
           'Cancel request submitted',
         );
 
-        await api.cancelPositionAction(
-          activeActionRequestId,
-        );
+        await api.stopMotionAction();
 
         log(
-          `STOP requested · request=${activeActionRequestId}`,
+          `STOP requested · request=${activeActionRequestId ?? 'executor-active'}`,
         );
       }
       catch (error) {
@@ -2596,20 +2587,22 @@ function PositionActionWorkspace({
         );
 
 
+        if (
+          !Number.isInteger(
+            draftAction.id,
+          )
+          ||
+          draftAction.id <= 0
+        ) {
+          throw new Error(
+            'Run Action requires a saved authoritative Action',
+          );
+        }
+
         const result =
-          await api.executePositionAction({
-            action_id:
-              draftAction.id,
-
-            action_name:
-              draftAction.name,
-
-            loopable:
-              draftAction.loopable,
-
-            steps:
-              actionSteps,
-          });
+          await api.startMotionAction(
+            draftAction.id,
+          );
 
 
         if (!result.request_id) {
@@ -2651,7 +2644,7 @@ function PositionActionWorkspace({
 
 
         log(
-          `Position action submitted: ${draftAction.name} · ${result.step_count} poses · request ${result.request_id}`,
+          `Saved Action submitted: ${draftAction.name} · ${result.step_count} poses · request ${result.request_id}`,
         );
 
       }
@@ -2683,13 +2676,13 @@ function PositionActionWorkspace({
 
 
         console.error(
-          'Position action execution failed',
+          'Saved Action execution failed',
           error,
         );
 
 
         log(
-          `Position action execution failed: ${draftAction.name} · ${message}`,
+          `Saved Action execution failed: ${draftAction.name} · ${message}`,
         );
 
       }

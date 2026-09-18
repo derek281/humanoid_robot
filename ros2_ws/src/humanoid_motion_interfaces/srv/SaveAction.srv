@@ -1,0 +1,12 @@
+int64 action_id
+string name
+string category
+string description
+bool loopable
+
+int64[] pose_ids
+float64[] transition_duration_sec
+---
+bool ok
+int64 action_id
+string reason
