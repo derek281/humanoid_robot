@@ -20,6 +20,7 @@ from ament_index_python.packages import (
 )
 
 from launch import LaunchDescription
+from launch_ros.actions import Node
 
 from launch.actions import (
     DeclareLaunchArgument,
@@ -225,6 +226,70 @@ def generate_launch_description():
     )
 
 
+
+    # ==========================================================
+    # NANOPC MOTION RUNTIME — AUTO MANAGED
+    # ==========================================================
+    #
+    # NanoPC owns the Pose/Action motion-library runtime.
+    #
+    # Command path:
+    #
+    # Dashboard / CLI / Futaba
+    #          |
+    #          v
+    # /humanoid/motion/action/start
+    #          |
+    #          v
+    # motion_action_executor
+    #          |
+    #          v
+    # /humanoid/control/follow_joint_trajectory
+    #          |
+    #          v
+    # position_trajectory_safety_gate_node
+    #          |
+    #          v
+    # position_trajectory_controller
+    #
+    # IMPORTANT:
+    # motion_action_executor must NOT connect directly to the
+    # internal JTC FollowJointTrajectory action.
+    #
+    motion_library_server = Node(
+        package="humanoid_motion_library",
+        executable="motion_library_server",
+        name="motion_library_server",
+        output="screen",
+        parameters=[
+            {
+                "database_path":
+                    "/home/member1/robot_project/"
+                    "humanoid_robot/data/"
+                    "motion_library.db",
+            },
+        ],
+    )
+
+    motion_action_executor = Node(
+        package="humanoid_motion_library",
+        executable="motion_action_executor",
+        name="motion_action_executor",
+        output="screen",
+        parameters=[
+            {
+                "database_path":
+                    "/home/member1/robot_project/"
+                    "humanoid_robot/data/"
+                    "motion_library.db",
+
+                "public_action":
+                    "/humanoid/control/"
+                    "follow_joint_trajectory",
+            },
+        ],
+    )
+
     return LaunchDescription(
         [
 
@@ -288,5 +353,7 @@ def generate_launch_description():
             # Then NanoPC state/safety consumers.
             #
             common_stack,
-        ]
+            motion_library_server,
+        motion_action_executor,
+    ]
     )
