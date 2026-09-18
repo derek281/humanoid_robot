@@ -2521,3 +2521,1883 @@ a {
   gap: 10px !important;
 }
 
+
+/* ==========================================================
+   OVERVIEW_STYLE_PASS_05_VISUAL_REBALANCE
+
+   User-directed changes:
+   - make RGB / Depth stream cards larger
+   - fix BMS text clipping
+   - make Distributed Health compact and harmonious with NanoPC
+   - reduce IMU / LiDAR / ReSpeaker visual footprint
+   - keep the global Pass 04 theme unchanged
+   ========================================================== */
+
+
+/* ==========================================================
+   ROW 1
+   LARGE IMAGE STREAMS + SAFE BMS WIDTH
+   ========================================================== */
+
+.operations-shell.overview-active .overview-row-1 {
+  grid-template-columns:
+    minmax(0, 1.28fr)
+    minmax(0, 1.18fr)
+    minmax(255px, .72fr) !important;
+
+  min-height:
+    270px !important;
+
+  height:
+    270px !important;
+
+  align-items:
+    stretch !important;
+}
+
+
+/* Camera / stream cards get the visual priority. */
+
+.operations-shell.overview-active
+.overview-row-1
+.overview-media-card {
+  min-height:
+    270px !important;
+
+  height:
+    270px !important;
+}
+
+
+/* Fill the increased stream space cleanly. */
+
+.operations-shell.overview-active
+.overview-row-1
+.overview-media-image {
+  width:
+    100% !important;
+
+  height:
+    100% !important;
+
+  object-fit:
+    cover !important;
+
+  object-position:
+    center center !important;
+}
+
+
+/* ==========================================================
+   BMS
+   PREVENT TEXT CLIPPING
+   ========================================================== */
+
+.operations-shell.overview-active
+.overview-bms-harmonic {
+  min-width:
+    0 !important;
+
+  overflow:
+    hidden !important;
+}
+
+
+.operations-shell.overview-active
+.overview-bms-header {
+  display:
+    flex !important;
+
+  align-items:
+    center !important;
+
+  justify-content:
+    space-between !important;
+
+  gap:
+    8px !important;
+
+  min-width:
+    0 !important;
+}
+
+
+.operations-shell.overview-active
+.overview-bms-title {
+  min-width:
+    0 !important;
+
+  flex:
+    1 1 auto !important;
+}
+
+
+/*
+ * "Power System" is redundant on the Overview page
+ * and takes valuable BMS header width.
+ */
+.operations-shell.overview-active
+.overview-bms-title > span {
+  display:
+    none !important;
+}
+
+
+.operations-shell.overview-active
+.overview-bms-title > strong {
+  white-space:
+    nowrap !important;
+
+  overflow:
+    visible !important;
+}
+
+
+.operations-shell.overview-active
+.overview-bms-health {
+  flex:
+    0 0 auto !important;
+
+  white-space:
+    nowrap !important;
+}
+
+
+.operations-shell.overview-active
+.overview-bms-harmonic-body {
+  display:
+    grid !important;
+
+  grid-template-columns:
+    minmax(96px, .82fr)
+    minmax(130px, 1.18fr) !important;
+
+  align-items:
+    center !important;
+
+  gap:
+    10px !important;
+
+  min-width:
+    0 !important;
+}
+
+
+.operations-shell.overview-active
+.overview-bms-gauge-column,
+.operations-shell.overview-active
+.overview-bms-metric-list {
+  min-width:
+    0 !important;
+}
+
+
+.operations-shell.overview-active
+.overview-bms-gauge {
+  width:
+    108px !important;
+
+  height:
+    108px !important;
+
+  margin:
+    0 auto !important;
+}
+
+
+.operations-shell.overview-active
+.overview-bms-gauge-center span {
+  max-width:
+    78px !important;
+
+  text-align:
+    center !important;
+
+  line-height:
+    1.12 !important;
+
+  overflow-wrap:
+    anywhere !important;
+}
+
+
+.operations-shell.overview-active
+.overview-bms-metric-row {
+  display:
+    grid !important;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    auto !important;
+
+  align-items:
+    center !important;
+
+  gap:
+    8px !important;
+
+  padding:
+    4px 0 !important;
+
+  min-width:
+    0 !important;
+}
+
+
+.operations-shell.overview-active
+.overview-bms-metric-row > span {
+  min-width:
+    0 !important;
+
+  white-space:
+    nowrap !important;
+}
+
+
+.operations-shell.overview-active
+.overview-bms-metric-row > strong {
+  white-space:
+    nowrap !important;
+
+  text-align:
+    right !important;
+}
+
+
+/*
+ * State already appears inside the BMS gauge.
+ * Remove the duplicate row to stop the long state string
+ * from being clipped.
+ */
+.operations-shell.overview-active
+.overview-bms-metric-row:last-child {
+  display:
+    none !important;
+}
+
+
+/* ==========================================================
+   ROW 2
+   DISTRIBUTED HEALTH / NANOPC / JETSON HARMONY
+   ========================================================== */
+
+.operations-shell.overview-active .overview-row-2 {
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr)) !important;
+
+  min-height:
+    172px !important;
+
+  height:
+    auto !important;
+
+  align-items:
+    stretch !important;
+}
+
+
+.operations-shell.overview-active
+.distributed-health-card {
+  height:
+    100% !important;
+
+  min-height:
+    0 !important;
+
+  padding:
+    12px !important;
+}
+
+
+/*
+ * The original node/link boxes used min-height:120px.
+ * That is much too large for the actual text.
+ */
+.operations-shell.overview-active
+.distributed-health-flow {
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr)) !important;
+
+  gap:
+    6px !important;
+
+  margin-bottom:
+    7px !important;
+}
+
+
+.operations-shell.overview-active
+.distributed-health-node,
+.operations-shell.overview-active
+.distributed-health-link {
+  min-height:
+    42px !important;
+
+  padding:
+    5px 6px !important;
+
+  gap:
+    2px !important;
+
+  justify-content:
+    center !important;
+
+  border-radius:
+    7px !important;
+}
+
+
+/*
+ * Compact metric cells so Distributed Health visually matches
+ * the neighboring NanoPC / Jetson resource cards.
+ */
+.operations-shell.overview-active
+.distributed-health-metrics {
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr)) !important;
+
+  gap:
+    6px !important;
+
+  margin-bottom:
+    0 !important;
+}
+
+
+.operations-shell.overview-active
+.distributed-health-metrics > div {
+  min-height:
+    36px !important;
+
+  padding:
+    5px 6px !important;
+
+  gap:
+    2px !important;
+
+  justify-content:
+    center !important;
+
+  border-radius:
+    7px !important;
+}
+
+
+/*
+ * Overall readiness, reason, and low-level authority rows are useful
+ * on detailed pages but duplicate the Overview status/flow display.
+ */
+.operations-shell.overview-active
+.distributed-health-card
+> .dashboard-telemetry-line {
+  display:
+    none !important;
+}
+
+
+/* ==========================================================
+   ROW 3
+   SMALLER IMU + LIDAR
+   ========================================================== */
+
+.operations-shell.overview-active .overview-row-3 {
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr)) !important;
+
+  min-height:
+    188px !important;
+
+  height:
+    auto !important;
+
+  align-items:
+    start !important;
+}
+
+
+/* ---------- IMU ---------- */
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card {
+  min-height:
+    188px !important;
+
+  padding:
+    10px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-header {
+  margin-bottom:
+    5px !important;
+
+  padding-bottom:
+    5px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-main-grid {
+  grid-template-columns:
+    minmax(150px, .72fr)
+    minmax(0, 1.28fr) !important;
+
+  gap:
+    8px !important;
+
+  margin-bottom:
+    0 !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+:is(
+  .imu-attitude-panel,
+  .imu-data-panel,
+  .imu-numeric-panel
+) {
+  padding:
+    8px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-attitude-svg {
+  width:
+    min(100%, 142px) !important;
+
+  margin:
+    3px auto 2px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-yaw-strip {
+  padding:
+    4px 7px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-value-grid {
+  gap:
+    5px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-value-grid > div {
+  padding:
+    6px !important;
+}
+
+
+/*
+ * Detailed angular velocity / quaternion data remains available
+ * on the Sensors tab. Overview keeps attitude + R/P/Y.
+ */
+.operations-shell.overview-active
+.overview-row-3
+:is(
+  .imu-vector-section,
+  .imu-quaternion-section
+) {
+  display:
+    none !important;
+}
+
+
+/* ---------- LiDAR ---------- */
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-card {
+  min-height:
+    188px !important;
+
+  padding:
+    10px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-card-header {
+  margin-bottom:
+    5px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization {
+  min-height:
+    130px !important;
+
+  height:
+    130px !important;
+
+  max-height:
+    130px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization svg {
+  width:
+    min(100%, 190px) !important;
+
+  max-height:
+    126px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-legend {
+  margin:
+    2px 0 0 !important;
+}
+
+
+/* ==========================================================
+   ROW 4
+   SMALLER RESPEAKER / XVF3800
+   ========================================================== */
+
+.operations-shell.overview-active .overview-row-4 {
+  min-height:
+    176px !important;
+
+  height:
+    auto !important;
+
+  align-items:
+    stretch !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+.microphone-card {
+  min-height:
+    176px !important;
+
+  padding:
+    10px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+.microphone-card-header {
+  margin-bottom:
+    5px !important;
+
+  padding-bottom:
+    5px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+.microphone-main-grid {
+  grid-template-columns:
+    minmax(132px, .70fr)
+    minmax(0, 1.30fr) !important;
+
+  gap:
+    8px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+:is(
+  .microphone-doa-panel,
+  .microphone-level-panel
+) {
+  padding:
+    7px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+.microphone-doa-compass {
+  padding:
+    3px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+.microphone-compass-ring {
+  width:
+    108px !important;
+
+  height:
+    108px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+.microphone-doa-value {
+  margin-top:
+    1px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+.microphone-vad-row {
+  padding:
+    4px 6px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+.microphone-levels {
+  gap:
+    4px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+.microphone-level-row {
+  gap:
+    6px !important;
+}
+
+
+/* ==========================================================
+   DESKTOP SAFETY
+   ========================================================== */
+
+@media (max-width: 1180px) {
+
+  .operations-shell.overview-active .overview-row-1 {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 1fr)
+      minmax(230px, .72fr) !important;
+  }
+
+}
+
+
+@media (max-width: 900px) {
+
+  .operations-shell.overview-active .overview-row-1,
+  .operations-shell.overview-active .overview-row-2,
+  .operations-shell.overview-active .overview-row-3,
+  .operations-shell.overview-active .overview-row-4 {
+    height:
+      auto !important;
+
+    min-height:
+      0 !important;
+  }
+
+  .operations-shell.overview-active .overview-row-1,
+  .operations-shell.overview-active .overview-row-2,
+  .operations-shell.overview-active .overview-row-3 {
+    grid-template-columns:
+      1fr !important;
+  }
+
+}
+
+
+/* ==========================================================
+   OVERVIEW_STYLE_PASS_06_FIT_CONTENT
+
+   Fixes the actual rendered screenshot after Pass 05.
+
+   Main correction:
+   Pass 03 introduced:
+       .overview-reused-card > * { height:100% !important; }
+
+   That caused NanoPC / Jetson / Distributed Health / IMU /
+   LiDAR / XVF cards to stretch vertically even after their
+   internal content was made smaller.
+
+   Pass 06 overrides that behavior on Overview only.
+   ========================================================== */
+
+
+/* ==========================================================
+   GLOBAL OVERVIEW WRAPPER FIX
+   ========================================================== */
+
+.operations-shell.overview-active
+.overview-reused-card {
+  height:
+    auto !important;
+
+  min-height:
+    0 !important;
+
+  align-self:
+    start !important;
+
+  overflow:
+    visible !important;
+}
+
+
+.operations-shell.overview-active
+.overview-reused-card
+> * {
+  height:
+    auto !important;
+
+  min-height:
+    0 !important;
+
+  max-height:
+    none !important;
+
+  align-self:
+    start !important;
+}
+
+
+/* ==========================================================
+   ROW 1 — MAKE IMAGE STREAMS CLEARLY LARGER
+   ========================================================== */
+
+.operations-shell.overview-active
+.overview-row-1 {
+  grid-template-columns:
+    minmax(0, 1.35fr)
+    minmax(0, 1.25fr)
+    minmax(290px, .72fr) !important;
+
+  height:
+    320px !important;
+
+  min-height:
+    320px !important;
+
+  align-items:
+    stretch !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-1
+.overview-media-card {
+  height:
+    320px !important;
+
+  min-height:
+    320px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-1
+.overview-media-image {
+  width:
+    100% !important;
+
+  height:
+    100% !important;
+
+  object-fit:
+    cover !important;
+
+  object-position:
+    center center !important;
+}
+
+
+/* BMS must remain readable beside larger streams. */
+
+.operations-shell.overview-active
+.overview-row-1
+.overview-bms-harmonic {
+  height:
+    320px !important;
+
+  min-height:
+    320px !important;
+
+  padding:
+    12px !important;
+
+  box-sizing:
+    border-box !important;
+}
+
+
+.operations-shell.overview-active
+.overview-bms-harmonic-body {
+  grid-template-columns:
+    minmax(112px, .86fr)
+    minmax(138px, 1.14fr) !important;
+
+  gap:
+    12px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-bms-gauge {
+  width:
+    118px !important;
+
+  height:
+    118px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-bms-metric-row {
+  min-width:
+    0 !important;
+
+  overflow:
+    visible !important;
+}
+
+
+.operations-shell.overview-active
+.overview-bms-metric-row
+> strong {
+  max-width:
+    none !important;
+
+  overflow:
+    visible !important;
+
+  text-overflow:
+    clip !important;
+}
+
+
+/* ==========================================================
+   ROW 2 — COMPUTE / DISTRIBUTED HEALTH
+   REMOVE LARGE EMPTY AREA
+   ========================================================== */
+
+.operations-shell.overview-active
+.overview-row-2 {
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr)) !important;
+
+  height:
+    auto !important;
+
+  min-height:
+    0 !important;
+
+  align-items:
+    start !important;
+}
+
+
+/*
+ * Give the three cards one deliberate shared height.
+ * This is much smaller than the current ~300px render, while
+ * keeping the row visually harmonic.
+ */
+.operations-shell.overview-active
+.overview-row-2
+.overview-reused-card,
+.operations-shell.overview-active
+.overview-row-2
+.overview-reused-card
+> * {
+  height:
+    228px !important;
+
+  min-height:
+    228px !important;
+
+  max-height:
+    228px !important;
+
+  box-sizing:
+    border-box !important;
+}
+
+
+/* Distributed Health boxes: reduce box-to-text ratio. */
+
+.operations-shell.overview-active
+.distributed-health-card {
+  overflow:
+    hidden !important;
+}
+
+
+.operations-shell.overview-active
+.distributed-health-header {
+  margin-bottom:
+    7px !important;
+
+  padding-bottom:
+    6px !important;
+}
+
+
+.operations-shell.overview-active
+.distributed-health-flow {
+  gap:
+    6px !important;
+
+  margin-bottom:
+    7px !important;
+}
+
+
+.operations-shell.overview-active
+.distributed-health-node,
+.operations-shell.overview-active
+.distributed-health-link {
+  min-height:
+    34px !important;
+
+  height:
+    34px !important;
+
+  padding:
+    3px 6px !important;
+
+  gap:
+    0 !important;
+
+  justify-content:
+    center !important;
+}
+
+
+.operations-shell.overview-active
+.distributed-health-metrics {
+  gap:
+    6px !important;
+
+  margin-bottom:
+    6px !important;
+}
+
+
+.operations-shell.overview-active
+.distributed-health-metrics
+> div {
+  min-height:
+    39px !important;
+
+  height:
+    39px !important;
+
+  padding:
+    4px 7px !important;
+
+  gap:
+    1px !important;
+
+  justify-content:
+    center !important;
+}
+
+
+/*
+ * Keep the HTTP/API error visible but as a compact footer,
+ * not as another full-size information box.
+ */
+.operations-shell.overview-active
+.distributed-health-card
+> .dashboard-status-warning:last-child {
+  display:
+    inline-flex !important;
+
+  width:
+    auto !important;
+
+  max-width:
+    100% !important;
+
+  margin-top:
+    1px !important;
+
+  padding:
+    3px 8px !important;
+
+  white-space:
+    nowrap !important;
+}
+
+
+/* NanoPC / Jetson: use the card height, not a stretched wrapper. */
+
+.operations-shell.overview-active
+.overview-row-2
+:is(
+  .nanopc-compute-card,
+  .jetson-compute-card
+) {
+  overflow:
+    hidden !important;
+
+  padding:
+    12px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-2
+:is(
+  .nanopc-resource-grid,
+  .jetson-progress-list
+) {
+  gap:
+    8px 12px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-2
+:is(
+  .nanopc-progress-track,
+  .jetson-progress-track
+) {
+  height:
+    15px !important;
+}
+
+
+/* ==========================================================
+   ROW 3 — IMU + LIDAR MUCH SMALLER
+   ========================================================== */
+
+.operations-shell.overview-active
+.overview-row-3 {
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 1fr) !important;
+
+  height:
+    auto !important;
+
+  min-height:
+    0 !important;
+
+  align-items:
+    start !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.overview-reused-card,
+.operations-shell.overview-active
+.overview-row-3
+.overview-reused-card
+> * {
+  height:
+    auto !important;
+
+  min-height:
+    0 !important;
+
+  max-height:
+    none !important;
+}
+
+
+/* ---------------- IMU ---------------- */
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card {
+  min-height:
+    0 !important;
+
+  height:
+    auto !important;
+
+  padding:
+    10px !important;
+
+  overflow:
+    hidden !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-subtitle {
+  display:
+    none !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card-header {
+  margin-bottom:
+    6px !important;
+
+  padding-bottom:
+    6px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-main-grid {
+  grid-template-columns:
+    152px
+    minmax(0, 1fr) !important;
+
+  gap:
+    8px !important;
+
+  margin-bottom:
+    0 !important;
+
+  align-items:
+    start !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+:is(
+  .imu-attitude-panel,
+  .imu-data-panel,
+  .imu-numeric-panel
+) {
+  min-height:
+    0 !important;
+
+  height:
+    auto !important;
+
+  align-self:
+    start !important;
+
+  padding:
+    7px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-attitude-svg {
+  width:
+    126px !important;
+
+  height:
+    126px !important;
+
+  margin:
+    2px auto !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-yaw-strip {
+  padding:
+    3px 6px !important;
+
+  margin-top:
+    2px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-value-grid {
+  gap:
+    6px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-value-grid
+> div {
+  min-height:
+    50px !important;
+
+  padding:
+    6px !important;
+
+  justify-content:
+    center !important;
+}
+
+
+/*
+ * Remove the empty lower IMU panel created after the detailed
+ * vector/quaternion sections were hidden.
+ */
+.operations-shell.overview-active
+.overview-row-3
+:is(
+  .imu-vector-section,
+  .imu-quaternion-section,
+  .imu-data-section
+) {
+  display:
+    none !important;
+}
+
+
+/* ---------------- LiDAR ---------------- */
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-card {
+  height:
+    auto !important;
+
+  min-height:
+    0 !important;
+
+  padding:
+    10px !important;
+
+  overflow:
+    hidden !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-card-header {
+  margin-bottom:
+    5px !important;
+
+  padding-bottom:
+    5px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-card-header
+.dashboard-muted {
+  display:
+    none !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization {
+  height:
+    112px !important;
+
+  min-height:
+    112px !important;
+
+  max-height:
+    112px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization
+svg {
+  width:
+    min(100%, 170px) !important;
+
+  height:
+    108px !important;
+
+  max-height:
+    108px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-legend {
+  margin:
+    3px 0 !important;
+}
+
+
+/* ==========================================================
+   ROW 4 — XVF3800 / RESPEAKER SMALLER
+   ========================================================== */
+
+.operations-shell.overview-active
+.overview-row-4 {
+  height:
+    auto !important;
+
+  min-height:
+    0 !important;
+
+  align-items:
+    start !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+.overview-reused-card,
+.operations-shell.overview-active
+.overview-row-4
+.overview-reused-card
+> * {
+  height:
+    auto !important;
+
+  min-height:
+    0 !important;
+
+  max-height:
+    none !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+.microphone-card {
+  height:
+    auto !important;
+
+  min-height:
+    0 !important;
+
+  padding:
+    10px !important;
+
+  overflow:
+    hidden !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+.microphone-card-header {
+  margin-bottom:
+    5px !important;
+
+  padding-bottom:
+    5px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+.microphone-main-grid {
+  grid-template-columns:
+    118px
+    minmax(0, 1fr) !important;
+
+  gap:
+    8px !important;
+
+  align-items:
+    start !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+:is(
+  .microphone-doa-panel,
+  .microphone-level-panel
+) {
+  padding:
+    6px !important;
+
+  min-height:
+    0 !important;
+
+  height:
+    auto !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+.microphone-compass-ring {
+  width:
+    88px !important;
+
+  height:
+    88px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+.microphone-doa-compass {
+  padding:
+    2px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+.microphone-level-panel {
+  gap:
+    6px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+.microphone-levels {
+  gap:
+    4px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-4
+.microphone-vad-row {
+  padding:
+    4px 6px !important;
+}
+
+
+/* ==========================================================
+   RESPONSIVE SAFETY
+   ========================================================== */
+
+@media (max-width: 1180px) {
+
+  .operations-shell.overview-active
+  .overview-row-1 {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 1fr)
+      minmax(270px, .72fr) !important;
+  }
+
+}
+
+
+@media (max-width: 900px) {
+
+  .operations-shell.overview-active
+  .overview-row-1,
+  .operations-shell.overview-active
+  .overview-row-2,
+  .operations-shell.overview-active
+  .overview-row-3,
+  .operations-shell.overview-active
+  .overview-row-4 {
+    grid-template-columns:
+      1fr !important;
+
+    height:
+      auto !important;
+
+    min-height:
+      0 !important;
+  }
+
+
+  .operations-shell.overview-active
+  .overview-row-1
+  .overview-media-card,
+  .operations-shell.overview-active
+  .overview-row-1
+  .overview-bms-harmonic {
+    height:
+      280px !important;
+
+    min-height:
+      280px !important;
+  }
+
+
+  .operations-shell.overview-active
+  .overview-row-2
+  .overview-reused-card,
+  .operations-shell.overview-active
+  .overview-row-2
+  .overview-reused-card
+  > * {
+    height:
+      auto !important;
+
+    min-height:
+      0 !important;
+
+    max-height:
+      none !important;
+  }
+
+}
+
+
+/* ==========================================================
+   OVERVIEW_STYLE_PASS_07C_DESIGNER_GRID
+
+   Designer contract:
+   - every card beside another card has the same outer height
+   - primary content stretches into the card instead of floating at top
+   - camera streams are the visual hero
+   - row 2 is compact and balanced
+   - IMU + LiDAR share one baseline
+   - ReSpeaker + Joint Status share one baseline
+   ========================================================== */
+
+.operations-shell.overview-active .overview-four-row {
+  align-items: stretch !important;
+}
+
+.operations-shell.overview-active .overview-four-row > * {
+  height: 100% !important;
+  min-height: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.operations-shell.overview-active .overview-reused-card {
+  display: flex !important;
+  align-self: stretch !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active .overview-reused-card > * {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  box-sizing: border-box !important;
+}
+
+/* ROW 1 — large streams + BMS */
+.operations-shell.overview-active .overview-row-1 {
+  height: 330px !important;
+  min-height: 330px !important;
+  grid-template-columns:
+    minmax(0, 1.38fr)
+    minmax(0, 1.28fr)
+    minmax(300px, .76fr) !important;
+}
+
+.operations-shell.overview-active .overview-row-1 > * {
+  height: 330px !important;
+  min-height: 330px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-1
+:is(.overview-media-card, .overview-bms-harmonic) {
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+.operations-shell.overview-active
+.overview-row-1
+.overview-media-card {
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active
+.overview-row-1
+.overview-media-image {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  object-fit: cover !important;
+}
+
+.operations-shell.overview-active
+.overview-bms-harmonic {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.operations-shell.overview-active
+.overview-bms-harmonic-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  align-content: center !important;
+}
+
+/* ROW 2 — equal compact infrastructure cards */
+.operations-shell.overview-active .overview-row-2 {
+  height: 232px !important;
+  min-height: 232px !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+.operations-shell.overview-active .overview-row-2 > *,
+.operations-shell.overview-active .overview-row-2 .overview-reused-card,
+.operations-shell.overview-active .overview-row-2 .overview-reused-card > * {
+  height: 232px !important;
+  min-height: 232px !important;
+  max-height: 232px !important;
+}
+
+.operations-shell.overview-active
+:is(.distributed-health-card, .nanopc-compute-card, .jetson-compute-card) {
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active .distributed-health-flow {
+  flex: 0 0 auto !important;
+  gap: 6px !important;
+  margin-bottom: 7px !important;
+}
+
+.operations-shell.overview-active
+:is(.distributed-health-node, .distributed-health-link) {
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 4px 7px !important;
+  box-sizing: border-box !important;
+  justify-content: center !important;
+}
+
+.operations-shell.overview-active .distributed-health-metrics {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+  margin-bottom: 6px !important;
+}
+
+.operations-shell.overview-active .distributed-health-metrics > div {
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 5px 7px !important;
+  box-sizing: border-box !important;
+  justify-content: center !important;
+}
+
+.operations-shell.overview-active
+:is(.nanopc-resource-grid, .jetson-progress-list) {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  align-content: stretch !important;
+  grid-auto-rows: 1fr !important;
+  gap: 8px 12px !important;
+}
+
+/* ROW 3 — equal IMU / LiDAR cards */
+.operations-shell.overview-active .overview-row-3 {
+  height: 280px !important;
+  min-height: 280px !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+.operations-shell.overview-active .overview-row-3 > *,
+.operations-shell.overview-active .overview-row-3 .overview-reused-card,
+.operations-shell.overview-active .overview-row-3 .overview-reused-card > * {
+  height: 280px !important;
+  min-height: 280px !important;
+  max-height: 280px !important;
+}
+
+.operations-shell.overview-active .overview-row-3 .imu-card {
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 10px !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active .overview-row-3 .imu-subtitle {
+  display: none !important;
+}
+
+.operations-shell.overview-active .overview-row-3 .imu-main-grid {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: grid !important;
+  grid-template-columns:
+    minmax(138px, .72fr)
+    minmax(0, 1.28fr) !important;
+  gap: 8px !important;
+  align-items: stretch !important;
+  margin-bottom: 6px !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+:is(.imu-attitude-panel, .imu-numeric-panel, .imu-data-panel) {
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 7px !important;
+  box-sizing: border-box !important;
+}
+
+.operations-shell.overview-active .overview-row-3 .imu-attitude-svg {
+  width: 116px !important;
+  height: 116px !important;
+  max-width: 100% !important;
+  margin: 2px auto !important;
+}
+
+/* Hide old detailed motion blocks only in compact Overview.
+   The new dedicated strip below carries requested velocities. */
+.operations-shell.overview-active
+.imu-card-compact
+.imu-data-section {
+  display: none !important;
+}
+
+.operations-shell.overview-active .imu-overview-motion-grid {
+  flex: 0 0 78px !important;
+  min-height: 78px !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+.operations-shell.overview-active .imu-overview-motion-block {
+  min-width: 0 !important;
+  padding: 6px 8px !important;
+  border: 1px solid rgba(77,185,224,.14) !important;
+  border-radius: 7px !important;
+  background: rgba(2,12,20,.34) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+}
+
+.operations-shell.overview-active
+.imu-overview-motion-block
+.imu-vector-grid {
+  margin-top: 4px !important;
+  gap: 6px !important;
+}
+
+.operations-shell.overview-active
+.imu-overview-motion-block
+.imu-unit {
+  margin-top: 2px !important;
+}
+
+.operations-shell.overview-active .overview-row-3 .lidar-card {
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 10px !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active .overview-row-3 .lidar-visualization {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  display: grid !important;
+  place-items: center !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-visualization svg {
+  width: auto !important;
+  height: 100% !important;
+  max-width: 78% !important;
+  max-height: 180px !important;
+}
+
+/* ROW 4 — equal ReSpeaker / Joint Status */
+.operations-shell.overview-active .overview-row-4 {
+  height: 220px !important;
+  min-height: 220px !important;
+}
+
+.operations-shell.overview-active .overview-row-4 > *,
+.operations-shell.overview-active .overview-row-4 .overview-reused-card,
+.operations-shell.overview-active .overview-row-4 .overview-reused-card > * {
+  height: 220px !important;
+  min-height: 220px !important;
+  max-height: 220px !important;
+}
+
+.operations-shell.overview-active .overview-row-4 .microphone-card {
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 10px !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active .overview-row-4 .microphone-main-grid {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  grid-template-columns:
+    minmax(118px, .72fr)
+    minmax(0, 1.28fr) !important;
+  gap: 8px !important;
+  align-items: stretch !important;
+}
+
+.operations-shell.overview-active
+.overview-row-4
+:is(.microphone-doa-panel, .microphone-level-panel) {
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 7px !important;
+  box-sizing: border-box !important;
+}
+
+.operations-shell.overview-active
+.overview-row-4
+.microphone-compass-ring {
+  width: 92px !important;
+  height: 92px !important;
+}
+
+.operations-shell.overview-active .overview-row-4 .overview-v3-card {
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.operations-shell.overview-active .overview-row-4 .overview-joint-content {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  align-items: stretch !important;
+}
+
+@media (max-width: 900px) {
+  .operations-shell.overview-active
+  :is(.overview-row-1, .overview-row-2, .overview-row-3, .overview-row-4) {
+    grid-template-columns: 1fr !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .operations-shell.overview-active .overview-four-row > *,
+  .operations-shell.overview-active .overview-reused-card,
+  .operations-shell.overview-active .overview-reused-card > * {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+  }
+}
+
