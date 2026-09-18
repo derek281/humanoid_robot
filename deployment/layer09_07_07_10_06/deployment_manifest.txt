@@ -1,0 +1,51 @@
+Humanoid Robot
+Layer 09-07.07.10.06 Deployment Handoff
+
+Software qualification:
+PASS / CLOSED
+
+Real robot physical qualification:
+PENDING REAL HARDWARE
+
+Qualified source baseline commit:
+773973f715607aa5cb0fa7ee93b32f3a3e42ad1e
+
+Qualification evidence commit:
+66b5e31761e2aa6ec221c969732e925b21ae8d86
+
+Qualification tag:
+layer09-07-07-10-06-software-qualified-20260918
+
+Development branch:
+feature/layer09-01
+
+ROS distribution:
+Humble
+
+ROS_DOMAIN_ID:
+20
+
+ROS_LOCALHOST_ONLY:
+0
+
+Command architecture:
+Dashboard
+-> /humanoid/motion/action/start
+-> /motion_action_executor
+-> /humanoid/control/follow_joint_trajectory
+-> /position_trajectory_safety_gate_node
+-> /position_trajectory_controller/follow_joint_trajectory
+-> JointTrajectoryController
+-> 23 position command interfaces
+
+Software trajectory authorization:
+JOINT_LIMIT_ONLY
+
+Command joint count:
+23
+
+State joint count:
+25
+
+Physical ENCOS acceptance:
+PENDING REAL HARDWARE
