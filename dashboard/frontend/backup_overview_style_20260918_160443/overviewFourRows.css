@@ -1,0 +1,859 @@
+.overview-four-layout {
+  min-width: 1120px;
+
+  display: grid;
+
+  gap: 10px;
+}
+
+
+/* ==========================================================
+   ROWS
+   ========================================================== */
+
+.overview-four-row {
+  display: grid;
+
+  gap: 10px;
+
+  align-items: stretch;
+}
+
+
+/* Object Detection | Depth | BMS */
+
+.overview-row-1 {
+  grid-template-columns:
+    minmax(0, 1.9fr)
+    minmax(0, 1.9fr)
+    minmax(280px, 0.2fr);
+
+  height: 350px;
+}
+
+
+/* Distributed Health | NanoPC | Jetson */
+
+.overview-row-2 {
+  grid-template-columns:
+    minmax(0, 1.4fr)
+    minmax(260px, 1fr)
+    minmax(260px, 1fr);
+
+  height: 330px;
+}
+
+
+/* IMU | Joint | LiDAR */
+
+.overview-row-3 {
+  grid-template-columns:
+    minmax(0, 1.7fr)
+    minmax(0, 1fr);
+
+  height: 500px;
+}
+
+
+/* XVF */
+
+.overview-row-4 {
+  grid-template-columns:
+    minmax(0, 1.6fr)
+    minmax(320px, 0.5fr);
+
+  height: 450px;
+}
+
+
+/* ==========================================================
+   FULL-BLEED MEDIA
+   ========================================================== */
+
+.overview-media-card {
+  position: relative;
+
+  width: 100%;
+  height: 100%;
+
+  overflow: hidden;
+
+  border:
+    1px solid rgba(116, 169, 216, .20);
+
+  border-radius: 7px;
+
+  background: #050b12;
+}
+
+
+.overview-media-image {
+  position: absolute;
+
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+
+  display: block;
+
+  object-fit: cover;
+}
+
+
+.overview-media-gradient {
+  position: absolute;
+
+  inset: 0;
+
+  pointer-events: none;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(2,8,14,.82) 0%,
+      rgba(2,8,14,.08) 32%,
+      rgba(2,8,14,.02) 66%,
+      rgba(2,8,14,.72) 100%
+    );
+}
+
+
+.overview-media-top,
+.overview-media-bottom {
+  position: absolute;
+
+  left: 0;
+  right: 0;
+
+  z-index: 2;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  box-sizing: border-box;
+}
+
+
+.overview-media-top {
+  top: 0;
+
+  padding: 11px 13px;
+}
+
+
+.overview-media-top > div {
+  display: grid;
+
+  gap: 3px;
+}
+
+
+.overview-media-top strong {
+  color: #f4f9fd;
+
+  font-size: 13px;
+}
+
+
+.overview-media-top > div > span {
+  color: #b7cad8;
+
+  font-size: 10px;
+}
+
+
+.overview-media-bottom {
+  bottom: 0;
+
+  padding: 9px 13px;
+
+  color: #c0d1dd;
+
+  font-size: 10px;
+}
+
+
+.overview-media-live {
+  font-size: 10px;
+
+  font-weight: 700;
+}
+
+
+.overview-media-live.live {
+  color: #43e39c;
+}
+
+
+.overview-media-live.offline {
+  color: #ff7187;
+}
+
+
+/* ==========================================================
+   NORMAL OVERVIEW CARDS
+   ========================================================== */
+
+.overview-v3-card {
+  width: 100%;
+  height: 100%;
+
+  overflow: hidden;
+
+  box-sizing: border-box;
+
+  border:
+    1px solid rgba(116, 169, 216, .18);
+
+  border-radius: 7px;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(14,30,45,.98),
+      rgba(9,21,34,.98)
+    );
+}
+
+
+.overview-v3-header {
+  min-height: 42px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 10px;
+
+  box-sizing: border-box;
+
+  padding: 8px 11px;
+
+  border-bottom:
+    1px solid rgba(116,169,216,.14);
+}
+
+
+.overview-v3-header > strong {
+  color: #e8f3fa;
+
+  font-size: 12px;
+}
+
+
+.overview-v3-header > span {
+  min-height: 23px;
+
+  display: inline-flex;
+
+  align-items: center;
+
+  padding: 0 8px;
+
+  border-radius: 5px;
+
+  font-size: 10px;
+
+  font-weight: 700;
+}
+
+
+.state-good {
+  color: #4ce29f;
+
+  background: rgba(50,217,143,.12);
+}
+
+
+.state-fault {
+  color: #ff7187;
+
+  background: rgba(255,82,107,.12);
+}
+
+
+.state-wait {
+  color: #ffbe55;
+
+  background: rgba(255,184,77,.12);
+}
+
+
+/* ==========================================================
+   BMS
+   ========================================================== */
+
+.overview-bms-content {
+  height: calc(100% - 42px);
+
+  display: grid;
+
+  grid-template-columns:
+    120px
+    minmax(0,1fr);
+
+  align-items: center;
+
+  gap: 12px;
+
+  box-sizing: border-box;
+
+  padding: 12px;
+}
+
+
+.overview-battery-ring {
+  width: 100px;
+  height: 100px;
+
+  display: grid;
+
+  place-items: center;
+
+  margin: auto;
+
+  border-radius: 50%;
+}
+
+
+.overview-battery-ring > div {
+  width: 74px;
+  height: 74px;
+
+  display: grid;
+
+  place-items: center;
+
+  align-content: center;
+
+  border-radius: 50%;
+
+  background: #0a1825;
+}
+
+
+.overview-battery-ring strong {
+  color: #fff;
+
+  font-size: 20px;
+}
+
+
+.overview-battery-ring span {
+  margin-top: 3px;
+
+  color: #4ce29f;
+
+  font-size: 9px;
+}
+
+
+/* ==========================================================
+   JOINT STATUS
+   ========================================================== */
+
+.overview-joint-content {
+  height: calc(100% - 42px);
+
+  display: grid;
+
+  grid-template-columns:
+    125px
+    minmax(0,1fr);
+
+  gap: 12px;
+
+  box-sizing: border-box;
+
+  padding: 10px 12px;
+}
+
+
+.overview-joint-robot {
+  display: grid;
+
+  place-items: center;
+
+  overflow: hidden;
+
+  border-radius: 5px;
+
+  background: #ffffff;
+}
+
+
+.overview-joint-robot img {
+  width: 100%;
+  height: 100%;
+
+  object-fit: contain;
+}
+
+
+/* ==========================================================
+   METRICS
+   ========================================================== */
+
+.overview-v3-metrics {
+  display: grid;
+
+  align-content: center;
+}
+
+
+.overview-v3-metrics > div {
+  min-height: 28px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 12px;
+
+  color: #8da5b8;
+
+  font-size: 10px;
+}
+
+
+.overview-v3-metrics strong {
+  color: #dcebf4;
+
+  font-size: 11px;
+}
+
+
+/* ==========================================================
+   EXISTING REUSABLE CARDS
+   ========================================================== */
+
+.overview-reused-card {
+  min-width: 0;
+
+  min-height: 0;
+}
+
+
+.overview-reused-card > * {
+  width: 100% !important;
+
+  height: 100% !important;
+
+  min-height: 0 !important;
+
+  margin: 0 !important;
+
+  box-sizing: border-box !important;
+}
+
+
+.overview-xvf {
+  min-height: 180px;
+}
+
+
+/* LAYER09_03_BMS_HARMONIC_V2
+   Harmonize the Battery/BMS card using spacing and alignment,
+   not reduced typography.
+*/
+
+.overview-bms-harmonic {
+  display: flex;
+  flex-direction: column;
+}
+
+.overview-bms-header {
+  flex: 0 0 44px;
+  min-height: 44px !important;
+  padding: 0 12px !important;
+}
+
+.overview-bms-title {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.overview-bms-title > strong {
+  color: #eef7fd;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.overview-bms-title > span {
+  color: #71899d;
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.overview-bms-health {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 9px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.overview-bms-health > i {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.overview-bms-health.is-good {
+  color: #58e6a7;
+  border: 1px solid rgba(53, 220, 160, .14);
+  background: rgba(53, 220, 160, .10);
+}
+
+.overview-bms-health.is-good > i {
+  background: #35dca0;
+  box-shadow: 0 0 7px rgba(53, 220, 160, .55);
+}
+
+.overview-bms-health.is-fault {
+  color: #ff7d90;
+  border: 1px solid rgba(255, 82, 107, .18);
+  background: rgba(255, 82, 107, .10);
+}
+
+.overview-bms-health.is-fault > i {
+  background: #ff526b;
+}
+
+.overview-bms-harmonic-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns:
+    minmax(120px, 1.2fr)
+    minmax(120px, 0.8fr);
+  align-items: stretch;
+  gap: 12px;
+  padding: 13px 14px 14px;
+  box-sizing: border-box;
+}
+
+.overview-bms-gauge-column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.overview-bms-gauge {
+  width: 120px;
+  height: 120px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.015);
+}
+
+.overview-bms-gauge-center {
+  width: 82px;
+  height: 82px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 50% 42%,
+      #112438 0%,
+      #0a1827 66%,
+      #081420 100%
+    );
+  box-shadow: inset 0 0 0 1px rgba(124, 171, 207, .07);
+}
+
+.overview-bms-gauge-center > strong {
+  color: #ffffff;
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 750;
+}
+
+.overview-bms-gauge-center > span {
+  max-width: 70px;
+  margin-top: 7px;
+  overflow: hidden;
+  color: #55e2b2;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overview-bms-soc-label {
+  color: #607a8f;
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: .75px;
+}
+
+.overview-bms-metric-list {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: repeat(4, minmax(32px, 1fr));
+  align-content: stretch;
+  border-left: 1px solid rgba(116, 169, 216, .10);
+  padding-left: 14px;
+}
+
+.overview-bms-metric-row {
+  min-width: 0;
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(72px, auto);
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid rgba(116, 169, 216, .075);
+}
+
+.overview-bms-metric-row:last-child {
+  border-bottom: 0;
+}
+
+.overview-bms-metric-row > span {
+  color: #87a1b5;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.overview-bms-metric-row > strong {
+  color: #edf7fe;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.overview-bms-state-value {
+  color: #58e6a7 !important;
+}
+
+@media (max-width: 1250px) {
+  .overview-bms-harmonic-body {
+    grid-template-columns:
+      minmax(108px, .88fr)
+      minmax(140px, 1.12fr);
+    gap: 10px;
+    padding: 11px 12px 12px;
+  }
+
+  .overview-bms-gauge {
+    width: 102px;
+    height: 102px;
+  }
+
+  .overview-bms-gauge-center {
+    width: 74px;
+    height: 74px;
+  }
+
+  .overview-bms-gauge-center > strong {
+    font-size: 20px;
+  }
+
+  /* =========================================================
+    Overview LiDAR card - compact layout
+    ========================================================= */
+
+  .overview-lidar-card {
+    height: 360px;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .overview-lidar-card .card-header {
+    min-height: 42px;
+    padding: 10px 12px;
+  }
+
+  .overview-lidar-card .card-body {
+    height: calc(100% - 42px);
+    min-height: 0;
+    padding: 8px 12px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  /* Radar / scan visualization */
+  .overview-lidar-card canvas,
+  .overview-lidar-card svg {
+    width: min(100%, 300px) !important;
+    height: auto !important;
+    max-height: 285px;
+    aspect-ratio: 1 / 1;
+  }
+}
+
+/* =========================================================
+   Overview LiDAR - compact content, same outer card size
+   ========================================================= */
+
+.overview-row-3 .lidar-card {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+.overview-row-3 .lidar-card-header {
+  flex: 0 0 auto;
+
+  min-height: 0;
+  padding: 8px 12px 6px;
+
+  line-height: 1.15;
+}
+
+/* Reduce text spacing inside header */
+.overview-row-3 .lidar-card-header h1,
+.overview-row-3 .lidar-card-header h2,
+.overview-row-3 .lidar-card-header h3,
+.overview-row-3 .lidar-card-header p {
+  margin-top: 0;
+  margin-bottom: 2px;
+}
+
+/* Main card content */
+.overview-row-3 .lidar-card > :not(.lidar-card-header) {
+  min-height: 0;
+}
+
+
+
+/* Compact secondary text */
+.overview-row-3 .lidar-card p,
+.overview-row-3 .lidar-card span {
+  line-height: 1.15;
+}
+
+/* Reduce unused vertical whitespace */
+.overview-row-3 .lidar-card div {
+  row-gap: 4px;
+}
+
+/* Compact tables / telemetry rows */
+.overview-row-3 .lidar-card table {
+  width: 100%;
+  border-spacing: 0;
+}
+
+.overview-row-3 .lidar-card td,
+.overview-row-3 .lidar-card th {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+/* Allow telemetry blocks to use available width */
+.overview-row-3 .lidar-card [class*="metric"],
+.overview-row-3 .lidar-card [class*="telemetry"],
+.overview-row-3 .lidar-card [class*="status"],
+.overview-row-3 .lidar-card [class*="info"] {
+  min-width: 0;
+}
+
+/* Do not let long values unnecessarily increase row height */
+.overview-row-3 .lidar-card strong,
+.overview-row-3 .lidar-card code {
+  white-space: nowrap;
+}
+
+/* =========================================================
+   LPX-T1M4 LiDAR true 0-40 m square visualization
+   ========================================================= */
+
+/*
+ * Keep the Overview card itself unchanged.
+ * Only the LiDAR visualization is forced to a true square.
+ */
+.overview-row-3 .lidar-visualization {
+  width: min(100%, 360px);
+  height: auto;
+
+  aspect-ratio: 1 / 1;
+
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+
+  margin: 0 auto 8px;
+  padding: 0;
+
+  display: grid;
+  place-items: center;
+
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/*
+ * SVG completely fills the square visualization box.
+ */
+.overview-row-3 .lidar-visualization > svg {
+  display: block;
+
+  width: 100% !important;
+  height: 100% !important;
+
+  max-width: none !important;
+  max-height: none !important;
+
+  aspect-ratio: 1 / 1;
+}
+
+/*
+ * 10 / 20 / 30 / 40 m radial scale labels.
+ */
+.overview-row-3 .lidar-range-label {
+  font-size: 14px;
+  font-weight: 600;
+
+  fill: rgba(150, 195, 225, 0.78);
+
+  pointer-events: none;
+}
+
+.overview-row-3 .lidar-center-label {
+  fill: rgba(150, 225, 190, 0.92);
+}
+
+.overview-row-3 .lidar-legend {
+  padding-left: 40px;
+  padding-right: 40px;
+  box-sizing: border-box;
+}
+
+.overview-row-3 .dashboard-telemetry-line {
+  padding-left: 80px;
+  padding-right: 80px;
+  box-sizing: border-box;
+}
