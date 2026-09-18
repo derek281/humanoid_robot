@@ -8338,3 +8338,593 @@ svg {
 }
 
 /* OVERVIEW_STYLE_PASS_18_FINAL_PREMIUM_HUD_END */
+
+/* OVERVIEW_STYLE_PASS_19_NANOPC_PREMIUM_START */
+
+.overview-card-nanopc {
+  border-color:
+    rgba(69, 170, 244, 0.38) !important;
+
+  background-image:
+    radial-gradient(
+      ellipse at 15% -14%,
+      rgba(66, 186, 255, 0.17),
+      transparent 55%
+    ),
+    radial-gradient(
+      circle at 92% 10%,
+      rgba(72, 129, 255, 0.055),
+      transparent 38%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(7, 27, 47, 0.975),
+      rgba(4, 15, 28, 0.997)
+    ) !important;
+
+  box-shadow:
+    inset 0 1px 0 rgba(220, 244, 255, 0.065),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.34),
+    0 11px 29px rgba(0, 0, 0, 0.29),
+    0 0 27px rgba(45, 156, 229, 0.075) !important;
+}
+
+.nanopc-premium-card {
+  display: grid;
+
+  grid-template-rows:
+    auto
+    minmax(0, 1fr)
+    auto;
+
+  gap: 9px;
+
+  width: 100%;
+  height: 100%;
+
+  padding:
+    11px 12px 10px !important;
+
+  overflow: hidden;
+
+  border: 0 !important;
+  border-radius: inherit !important;
+
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.nanopc-premium-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 8px;
+
+  min-width: 0;
+
+  padding-bottom: 8px;
+
+  border-bottom:
+    1px solid rgba(83, 175, 226, 0.16);
+}
+
+.nanopc-premium-title {
+  min-width: 0;
+}
+
+.nanopc-premium-title-row {
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+
+  min-width: 0;
+}
+
+.nanopc-premium-device-mark {
+  display: grid;
+  place-items: center;
+
+  flex: 0 0 auto;
+
+  width: 27px;
+  height: 27px;
+
+  border:
+    1px solid rgba(78, 194, 255, 0.40);
+
+  border-radius:
+    8px;
+
+  color:
+    #8edcff;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(24, 74, 105, 0.82),
+      rgba(9, 39, 61, 0.90)
+    );
+
+  box-shadow:
+    inset 0 1px 0 rgba(232, 248, 255, 0.06),
+    0 0 12px rgba(69, 186, 244, 0.09);
+
+  font-size: 11px;
+  font-weight: 850;
+}
+
+.nanopc-premium-card .dashboard-card-title {
+  color: #eff9ff;
+
+  font-size: 11px;
+  font-weight: 760;
+
+  letter-spacing: 0.005em;
+  line-height: 1.2;
+}
+
+.nanopc-premium-subtitle {
+  margin-top: 2px;
+
+  overflow: hidden;
+
+  color: #64869d;
+
+  font-size: 6.5px;
+  font-weight: 760;
+
+  letter-spacing: 0.095em;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nanopc-premium-status {
+  display: inline-flex;
+  align-items: center;
+
+  flex: 0 0 auto;
+
+  gap: 5px;
+
+  padding:
+    5px 8px;
+
+  border:
+    1px solid currentColor;
+
+  border-radius:
+    999px;
+
+  font-size: 7px;
+  font-weight: 850;
+
+  letter-spacing: 0.045em;
+  white-space: nowrap;
+}
+
+.nanopc-premium-status-dot {
+  width: 5px;
+  height: 5px;
+
+  border-radius: 50%;
+
+  background: currentColor;
+
+  box-shadow:
+    0 0 7px currentColor;
+}
+
+.nanopc-premium-status.is-online {
+  color:
+    rgb(64, 239, 177);
+
+  border-color:
+    rgba(64, 239, 177, 0.34);
+
+  background:
+    rgba(35, 126, 94, 0.14);
+}
+
+.nanopc-premium-status.is-offline {
+  color:
+    rgb(255, 197, 63);
+
+  border-color:
+    rgba(255, 197, 63, 0.35);
+
+  background:
+    rgba(139, 101, 17, 0.12);
+}
+
+.nanopc-premium-resource-grid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(
+      2,
+      minmax(0, 1fr)
+    );
+
+  grid-template-rows:
+    repeat(
+      2,
+      minmax(0, 1fr)
+    );
+
+  gap: 7px;
+
+  min-height: 0;
+}
+
+.nanopc-premium-metric {
+  position: relative;
+
+  display: grid;
+
+  align-content: center;
+
+  gap: 7px;
+
+  min-width: 0;
+  min-height: 0;
+
+  padding:
+    7px 8px;
+
+  overflow: hidden;
+
+  border:
+    1px solid rgba(77, 162, 211, 0.16);
+
+  border-radius:
+    9px;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(14, 37, 58, 0.76),
+      rgba(7, 23, 38, 0.88)
+    );
+
+  box-shadow:
+    inset 0 1px 0 rgba(224, 244, 255, 0.022);
+}
+
+.nanopc-premium-metric::before {
+  content: "";
+
+  position: absolute;
+
+  left: 0;
+  top: 0;
+  bottom: 0;
+
+  width: 2px;
+
+  background: currentColor;
+
+  opacity: 0.72;
+
+  box-shadow:
+    0 0 8px currentColor;
+}
+
+.nanopc-premium-metric.tone-cyan {
+  color:
+    rgb(72, 211, 255);
+}
+
+.nanopc-premium-metric.tone-blue {
+  color:
+    rgb(80, 154, 255);
+}
+
+.nanopc-premium-metric.tone-violet {
+  color:
+    rgb(148, 130, 255);
+}
+
+.nanopc-premium-metric.tone-amber {
+  color:
+    rgb(255, 190, 65);
+}
+
+.nanopc-premium-metric-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+
+  gap: 6px;
+}
+
+.nanopc-premium-metric-top span {
+  overflow: hidden;
+
+  color: #7592a6;
+
+  font-size: 7px;
+  font-weight: 760;
+
+  letter-spacing: 0.055em;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nanopc-premium-metric-top strong {
+  color: #eaf7ff;
+
+  font-size: 9px;
+  font-weight: 760;
+
+  font-variant-numeric:
+    tabular-nums;
+
+  white-space: nowrap;
+}
+
+.nanopc-premium-progress {
+  position: relative;
+
+  overflow: hidden;
+
+  height: 5px;
+
+  border:
+    1px solid rgba(57, 119, 153, 0.10);
+
+  border-radius:
+    999px;
+
+  background:
+    rgba(1, 11, 20, 0.82);
+
+  box-shadow:
+    inset 0 0 6px rgba(0, 0, 0, 0.34);
+}
+
+.nanopc-premium-progress > span {
+  display: block;
+
+  height: 100%;
+
+  border-radius: inherit;
+
+  background: currentColor;
+
+  box-shadow:
+    0 0 7px currentColor;
+
+  opacity: 0.82;
+
+  transition:
+    width 180ms ease;
+}
+
+.nanopc-premium-footer {
+  display: grid;
+
+  grid-template-columns:
+    1fr 1fr 1fr;
+
+  gap: 5px;
+
+  padding-top: 7px;
+
+  border-top:
+    1px solid rgba(81, 169, 216, 0.13);
+}
+
+.nanopc-premium-footer-item {
+  display: grid;
+
+  gap: 2px;
+
+  min-width: 0;
+
+  padding:
+    4px 5px;
+
+  border:
+    1px solid rgba(76, 154, 196, 0.10);
+
+  border-radius:
+    6px;
+
+  background:
+    rgba(5, 21, 34, 0.50);
+}
+
+.nanopc-premium-footer-item span {
+  color: #58788d;
+
+  font-size: 5.8px;
+  font-weight: 800;
+
+  letter-spacing: 0.09em;
+}
+
+.nanopc-premium-footer-item strong {
+  overflow: hidden;
+
+  color: #a8c3d3;
+
+  font-size: 7px;
+  font-weight: 700;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nanopc-premium-footer-item strong.is-good {
+  color:
+    rgb(76, 231, 181);
+}
+
+.nanopc-premium-footer-item strong.is-muted {
+  color:
+    #617b8d;
+}
+
+.nanopc-premium-error {
+  position: absolute;
+
+  left: 12px;
+  bottom: 10px;
+
+  display: none;
+}
+
+.overview-row-2 .overview-card-nanopc,
+.overview-row-2 .overview-card-nanopc > * {
+  min-height: 0;
+}
+
+@media (max-width: 1280px) {
+  .nanopc-premium-card {
+    min-height: 232px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nanopc-premium-progress > span {
+    transition: none;
+  }
+}
+
+/* OVERVIEW_STYLE_PASS_19_NANOPC_PREMIUM_END */
+
+/* OVERVIEW_STYLE_PASS_19C_TRUE_PROGRESS_START */
+
+/* ============================================================
+   OVERVIEW PASS 19C
+   Simple, real progress-bar presentation for NanoPC resources.
+   ============================================================ */
+
+.nanopc-premium-metric {
+  display: grid;
+  grid-template-rows: auto auto;
+  align-content: center;
+
+  gap: 8px;
+
+  padding: 8px 9px;
+
+  border:
+    1px solid rgba(73, 153, 198, 0.15);
+
+  border-radius: 8px;
+
+  background:
+    rgba(7, 23, 37, 0.70);
+
+  box-shadow: none;
+}
+
+/* Remove decorative side rail. */
+.nanopc-premium-metric::before {
+  display: none;
+}
+
+/* Label + value remain compact above the bar. */
+.nanopc-premium-metric-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 8px;
+}
+
+.nanopc-premium-metric-top span {
+  color: #7e98aa;
+
+  font-size: 7px;
+  font-weight: 760;
+
+  letter-spacing: 0.045em;
+}
+
+.nanopc-premium-metric-top strong {
+  color: #e3f0f7;
+
+  font-size: 8px;
+  font-weight: 760;
+
+  font-variant-numeric: tabular-nums;
+}
+
+/* Actual progress-bar track. */
+.nanopc-premium-progress {
+  position: relative;
+
+  width: 100%;
+  height: 8px;
+
+  overflow: hidden;
+
+  border:
+    1px solid rgba(83, 138, 171, 0.15);
+
+  border-radius: 4px;
+
+  background:
+    #07131f;
+
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.01);
+}
+
+/* Actual filled progress value. */
+.nanopc-premium-progress > span {
+  display: block;
+
+  height: 100%;
+
+  border-radius: 3px;
+
+  background:
+    #4aa4d1;
+
+  box-shadow: none;
+
+  opacity: 1;
+
+  transition: width 180ms ease;
+}
+
+/* Resource-specific fills stay simple and readable. */
+.nanopc-premium-metric.tone-cyan
+.nanopc-premium-progress > span {
+  background: #4aa4d1;
+}
+
+.nanopc-premium-metric.tone-blue
+.nanopc-premium-progress > span {
+  background: #568bd8;
+}
+
+.nanopc-premium-metric.tone-violet
+.nanopc-premium-progress > span {
+  background: #7d77c8;
+}
+
+.nanopc-premium-metric.tone-amber
+.nanopc-premium-progress > span {
+  background: #c69a3f;
+}
+
+/* Offline state: keep an empty track rather than fake data. */
+.nanopc-premium-metric-top strong:empty {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nanopc-premium-progress > span {
+    transition: none;
+  }
+}
+
+/* OVERVIEW_STYLE_PASS_19C_TRUE_PROGRESS_END */
