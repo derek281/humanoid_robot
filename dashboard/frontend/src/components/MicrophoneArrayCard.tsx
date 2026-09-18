@@ -63,6 +63,16 @@ export function MicrophoneArrayCard() {
               active
             ) {
 
+              /*
+               * Important:
+               * do not retain stale microphone telemetry.
+               * API failure means the Overview must not show
+               * the previous DOA / VAD / level values as live.
+               */
+              setData(
+                null
+              );
+
               setError(
                 exception instanceof Error
                   ?
@@ -104,10 +114,33 @@ export function MicrophoneArrayCard() {
   );
 
 
+  const hasTelemetry =
+    data !== null;
+
+
   const doa =
     data?.doa_deg
     ??
     0;
+
+
+  /*
+   * Existing arrow geometry is a line extending DOWN from
+   * the center. Add 180 degrees so the UI convention becomes:
+   *
+   *   0°   = top
+   *   90°  = right
+   *   180° = bottom
+   *   270° = left
+   */
+  const doaArrowRotation =
+    (
+      doa
+      +
+      180
+    )
+    %
+    360;
 
 
   const levels =
@@ -121,47 +154,15 @@ export function MicrophoneArrayCard() {
     ];
 
 
-  const online =
-    data !== null
-    &&
-    Number.isFinite(
-      data.timestamp_unix
-    )
-    &&
-    (
-      Date.now() / 1000
-      -
-      data.timestamp_unix
-    ) < 1.0;
-
-
-  const sourceLabel =
-    data?.physical_microphone
-      ?
-      "PHYSICAL"
-      :
-      data?.virtual_fixture
-        ?
-        "VIRTUAL"
-        :
-        "--";
-
-
-  const pcmChannelCount =
-    data?.channel_count
-    ??
-    0;
-
-
-  const sampleRateHz =
-    data?.configured_rate_hz
-    ??
-    0;
-
-
   return (
     <section
-      className="dashboard-card microphone-card"
+      className={
+        hasTelemetry
+          ?
+          "dashboard-card microphone-card"
+          :
+          "dashboard-card microphone-card microphone-no-data"
+      }
     >
 
       <header
@@ -173,14 +174,14 @@ export function MicrophoneArrayCard() {
           <div
             className="dashboard-card-title"
           >
-            ReSpeaker XVF3800
+            XVF3800 USB 4-MIC ARRAY
           </div>
 
 
           <div
             className="dashboard-muted microphone-subtitle"
           >
-            4-Mic Array · PCM Audio · VAD · Direction of Arrival
+            VAD · Direction of Arrival · Channel Levels
           </div>
 
         </div>
@@ -188,7 +189,7 @@ export function MicrophoneArrayCard() {
 
         <span
           className={
-            online
+            hasTelemetry
               ?
               "dashboard-status-ok"
               :
@@ -196,9 +197,9 @@ export function MicrophoneArrayCard() {
           }
         >
           {
-            online
+            hasTelemetry
               ?
-              "ONLINE"
+              "VIRTUAL ONLINE"
               :
               "OFFLINE"
           }
@@ -248,10 +249,16 @@ export function MicrophoneArrayCard() {
 
 
               <div
-                className="microphone-doa-arrow"
+                className={
+                  hasTelemetry
+                    ?
+                    "microphone-doa-arrow"
+                    :
+                    "microphone-doa-arrow microphone-doa-arrow-inactive"
+                }
                 style={{
                   transform:
-                    `rotate(${doa}deg)`,
+                    `rotate(${doaArrowRotation}deg)`,
                 }}
               />
 
@@ -268,7 +275,13 @@ export function MicrophoneArrayCard() {
           <div
             className="microphone-doa-value"
           >
-            {doa.toFixed(1)}°
+            {
+              hasTelemetry
+                ?
+                `${doa.toFixed(1)}°`
+                :
+                "--°"
+            }
           </div>
 
         </div>
@@ -289,7 +302,9 @@ export function MicrophoneArrayCard() {
 
             <strong
               className={
-                data?.vad
+                hasTelemetry
+                &&
+                data.vad
                   ?
                   "microphone-vad-active"
                   :
@@ -297,11 +312,17 @@ export function MicrophoneArrayCard() {
               }
             >
               {
-                data?.vad
+                hasTelemetry
                   ?
-                  "ACTIVE"
+                  (
+                    data.vad
+                      ?
+                      "ACTIVE"
+                      :
+                      "QUIET"
+                  )
                   :
-                  "QUIET"
+                  "--"
               }
             </strong>
 
@@ -324,46 +345,63 @@ export function MicrophoneArrayCard() {
                 (
                   value,
                   index,
-                ) => (
+                ) => {
 
-                  <div
-                    className="microphone-level-row"
-                    key={index}
-                  >
+                  const percent =
+                    Math.max(
+                      0,
+                      Math.min(
+                        100,
+                        value
+                        *
+                        100
+                      )
+                    );
 
-                    <span>
-                      MIC {index + 1}
-                    </span>
 
-
+                  return (
                     <div
-                      className="microphone-level-track"
+                      className="microphone-level-row"
+                      key={index}
                     >
 
+                      <span>
+                        MIC {index + 1}
+                      </span>
+
+
                       <div
-                        className="microphone-level-fill"
-                        style={{
-                          width:
-                            `${Math.max(
-                              0,
-                              Math.min(
-                                100,
-                                value * 100
-                              )
-                            )}%`,
-                        }}
-                      />
+                        className="microphone-level-track"
+                      >
+
+                        <div
+                          className="microphone-level-fill"
+                          style={{
+                            width:
+                              hasTelemetry
+                                ?
+                                `${percent}%`
+                                :
+                                "0%",
+                          }}
+                        />
+
+                      </div>
+
+
+                      <b>
+                        {
+                          hasTelemetry
+                            ?
+                            `${percent.toFixed(0)}%`
+                            :
+                            "--"
+                        }
+                      </b>
 
                     </div>
-
-
-                    <b>
-                      {(value * 100).toFixed(0)}%
-                    </b>
-
-                  </div>
-
-                )
+                  );
+                }
               )
             }
 
@@ -380,7 +418,7 @@ export function MicrophoneArrayCard() {
 
             <span>
               {
-                data
+                hasTelemetry
                   ?
                   `${(
                     data.average_level
@@ -400,29 +438,14 @@ export function MicrophoneArrayCard() {
           >
 
             <span>
-              Physical microphones
-            </span>
-
-            <span>
-              4
-            </span>
-
-          </div>
-
-
-          <div
-            className="dashboard-telemetry-line"
-          >
-
-            <span>
-              Level channels
+              Channels
             </span>
 
             <span>
               {
-                data
+                hasTelemetry
                   ?
-                  pcmChannelCount
+                  data.channel_count
                   :
                   "--"
               }
@@ -436,32 +459,23 @@ export function MicrophoneArrayCard() {
           >
 
             <span>
-              Telemetry rate
+              Physical microphone
             </span>
 
             <span>
               {
-                data
+                hasTelemetry
                   ?
-                  `${sampleRateHz} Hz`
+                  (
+                    data.physical_microphone
+                      ?
+                      "true"
+                      :
+                      "false"
+                  )
                   :
                   "--"
               }
-            </span>
-
-          </div>
-
-
-          <div
-            className="dashboard-telemetry-line"
-          >
-
-            <span>
-              Source
-            </span>
-
-            <span>
-              {sourceLabel}
             </span>
 
           </div>
