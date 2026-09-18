@@ -308,15 +308,6 @@ export function CalibrationWorkspaceShell({
 
         {activeTab === "joint-calibration" && (
           <div className="calibration-legacy-host">
-            <div className="calibration-tab-heading">
-              <div>
-                <span className="calibration-section-kicker">JOINT WORKSPACE</span>
-                <h3>Joint Calibration</h3>
-              </div>
-              <span className="calibration-current-note">
-                Existing calibration controls preserved
-              </span>
-            </div>
             {children}
           </div>
         )}
