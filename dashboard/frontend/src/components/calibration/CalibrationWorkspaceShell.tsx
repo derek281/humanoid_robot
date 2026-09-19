@@ -6,7 +6,6 @@ import {
 import "../../styles/pages/calibrationWorkspace.css";
 
 export type CalibrationWorkspaceTab =
-  | "overview"
   | "joint-calibration"
   | "joint-limits"
   | "motor-encos"
@@ -26,7 +25,6 @@ type TabDefinition = {
 };
 
 const tabs: TabDefinition[] = [
-  { id: "overview", label: "Overview", shortLabel: "Overview" },
   { id: "joint-calibration", label: "Joint Calibration", shortLabel: "Joint" },
   { id: "joint-limits", label: "Joint Limits", shortLabel: "Limits" },
   { id: "motor-encos", label: "Motor / ENCOS", shortLabel: "ENCOS" },
@@ -83,126 +81,6 @@ function CalibrationProgressMetric({
   );
 }
 
-function CalibrationGroupProgress({
-  label,
-  completed,
-  total,
-  totalStyle = false,
-}: {
-  label: string;
-  completed: number;
-  total: number;
-  totalStyle?: boolean;
-}) {
-  const ratio =
-    total > 0
-      ? Math.min(100, Math.max(0, (completed / total) * 100))
-      : 0;
-
-  return (
-    <article
-      className={
-        totalStyle
-          ? "calibration-group-card total"
-          : "calibration-group-card"
-      }
-    >
-      <span>{label}</span>
-      <div
-        className="calibration-group-progress-track"
-        role="progressbar"
-        aria-label={`${label} calibration progress`}
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={completed}
-      >
-        <div
-          className="calibration-group-progress-value"
-          style={{ width: `${ratio}%` }}
-        />
-      </div>
-      <small>Calibration progress</small>
-    </article>
-  );
-}
-
-function CalibrationOverviewShell({
-  commandJointCount,
-  verifiedJointCount,
-}: {
-  commandJointCount: number;
-  verifiedJointCount: number;
-}) {
-  const progress =
-    commandJointCount > 0
-      ? Math.min(100, Math.max(0, (verifiedJointCount / commandJointCount) * 100))
-      : 0;
-
-  return (
-    <div className="calibration-overview-shell">
-      <section className="calibration-overview-hero">
-        <div className="calibration-overview-copy">
-          <span className="calibration-section-kicker">
-            ROBOT CALIBRATION
-          </span>
-
-          <h3>Humanoid calibration status</h3>
-
-          <p>
-            Motor mapping, joint direction, mechanical zero, position limits
-            and validation are managed from this Dashboard workspace.
-          </p>
-
-          <div className="calibration-progress-summary">
-            <div className="calibration-progress-heading">
-              <span>Verified joints</span>
-              <strong>{verifiedJointCount} / {commandJointCount}</strong>
-            </div>
-
-            <div
-              className="calibration-progress-track"
-              aria-label="Calibration progress"
-            >
-              <div
-                className="calibration-progress-value"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-
-            <small>
-              Whole-robot calibration remains unqualified until every required
-              command joint has completed the verification workflow.
-            </small>
-          </div>
-        </div>
-
-        <div
-          className="calibration-overview-robot"
-          aria-label="Humanoid calibration overview"
-        >
-          <div className="calibration-robot-halo" />
-          <img src="/robot1.png" alt="Humanoid robot calibration overview" />
-          <span className="calibration-robot-label">ROBOT-01</span>
-        </div>
-      </section>
-
-      <section className="calibration-group-grid">
-        <CalibrationGroupProgress label="LEFT LEG" completed={0} total={6} />
-        <CalibrationGroupProgress label="RIGHT LEG" completed={0} total={6} />
-        <CalibrationGroupProgress label="ARMS" completed={0} total={6} />
-        <CalibrationGroupProgress label="NECK" completed={0} total={2} />
-        <CalibrationGroupProgress label="WAIST" completed={0} total={1} />
-        <CalibrationGroupProgress
-          label="TOTAL"
-          completed={verifiedJointCount}
-          total={commandJointCount}
-          totalStyle
-        />
-      </section>
-    </div>
-  );
-}
-
 function CalibrationPlaceholder({
   eyebrow,
   title,
@@ -233,7 +111,7 @@ export function CalibrationWorkspaceShell({
   verifiedJointCount = 0,
 }: CalibrationWorkspaceShellProps) {
   const [activeTab, setActiveTab] =
-    useState<CalibrationWorkspaceTab>("overview");
+    useState<CalibrationWorkspaceTab>("joint-calibration");
 
   return (
     <section className="calibration-workspace">
@@ -299,14 +177,7 @@ export function CalibrationWorkspaceShell({
       </nav>
 
       <div className="calibration-workspace-body" role="tabpanel">
-        {activeTab === "overview" && (
-          <CalibrationOverviewShell
-            commandJointCount={commandJointCount}
-            verifiedJointCount={verifiedJointCount}
-          />
-        )}
-
-        {activeTab === "joint-calibration" && (
+{activeTab === "joint-calibration" && (
           <div className="calibration-legacy-host">
             {children}
           </div>

@@ -1,0 +1,70 @@
+schema_version: 1
+contract_version: layer09-08.08-v1
+mode: CONTRACT_ONLY
+
+command_joint_count: 23
+
+command_joints:
+  - left_hip_pitch_joint
+  - left_hip_roll_joint
+  - left_hip_yaw_joint
+  - left_knee_joint
+  - left_ankle_pitch_joint
+  - left_ankle_roll_joint
+
+  - right_hip_pitch_joint
+  - right_hip_roll_joint
+  - right_hip_yaw_joint
+  - right_knee_joint
+  - right_ankle_pitch_joint
+  - right_ankle_roll_joint
+
+  - waist_yaw_joint
+
+  - neck_yaw_joint
+  - neck_pitch_joint
+
+  - right_shoulder_pitch_joint
+  - right_shoulder_roll_joint
+  - right_shoulder_yaw_joint
+  - right_elbow_joint
+
+  - left_shoulder_pitch_joint
+  - left_shoulder_roll_joint
+  - left_shoulder_yaw_joint
+  - left_elbow_joint
+
+state_only_joints:
+  - left_wrist_yaw_joint
+  - right_wrist_yaw_joint
+
+workflow_steps:
+  - Motor Mapping
+  - Direction
+  - Mechanical Zero
+  - Minimum Limit
+  - Maximum Limit
+  - Validation
+  - Verification
+
+equations:
+  ros_from_motor: "q_ROS = s_i * q_motor + b_i"
+  zero_offset_at_reference: "b_i = q_ref - s_i * q_motor_ref"
+  motor_from_ros: "q_motor_cmd = s_i * (q_ROS_cmd - b_i)"
+
+rules:
+  unknown_values: "Unknown numeric values require *_valid=false and must never be interpreted as zero."
+  sequential_workflow: "Each calibration stage requires all prerequisite stages."
+  capture_not_verification: "Capturing or saving data does not verify a joint."
+  validation_not_verification: "Validation passing does not automatically verify a joint."
+  explicit_verification: "Joint verification requires an explicit operator action."
+  robot_completion: "All 23 command joints must be explicitly verified."
+  state_only_wrists: "Wrist yaw joints are state-only and never calibration command targets."
+  physical_ankle_mapping: "Physical ankle A/B-to-pitch/roll mapping remains unresolved until hardware commissioning."
+
+outputs:
+  physical_output: false
+  ros_motor_output: false
+  can_output: false
+  jtc_output: false
+  encos_output: false

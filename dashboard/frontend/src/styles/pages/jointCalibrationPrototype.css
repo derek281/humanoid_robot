@@ -1205,3 +1205,307 @@
   }
 }
 
+
+/* ==========================================================
+   LAYER 09-08.05 — MOCK STATE MACHINE ADDITIONS
+   ========================================================== */
+
+.joint-cal-group-summary {
+  display:
+    grid;
+
+  grid-template-columns:
+    repeat(
+      6,
+      minmax(0, 1fr)
+    );
+
+  gap:
+    8px;
+}
+
+
+.joint-cal-group-summary > div {
+  display:
+    grid;
+
+  grid-template-columns:
+    auto
+    minmax(0, 1fr)
+    auto;
+
+  align-items:
+    center;
+
+  gap:
+    7px;
+
+  min-width:
+    0;
+
+  padding:
+    8px 10px;
+
+  border:
+    1px solid
+    rgba(124, 193, 222, 0.065);
+
+  border-radius:
+    8px;
+
+  background:
+    rgba(7, 22, 32, 0.36);
+}
+
+
+.joint-cal-group-summary span,
+.joint-cal-group-summary small {
+  color:
+    var(--jc-muted);
+
+  font-size:
+    7px;
+}
+
+
+.joint-cal-group-summary > div > div {
+  height:
+    3px;
+
+  overflow:
+    hidden;
+
+  border-radius:
+    999px;
+
+  background:
+    rgba(148, 200, 220, 0.08);
+}
+
+
+.joint-cal-group-summary i {
+  display:
+    block;
+
+  height:
+    100%;
+
+  border-radius:
+    inherit;
+
+  background:
+    var(--jc-good);
+}
+
+
+.joint-cal-validation-grid {
+  display:
+    grid;
+
+  grid-template-columns:
+    repeat(
+      4,
+      minmax(0, 1fr)
+    );
+
+  gap:
+    7px;
+
+  margin-bottom:
+    16px;
+}
+
+
+.joint-cal-validation-grid > div {
+  padding:
+    10px;
+
+  border:
+    1px solid
+    rgba(124, 193, 222, 0.065);
+
+  border-radius:
+    8px;
+
+  background:
+    rgba(4, 18, 27, 0.26);
+}
+
+
+.joint-cal-validation-grid span {
+  display:
+    block;
+
+  color:
+    var(--jc-muted);
+
+  font-size:
+    8px;
+}
+
+
+.joint-cal-validation-grid strong {
+  display:
+    block;
+
+  margin-top:
+    5px;
+
+  color:
+    var(--jc-good);
+
+  font-size:
+    9px;
+}
+
+
+.joint-cal-validation-pass {
+  margin:
+    10px 14px 0;
+
+  padding:
+    10px;
+
+  border:
+    1px solid
+    rgba(67, 212, 162, 0.15);
+
+  border-radius:
+    9px;
+
+  background:
+    rgba(67, 212, 162, 0.05);
+}
+
+
+.joint-cal-validation-pass span {
+  display:
+    block;
+
+  color:
+    var(--jc-good);
+
+  font-size:
+    8px;
+
+  font-weight:
+    750;
+
+  letter-spacing:
+    0.07em;
+}
+
+
+.joint-cal-validation-pass strong {
+  display:
+    block;
+
+  margin-top:
+    4px;
+
+  color:
+    #c7ece0;
+
+  font-size:
+    9px;
+}
+
+
+.joint-cal-machine-error {
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  gap:
+    10px;
+
+  margin-top:
+    10px;
+
+  padding:
+    9px 11px;
+
+  border:
+    1px solid
+    rgba(237, 109, 109, 0.19);
+
+  border-radius:
+    8px;
+
+  background:
+    rgba(237, 109, 109, 0.05);
+}
+
+
+.joint-cal-machine-error strong {
+  color:
+    var(--jc-danger);
+
+  font-size:
+    8px;
+
+  letter-spacing:
+    0.07em;
+}
+
+
+.joint-cal-machine-error span {
+  color:
+    #d8a5a5;
+
+  font-size:
+    9px;
+}
+
+
+.joint-cal-workspace-footer {
+  justify-content:
+    flex-start;
+
+  flex-wrap:
+    wrap;
+}
+
+
+@media (
+  max-width:
+    1100px
+) {
+
+  .joint-cal-group-summary {
+    grid-template-columns:
+      repeat(
+        3,
+        minmax(0, 1fr)
+      );
+  }
+
+
+  .joint-cal-validation-grid {
+    grid-template-columns:
+      repeat(
+        2,
+        minmax(0, 1fr)
+      );
+  }
+}
+
+
+@media (
+  max-width:
+    720px
+) {
+
+  .joint-cal-group-summary {
+    grid-template-columns:
+      1fr;
+  }
+
+
+  .joint-cal-validation-grid {
+    grid-template-columns:
+      1fr;
+  }
+}

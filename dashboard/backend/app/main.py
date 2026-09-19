@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .calibration_api_v2 import router as calibration_v2_router
 from app.speaker_api import router as speaker_router
 from app.api_error_handlers import install_api_error_handlers
 from app.fault_injection_api import router as fault_injection_router
@@ -2558,7 +2559,7 @@ if not any(
 
 
 if FRONTEND.exists():
-    
+
 
 
 
@@ -2651,3 +2652,5 @@ if not any(
         name="robot_state",
     )
 
+# LAYER 09-08.07 CALIBRATION V2 ROUTER
+app.include_router(calibration_v2_router)
