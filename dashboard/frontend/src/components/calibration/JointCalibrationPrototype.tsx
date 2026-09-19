@@ -32,8 +32,6 @@ import "../../styles/pages/jointCalibrationPrototype.css";
 import {
   CALIBRATION_CONTRACT_VERSION,
 } from "./calibrationWorkflowContract";
-
-
 function canonicalJointName(
   value: string,
 ): string {
@@ -1407,21 +1405,6 @@ export function JointCalibrationPrototype({
   return (
     <div className="joint-calibration-prototype">
 
-      <section className="joint-cal-prototype-banner">
-        <div>
-          <span className="joint-cal-kicker">
-            MOCK CALIBRATION STATE MACHINE
-          </span>
-
-          <strong>
-            Workflow logic prototype
-          </strong>
-        </div>
-
-        <p>
-          {CALIBRATION_CONTRACT_VERSION}{" · Browser-local state · no physical motor output"}
-        </p>
-      </section>
 
 
       <section className="joint-cal-global-progress">
@@ -1528,7 +1511,7 @@ export function JointCalibrationPrototype({
           <header className="joint-cal-selected-header">
             <div>
               <span className="joint-cal-kicker">
-                SELECTED JOINT
+                ACTIVE JOINT
               </span>
 
               <h2>
@@ -1702,7 +1685,7 @@ export function JointCalibrationPrototype({
                 resetSelectedJoint
               }
             >
-              RESET SELECTED JOINT
+              RESET ACTIVE JOINT
             </button>
 
             <button
@@ -1723,7 +1706,7 @@ export function JointCalibrationPrototype({
 
           <div className="joint-cal-panel-title">
             <span className="joint-cal-kicker">
-              LIVE DATA
+              LIVE CALIBRATION DATA
             </span>
 
             <strong>
@@ -2048,7 +2031,7 @@ export function JointCalibrationPrototype({
         (
           <details className="joint-cal-existing-tools">
             <summary>
-              Existing calibration test bench / graph
+              Advanced calibration test bench / graph
             </summary>
 
             <div>

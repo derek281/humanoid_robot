@@ -296,7 +296,7 @@ export function LidarScanCard() {
 
   return (
     <section
-      className="dashboard-card lidar-card"
+      className="dashboard-card lidar-card premium-sensor-suite-card"
     >
 
       <header

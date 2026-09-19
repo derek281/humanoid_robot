@@ -28,6 +28,8 @@ import { OverviewPage } from "./pages/OverviewPage";
 
 import { SpeakerControlBox } from "./tabs/SettingsTab";
 import { JointsTab } from './tabs/JointsTab';
+import "./styles/pages/sensorSuitePremium.css";
+import { SafetyTabErrorBoundary } from "./components/SafetyTabErrorBoundary";
 const joints = [
   'left_hip_yaw',
   'left_hip_roll',
@@ -282,8 +284,110 @@ export default function App(){
           )}
 
           {tab === 'Sensors' && (
-            <div className="sensors-page-stack">
-              <div className="sensors-visual-grid">
+            <div className="sensors-page-stack sensor-mission-control">
+
+          {/* LAYER 09-SENSOR.UI.02 SENSOR WORKSPACE HERO */}
+          <section className="sensor-studio-hero">
+            {/* LAYER 09-SENSOR.UI.04 DECORATIVE SENSOR ORBIT */}
+            <div className="sensor-hero-orbit" aria-hidden="true">
+              <span className="sensor-orbit-ring sensor-orbit-ring-a" />
+              <span className="sensor-orbit-ring sensor-orbit-ring-b" />
+              <span className="sensor-orbit-ring sensor-orbit-ring-c" />
+              <span className="sensor-orbit-core" />
+              <i className="sensor-orbit-sweep" />
+            </div>
+
+
+            <div className="sensor-studio-hero-copy">
+              <span className="sensor-studio-eyebrow">
+                PERCEPTION SYSTEM
+              </span>
+
+              <div className="sensor-studio-title-row">
+                <h2>
+                  Sensor Fusion Workspace
+                </h2>
+
+                <span className="sensor-studio-live-pill">
+                  LIVE TELEMETRY
+                </span>
+              </div>
+
+              <p>
+                LiDAR · Inertial · RGB-D · Acoustic perception
+              </p>
+            </div>
+
+            <div className="sensor-studio-summary">
+              <div>
+                <span>SENSOR GROUPS</span>
+                <strong>04</strong>
+              </div>
+
+              <div>
+                <span>TRANSPORT</span>
+                <strong>ROS 2</strong>
+              </div>
+
+              <div>
+                <span>MODE</span>
+                <strong>MONITOR</strong>
+              </div>
+            </div>
+          </section>
+
+          {/* LAYER 09-SENSOR.UI.04 DEVICE RAIL */}
+          <div className="sensor-device-rail">
+            <div className="sensor-device-rail-item sensor-device-lidar">
+              <span className="sensor-device-index">01</span>
+              <div>
+                <strong>SLAMTEC LPX-T1M4</strong>
+                <small>360° spatial ranging</small>
+              </div>
+              <em>LiDAR</em>
+            </div>
+
+            <div className="sensor-device-rail-item sensor-device-imu">
+              <span className="sensor-device-index">02</span>
+              <div>
+                <strong>MicroStrain GX5-25</strong>
+                <small>6-axis inertial state</small>
+              </div>
+              <em>IMU</em>
+            </div>
+
+            <div className="sensor-device-rail-item sensor-device-rgbd">
+              <span className="sensor-device-index">03</span>
+              <div>
+                <strong>Intel RealSense D435i</strong>
+                <small>RGB + depth perception</small>
+              </div>
+              <em>RGB-D</em>
+            </div>
+
+            <div className="sensor-device-rail-item sensor-device-audio">
+              <span className="sensor-device-index">04</span>
+              <div>
+                <strong>XVF3800 4-MIC</strong>
+                <small>DOA + voice activity</small>
+              </div>
+              <em>AUDIO</em>
+            </div>
+          </div>
+
+
+
+          {/* LAYER 09-SENSOR.UI.02 PRIMARY SENSORS */}
+          <div className="sensor-section-heading sensor-section-heading-primary">
+            <div>
+              <span>PRIMARY MOTION SENSORS</span>
+              <strong>Spatial awareness</strong>
+            </div>
+
+            <small>LiDAR + IMU</small>
+          </div>
+
+<div className="sensors-visual-grid">
                 <LidarScanCard />
                 <ImuOrientationCard />
               </div>
@@ -310,13 +414,38 @@ export default function App(){
                 </div>
               </section>
 
-              <MicrophoneArrayCard />
+                        {/* LAYER 09-SENSOR.UI.04 ARCHITECTURE RAIL */}
+          <div className="sensor-architecture-rail">
+            <span>SENSOR PIPELINE</span>
+            <strong>Device → ROS 2 → Dashboard Bridge → Visualization</strong>
+            <small>Monitoring workspace</small>
+          </div>
+
+<MicrophoneArrayCard />
             </div>
           )}
 
           {tab === 'Safety' && (
             <div className="safety-page-stack">
-              <Safety t={telemetry} />
+              <div className="safety-command-header">
+            <div className="safety-command-header-copy">
+              <span>SAFETY SYSTEM</span>
+              <h2>Safety Monitoring Console</h2>
+              <p>
+                Canonical software and physical safety state ·
+                diagnostic observation only
+              </p>
+            </div>
+
+            <div className="safety-command-header-status">
+              <span>READ ONLY</span>
+              <strong>MONITOR</strong>
+            </div>
+          </div>
+
+          <SafetyTabErrorBoundary>
+            <Safety t={telemetry} />
+          </SafetyTabErrorBoundary>
               <FaultHistoryPanel />
             </div>
           )}
@@ -1184,7 +1313,27 @@ function Safety(_props:{t:Telemetry}){
       try{
         const next=await api.safetyStatus();
 
-        if(active){
+
+        // SAFETY_RUNTIME_SHAPE_GUARD
+        const candidate: any = next;
+
+        const canonicalShapeOk = Boolean(
+          candidate
+          && typeof candidate === "object"
+          && candidate.summary
+          && candidate.software
+          && candidate.software.fault
+          && candidate.physical
+          && candidate.dashboard_authority
+        );
+
+        if (!canonicalShapeOk) {
+          throw new Error(
+            "Safety API returned incomplete canonical status",
+          );
+        }
+
+if(active){
           setStatus(next);
           setError(null);
         }
@@ -1248,7 +1397,7 @@ function Safety(_props:{t:Telemetry}){
 
   return (
     <>
-      <div className="summary-grid">
+      <div className="summary-grid safety-summary-grid">
         <Metric
           label="Overall safety"
           value={safetyText(status.summary.overall_safe)}
@@ -1275,7 +1424,7 @@ function Safety(_props:{t:Telemetry}){
       </div>
 
 
-      <div className="grid2">
+      <div className="grid2 safety-primary-grid">
 
         <Card title="Software Safety">
           <p>
@@ -1411,7 +1560,7 @@ function Safety(_props:{t:Telemetry}){
       </div>
 
 
-      <div className="grid2">
+      <div className="grid2 safety-secondary-grid">
 
         <SafetySupervisorPanel />
         <Card title="Safety Interpretation">

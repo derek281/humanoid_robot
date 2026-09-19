@@ -21,7 +21,7 @@ export function DepthOverviewCard() {
   const separator = base.includes("?") ? "&" : "?";
 
   return (
-    <section className="overview-media-card">
+    <section className="overview-media-card premium-sensor-suite-card">
       <img
         className="overview-media-image"
         src={`${base}${separator}t=${token}`}

@@ -3,10 +3,17 @@ import {
   type ReactNode,
 } from "react";
 
+import { JointLimitsWorkspace } from "./JointLimitsWorkspace";
+
 import "../../styles/pages/calibrationWorkspace.css";
 
+import { MotorEncosWorkspace } from "./MotorEncosWorkspace";
+import { CalibrationValidationWorkspace } from "./CalibrationValidationWorkspace";
+import { CalibrationHistoryWorkspace } from "./CalibrationHistoryWorkspace";
+import { CalibrationGuideWorkspace } from "./CalibrationGuideWorkspace";
 export type CalibrationWorkspaceTab =
   | "joint-calibration"
+  | "guide"
   | "joint-limits"
   | "motor-encos"
   | "validation"
@@ -26,6 +33,11 @@ type TabDefinition = {
 
 const tabs: TabDefinition[] = [
   { id: "joint-calibration", label: "Joint Calibration", shortLabel: "Joint" },
+    {
+      id: "guide",
+      label: "Guide",
+      shortLabel: "Guide",
+    },
   { id: "joint-limits", label: "Joint Limits", shortLabel: "Limits" },
   { id: "motor-encos", label: "Motor / ENCOS", shortLabel: "ENCOS" },
   { id: "validation", label: "Validation", shortLabel: "Validate" },
@@ -43,7 +55,7 @@ function CalibrationStatusMetric({
     <div className="calibration-status-metric">
       <span>{label}</span>
       <strong>{value}</strong>
-    </div>
+</div>
   );
 }
 
@@ -182,41 +194,25 @@ export function CalibrationWorkspaceShell({
             {children}
           </div>
         )}
+        {activeTab === "guide" && (
+          <CalibrationGuideWorkspace />
+        )}
+
 
         {activeTab === "joint-limits" && (
-          <CalibrationPlaceholder
-            eyebrow="JOINT CHARACTERIZATION"
-            title="Joint Limits"
-            description="Review measured mechanical limits and operating ranges for all 23 command joints."
-            nextSection="Layer 09-08.13"
-          />
+          <JointLimitsWorkspace />
         )}
 
         {activeTab === "motor-encos" && (
-          <CalibrationPlaceholder
-            eyebrow="HARDWARE"
-            title="Motor / ENCOS"
-            description="ENCOS motor mapping, CAN interface, identifiers and raw actuator telemetry will be displayed here."
-            nextSection="Layer 09-08.14"
-          />
+          <MotorEncosWorkspace />
         )}
 
         {activeTab === "validation" && (
-          <CalibrationPlaceholder
-            eyebrow="QUALIFICATION"
-            title="Calibration Validation"
-            description="Per-joint and whole-robot calibration qualification will be performed from this workspace."
-            nextSection="Layer 09-08.15"
-          />
+          <CalibrationValidationWorkspace />
         )}
 
         {activeTab === "history" && (
-          <CalibrationPlaceholder
-            eyebrow="AUDIT"
-            title="Calibration History"
-            description="Calibration measurements, revisions, verification events and qualification records will be retained here."
-            nextSection="Layer 09-08.16"
-          />
+          <CalibrationHistoryWorkspace />
         )}
       </div>
     </section>

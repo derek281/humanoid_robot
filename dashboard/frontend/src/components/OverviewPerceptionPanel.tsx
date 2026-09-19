@@ -392,7 +392,7 @@ export function ObjectDetectionView() {
       className="
         dashboard-card
         overview-object-detection
-      "
+       premium-sensor-suite-card"
     >
 
       <header

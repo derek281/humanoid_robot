@@ -1,0 +1,136 @@
+schema_version: 1
+
+layer:
+  id: "09-10"
+  name: "ENCOS Driver Calibration Implementation"
+  qualification_mode: "software_only"
+  real_motor_required: false
+  real_usb_can_required: false
+  target_state: "READY_FOR_HARDWARE"
+
+joint_contract:
+  state_joint_count: 25
+  command_joint_count: 23
+
+  state_only_joints:
+    - left_wrist_yaw_joint
+    - right_wrist_yaw_joint
+
+  state_only_joint_calibration_allowed: false
+
+  command_joint_name_source:
+    description: >
+      Canonical 23 command-joint names must be obtained from the existing
+      robot/ENCOS/ros2_control configuration during Layer 09-10.02.
+    audit_layer: "09-10.02"
+
+backend_contract:
+  default_backend: "virtual"
+
+  allowed_backends:
+    - virtual
+    - real
+
+  layer_09_10:
+    virtual_backend_enabled: true
+    real_backend_enabled: false
+
+  virtual_can_buses:
+    - virtual_can0
+    - virtual_can1
+
+calibration_states:
+  - UNINITIALIZED
+  - NOT_MAPPED
+  - MAPPED
+  - DIRECTION_CALIBRATED
+  - ZERO_CALIBRATED
+  - MIN_LIMIT_CALIBRATED
+  - MAX_LIMIT_CALIBRATED
+  - VALIDATED
+  - VERIFIED
+  - ERROR
+
+calibration_record_contract:
+  required_fields:
+    - joint_name
+    - bus_name
+    - motor_id
+    - mapping_status
+    - direction_sign
+    - encoder_zero
+    - ros_zero
+    - zero_offset
+    - mechanical_min
+    - mechanical_max
+    - operating_min
+    - operating_max
+    - calibration_state
+    - validation_state
+    - verification_state
+    - timestamp
+    - schema_version
+
+  production_uncommissioned_policy:
+    direction_sign: null
+    encoder_zero: null
+    ros_zero: null
+    zero_offset: null
+    mechanical_min: null
+    mechanical_max: null
+    operating_min: null
+    operating_max: null
+    hardware_verified: false
+
+transform_contract:
+  direction_sign_values:
+    - -1
+    - 1
+
+  motor_to_ros:
+    equation: "q_ros = direction_sign * q_motor + zero_offset"
+
+  ros_to_motor:
+    equation: "q_motor = direction_sign * (q_ros - zero_offset)"
+
+ros2_control_contract:
+  command_interface: "position"
+
+  controller:
+    type: "JointTrajectoryController"
+
+  action:
+    type: "control_msgs/action/FollowJointTrajectory"
+
+  calibration_motion:
+    direct_motor_command_allowed: false
+    use_existing_jtc_path: true
+    full_command_joint_trajectory_required: true
+    command_joint_count: 23
+    selected_joint_only_modified: true
+    initialize_q_ref_from_q_actual: true
+
+safety_contract:
+  trajectory_authorization_policy: "JOINT_LIMIT_ONLY"
+
+  trajectory_gate_inputs:
+    - joint_limit_status
+
+  forbidden_new_trajectory_gate_inputs:
+    - estop_status
+    - fall_status
+    - thermal_status
+    - calibration_state
+    - can_health
+
+  calibration_runtime_checks_are_separate: true
+  calibration_must_not_modify_trajectory_gate_policy: true
+
+hardware_verification_contract:
+  virtual_verification_is_not_hardware_verification: true
+  default_hardware_verified: false
+
+  layer_09_10_final_state:
+    encos_calibration_software: "QUALIFIED"
+    real_motor_calibration: "NOT_STARTED"
+    real_hardware_verification: "PENDING"

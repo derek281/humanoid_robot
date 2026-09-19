@@ -323,3 +323,230 @@
     max-width: 560px;
   }
 }
+
+/* LAYER 09-08.UI SELECTOR STYLE REFINEMENT START */
+
+.robot-joint-selector-v2 {
+  border: 1px solid rgba(112, 195, 230, 0.11);
+  border-radius: 18px;
+  background:
+    linear-gradient(180deg, rgba(9, 25, 37, 0.92), rgba(5, 17, 27, 0.82));
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(12px);
+}
+
+.robot-joint-selector-v2__header {
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid rgba(112, 195, 230, 0.07);
+}
+
+.robot-joint-selector-v2__header div > span {
+  color: #68d9f5;
+  font-size: 9px;
+}
+
+.robot-joint-selector-v2__header strong {
+  color: #f6fbff;
+  font-size: 14px;
+}
+
+.robot-joint-selector-v2__header small {
+  color: #87a8b7;
+  font-size: 9px;
+}
+
+.robot-joint-selector-v2__stage {
+  padding: 12px 8px 4px;
+}
+
+.robot-joint-selector-v2__stage::before {
+  content: "";
+  position: absolute;
+  inset: 8px 8px 10px;
+  border-radius: 18px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 18%, rgba(72, 201, 234, 0.08), transparent 32%),
+    radial-gradient(circle at 50% 78%, rgba(67, 212, 162, 0.05), transparent 28%);
+}
+
+.robot-joint-selector-v2__image {
+  filter:
+    drop-shadow(0 20px 34px rgba(0, 0, 0, 0.20))
+    drop-shadow(0 0 18px rgba(72, 201, 234, 0.07));
+}
+
+.robot-joint-selector-v2__hotspot {
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(172, 212, 228, 0.22);
+  background: rgba(8, 24, 34, 0.76);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.02),
+    0 5px 12px rgba(0, 0, 0, 0.22);
+}
+
+.robot-joint-selector-v2__dot {
+  width: 7px;
+  height: 7px;
+  background: #e8f7fe;
+}
+
+.robot-joint-selector-v2__hotspot:hover:not(:disabled) {
+  width: 34px;
+  height: 34px;
+}
+
+.robot-joint-selector-v2__hotspot.is-selected {
+  width: 38px;
+  height: 38px;
+  box-shadow:
+    0 0 0 7px rgba(72, 201, 234, 0.10),
+    0 0 24px rgba(72, 201, 234, 0.28);
+}
+
+.robot-joint-selector-v2__hotspot.is-progress:not(.is-selected) {
+  box-shadow:
+    0 0 0 5px rgba(233, 183, 86, 0.06),
+    0 0 18px rgba(233, 183, 86, 0.18);
+}
+
+.robot-joint-selector-v2__hotspot.is-verified {
+  box-shadow:
+    0 0 0 5px rgba(67, 212, 162, 0.06),
+    0 0 18px rgba(67, 212, 162, 0.18);
+}
+
+.robot-joint-selector-v2__tooltip {
+  min-width: 172px;
+  padding: 10px 11px;
+  border: 1px solid rgba(112, 195, 230, 0.13);
+  border-radius: 12px;
+  background: rgba(5, 17, 26, 0.96);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.30);
+}
+
+.robot-joint-selector-v2__tooltip strong {
+  color: #effbff;
+  font-size: 10px;
+}
+
+.robot-joint-selector-v2__tooltip small {
+  color: #86a8b7;
+  font-size: 8px;
+}
+
+.robot-joint-selector-v2__tooltip em {
+  color: #65d8f4;
+  font-size: 8px;
+}
+
+.robot-joint-selector-v2__selected {
+  bottom: 14px;
+  padding: 8px 12px;
+  border: 1px solid rgba(72, 201, 234, 0.15);
+  background: rgba(5, 18, 27, 0.90);
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.24),
+    0 0 16px rgba(72, 201, 234, 0.08);
+}
+
+.robot-joint-selector-v2__selected span {
+  color: #84a5b4;
+  font-size: 8px;
+}
+
+.robot-joint-selector-v2__selected strong {
+  color: #f0fbff;
+  font-size: 10px;
+}
+
+.robot-joint-selector-v2__legend {
+  gap: 10px 14px;
+  padding: 12px 16px 14px;
+  border-top: 1px solid rgba(112, 195, 230, 0.06);
+}
+
+.robot-joint-selector-v2__legend span {
+  color: #88a8b7;
+  font-size: 8px;
+}
+
+/* LAYER 09-08.UI SELECTOR STYLE REFINEMENT END */
+
+/* LAYER 09-08.UI.02 SELECTOR START */
+
+.robot-joint-selector-v2 {
+  overflow: hidden;
+}
+
+.robot-joint-selector-v2__header {
+  min-height: 64px;
+}
+
+.robot-joint-selector-v2__stage {
+  max-width: 470px;
+  min-height: 548px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 8px 0;
+}
+
+.robot-joint-selector-v2__image {
+  width: auto;
+  max-width: 100%;
+  max-height: 535px;
+  object-fit: contain;
+}
+
+/* Keep selected name in the bottom pill; do not leave a large tooltip open. */
+.robot-joint-selector-v2__hotspot.is-selected
+.robot-joint-selector-v2__tooltip {
+  display: none;
+}
+
+.robot-joint-selector-v2__hotspot.is-selected:hover
+.robot-joint-selector-v2__tooltip {
+  display: block;
+}
+
+.robot-joint-selector-v2__tooltip {
+  min-width: 154px;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+
+.robot-joint-selector-v2__selected {
+  min-width: 145px;
+  justify-content: center;
+  gap: 7px;
+  bottom: 10px;
+}
+
+.robot-joint-selector-v2__legend {
+  justify-content: center;
+  min-height: 42px;
+}
+
+@media (max-width: 1500px) {
+  .robot-joint-selector-v2__stage {
+    max-width: 425px;
+    min-height: 530px;
+  }
+
+  .robot-joint-selector-v2__image {
+    max-height: 515px;
+  }
+}
+
+@media (max-width: 900px) {
+  .robot-joint-selector-v2__stage {
+    max-width: 500px;
+    min-height: 520px;
+  }
+}
+
+/* LAYER 09-08.UI.02 SELECTOR END */
