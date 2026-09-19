@@ -1,0 +1,84 @@
+cmake_minimum_required(VERSION 3.8)
+
+project(humanoid_balance_controller)
+
+
+find_package(ament_cmake REQUIRED)
+
+find_package(rclcpp REQUIRED)
+
+find_package(sensor_msgs REQUIRED)
+
+find_package(geometry_msgs REQUIRED)
+
+find_package(humanoid_control_msgs REQUIRED)
+
+find_package(diagnostic_msgs REQUIRED)
+
+find_package(Eigen3 REQUIRED)
+
+
+
+include_directories(
+  include
+)
+
+
+
+add_executable(
+  balance_controller_node
+
+  src/balance_controller_node.cpp
+
+  src/robot_state_interface.cpp
+)
+
+
+
+ament_target_dependencies(
+  balance_controller_node
+
+  rclcpp
+
+  sensor_msgs
+
+  geometry_msgs
+
+  humanoid_control_msgs
+
+  diagnostic_msgs
+)
+
+
+
+target_link_libraries(
+  balance_controller_node
+
+  Eigen3::Eigen
+)
+
+
+
+install(
+  TARGETS
+
+  balance_controller_node
+
+  DESTINATION
+  lib/${PROJECT_NAME}
+)
+
+
+
+install(
+  DIRECTORY
+
+  include/
+
+  DESTINATION
+  include
+)
+
+
+
+ament_package()
