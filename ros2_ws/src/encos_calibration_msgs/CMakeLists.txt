@@ -20,7 +20,17 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/CalibrationStatus.msg"
   "msg/CalibrationEvent.msg"
 
-  DEPENDENCIES
+    "srv/GetCalibrationStatus.srv"
+  "srv/GetCalibrationDatabase.srv"
+  "srv/StartCalibrationSession.srv"
+  "srv/EndCalibrationSession.srv"
+  "srv/ApplyCalibrationStep.srv"
+  "srv/SaveCalibrationDatabase.srv"
+  "srv/CreateCalibrationBackup.srv"
+  "srv/RestoreCalibrationBackup.srv"
+  "srv/RollbackCalibrationDatabase.srv"
+  "srv/ResetCalibrationJoint.srv"
+DEPENDENCIES
     std_msgs
 )
 
