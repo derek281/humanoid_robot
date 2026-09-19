@@ -1,0 +1,116 @@
+schema_version: 1
+
+name: encos_calibration_jtc_integration
+
+layer: 09-10.26
+
+mode: software_only
+
+dependencies:
+  safety_layer: 09-10.23
+  bumpless_initialization_layer: 09-10.24
+  trajectory_builder_layer: 09-10.25
+  software_authorization_policy: JOINT_LIMIT_ONLY
+
+command_route:
+  calibration_action_client:
+    action_name: /humanoid/control/follow_joint_trajectory
+    action_type: control_msgs/action/FollowJointTrajectory
+
+  safety_gate:
+    node: position_trajectory_safety_gate_node
+    public_action_name: /humanoid/control/follow_joint_trajectory
+    authorization_policy: JOINT_LIMIT_ONLY
+
+  controller:
+    name: position_trajectory_controller
+    internal_action_name: /position_trajectory_controller/follow_joint_trajectory
+    action_type: control_msgs/action/FollowJointTrajectory
+
+  direct_internal_jtc_bypass_allowed: false
+
+goal_mapping:
+  source: SelectedJointTrajectory
+  command_joint_count: 23
+  trajectory_point_count: 2
+  joint_names_copied: true
+  positions_copied: true
+  velocities_copied: true
+  accelerations_copied: true
+
+  point_0:
+    source: start_point
+    time_from_start_sec: 0.0
+
+  point_1:
+    source: target_point
+    time_from_start_source: transition_duration
+
+validation:
+  selected_trajectory_must_be_accepted: true
+  exact_command_joint_count: 23
+  exact_point_count: 2
+  canonical_joint_order_required: true
+  state_only_wrist_rejected: true
+  finite_positions_required: true
+  finite_velocities_required: true
+  finite_accelerations_required: true
+  point_0_time_zero_required: true
+  point_1_time_positive_required: true
+  point_times_monotonic: true
+
+action_client:
+  wait_for_server_required: true
+  goal_response_timeout_is_failure: true
+  rejected_goal_is_failure: true
+  result_timeout_is_failure: true
+  canceled_result_is_failure: true
+  aborted_result_is_failure: true
+  action_result_code_success_required: true
+  FollowJointTrajectory_error_code_success_required: true
+
+qualification:
+  live_controller_goal_sent: false
+  live_public_gate_goal_sent: false
+
+  fake_action_server_used: true
+  fake_action_name: /layer09_10_26_test/follow_joint_trajectory
+
+  fake_server_checks:
+    command_joint_count: 23
+    point_count: 2
+    canonical_joint_order: true
+    state_only_wrist_absent: true
+    start_point_preserved: true
+    only_selected_joint_changed: true
+
+  fake_server_result: SUCCESSFUL
+
+transport_policy:
+  calibration_uses_action_transport: true
+  direct_joint_trajectory_topic_publish: false
+  direct_motor_command: false
+  direct_encos_command: false
+  motor_enable_request: false
+
+authorization_policy:
+  policy: JOINT_LIMIT_ONLY
+  estop_used_as_software_authorization: false
+  fall_used_as_software_authorization: false
+  thermal_used_as_software_authorization: false
+
+runtime_handoff:
+  runtime_node_layer: 09-10.27
+  action_client_reused_by_runtime_node: true
+
+mutation_policy:
+  CalibrationRecord_mutation: false
+  persistent_database_mutation: false
+  session_state_mutation: false
+  DriverConfig_mutation: false
+  SystemInterface_mutation: false
+
+real_hardware:
+  required: false
+  hardware_verified: false
+  hardware_verification_claimed: false
