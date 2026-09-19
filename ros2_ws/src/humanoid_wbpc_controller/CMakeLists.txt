@@ -25,6 +25,11 @@ add_executable(
   src/wbpc_position_reference.cpp
   src/wbpc_jtc_interface.cpp
   src/wbpc_joint_state_adapter.cpp
+  src/wbpc_safety_interface.cpp
+  src/wbpc_encos_boundary.cpp
+  src/wbpc_encos_command_monitor.cpp
+  src/wbpc_bumpless_transfer.cpp
+  src/wbpc_joint_command_validator.cpp
 )
 
 target_include_directories(
@@ -48,6 +53,11 @@ add_executable(
   wbpc_ros2_node
   src/wbpc_ros2_node.cpp
   src/wbpc_joint_state_adapter.cpp
+  src/wbpc_safety_interface.cpp
+  src/wbpc_encos_boundary.cpp
+  src/wbpc_encos_command_monitor.cpp
+  src/wbpc_bumpless_transfer.cpp
+  src/wbpc_joint_command_validator.cpp
 )
 
 
