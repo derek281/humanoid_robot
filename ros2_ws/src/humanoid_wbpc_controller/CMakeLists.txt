@@ -14,6 +14,13 @@ find_package(std_msgs REQUIRED)
 add_executable(
   wbpc_controller_node
   src/wbpc_controller_node.cpp
+  src/wbpc_state_manager.cpp
+)
+
+target_include_directories(
+  wbpc_controller_node
+  PUBLIC
+  include
 )
 
 ament_target_dependencies(
