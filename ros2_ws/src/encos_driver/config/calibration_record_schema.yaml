@@ -1,0 +1,196 @@
+schema_version: 1
+
+record_name: encos_joint_calibration_record
+
+units:
+  angular_position: rad
+
+description:
+  encoder_zero: >
+    Decoded ENCOS motor-side angular position in radians at the
+    captured zero reference. This is not a raw CAN byte field and
+    not an unscaled encoder count.
+  ros_zero: >
+    ROS joint coordinate in radians corresponding to the same
+    physical reference pose as encoder_zero.
+  zero_offset: >
+    Additive transform term b for
+    q_ros = direction_sign * q_motor + zero_offset.
+
+required_fields:
+  - joint_name
+  - bus_name
+  - motor_id
+  - mapping_status
+  - direction_sign
+  - encoder_zero
+  - ros_zero
+  - zero_offset
+  - mechanical_min
+  - mechanical_max
+  - operating_min
+  - operating_max
+  - calibration_state
+  - validation_state
+  - verification_state
+  - timestamp
+  - schema_version
+
+field_contract:
+
+  joint_name:
+    type: string
+    nullable: false
+
+  bus_name:
+    type: string
+    nullable: true
+
+  motor_id:
+    type: integer
+    nullable: true
+    minimum: 0
+    maximum: 65535
+
+  mapping_status:
+    type: enum
+    nullable: false
+    values:
+      - UNMAPPED
+      - MAPPED
+
+  direction_sign:
+    type: integer
+    nullable: true
+    values:
+      - -1
+      - 1
+
+  encoder_zero:
+    type: number
+    nullable: true
+    unit: rad
+    finite_if_known: true
+
+  ros_zero:
+    type: number
+    nullable: true
+    unit: rad
+    finite_if_known: true
+
+  zero_offset:
+    type: number
+    nullable: true
+    unit: rad
+    finite_if_known: true
+
+  mechanical_min:
+    type: number
+    nullable: true
+    unit: rad
+    finite_if_known: true
+
+  mechanical_max:
+    type: number
+    nullable: true
+    unit: rad
+    finite_if_known: true
+
+  operating_min:
+    type: number
+    nullable: true
+    unit: rad
+    finite_if_known: true
+
+  operating_max:
+    type: number
+    nullable: true
+    unit: rad
+    finite_if_known: true
+
+  calibration_state:
+    type: enum
+    nullable: false
+    values:
+      - UNINITIALIZED
+      - NOT_MAPPED
+      - MAPPED
+      - DIRECTION_CALIBRATED
+      - ZERO_CALIBRATED
+      - MIN_LIMIT_CALIBRATED
+      - MAX_LIMIT_CALIBRATED
+      - VALIDATED
+      - VERIFIED
+      - ERROR
+
+  validation_state:
+    type: enum
+    nullable: false
+    values:
+      - NOT_VALIDATED
+      - VALID
+      - INVALID
+
+  verification_state:
+    type: enum
+    nullable: false
+    values:
+      - NOT_VERIFIED
+      - VIRTUAL_VERIFIED
+      - HARDWARE_VERIFIED
+      - FAILED
+
+  timestamp:
+    type: string
+    nullable: true
+    format: ISO-8601
+
+  schema_version:
+    type: integer
+    nullable: false
+    exact_value: 1
+
+cross_field_contract:
+
+  mapping:
+    when_mapping_status_is_mapped:
+      bus_name_must_be_known: true
+      motor_id_must_be_known: true
+
+  direction:
+    known_values:
+      - -1
+      - 1
+
+  mechanical_limits:
+    if_both_known:
+      requirement: mechanical_min < mechanical_max
+
+  operating_limits:
+    if_both_known:
+      requirement: operating_min < operating_max
+
+  operating_inside_mechanical:
+    if_all_limits_known:
+      requirements:
+        - mechanical_min <= operating_min
+        - operating_max <= mechanical_max
+
+hardware_policy:
+  uncommissioned_real_motor:
+    verification_state: NOT_VERIFIED
+
+    values_that_must_remain_unknown_until_calibrated:
+      - direction_sign
+      - encoder_zero
+      - ros_zero
+      - zero_offset
+      - mechanical_min
+      - mechanical_max
+      - operating_min
+      - operating_max
+
+  virtual_test:
+    verification_state_may_be: VIRTUAL_VERIFIED
+
+  virtual_verification_does_not_imply_hardware_verification: true
