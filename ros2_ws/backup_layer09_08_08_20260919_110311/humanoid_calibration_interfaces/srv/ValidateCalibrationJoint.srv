@@ -1,0 +1,12 @@
+# Pure validation request. No physical side effects.
+
+humanoid_calibration_interfaces/CalibrationJointState record
+---
+bool valid
+string reason
+
+bool physical_output
+bool ros_motor_output
+bool can_output
+bool jtc_output
+bool encos_output

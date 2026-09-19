@@ -71,9 +71,27 @@ const RIGHT_JOINTS: SideJoint[] = [
 ];
 
 const CENTER_JOINTS: CenterJoint[] = [
-  { joint: 'neck_pitch_joint', label: 'Neck Pitch', boxX: 31.0, anchorX: 50.0, anchorY: 13.7 },
-  { joint: 'neck_yaw_joint', label: 'Neck Yaw', boxX: 42.0, anchorX: 50.0, anchorY: 17.2 },
-  { joint: 'waist_yaw_joint', label: 'Waist Yaw', boxX: 53.0, anchorX: 50.0, anchorY: 43.6 },
+  {
+    joint: 'neck_pitch_joint',
+    label: 'Neck Pitch',
+    boxX: 20.8,
+    anchorX: 50.0,
+    anchorY: 13.7,
+  },
+  {
+    joint: 'neck_yaw_joint',
+    label: 'Neck Yaw',
+    boxX: 40.7,
+    anchorX: 50.0,
+    anchorY: 17.2,
+  },
+  {
+    joint: 'waist_yaw_joint',
+    label: 'Waist Yaw',
+    boxX: 60.6,
+    anchorX: 50.0,
+    anchorY: 43.6,
+  },
 ];
 
 const ALL_JOINTS = [...LEFT_JOINTS, ...RIGHT_JOINTS, ...CENTER_JOINTS];
@@ -177,10 +195,31 @@ function sideLeaderPath(item: SideJoint): string {
   return `M ${sx} ${sy} L ${elbowX} ${sy} L ${item.anchorX} ${item.anchorY}`;
 }
 
-function centerLeaderPath(item: CenterJoint): string {
-  const sx = item.boxX + 8.0;
-  const sy = 8.1;
-  return `M ${sx} ${sy} L ${sx} 9.1 L ${item.anchorX} ${item.anchorY}`;
+function centerLeaderPath(
+  item: CenterJoint,
+): string {
+
+  /*
+   * PASS 11:
+   * center cards are 18.6% wide.
+   * Start each leader line from the visual center
+   * of its card.
+   */
+  const sx =
+    item.boxX
+    +
+    9.3;
+
+  const sy =
+    11.15;
+
+  return (
+    `M ${sx} ${sy} `
+    +
+    `L ${sx} 11.9 `
+    +
+    `L ${item.anchorX} ${item.anchorY}`
+  );
 }
 
 function statusText(status: JointStatus): string {
@@ -197,31 +236,166 @@ function statusText(status: JointStatus): string {
 function JointValues({
   joint,
 }: {
-  joint: JointTelemetry | undefined;
+  joint:
+    | JointTelemetry
+    | undefined;
 }) {
+
+  /*
+   * Mathematical joint-state convention:
+   *
+   *   q                 actual joint position
+   *   q_d               desired joint position
+   *   e_q = q_d - q     position tracking error
+   *   q_dot             joint angular velocity
+   *   tau               joint torque
+   *   T                 joint temperature
+   */
+
   const error =
-    joint && finite(joint.q_des) && finite(joint.q)
-      ? joint.q_des - joint.q
+    (
+      joint
+      &&
+      finite(joint.q_des)
+      &&
+      finite(joint.q)
+    )
+      ? (
+          joint.q_des
+          -
+          joint.q
+        )
       : undefined;
 
-  const tau = torque(joint);
+  const tau =
+    torque(
+      joint,
+    );
 
   return (
-    <div className="joint-rail-values">
-      <span><b>Q</b><strong>{signedText(joint?.q)}</strong></span>
-      <span><b>QDES</b><strong>{signedText(joint?.q_des)}</strong></span>
-      <span><b>ERR</b><strong>{signedText(error)}</strong></span>
-      <span><b>DQ</b><strong>{signedText(joint?.dq)}</strong></span>
-      <span><b>TAU</b><strong>{numberText(tau, 2)}</strong></span>
+    <div
+      className="joint-rail-values"
+    >
+
       <span>
-        <b>TEMP</b>
+        <b className="joint-math-label">
+          <span className="joint-math-symbol">
+            q
+          </span>
+          <em>[rad]</em>
+        </b>
+
         <strong>
-          {finite(joint?.temperature) ? `${joint.temperature.toFixed(1)}°C` : '--'}
+          {
+            signedText(
+              joint?.q,
+            )
+          }
         </strong>
       </span>
+
+
+      <span>
+        <b className="joint-math-label">
+          <span className="joint-math-symbol">
+            q<sub>d</sub>
+          </span>
+          <em>[rad]</em>
+        </b>
+
+        <strong>
+          {
+            signedText(
+              joint?.q_des,
+            )
+          }
+        </strong>
+      </span>
+
+
+      <span>
+        <b className="joint-math-label joint-math-error-label">
+          <span className="joint-math-symbol">
+            e<sub>q</sub>
+            <span className="joint-math-definition">
+              = q<sub>d</sub> − q
+            </span>
+          </span>
+          <em>[rad]</em>
+        </b>
+
+        <strong>
+          {
+            signedText(
+              error,
+            )
+          }
+        </strong>
+      </span>
+
+
+      <span>
+        <b className="joint-math-label">
+          <span className="joint-math-symbol">
+            q&#775;
+          </span>
+          <em>[rad/s]</em>
+        </b>
+
+        <strong>
+          {
+            signedText(
+              joint?.dq,
+            )
+          }
+        </strong>
+      </span>
+
+
+      <span>
+        <b className="joint-math-label">
+          <span className="joint-math-symbol">
+            τ
+          </span>
+          <em>[N·m]</em>
+        </b>
+
+        <strong>
+          {
+            numberText(
+              tau,
+              2,
+            )
+          }
+        </strong>
+      </span>
+
+
+      <span>
+        <b className="joint-math-label">
+          <span className="joint-math-symbol">
+            T
+          </span>
+          <em>[°C]</em>
+        </b>
+
+        <strong>
+          {
+            finite(
+              joint?.temperature,
+            )
+              ? (
+                  joint.temperature.toFixed(1)
+                )
+              : '--'
+          }
+        </strong>
+      </span>
+
     </div>
   );
 }
+
 
 function SideJointCard({
   item,

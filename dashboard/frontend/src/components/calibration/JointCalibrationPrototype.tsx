@@ -1,5 +1,4 @@
 import {
-  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -9,486 +8,44 @@ import type {
   Telemetry,
 } from "../../types";
 
+import {
+  COMMAND_JOINTS,
+  GROUP_LABELS,
+  STEP_TITLES,
+  canOpenStep,
+  completedStepFlags,
+  createAllCalibrationStates,
+  createJointCalibrationState,
+  phaseStepIndex,
+  stateProgressPercent,
+  validateStateInvariant,
+  verifiedJointCount,
+  type JointCalibrationState,
+} from "./calibrationPrototypeMachine";
+
+import {
+  RobotJointImageSelectorV2,
+} from "./RobotJointImageSelectorV2";
+
 import "../../styles/pages/jointCalibrationPrototype.css";
 
+import {
+  CALIBRATION_CONTRACT_VERSION,
+} from "./calibrationWorkflowContract";
 
-type CalibrationGroup =
-  | "left_leg"
-  | "right_leg"
-  | "left_arm"
-  | "right_arm"
-  | "neck"
-  | "waist";
 
-
-type DirectionValue =
-  | -1
-  | 1
-  | null;
-
-
-type JointDefinition = {
-  name: string;
-  label: string;
-  group: CalibrationGroup;
-};
-
-
-type JointCalibrationDraft = {
-  canInterface: "can0" | "can1";
-  motorId: string;
-
-  mappingVerified: boolean;
-
-  observedDeltaRad: number | null;
-  direction: DirectionValue;
-  directionVerified: boolean;
-
-  zeroOffsetRad: number | null;
-  zeroVerified: boolean;
-
-  mechanicalMinRad: number | null;
-  mechanicalMaxRad: number | null;
-
-  validationPassed: boolean;
-  jointVerified: boolean;
-};
-
-
-type CalibrationStepDefinition = {
-  key:
-    | "mapping"
-    | "direction"
-    | "zero"
-    | "minimum"
-    | "maximum"
-    | "validation"
-    | "verification";
-
-  number: number;
-  title: string;
-  short: string;
-};
-
-
-const COMMAND_JOINTS: JointDefinition[] = [
-  { name: "left_hip_pitch_joint", label: "Hip Pitch", group: "left_leg" },
-  { name: "left_hip_roll_joint", label: "Hip Roll", group: "left_leg" },
-  { name: "left_hip_yaw_joint", label: "Hip Yaw", group: "left_leg" },
-  { name: "left_knee_joint", label: "Knee", group: "left_leg" },
-  { name: "left_ankle_pitch_joint", label: "Ankle Pitch", group: "left_leg" },
-  { name: "left_ankle_roll_joint", label: "Ankle Roll", group: "left_leg" },
-
-  { name: "right_hip_pitch_joint", label: "Hip Pitch", group: "right_leg" },
-  { name: "right_hip_roll_joint", label: "Hip Roll", group: "right_leg" },
-  { name: "right_hip_yaw_joint", label: "Hip Yaw", group: "right_leg" },
-  { name: "right_knee_joint", label: "Knee", group: "right_leg" },
-  { name: "right_ankle_pitch_joint", label: "Ankle Pitch", group: "right_leg" },
-  { name: "right_ankle_roll_joint", label: "Ankle Roll", group: "right_leg" },
-
-  { name: "left_shoulder_pitch_joint", label: "Shoulder Pitch", group: "left_arm" },
-  { name: "left_shoulder_roll_joint", label: "Shoulder Roll", group: "left_arm" },
-  { name: "left_shoulder_yaw_joint", label: "Shoulder Yaw", group: "left_arm" },
-  { name: "left_elbow_joint", label: "Elbow", group: "left_arm" },
-
-  { name: "right_shoulder_pitch_joint", label: "Shoulder Pitch", group: "right_arm" },
-  { name: "right_shoulder_roll_joint", label: "Shoulder Roll", group: "right_arm" },
-  { name: "right_shoulder_yaw_joint", label: "Shoulder Yaw", group: "right_arm" },
-  { name: "right_elbow_joint", label: "Elbow", group: "right_arm" },
-
-  { name: "neck_yaw_joint", label: "Neck Yaw", group: "neck" },
-  { name: "neck_pitch_joint", label: "Neck Pitch", group: "neck" },
-
-  { name: "waist_yaw_joint", label: "Waist Yaw", group: "waist" },
-];
-
-
-const GROUPS: Array<{
-  key: CalibrationGroup;
-  label: string;
-}> = [
-  { key: "left_leg", label: "LEFT LEG" },
-  { key: "right_leg", label: "RIGHT LEG" },
-  { key: "left_arm", label: "LEFT ARM" },
-  { key: "right_arm", label: "RIGHT ARM" },
-  { key: "neck", label: "NECK" },
-  { key: "waist", label: "WAIST" },
-];
-
-
-
-type JointImageHotspot = {
-  jointName: string | null;
-  label: string;
-  xPercent: number;
-  yPercent: number;
-  stateOnly?: boolean;
-};
-
-
-/*
- * Coordinates are percentages of:
- *   public/Robot Joint.png
- *
- * Dashboard selector only. This creates no motor command path.
- *
- * The source artwork calls the two ankle axes "A" and "B".
- * In this UI prototype only, A is associated with ankle_pitch and B
- * with ankle_roll. Confirm the physical A/B axis convention before
- * freezing real hardware calibration.
- */
-const JOINT_IMAGE_HOTSPOTS: JointImageHotspot[] = [
-  { jointName: "neck_pitch_joint", label: "Neck Pitch", xPercent: 50.5, yPercent: 12.3 },
-  { jointName: "neck_yaw_joint", label: "Neck Yaw", xPercent: 50.5, yPercent: 15.0 },
-
-  { jointName: "right_shoulder_pitch_joint", label: "Right Shoulder Pitch", xPercent: 38.6, yPercent: 18.7 },
-  { jointName: "right_shoulder_roll_joint", label: "Right Shoulder Roll", xPercent: 32.6, yPercent: 20.6 },
-  { jointName: "right_shoulder_yaw_joint", label: "Right Shoulder Yaw", xPercent: 32.6, yPercent: 25.4 },
-  { jointName: "right_elbow_joint", label: "Right Elbow", xPercent: 31.7, yPercent: 36.6 },
-
-  { jointName: null, label: "Right Wrist — state only", xPercent: 31.7, yPercent: 42.5, stateOnly: true },
-
-  { jointName: "right_hip_roll_joint", label: "Right Hip Roll", xPercent: 38.4, yPercent: 48.3 },
-  { jointName: "right_hip_yaw_joint", label: "Right Hip Yaw", xPercent: 38.6, yPercent: 53.6 },
-  { jointName: "right_hip_pitch_joint", label: "Right Hip Pitch", xPercent: 38.8, yPercent: 58.1 },
-  { jointName: "right_knee_joint", label: "Right Knee", xPercent: 38.5, yPercent: 68.4 },
-  { jointName: "right_ankle_pitch_joint", label: "Right Ankle A", xPercent: 39.0, yPercent: 82.4 },
-  { jointName: "right_ankle_roll_joint", label: "Right Ankle B", xPercent: 38.7, yPercent: 86.7 },
-
-  { jointName: "waist_yaw_joint", label: "Waist Yaw", xPercent: 49.2, yPercent: 41.2 },
-
-  { jointName: "left_shoulder_pitch_joint", label: "Left Shoulder Pitch", xPercent: 59.4, yPercent: 18.7 },
-  { jointName: "left_shoulder_roll_joint", label: "Left Shoulder Roll", xPercent: 65.7, yPercent: 20.6 },
-  { jointName: "left_shoulder_yaw_joint", label: "Left Shoulder Yaw", xPercent: 65.5, yPercent: 25.4 },
-  { jointName: "left_elbow_joint", label: "Left Elbow", xPercent: 66.3, yPercent: 36.6 },
-
-  { jointName: null, label: "Left Wrist — state only", xPercent: 66.3, yPercent: 42.5, stateOnly: true },
-
-  { jointName: "left_hip_roll_joint", label: "Left Hip Roll", xPercent: 59.8, yPercent: 48.3 },
-  { jointName: "left_hip_yaw_joint", label: "Left Hip Yaw", xPercent: 59.6, yPercent: 53.6 },
-  { jointName: "left_hip_pitch_joint", label: "Left Hip Pitch", xPercent: 59.6, yPercent: 58.1 },
-  { jointName: "left_knee_joint", label: "Left Knee", xPercent: 59.6, yPercent: 68.4 },
-  { jointName: "left_ankle_pitch_joint", label: "Left Ankle A", xPercent: 59.4, yPercent: 82.4 },
-  { jointName: "left_ankle_roll_joint", label: "Left Ankle B", xPercent: 59.4, yPercent: 86.7 },
-];
-
-
-function RobotJointImageSelector({
-  selectedJoint,
-  onSelectJoint,
-  drafts,
-  groupProgress,
-}: {
-  selectedJoint: string;
-  onSelectJoint: (jointName: string) => void;
-  drafts: Record<string, JointCalibrationDraft>;
-  groupProgress: Record<
-    CalibrationGroup,
-    {
-      verified: number;
-      total: number;
-    }
-  >;
-}) {
-  return (
-    <aside className="joint-cal-image-panel">
-
-      <div className="joint-cal-panel-title">
-        <span className="joint-cal-kicker">
-          JOINT MAP
-        </span>
-
-        <strong>
-          Click a joint point
-        </strong>
-      </div>
-
-
-      <div className="joint-cal-image-stage">
-
-        <img
-          className="joint-cal-joint-map-image"
-          src="/Robot%20Joint.png"
-          alt="Humanoid robot selectable joint map"
-          draggable={false}
-        />
-
-
-        {
-          JOINT_IMAGE_HOTSPOTS.map(
-            hotspot => {
-
-              const selected =
-                hotspot.jointName
-                ===
-                selectedJoint;
-
-              const verified =
-                hotspot.jointName
-                !==
-                null
-                &&
-                drafts[
-                  hotspot.jointName
-                ]?.jointVerified
-                ===
-                true;
-
-              const progressed =
-                hotspot.jointName
-                !==
-                null
-                &&
-                completedSteps(
-                  drafts[
-                    hotspot.jointName
-                  ]
-                )
-                  .some(
-                    Boolean
-                  );
-
-              const className = [
-                "joint-cal-image-hotspot",
-                selected
-                  ? "selected"
-                  : "",
-                verified
-                  ? "verified"
-                  : "",
-                progressed
-                  ? "progressed"
-                  : "",
-                hotspot.stateOnly
-                  ? "state-only"
-                  : "",
-              ]
-                .filter(
-                  Boolean
-                )
-                .join(
-                  " "
-                );
-
-              return (
-                <button
-                  key={
-                    hotspot.label
-                  }
-                  type="button"
-                  className={
-                    className
-                  }
-                  style={{
-                    left:
-                      `${hotspot.xPercent}%`,
-                    top:
-                      `${hotspot.yPercent}%`,
-                  }}
-                  disabled={
-                    hotspot.stateOnly
-                  }
-                  title={
-                    hotspot.stateOnly
-                      ? `${hotspot.label}; not a 23-command-joint calibration target`
-                      : `Select ${hotspot.label}`
-                  }
-                  aria-label={
-                    hotspot.stateOnly
-                      ? `${hotspot.label}, state only`
-                      : `Select ${hotspot.label}`
-                  }
-                  onClick={
-                    () => {
-
-                      if (
-                        hotspot.jointName
-                        ===
-                        null
-                      ) {
-                        return;
-                      }
-
-                      onSelectJoint(
-                        hotspot.jointName
-                      );
-                    }
-                  }
-                >
-                  <span />
-                </button>
-              );
-            },
-          )
-        }
-
-
-        <div className="joint-cal-image-selected-chip">
-          <span>
-            SELECTED
-          </span>
-
-          <strong>
-            {
-              COMMAND_JOINTS.find(
-                joint =>
-                  joint.name
-                  ===
-                  selectedJoint
-              )?.label
-              ??
-              selectedJoint
-            }
-          </strong>
-        </div>
-
-      </div>
-
-
-      <div className="joint-cal-image-legend">
-
-        <span>
-          <i className="selected" />
-          Selected
-        </span>
-
-        <span>
-          <i className="progressed" />
-          In progress
-        </span>
-
-        <span>
-          <i className="verified" />
-          Verified
-        </span>
-
-        <span>
-          <i className="state-only" />
-          State only
-        </span>
-
-      </div>
-
-
-      <div className="joint-cal-image-group-progress">
-
-        {
-          GROUPS.map(
-            group => {
-
-              const state =
-                groupProgress[
-                  group.key
-                ];
-
-              const percent =
-                state.total
-                >
-                0
-                  ?
-                  (
-                    state.verified
-                    /
-                    state.total
-                  )
-                  *
-                  100
-                  :
-                  0;
-
-              return (
-                <div
-                  key={
-                    group.key
-                  }
-                  className="joint-cal-image-group-row"
-                >
-                  <span>
-                    {
-                      group.label
-                    }
-                  </span>
-
-                  <div>
-                    <i
-                      style={{
-                        width:
-                          `${percent}%`,
-                      }}
-                    />
-                  </div>
-
-                  <small>
-                    {
-                      state.verified
-                    }
-                    /
-                    {
-                      state.total
-                    }
-                  </small>
-                </div>
-              );
-            },
-          )
-        }
-
-      </div>
-
-    </aside>
-  );
-}
-
-
-const STEPS: CalibrationStepDefinition[] = [
-  { key: "mapping", number: 1, title: "Motor Mapping", short: "MOTOR" },
-  { key: "direction", number: 2, title: "Direction", short: "DIR" },
-  { key: "zero", number: 3, title: "Mechanical Zero", short: "ZERO" },
-  { key: "minimum", number: 4, title: "Minimum Limit", short: "MIN" },
-  { key: "maximum", number: 5, title: "Maximum Limit", short: "MAX" },
-  { key: "validation", number: 6, title: "Validation", short: "TEST" },
-  { key: "verification", number: 7, title: "Verification", short: "VERIFY" },
-];
-
-
-function makeDraft(): JointCalibrationDraft {
-  return {
-    canInterface: "can0",
-    motorId: "",
-    mappingVerified: false,
-    observedDeltaRad: null,
-    direction: null,
-    directionVerified: false,
-    zeroOffsetRad: null,
-    zeroVerified: false,
-    mechanicalMinRad: null,
-    mechanicalMaxRad: null,
-    validationPassed: false,
-    jointVerified: false,
-  };
-}
-
-
-function initialDrafts(): Record<string, JointCalibrationDraft> {
-  return Object.fromEntries(
-    COMMAND_JOINTS.map(
-      joint => [
-        joint.name,
-        makeDraft(),
-      ],
-    ),
-  );
-}
-
-
-function canonicalJointName(value: string): string {
+function canonicalJointName(
+  value: string,
+): string {
   return value.endsWith("_joint")
     ? value.slice(0, -6)
     : value;
 }
 
 
-function finiteNumber(value: unknown): number | null {
+function finiteNumber(
+  value: unknown,
+): number | null {
   return (
     typeof value === "number"
     &&
@@ -499,8 +56,12 @@ function finiteNumber(value: unknown): number | null {
 }
 
 
-function fixed(value: unknown, digits = 4): string {
-  const number = finiteNumber(value);
+function fixed(
+  value: unknown,
+  digits = 4,
+): string {
+  const number =
+    finiteNumber(value);
 
   return number === null
     ? "—"
@@ -508,41 +69,40 @@ function fixed(value: unknown, digits = 4): string {
 }
 
 
-function completedSteps(draft: JointCalibrationDraft): boolean[] {
-  return [
-    draft.mappingVerified,
-    draft.directionVerified,
-    draft.zeroVerified,
-    draft.mechanicalMinRad !== null,
-    draft.mechanicalMaxRad !== null,
-    draft.validationPassed,
-    draft.jointVerified,
-  ];
-}
+function phaseLabel(
+  state: JointCalibrationState,
+): string {
+  switch (state.phase) {
+    case "NOT_STARTED":
+      return "NOT STARTED";
 
+    case "MOTOR_MAPPING":
+      return "MOTOR MAPPING";
 
-function stepUnlocked(
-  index: number,
-  draft: JointCalibrationDraft,
-): boolean {
-  if (index === 0) {
-    return true;
+    case "DIRECTION":
+      return "DIRECTION";
+
+    case "ZERO":
+      return "MECHANICAL ZERO";
+
+    case "MIN_LIMIT":
+      return "MIN LIMIT";
+
+    case "MAX_LIMIT":
+      return "MAX LIMIT";
+
+    case "VALIDATION":
+      return "VALIDATION";
+
+    case "READY_TO_VERIFY":
+      return "READY TO VERIFY";
+
+    case "VERIFIED":
+      return "VERIFIED";
+
+    case "ERROR":
+      return "ERROR";
   }
-
-  return completedSteps(draft)
-    .slice(0, index)
-    .every(Boolean);
-}
-
-
-function nextIncompleteStep(draft: JointCalibrationDraft): number {
-  const index =
-    completedSteps(draft)
-      .findIndex(item => !item);
-
-  return index < 0
-    ? STEPS.length - 1
-    : index;
 }
 
 
@@ -553,7 +113,7 @@ function ProgressBar({
   value: number;
   label: string;
 }) {
-  const safeValue =
+  const safe =
     Math.max(
       0,
       Math.min(
@@ -565,10 +125,12 @@ function ProgressBar({
   return (
     <div className="joint-cal-progress">
       <div className="joint-cal-progress-head">
-        <span>{label}</span>
+        <span>
+          {label}
+        </span>
 
         <strong>
-          {Math.round(safeValue)}%
+          {Math.round(safe)}%
         </strong>
       </div>
 
@@ -576,7 +138,7 @@ function ProgressBar({
         <div
           className="joint-cal-progress-value"
           style={{
-            width: `${safeValue}%`,
+            width: `${safe}%`,
           }}
         />
       </div>
@@ -592,54 +154,93 @@ export function JointCalibrationPrototype({
   telemetry: Telemetry;
   children?: ReactNode;
 }) {
-  const [drafts, setDrafts] =
-    useState<Record<string, JointCalibrationDraft>>(
-      initialDrafts,
+  const [
+    states,
+    setStates,
+  ] =
+    useState<
+      Record<
+        string,
+        JointCalibrationState
+      >
+    >(
+      createAllCalibrationStates,
     );
 
-  const [selectedJoint, setSelectedJoint] =
+  const [
+    selectedJoint,
+    setSelectedJoint,
+  ] =
     useState(
       COMMAND_JOINTS[0].name,
     );
 
-  const [activeStep, setActiveStep] =
+  const [
+    activeStep,
+    setActiveStep,
+  ] =
     useState(0);
 
-  const [mockMinCapture, setMockMinCapture] =
+  const [
+    mockRawZero,
+    setMockRawZero,
+  ] =
+    useState(0);
+
+  const [
+    mockMin,
+    setMockMin,
+  ] =
     useState(-1.0);
 
-  const [mockMaxCapture, setMockMaxCapture] =
+  const [
+    mockMax,
+    setMockMax,
+  ] =
     useState(1.0);
 
-  const selectedDefinition =
+  const [
+    mockValidationError,
+    setMockValidationError,
+  ] =
+    useState(0.004);
+
+  const definition =
     COMMAND_JOINTS.find(
       joint =>
-        joint.name === selectedJoint,
+        joint.name
+        ===
+        selectedJoint,
     )
     ??
     COMMAND_JOINTS[0];
 
-  const draft =
-    drafts[selectedDefinition.name];
+  const state =
+    states[
+      definition.name
+    ];
 
   const telemetryJoint =
     telemetry.joints.find(
       joint =>
-        canonicalJointName(joint.name)
+        canonicalJointName(
+          joint.name,
+        )
         ===
-        canonicalJointName(selectedDefinition.name),
+        canonicalJointName(
+          definition.name,
+        ),
     );
 
-  const rawPositionRad =
-    finiteNumber(telemetryJoint?.q)
-    ??
-    0;
-
   const qActual =
-    finiteNumber(telemetryJoint?.q);
+    finiteNumber(
+      telemetryJoint?.q,
+    );
 
   const qDesired =
-    finiteNumber(telemetryJoint?.q_des);
+    finiteNumber(
+      telemetryJoint?.q_des,
+    );
 
   const qError =
     (
@@ -647,110 +248,63 @@ export function JointCalibrationPrototype({
       &&
       qDesired !== null
     )
-      ? qDesired - qActual
-      : null;
+      ?
+      qDesired - qActual
+      :
+      null;
 
   const velocity =
-    finiteNumber(telemetryJoint?.dq);
+    finiteNumber(
+      telemetryJoint?.dq,
+    );
 
   const temperature =
-    finiteNumber(telemetryJoint?.temperature);
+    finiteNumber(
+      telemetryJoint?.temperature,
+    );
 
-  const stepFlags =
-    completedSteps(draft);
+  const completeFlags =
+    completedStepFlags(
+      state,
+    );
 
   const completedCount =
-    stepFlags.filter(Boolean).length;
-
-  const selectedProgress =
-    (
-      completedCount
-      /
-      STEPS.length
-    )
-    *
-    100;
-
-  const verifiedJointCount =
-    Object.values(drafts)
-      .filter(
-        value =>
-          value.jointVerified,
-      )
+    completeFlags
+      .filter(Boolean)
       .length;
 
-  const wholeRobotProgress =
+  const jointProgress =
+    stateProgressPercent(
+      state,
+    );
+
+  const verifiedCount =
+    verifiedJointCount(
+      states,
+    );
+
+  const robotProgress =
     (
-      verifiedJointCount
+      verifiedCount
       /
       COMMAND_JOINTS.length
     )
     *
     100;
 
-  useEffect(
-    () => {
-      setActiveStep(
-        nextIncompleteStep(draft),
-      );
-    },
-    [
-      selectedJoint,
-    ],
-  );
-
-  const updateDraft = (
-    patch: Partial<JointCalibrationDraft>,
-  ) => {
-    setDrafts(
-      previous => ({
-        ...previous,
-
-        [selectedDefinition.name]: {
-          ...previous[selectedDefinition.name],
-          ...patch,
-        },
-      }),
-    );
-  };
-
-  const advance = (
-    fromIndex: number,
-  ) => {
-    setActiveStep(
-      Math.min(
-        STEPS.length - 1,
-        fromIndex + 1,
-      ),
-    );
-  };
-
-  const resetSelectedJoint =
-    () => {
-      setDrafts(
-        previous => ({
-          ...previous,
-          [selectedDefinition.name]:
-            makeDraft(),
-        }),
-      );
-
-      setActiveStep(0);
-      setMockMinCapture(-1.0);
-      setMockMaxCapture(1.0);
-    };
-
   const groupProgress =
     useMemo(
       () => {
         return Object.fromEntries(
-          GROUPS.map(
+          GROUP_LABELS.map(
             group => {
-              const names =
+              const groupNames =
                 COMMAND_JOINTS
                   .filter(
                     joint =>
-                      joint.group === group.key,
+                      joint.group
+                      ===
+                      group.key,
                   )
                   .map(
                     joint =>
@@ -758,37 +312,152 @@ export function JointCalibrationPrototype({
                   );
 
               const verified =
-                names.filter(
+                groupNames.filter(
                   name =>
-                    drafts[name].jointVerified,
-                ).length;
+                    states[name].verified,
+                )
+                  .length;
 
               return [
                 group.key,
                 {
                   verified,
-                  total: names.length,
+                  total:
+                    groupNames.length,
                 },
               ];
             },
           ),
-        ) as Record<
-          CalibrationGroup,
-          {
-            verified: number;
-            total: number;
-          }
-        >;
+        );
       },
       [
-        drafts,
+        states,
       ],
     );
 
-  const renderStepContent =
+  const updateState = (
+    updater:
+      (
+        current:
+          JointCalibrationState,
+      ) =>
+        JointCalibrationState,
+  ) => {
+    setStates(
+      previous => {
+        const current =
+          previous[
+            definition.name
+          ];
+
+        const next =
+          updater(current);
+
+        const invariantError =
+          validateStateInvariant(
+            next,
+          );
+
+        return {
+          ...previous,
+
+          [definition.name]:
+            invariantError
+              ?
+              {
+                ...next,
+                phase: "ERROR",
+                error:
+                  invariantError,
+              }
+              :
+              {
+                ...next,
+                error: null,
+              },
+        };
+      },
+    );
+  };
+
+  const goToNextStep = (
+    nextPhase:
+      JointCalibrationState["phase"],
+    nextIndex: number,
+  ) => {
+    updateState(
+      current => ({
+        ...current,
+        phase:
+          nextPhase,
+      }),
+    );
+
+    setActiveStep(
+      nextIndex,
+    );
+  };
+
+  const selectJoint = (
+    jointName: string,
+  ) => {
+    const nextState =
+      states[
+        jointName
+      ];
+
+    setSelectedJoint(
+      jointName,
+    );
+
+    setActiveStep(
+      phaseStepIndex(
+        nextState.phase,
+      ),
+    );
+  };
+
+  const resetSelectedJoint =
     () => {
-      switch (STEPS[activeStep].key) {
-        case "mapping":
+      setStates(
+        previous => ({
+          ...previous,
+
+          [definition.name]:
+            createJointCalibrationState(
+              definition.name,
+            ),
+        }),
+      );
+
+      setActiveStep(0);
+      setMockRawZero(0);
+      setMockMin(-1.0);
+      setMockMax(1.0);
+      setMockValidationError(0.004);
+  };
+
+  const resetAll =
+    () => {
+      setStates(
+        createAllCalibrationStates(),
+      );
+
+      setSelectedJoint(
+        COMMAND_JOINTS[0].name,
+      );
+
+      setActiveStep(0);
+      setMockRawZero(0);
+      setMockMin(-1.0);
+      setMockMax(1.0);
+      setMockValidationError(0.004);
+    };
+
+  const renderCurrentStep =
+    () => {
+      switch (activeStep) {
+        case 0:
           return (
             <div className="joint-cal-step-content">
               <div className="joint-cal-step-copy">
@@ -797,33 +466,58 @@ export function JointCalibrationPrototype({
                 </span>
 
                 <h3>
-                  Identify and map the actuator
+                  Verify motor mapping
                 </h3>
 
                 <p>
-                  Bind the selected ROS joint to
-                  one ENCOS actuator. This prototype
-                  validates the Dashboard workflow
-                  only and does not access CAN.
+                  Select the CAN interface and motor ID.
+                  This is prototype state only and does
+                  not access physical CAN hardware.
                 </p>
               </div>
 
               <div className="joint-cal-form-grid">
                 <label>
-                  <span>CAN interface</span>
+                  <span>
+                    CAN interface
+                  </span>
 
                   <select
-                    value={draft.canInterface}
+                    value={
+                      state.motorMapping.canInterface
+                      ??
+                      ""
+                    }
                     onChange={
-                      event =>
-                        updateDraft({
-                          canInterface:
-                            event.target.value === "can1"
-                              ? "can1"
-                              : "can0",
-                        })
+                      event => {
+                        const value =
+                          event.target.value;
+
+                        updateState(
+                          current => ({
+                            ...current,
+                            phase:
+                              "MOTOR_MAPPING",
+
+                            motorMapping: {
+                              ...current.motorMapping,
+
+                              canInterface:
+                                value === "can1"
+                                  ? "can1"
+                                  : value === "can0"
+                                    ? "can0"
+                                    : null,
+                            },
+                          }),
+                        );
+                      }
                     }
                   >
+                    <option value="">
+                      Select…
+                    </option>
+
                     <option value="can0">
                       can0
                     </option>
@@ -835,62 +529,83 @@ export function JointCalibrationPrototype({
                 </label>
 
                 <label>
-                  <span>Motor ID</span>
+                  <span>
+                    Motor ID
+                  </span>
 
                   <input
-                    value={draft.motorId}
-                    placeholder="01"
-                    inputMode="numeric"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={
+                      state.motorMapping.motorId
+                      ??
+                      ""
+                    }
                     onChange={
-                      event =>
-                        updateDraft({
-                          motorId:
-                            event.target.value,
-                        })
+                      event => {
+                        const raw =
+                          event.target.value;
+
+                        const value =
+                          raw === ""
+                            ? null
+                            : Number(raw);
+
+                        updateState(
+                          current => ({
+                            ...current,
+                            phase:
+                              "MOTOR_MAPPING",
+
+                            motorMapping: {
+                              ...current.motorMapping,
+
+                              motorId:
+                                value !== null
+                                &&
+                                Number.isInteger(value)
+                                &&
+                                value >= 0
+                                  ? value
+                                  : null,
+                            },
+                          }),
+                        );
+                      }
                     }
                   />
                 </label>
-              </div>
-
-              <div className="joint-cal-readout-row">
-                <div>
-                  <span>Raw position</span>
-                  <strong>
-                    {fixed(rawPositionRad, 6)} rad
-                  </strong>
-                </div>
-
-                <div>
-                  <span>Feedback</span>
-                  <strong
-                    className={
-                      telemetryJoint
-                        ? "is-good"
-                        : "is-muted"
-                    }
-                  >
-                    {
-                      telemetryJoint
-                        ? "LIVE"
-                        : "NOT AVAILABLE"
-                    }
-                  </strong>
-                </div>
               </div>
 
               <button
                 type="button"
                 className="joint-cal-primary-action"
                 disabled={
-                  draft.motorId.trim().length === 0
+                  state.motorMapping.canInterface
+                  ===
+                  null
+                  ||
+                  state.motorMapping.motorId
+                  ===
+                  null
                 }
                 onClick={
                   () => {
-                    updateDraft({
-                      mappingVerified: true,
-                    });
+                    updateState(
+                      current => ({
+                        ...current,
+                        phase:
+                          "DIRECTION",
 
-                    advance(0);
+                        motorMapping: {
+                          ...current.motorMapping,
+                          verified: true,
+                        },
+                      }),
+                    );
+
+                    setActiveStep(1);
                   }
                 }
               >
@@ -899,7 +614,7 @@ export function JointCalibrationPrototype({
             </div>
           );
 
-        case "direction":
+        case 1:
           return (
             <div className="joint-cal-step-content">
               <div className="joint-cal-step-copy">
@@ -908,15 +623,13 @@ export function JointCalibrationPrototype({
                 </span>
 
                 <h3>
-                  Verify positive joint direction
+                  Verify positive direction
                 </h3>
 
                 <p>
-                  The final hardware implementation
-                  will use a small controlled positive
-                  displacement. For now, choose the
-                  simulated encoder response to verify
-                  the decision logic.
+                  Simulate the encoder delta produced
+                  by a future small positive ROS-space
+                  test motion. No motor command is sent.
                 </p>
               </div>
 
@@ -924,17 +637,38 @@ export function JointCalibrationPrototype({
                 <button
                   type="button"
                   className={
-                    draft.observedDeltaRad !== null
+                    state.direction.observedDeltaRad
+                    !==
+                    null
                     &&
-                    draft.observedDeltaRad > 0
-                      ? "selected"
-                      : ""
+                    state.direction.observedDeltaRad
+                    >
+                    0
+                      ?
+                      "selected"
+                      :
+                      ""
                   }
                   onClick={
-                    () =>
-                      updateDraft({
-                        observedDeltaRad: +0.00175,
-                      })
+                    () => {
+                      updateState(
+                        current => ({
+                          ...current,
+                          phase:
+                            "DIRECTION",
+
+                          direction: {
+                            ...current.direction,
+                            observedDeltaRad:
+                              0.00175,
+                            sign:
+                              1,
+                            verified:
+                              false,
+                          },
+                        }),
+                      );
+                    }
                   }
                 >
                   Simulate + encoder delta
@@ -943,17 +677,38 @@ export function JointCalibrationPrototype({
                 <button
                   type="button"
                   className={
-                    draft.observedDeltaRad !== null
+                    state.direction.observedDeltaRad
+                    !==
+                    null
                     &&
-                    draft.observedDeltaRad < 0
-                      ? "selected"
-                      : ""
+                    state.direction.observedDeltaRad
+                    <
+                    0
+                      ?
+                      "selected"
+                      :
+                      ""
                   }
                   onClick={
-                    () =>
-                      updateDraft({
-                        observedDeltaRad: -0.00175,
-                      })
+                    () => {
+                      updateState(
+                        current => ({
+                          ...current,
+                          phase:
+                            "DIRECTION",
+
+                          direction: {
+                            ...current.direction,
+                            observedDeltaRad:
+                              -0.00175,
+                            sign:
+                              -1,
+                            verified:
+                              false,
+                          },
+                        }),
+                      );
+                    }
                   }
                 >
                   Simulate − encoder delta
@@ -962,19 +717,29 @@ export function JointCalibrationPrototype({
 
               <div className="joint-cal-readout-row">
                 <div>
-                  <span>Observed Δ</span>
+                  <span>
+                    Observed delta
+                  </span>
+
                   <strong>
                     {
-                      draft.observedDeltaRad === null
-                        ? "—"
+                      state.direction.observedDeltaRad
+                      ===
+                      null
+                        ?
+                        "—"
                         :
                         `${
-                          draft.observedDeltaRad >= 0
-                            ? "+"
-                            : ""
+                          state.direction.observedDeltaRad
+                          >=
+                          0
+                            ?
+                            "+"
+                            :
+                            ""
                         }${
                           fixed(
-                            draft.observedDeltaRad,
+                            state.direction.observedDeltaRad,
                             5,
                           )
                         } rad`
@@ -983,15 +748,19 @@ export function JointCalibrationPrototype({
                 </div>
 
                 <div>
-                  <span>Derived direction</span>
+                  <span>
+                    Derived direction
+                  </span>
+
                   <strong>
                     {
-                      draft.observedDeltaRad === null
-                        ? "UNKNOWN"
+                      state.direction.sign
+                      ===
+                      null
+                        ?
+                        "UNKNOWN"
                         :
-                        draft.observedDeltaRad >= 0
-                          ? "+1"
-                          : "-1"
+                        state.direction.sign
                     }
                   </strong>
                 </div>
@@ -1001,27 +770,27 @@ export function JointCalibrationPrototype({
                 type="button"
                 className="joint-cal-primary-action"
                 disabled={
-                  draft.observedDeltaRad === null
+                  state.direction.sign
+                  ===
+                  null
                 }
                 onClick={
                   () => {
-                    const direction: 1 | -1 =
-                      (
-                        draft.observedDeltaRad
-                        ??
-                        0
-                      )
-                      >=
-                      0
-                        ? 1
-                        : -1;
+                    updateState(
+                      current => ({
+                        ...current,
+                        phase:
+                          "ZERO",
 
-                    updateDraft({
-                      direction,
-                      directionVerified: true,
-                    });
+                        direction: {
+                          ...current.direction,
+                          verified:
+                            true,
+                        },
+                      }),
+                    );
 
-                    advance(1);
+                    setActiveStep(2);
                   }
                 }
               >
@@ -1030,7 +799,7 @@ export function JointCalibrationPrototype({
             </div>
           );
 
-        case "zero":
+        case 2:
           return (
             <div className="joint-cal-step-content">
               <div className="joint-cal-step-copy">
@@ -1043,54 +812,72 @@ export function JointCalibrationPrototype({
                 </h3>
 
                 <p>
-                  At the mechanical reference pose,
-                  the Dashboard computes the ROS
-                  zero offset using
+                  Prototype the zero transform:
                   q_ros = s·q_motor + b.
                 </p>
               </div>
 
-              <div className="joint-cal-zero-equation">
+              <label className="joint-cal-single-field">
                 <span>
-                  q<sub>ROS</sub>
+                  Simulated raw motor position
                 </span>
 
-                <b>=</b>
-
-                <span>
-                  s · q<sub>motor</sub> + b
-                </span>
-              </div>
-
-              <div className="joint-cal-readout-row three">
                 <div>
-                  <span>Direction s</span>
-                  <strong>
-                    {draft.direction ?? "—"}
-                  </strong>
+                  <input
+                    type="number"
+                    step="0.001"
+                    value={
+                      mockRawZero
+                    }
+                    onChange={
+                      event =>
+                        setMockRawZero(
+                          Number(
+                            event.target.value,
+                          ),
+                        )
+                    }
+                  />
+
+                  <em>
+                    rad
+                  </em>
                 </div>
+              </label>
 
+              <div className="joint-cal-readout-row">
                 <div>
-                  <span>Raw q</span>
-                  <strong>
-                    {fixed(rawPositionRad, 6)}
-                  </strong>
-                </div>
+                  <span>
+                    Direction s
+                  </span>
 
-                <div>
-                  <span>Proposed b</span>
                   <strong>
                     {
-                      draft.direction === null
-                        ? "—"
+                      state.direction.sign
+                      ??
+                      "—"
+                    }
+                  </strong>
+                </div>
+
+                <div>
+                  <span>
+                    Proposed offset b
+                  </span>
+
+                  <strong>
+                    {
+                      state.direction.sign
+                      ===
+                      null
+                        ?
+                        "—"
                         :
                         fixed(
-                          0
-                          -
-                          (
-                            draft.direction
+                          -(
+                            state.direction.sign
                             *
-                            rawPositionRad
+                            mockRawZero
                           ),
                           6,
                         )
@@ -1103,29 +890,51 @@ export function JointCalibrationPrototype({
                 type="button"
                 className="joint-cal-primary-action"
                 disabled={
-                  draft.direction === null
+                  state.direction.sign
+                  ===
+                  null
+                  ||
+                  !Number.isFinite(
+                    mockRawZero,
+                  )
                 }
                 onClick={
                   () => {
+                    const sign =
+                      state.direction.sign;
+
                     if (
-                      draft.direction === null
+                      sign
+                      ===
+                      null
                     ) {
                       return;
                     }
 
-                    updateDraft({
-                      zeroOffsetRad:
-                        0
-                        -
-                        (
-                          draft.direction
-                          *
-                          rawPositionRad
-                        ),
-                      zeroVerified: true,
-                    });
+                    updateState(
+                      current => ({
+                        ...current,
+                        phase:
+                          "MIN_LIMIT",
 
-                    advance(2);
+                        zero: {
+                          rawPositionRad:
+                            mockRawZero,
+
+                          offsetRad:
+                            -(
+                              sign
+                              *
+                              mockRawZero
+                            ),
+
+                          verified:
+                            true,
+                        },
+                      }),
+                    );
+
+                    setActiveStep(3);
                   }
                 }
               >
@@ -1134,7 +943,7 @@ export function JointCalibrationPrototype({
             </div>
           );
 
-        case "minimum":
+        case 3:
           return (
             <div className="joint-cal-step-content">
               <div className="joint-cal-step-copy">
@@ -1143,28 +952,31 @@ export function JointCalibrationPrototype({
                 </span>
 
                 <h3>
-                  Capture minimum joint position
+                  Capture minimum limit
                 </h3>
 
                 <p>
-                  This prototype uses a simulated
-                  position field so we can confirm
-                  the calibration workflow without
-                  moving physical hardware.
+                  Enter a simulated measured minimum.
+                  Physical limit discovery is not
+                  performed in this Dashboard phase.
                 </p>
               </div>
 
               <label className="joint-cal-single-field">
-                <span>Prototype capture position</span>
+                <span>
+                  Simulated mechanical minimum
+                </span>
 
                 <div>
                   <input
                     type="number"
                     step="0.01"
-                    value={mockMinCapture}
+                    value={
+                      mockMin
+                    }
                     onChange={
                       event =>
-                        setMockMinCapture(
+                        setMockMin(
                           Number(
                             event.target.value,
                           ),
@@ -1172,7 +984,9 @@ export function JointCalibrationPrototype({
                     }
                   />
 
-                  <em>rad</em>
+                  <em>
+                    rad
+                  </em>
                 </div>
               </label>
 
@@ -1180,16 +994,36 @@ export function JointCalibrationPrototype({
                 type="button"
                 className="joint-cal-primary-action"
                 disabled={
-                  !Number.isFinite(mockMinCapture)
+                  !Number.isFinite(
+                    mockMin,
+                  )
                 }
                 onClick={
                   () => {
-                    updateDraft({
-                      mechanicalMinRad:
-                        mockMinCapture,
-                    });
+                    updateState(
+                      current => ({
+                        ...current,
+                        phase:
+                          "MAX_LIMIT",
 
-                    advance(3);
+                        limits: {
+                          ...current.limits,
+
+                          mechanicalMinRad:
+                            mockMin,
+
+                          operatingMinRad:
+                            mockMin
+                            +
+                            0.05,
+
+                          minVerified:
+                            true,
+                        },
+                      }),
+                    );
+
+                    setActiveStep(4);
                   }
                 }
               >
@@ -1198,7 +1032,7 @@ export function JointCalibrationPrototype({
             </div>
           );
 
-        case "maximum":
+        case 4:
           return (
             <div className="joint-cal-step-content">
               <div className="joint-cal-step-copy">
@@ -1207,27 +1041,30 @@ export function JointCalibrationPrototype({
                 </span>
 
                 <h3>
-                  Capture maximum joint position
+                  Capture maximum limit
                 </h3>
 
                 <p>
-                  The hardware stage will capture
-                  the live calibrated joint position.
-                  Here we validate range logic only.
+                  The prototype enforces
+                  mechanical minimum &lt; maximum.
                 </p>
               </div>
 
               <label className="joint-cal-single-field">
-                <span>Prototype capture position</span>
+                <span>
+                  Simulated mechanical maximum
+                </span>
 
                 <div>
                   <input
                     type="number"
                     step="0.01"
-                    value={mockMaxCapture}
+                    value={
+                      mockMax
+                    }
                     onChange={
                       event =>
-                        setMockMaxCapture(
+                        setMockMax(
                           Number(
                             event.target.value,
                           ),
@@ -1235,21 +1072,24 @@ export function JointCalibrationPrototype({
                     }
                   />
 
-                  <em>rad</em>
+                  <em>
+                    rad
+                  </em>
                 </div>
               </label>
 
               {
-                draft.mechanicalMinRad !== null
+                state.limits.mechanicalMinRad
+                !==
+                null
                 &&
-                Number.isFinite(mockMaxCapture)
-                &&
-                mockMaxCapture <= draft.mechanicalMinRad
+                mockMax
+                <=
+                state.limits.mechanicalMinRad
                 &&
                 (
                   <div className="joint-cal-inline-error">
-                    Maximum must be greater than
-                    the captured minimum.
+                    Maximum must be greater than minimum.
                   </div>
                 )
               }
@@ -1258,20 +1098,44 @@ export function JointCalibrationPrototype({
                 type="button"
                 className="joint-cal-primary-action"
                 disabled={
-                  !Number.isFinite(mockMaxCapture)
+                  !Number.isFinite(
+                    mockMax,
+                  )
                   ||
-                  draft.mechanicalMinRad === null
+                  state.limits.mechanicalMinRad
+                  ===
+                  null
                   ||
-                  mockMaxCapture <= draft.mechanicalMinRad
+                  mockMax
+                  <=
+                  state.limits.mechanicalMinRad
                 }
                 onClick={
                   () => {
-                    updateDraft({
-                      mechanicalMaxRad:
-                        mockMaxCapture,
-                    });
+                    updateState(
+                      current => ({
+                        ...current,
+                        phase:
+                          "VALIDATION",
 
-                    advance(4);
+                        limits: {
+                          ...current.limits,
+
+                          mechanicalMaxRad:
+                            mockMax,
+
+                          operatingMaxRad:
+                            mockMax
+                            -
+                            0.05,
+
+                          maxVerified:
+                            true,
+                        },
+                      }),
+                    );
+
+                    setActiveStep(5);
                   }
                 }
               >
@@ -1280,41 +1144,7 @@ export function JointCalibrationPrototype({
             </div>
           );
 
-        case "validation": {
-          const rangeValid =
-            draft.mechanicalMinRad !== null
-            &&
-            draft.mechanicalMaxRad !== null
-            &&
-            draft.mechanicalMinRad
-            <
-            draft.mechanicalMaxRad;
-
-          const checks = [
-            {
-              label: "Motor mapping",
-              ok: draft.mappingVerified,
-            },
-            {
-              label: "Direction",
-              ok: draft.directionVerified,
-            },
-            {
-              label: "Mechanical zero",
-              ok: draft.zeroVerified,
-            },
-            {
-              label: "Mechanical range",
-              ok: rangeValid,
-            },
-          ];
-
-          const ready =
-            checks.every(
-              item =>
-                item.ok,
-            );
-
+        case 5:
           return (
             <div className="joint-cal-step-content">
               <div className="joint-cal-step-copy">
@@ -1323,63 +1153,162 @@ export function JointCalibrationPrototype({
                 </span>
 
                 <h3>
-                  Validate calibration logic
+                  Run simulated validation
                 </h3>
 
                 <p>
-                  This prototype validates the
-                  captured relationship and range.
-                  Real motion validation will be
-                  connected later.
+                  Validate the complete captured
+                  relationship before verification.
                 </p>
               </div>
 
-              <div className="joint-cal-check-list">
-                {
-                  checks.map(
-                    item => (
-                      <div
-                        key={item.label}
-                        className={
-                          item.ok
-                            ? "pass"
-                            : ""
-                        }
-                      >
-                        <span>
-                          {item.ok ? "✓" : "○"}
-                        </span>
+              <div className="joint-cal-validation-grid">
+                <div>
+                  <span>
+                    Mapping
+                  </span>
 
-                        <strong>
-                          {item.label}
-                        </strong>
-                      </div>
-                    ),
-                  )
-                }
+                  <strong>
+                    {
+                      state.motorMapping.verified
+                        ?
+                        "PASS"
+                        :
+                        "WAIT"
+                    }
+                  </strong>
+                </div>
+
+                <div>
+                  <span>
+                    Direction
+                  </span>
+
+                  <strong>
+                    {
+                      state.direction.verified
+                        ?
+                        "PASS"
+                        :
+                        "WAIT"
+                    }
+                  </strong>
+                </div>
+
+                <div>
+                  <span>
+                    Zero
+                  </span>
+
+                  <strong>
+                    {
+                      state.zero.verified
+                        ?
+                        "PASS"
+                        :
+                        "WAIT"
+                    }
+                  </strong>
+                </div>
+
+                <div>
+                  <span>
+                    Limits
+                  </span>
+
+                  <strong>
+                    {
+                      state.limits.minVerified
+                      &&
+                      state.limits.maxVerified
+                        ?
+                        "PASS"
+                        :
+                        "WAIT"
+                    }
+                  </strong>
+                </div>
               </div>
+
+              <label className="joint-cal-single-field">
+                <span>
+                  Simulated maximum tracking error
+                </span>
+
+                <div>
+                  <input
+                    type="number"
+                    step="0.001"
+                    min="0"
+                    value={
+                      mockValidationError
+                    }
+                    onChange={
+                      event =>
+                        setMockValidationError(
+                          Number(
+                            event.target.value,
+                          ),
+                        )
+                    }
+                  />
+
+                  <em>
+                    rad
+                  </em>
+                </div>
+              </label>
 
               <button
                 type="button"
                 className="joint-cal-primary-action"
-                disabled={!ready}
+                disabled={
+                  !state.motorMapping.verified
+                  ||
+                  !state.direction.verified
+                  ||
+                  !state.zero.verified
+                  ||
+                  !state.limits.minVerified
+                  ||
+                  !state.limits.maxVerified
+                  ||
+                  !Number.isFinite(
+                    mockValidationError,
+                  )
+                  ||
+                  mockValidationError
+                  <
+                  0
+                }
                 onClick={
                   () => {
-                    updateDraft({
-                      validationPassed: true,
-                    });
+                    updateState(
+                      current => ({
+                        ...current,
+                        phase:
+                          "READY_TO_VERIFY",
 
-                    advance(5);
+                        validation: {
+                          passed:
+                            true,
+
+                          maxErrorRad:
+                            mockValidationError,
+                        },
+                      }),
+                    );
+
+                    setActiveStep(6);
                   }
                 }
               >
-                RUN UI VALIDATION
+                RUN SIMULATED VALIDATION
               </button>
             </div>
           );
-        }
 
-        case "verification":
+        case 6:
           return (
             <div className="joint-cal-step-content">
               <div className="joint-cal-step-copy">
@@ -1388,69 +1317,90 @@ export function JointCalibrationPrototype({
                 </span>
 
                 <h3>
-                  Verify joint calibration
+                  Verify joint
                 </h3>
 
                 <p>
-                  Verification is intentionally
-                  separate from measurement.
-                  Saving values alone must not make
-                  a joint qualified.
+                  Verification is a separate operator
+                  action. Capturing data alone does
+                  not qualify a joint.
                 </p>
               </div>
 
               <div className="joint-cal-verification-summary">
-                <div>
-                  <span>Motor mapping</span>
-                  <strong>✓</strong>
-                </div>
+                {
+                  [
+                    ["Mapping", state.motorMapping.verified],
+                    ["Direction", state.direction.verified],
+                    ["Zero", state.zero.verified],
+                    ["Minimum", state.limits.minVerified],
+                    ["Maximum", state.limits.maxVerified],
+                    ["Validation", state.validation.passed],
+                  ]
+                    .map(
+                      (
+                        [
+                          label,
+                          ok,
+                        ],
+                      ) => (
+                        <div
+                          key={
+                            String(label)
+                          }
+                        >
+                          <span>
+                            {label}
+                          </span>
 
-                <div>
-                  <span>Direction</span>
-                  <strong>✓</strong>
-                </div>
-
-                <div>
-                  <span>Zero</span>
-                  <strong>✓</strong>
-                </div>
-
-                <div>
-                  <span>Limits</span>
-                  <strong>✓</strong>
-                </div>
-
-                <div>
-                  <span>Validation</span>
-                  <strong>
-                    {
-                      draft.validationPassed
-                        ? "✓"
-                        : "○"
-                    }
-                  </strong>
-                </div>
+                          <strong>
+                            {
+                              ok
+                                ?
+                                "✓"
+                                :
+                                "○"
+                            }
+                          </strong>
+                        </div>
+                      ),
+                    )
+                }
               </div>
 
               <button
                 type="button"
                 className="joint-cal-primary-action"
-                disabled={!draft.validationPassed}
+                disabled={
+                  !state.validation.passed
+                }
                 onClick={
-                  () =>
-                    updateDraft({
-                      jointVerified: true,
-                    })
+                  () => {
+                    updateState(
+                      current => ({
+                        ...current,
+                        phase:
+                          "VERIFIED",
+                        verified:
+                          true,
+                      }),
+                    );
+                  }
                 }
               >
                 {
-                  draft.jointVerified
-                    ? "JOINT VERIFIED"
-                    : "VERIFY JOINT"
+                  state.verified
+                    ?
+                    "JOINT VERIFIED"
+                    :
+                    "VERIFY JOINT"
                 }
               </button>
             </div>
           );
+
+        default:
+          return null;
       }
     };
 
@@ -1460,27 +1410,28 @@ export function JointCalibrationPrototype({
       <section className="joint-cal-prototype-banner">
         <div>
           <span className="joint-cal-kicker">
-            DASHBOARD-FIRST PROTOTYPE
+            MOCK CALIBRATION STATE MACHINE
           </span>
 
           <strong>
-            Motor calibration workflow
+            Workflow logic prototype
           </strong>
         </div>
 
         <p>
-          UI logic only · simulated calibration
-          decisions · no physical motor command
+          {CALIBRATION_CONTRACT_VERSION}{" · Browser-local state · no physical motor output"}
         </p>
       </section>
 
 
       <section className="joint-cal-global-progress">
         <div>
-          <span>ROBOT CALIBRATION</span>
+          <span>
+            ROBOT CALIBRATION
+          </span>
 
           <strong>
-            {verifiedJointCount}
+            {verifiedCount}
             {" / "}
             {COMMAND_JOINTS.length}
             {" joints"}
@@ -1490,47 +1441,90 @@ export function JointCalibrationPrototype({
         <div className="joint-cal-global-track">
           <div
             style={{
-              width: `${wholeRobotProgress}%`,
+              width:
+                `${robotProgress}%`,
             }}
           />
         </div>
       </section>
 
 
+      <section className="joint-cal-group-summary">
+        {
+          GROUP_LABELS.map(
+            group => {
+              const progress =
+                groupProgress[
+                  group.key
+                ] as
+                  {
+                    verified: number;
+                    total: number;
+                  };
+
+              return (
+                <div
+                  key={
+                    group.key
+                  }
+                >
+                  <span>
+                    {group.label}
+                  </span>
+
+                  <div>
+                    <i
+                      style={{
+                        width:
+                          `${
+                            progress.total
+                            >
+                            0
+                              ?
+                              (
+                                progress.verified
+                                /
+                                progress.total
+                              )
+                              *
+                              100
+                              :
+                              0
+                          }%`,
+                      }}
+                    />
+                  </div>
+
+                  <small>
+                    {progress.verified}
+                    /
+                    {progress.total}
+                  </small>
+                </div>
+              );
+            },
+          )
+        }
+      </section>
+
+
       <div className="joint-cal-main-grid">
-        <RobotJointImageSelector
+
+        <RobotJointImageSelectorV2
           selectedJoint={
-            selectedDefinition.name
+            definition.name
           }
           drafts={
-            drafts
-          }
-          groupProgress={
-            groupProgress
+            states
           }
           onSelectJoint={
-            jointName => {
-
-              const nextDraft =
-                drafts[
-                  jointName
-                ];
-
-              setSelectedJoint(
-                jointName
-              );
-
-              setActiveStep(
-                nextIncompleteStep(
-                  nextDraft
-                )
-              );
-            }
+            selectJoint
           }
         />
 
 
-<main className="joint-cal-workspace">
+        <main className="joint-cal-workspace">
+
           <header className="joint-cal-selected-header">
             <div>
               <span className="joint-cal-kicker">
@@ -1538,11 +1532,15 @@ export function JointCalibrationPrototype({
               </span>
 
               <h2>
-                {selectedDefinition.label}
+                {
+                  definition.label
+                }
               </h2>
 
               <small>
-                {selectedDefinition.name}
+                {
+                  definition.name
+                }
               </small>
             </div>
 
@@ -1553,68 +1551,114 @@ export function JointCalibrationPrototype({
               </strong>
 
               <span>
-                calibration steps
+                {
+                  phaseLabel(
+                    state,
+                  )
+                }
               </span>
             </div>
           </header>
 
+
           <ProgressBar
-            value={selectedProgress}
+            value={
+              jointProgress
+            }
             label="Selected joint progress"
           />
 
+
           <div className="joint-cal-stepper">
             {
-              STEPS.map(
+              STEP_TITLES.map(
                 (
-                  step,
+                  title,
                   index,
                 ) => {
                   const done =
-                    stepFlags[index];
+                    completeFlags[
+                      index
+                    ];
 
                   const unlocked =
-                    stepUnlocked(
+                    canOpenStep(
+                      state,
                       index,
-                      draft,
                     );
 
                   const active =
-                    index === activeStep;
+                    activeStep
+                    ===
+                    index;
 
                   return (
                     <button
-                      key={step.key}
+                      key={
+                        title
+                      }
                       type="button"
-                      disabled={!unlocked}
+                      disabled={
+                        !unlocked
+                      }
                       className={
                         [
                           "joint-cal-step-button",
-                          done ? "done" : "",
-                          active ? "active" : "",
-                          !unlocked ? "locked" : "",
+                          done
+                            ?
+                            "done"
+                            :
+                            "",
+                          active
+                            ?
+                            "active"
+                            :
+                            "",
+                          !unlocked
+                            ?
+                            "locked"
+                            :
+                            "",
                         ]
                           .filter(Boolean)
                           .join(" ")
                       }
                       onClick={
-                        () =>
-                          setActiveStep(index)
+                        () => {
+                          if (
+                            unlocked
+                          ) {
+                            setActiveStep(
+                              index,
+                            );
+                          }
+                        }
                       }
                     >
                       <span className="joint-cal-step-index">
                         {
                           done
-                            ? "✓"
+                            ?
+                            "✓"
                             :
-                            String(step.number)
-                              .padStart(2, "0")
+                            String(
+                              index + 1,
+                            )
+                              .padStart(
+                                2,
+                                "0",
+                              )
                         }
                       </span>
 
                       <span>
-                        <small>{step.short}</small>
-                        <strong>{step.title}</strong>
+                        <small>
+                          STEP
+                        </small>
+
+                        <strong>
+                          {title}
+                        </strong>
                       </span>
                     </button>
                   );
@@ -1623,28 +1667,60 @@ export function JointCalibrationPrototype({
             }
           </div>
 
+
+          {
+            state.error
+            &&
+            (
+              <div className="joint-cal-machine-error">
+                <strong>
+                  STATE ERROR
+                </strong>
+
+                <span>
+                  {
+                    state.error
+                  }
+                </span>
+              </div>
+            )
+          }
+
+
           <section className="joint-cal-current-step">
-            {renderStepContent()}
+            {
+              renderCurrentStep()
+            }
           </section>
 
-          <div className="joint-cal-workspace-footer">
+
+          <footer className="joint-cal-workspace-footer">
             <button
               type="button"
               className="joint-cal-secondary-action"
-              onClick={resetSelectedJoint}
+              onClick={
+                resetSelectedJoint
+              }
             >
               RESET SELECTED JOINT
             </button>
 
-            <span>
-              Prototype data is held in browser
-              memory only.
-            </span>
-          </div>
+            <button
+              type="button"
+              className="joint-cal-secondary-action"
+              onClick={
+                resetAll
+              }
+            >
+              RESET PROTOTYPE SESSION
+            </button>
+          </footer>
+
         </main>
 
 
         <aside className="joint-cal-live-panel">
+
           <div className="joint-cal-panel-title">
             <span className="joint-cal-kicker">
               LIVE DATA
@@ -1655,103 +1731,220 @@ export function JointCalibrationPrototype({
             </strong>
           </div>
 
+
           <div className="joint-cal-live-status">
             <span
               className={
                 telemetryJoint
-                  ? "online"
-                  : ""
+                  ?
+                  "online"
+                  :
+                  ""
               }
             />
 
             <strong>
               {
                 telemetryJoint
-                  ? "TELEMETRY LIVE"
-                  : "NO JOINT DATA"
+                  ?
+                  "TELEMETRY LIVE"
+                  :
+                  "NO JOINT DATA"
               }
             </strong>
           </div>
 
+
           <div className="joint-cal-live-values">
+
             <div>
-              <span>ROS q</span>
-              <strong>{fixed(qActual, 4)}</strong>
-              <small>rad</small>
+              <span>
+                ROS q
+              </span>
+
+              <strong>
+                {
+                  fixed(
+                    qActual,
+                    4,
+                  )
+                }
+              </strong>
+
+              <small>
+                rad
+              </small>
             </div>
 
             <div>
-              <span>q_des</span>
-              <strong>{fixed(qDesired, 4)}</strong>
-              <small>rad</small>
+              <span>
+                q_des
+              </span>
+
+              <strong>
+                {
+                  fixed(
+                    qDesired,
+                    4,
+                  )
+                }
+              </strong>
+
+              <small>
+                rad
+              </small>
             </div>
 
             <div>
-              <span>Error</span>
-              <strong>{fixed(qError, 4)}</strong>
-              <small>rad</small>
+              <span>
+                Error
+              </span>
+
+              <strong>
+                {
+                  fixed(
+                    qError,
+                    4,
+                  )
+                }
+              </strong>
+
+              <small>
+                rad
+              </small>
             </div>
 
             <div>
-              <span>Velocity</span>
-              <strong>{fixed(velocity, 4)}</strong>
-              <small>rad/s</small>
+              <span>
+                Velocity
+              </span>
+
+              <strong>
+                {
+                  fixed(
+                    velocity,
+                    4,
+                  )
+                }
+              </strong>
+
+              <small>
+                rad/s
+              </small>
             </div>
 
             <div>
-              <span>Temperature</span>
-              <strong>{fixed(temperature, 1)}</strong>
-              <small>°C</small>
+              <span>
+                Temperature
+              </span>
+
+              <strong>
+                {
+                  fixed(
+                    temperature,
+                    1,
+                  )
+                }
+              </strong>
+
+              <small>
+                °C
+              </small>
             </div>
 
             <div>
-              <span>Raw position</span>
-              <strong>{fixed(rawPositionRad, 4)}</strong>
-              <small>prototype</small>
+              <span>
+                Phase
+              </span>
+
+              <strong>
+                {
+                  phaseLabel(
+                    state,
+                  )
+                }
+              </strong>
+
+              <small>
+                prototype
+              </small>
             </div>
+
           </div>
+
 
           <div className="joint-cal-motor-card">
             <div>
-              <span>CAN</span>
-              <strong>{draft.canInterface}</strong>
-            </div>
+              <span>
+                CAN
+              </span>
 
-            <div>
-              <span>Motor ID</span>
               <strong>
-                {draft.motorId || "—"}
+                {
+                  state.motorMapping.canInterface
+                  ??
+                  "—"
+                }
               </strong>
             </div>
 
             <div>
-              <span>Direction</span>
+              <span>
+                Motor ID
+              </span>
+
               <strong>
-                {draft.direction ?? "—"}
+                {
+                  state.motorMapping.motorId
+                  ??
+                  "—"
+                }
               </strong>
             </div>
 
             <div>
-              <span>Zero offset</span>
+              <span>
+                Direction
+              </span>
+
               <strong>
-                {fixed(draft.zeroOffsetRad, 4)}
+                {
+                  state.direction.sign
+                  ??
+                  "—"
+                }
+              </strong>
+            </div>
+
+            <div>
+              <span>
+                Zero offset
+              </span>
+
+              <strong>
+                {
+                  fixed(
+                    state.zero.offsetRad,
+                    4,
+                  )
+                }
               </strong>
             </div>
           </div>
 
+
           <div className="joint-cal-limit-card">
-            <span>MEASURED RANGE</span>
+            <span>
+              MECHANICAL RANGE
+            </span>
 
             <div>
               <strong>
                 {
-                  draft.mechanicalMinRad === null
-                    ? "—"
-                    :
-                    fixed(
-                      draft.mechanicalMinRad,
-                      3,
-                    )
+                  fixed(
+                    state.limits.mechanicalMinRad,
+                    3,
+                  )
                 }
               </strong>
 
@@ -1759,24 +1952,77 @@ export function JointCalibrationPrototype({
 
               <strong>
                 {
-                  draft.mechanicalMaxRad === null
-                    ? "—"
-                    :
-                    fixed(
-                      draft.mechanicalMaxRad,
-                      3,
-                    )
+                  fixed(
+                    state.limits.mechanicalMaxRad,
+                    3,
+                  )
                 }
               </strong>
             </div>
           </div>
 
+
+          <div className="joint-cal-limit-card">
+            <span>
+              OPERATING RANGE
+            </span>
+
+            <div>
+              <strong>
+                {
+                  fixed(
+                    state.limits.operatingMinRad,
+                    3,
+                  )
+                }
+              </strong>
+
+              <i />
+
+              <strong>
+                {
+                  fixed(
+                    state.limits.operatingMaxRad,
+                    3,
+                  )
+                }
+              </strong>
+            </div>
+          </div>
+
+
           {
-            draft.jointVerified
+            state.validation.passed
+            &&
+            (
+              <div className="joint-cal-validation-pass">
+                <span>
+                  VALIDATION PASS
+                </span>
+
+                <strong>
+                  max error{" "}
+                  {
+                    fixed(
+                      state.validation.maxErrorRad,
+                      4,
+                    )
+                  }
+                  {" rad"}
+                </strong>
+              </div>
+            )
+          }
+
+
+          {
+            state.verified
             &&
             (
               <div className="joint-cal-verified-badge">
-                <span>✓</span>
+                <span>
+                  ✓
+                </span>
 
                 <div>
                   <strong>
@@ -1790,7 +2036,9 @@ export function JointCalibrationPrototype({
               </div>
             )
           }
+
         </aside>
+
       </div>
 
 
