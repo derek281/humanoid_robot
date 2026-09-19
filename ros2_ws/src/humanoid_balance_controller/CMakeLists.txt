@@ -85,4 +85,34 @@ install(
 
 
 
+
+
+add_executable(
+  com_estimator_node
+
+  src/com_estimator_node.cpp
+)
+
+
+ament_target_dependencies(
+  com_estimator_node
+
+  rclcpp
+
+  geometry_msgs
+
+  humanoid_control_msgs
+)
+
+
+install(
+  TARGETS
+
+  com_estimator_node
+
+  DESTINATION
+  lib/${PROJECT_NAME}
+)
+
+
 ament_package()
