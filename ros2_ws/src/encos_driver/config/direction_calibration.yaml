@@ -1,0 +1,91 @@
+schema_version: 1
+
+name: encos_direction_calibration
+
+layer: 09-10.10
+
+mode: software_only
+
+input_state:
+  calibration_state: MAPPED
+  mapping_status: MAPPED
+  direction_sign: null
+
+success_state:
+  calibration_state: DIRECTION_CALIBRATED
+  mapping_status: MAPPED
+  direction_sign:
+    allowed:
+      - -1
+      - 1
+
+direction_definition:
+  transform: q_ros = direction_sign * q_motor + zero_offset
+  inverse_transform: q_motor = direction_sign * (q_ros - zero_offset)
+
+  inference:
+    expression: sign(delta_q_reference * delta_q_motor)
+    same_sign_result: 1
+    opposite_sign_result: -1
+
+observation_contract:
+  minimum_sample_count: 3
+  minimum_reference_delta_rad: 0.01
+  minimum_motor_delta_rad: 0.001
+  require_finite_values: true
+  require_consistent_sign: true
+
+mapping_guard:
+  require_bus_name: true
+  require_motor_id: true
+  require_virtual_motor_present: true
+  require_joint_identity_match: true
+
+joint_contract:
+  command_joint_count: 23
+
+  state_only_joints:
+    - left_wrist_yaw_joint
+    - right_wrist_yaw_joint
+
+  state_only_calibration_allowed: false
+
+mutation_policy:
+  successful_write:
+    - direction_sign
+    - calibration_state
+
+  must_remain_unchanged:
+    - joint_name
+    - bus_name
+    - motor_id
+    - mapping_status
+    - encoder_zero
+    - ros_zero
+    - zero_offset
+    - mechanical_min
+    - mechanical_max
+    - operating_min
+    - operating_max
+    - validation_state
+    - verification_state
+
+  failure_mutates_record: false
+
+control_policy:
+  direct_motor_command: false
+  direct_encos_command: false
+  send_joint_trajectory: false
+  movement_execution: external_to_this_layer
+  future_trajectory_builder_layer: 09-10.25
+  future_jtc_integration_layer: 09-10.26
+  modify_ros2_control_system_interface: false
+
+persistence:
+  implemented_in_this_layer: false
+  planned_layer: 09-10.17
+
+real_hardware:
+  required: false
+  hardware_direction_claimed: false
+  hardware_verified: false
