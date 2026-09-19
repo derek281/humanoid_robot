@@ -28,6 +28,7 @@
 #include "encos_driver/calibration_request_validation.hpp"
 #include "encos_driver/calibration_safety_interlocks.hpp"
 #include "encos_driver/calibration_session_manager.hpp"
+#include "encos_driver/virtual_joint_by_joint_calibration_workflow.hpp"
 
 #include "encos_calibration_control/calibration_jtc_action_client.hpp"
 
@@ -230,6 +231,10 @@ private:
   encos_driver::calibration::
     CalibrationSafetyInterlocks
       safety_;
+
+  encos_driver::calibration::
+    VirtualJointByJointCalibrationWorkflow
+      virtual_workflow_;
 
   bool has_complete_joint_state_{
     false};
