@@ -1,0 +1,103 @@
+schema_version: 1
+
+name: encos_calibration_safety_interlocks
+
+layer: 09-10.23
+
+mode: software_only
+
+dependencies:
+  request_validation_layer: 09-10.21
+  session_manager_layer: 09-10.22
+
+authorization:
+  policy: JOINT_LIMIT_ONLY
+
+  default_joint_limit_ok: true
+  default_command_authorized: true
+  default_effective_authorization: true
+
+  only_authorization_input:
+    - joint_limit_ok
+
+  equation:
+    command_authorized: joint_limit_ok
+    effective_authorization: joint_limit_ok
+
+  authorized_decision: AUTHORIZED_JOINT_LIMIT_OK
+  rejected_decision: JOINT_LIMIT_NOT_OK
+
+  latching:
+    authorization_fault_latched: false
+    temporary_joint_limit_fault_latched: false
+    automatic_recovery_when_joint_limit_ok_returns_true: true
+
+excluded_from_software_authorization:
+  estop:
+    used_to_authorize_or_block: false
+    role: physical_power_cut
+
+  fall:
+    used_to_authorize_or_block: false
+    role: observation_only
+
+  thermal:
+    used_to_authorize_or_block: false
+    role: dashboard_observation_manual_shutdown
+
+workflow_preconditions:
+  separate_from_command_authorization: true
+
+  inputs:
+    - request_valid
+    - active_matching_session
+    - joint_target_valid
+
+  equation: request_valid && active_matching_session && joint_target_valid
+
+  affects_authorization_policy: false
+
+execution_eligibility:
+  equation: workflow_ready && effective_authorization
+  authorization_component: joint_limit_ok_only
+  workflow_component_is_not_authorization: true
+
+joint_contract:
+  command_joint_count: 23
+  target_check_name_based: true
+
+  state_only_joints:
+    - left_wrist_yaw_joint
+    - right_wrist_yaw_joint
+
+  state_only_target_valid: false
+
+joint_limit_source_contract:
+  expected_state_joint_count: 25
+  expected_command_joint_count: 23
+  checker_status_value_for_authorization: joint_limit_ok
+  missing_or_false_joint_limit_status_authorizes: false
+
+motion_handoff:
+  bumpless_command_initialization_layer: 09-10.24
+  selected_joint_trajectory_builder_layer: 09-10.25
+  jtc_integration_layer: 09-10.26
+  runtime_node_layer: 09-10.27
+
+mutation_policy:
+  CalibrationRecord_mutation: false
+  persistent_database_mutation: false
+  session_state_mutation: false
+  DriverConfig_mutation: false
+
+control_policy:
+  direct_motor_command: false
+  direct_encos_command: false
+  motor_enable: false
+  send_joint_trajectory: false
+  modify_system_interface: false
+
+real_hardware:
+  required: false
+  hardware_verified: false
+  hardware_verification_claimed: false
