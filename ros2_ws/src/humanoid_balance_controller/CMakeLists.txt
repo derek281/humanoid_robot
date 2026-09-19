@@ -37,6 +37,8 @@ add_executable(
   src/lipm_model.cpp
 
   src/dcm_model.cpp
+
+  src/dcm_error_model.cpp
 )
 
 
