@@ -528,14 +528,12 @@ const online =
 
   return (
     <section
-      className={
-        `dashboard-card imu-card${
+      className={`dashboard-card imu-card${
           compact
             ? " imu-card-compact"
             : ""
-        }`
-      }
-    >
+        } premium-sensor-suite-card`}
+     >
 
       <header
         className="imu-card-header"

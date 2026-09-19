@@ -18,7 +18,7 @@ export function ObjectDetectionOverviewCard() {
   }, []);
 
   return (
-    <section className="overview-media-card">
+    <section className="overview-media-card premium-sensor-suite-card">
       <img
         className="overview-media-image"
         src={`${API_BASE}/api/realsense/rgb/frame?t=${token}`}

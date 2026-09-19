@@ -150,7 +150,7 @@ export function RealSenseDepthCard() {
 
   return (
     <section
-      className="dashboard-card"
+      className="dashboard-card premium-sensor-suite-card"
     >
 
       <header

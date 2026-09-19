@@ -1,0 +1,677 @@
+/* ============================================================
+   LAYER 09-08.17 — SEVEN-STEP CALIBRATION OPERATOR GUIDE
+
+   Canonical dashboard typography:
+   H1                 28px / 800
+   H2                 22px / 750
+   H3                 18px / 700
+   H4                 16px / 700
+   H5                 14px / 650
+   H6                 13px / 650
+   Body               13px / 400–500
+   Control text       12px / 550–650
+   Table values       12px / 500–600
+   Table headers      12px / 650–700
+   Sidebar tabs       12px / 600
+   Helper text        11px / 400–500
+   Eyebrow/status     10px / 700–850
+   Metadata            9px minimum
+   ============================================================ */
+
+.calibration-guide-launcher,
+.calibration-guide-drawer {
+  --cg-bg: #07131d;
+  --cg-panel: #0a1b27;
+  --cg-panel-2: #0c2230;
+
+  --cg-line: rgba(112, 187, 216, .12);
+  --cg-line-2: rgba(63, 200, 232, .22);
+
+  --cg-text: #edf7fb;
+  --cg-text-2: #b7cbd4;
+  --cg-text-3: #819da9;
+  --cg-text-4: #5e7884;
+
+  --cg-accent: #3fc8e8;
+  --cg-success: #3ed7a2;
+  --cg-warning: #efbd58;
+
+  --cg-h3: 18px;
+  --cg-h4: 16px;
+  --cg-h5: 14px;
+  --cg-h6: 13px;
+
+  --cg-body: 13px;
+  --cg-control: 12px;
+  --cg-helper: 11px;
+  --cg-eyebrow: 10px;
+  --cg-meta: 9px;
+}
+
+/* Launcher */
+
+.calibration-guide-launcher {
+  position: fixed;
+  right: 24px;
+  bottom: 58px;
+  z-index: 1150;
+
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+
+  min-width: 250px;
+  min-height: 54px;
+  padding: 8px 10px;
+
+  border: 1px solid rgba(63, 200, 232, .24);
+  border-radius: 10px;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(11, 33, 46, .97),
+      rgba(6, 19, 28, .97)
+    );
+
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, .26),
+    inset 0 1px 0 rgba(255, 255, 255, .025);
+
+  color: var(--cg-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.calibration-guide-launcher:hover {
+  border-color: rgba(63, 200, 232, .42);
+}
+
+.calibration-guide-launcher-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 34px;
+  height: 34px;
+
+  border: 1px solid rgba(63, 200, 232, .24);
+  border-radius: 9px;
+
+  background: rgba(63, 200, 232, .07);
+
+  color: #7dd7eb;
+  font-size: var(--cg-h4);
+  font-weight: 700;
+}
+
+.calibration-guide-launcher-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.calibration-guide-launcher-copy strong {
+  color: var(--cg-text);
+  font-size: var(--cg-control);
+  font-weight: 650;
+}
+
+.calibration-guide-launcher-copy small {
+  margin-top: 2px;
+  color: var(--cg-text-3);
+  font-size: var(--cg-helper);
+  font-weight: 450;
+}
+
+.calibration-guide-launcher-count {
+  color: #72cfe5;
+  font-size: var(--cg-eyebrow);
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+
+/* Overlay + drawer */
+
+.calibration-guide-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+
+  display: flex;
+  justify-content: flex-end;
+
+  background: rgba(1, 8, 13, .62);
+  backdrop-filter: blur(3px);
+}
+
+.calibration-guide-drawer {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+
+  width: min(760px, 92vw);
+  height: 100vh;
+
+  border-left: 1px solid rgba(63, 200, 232, .18);
+
+  background:
+    radial-gradient(
+      circle at 20% 0%,
+      rgba(63, 200, 232, .055),
+      transparent 28%
+    ),
+    linear-gradient(
+      180deg,
+      #081923,
+      #06121a
+    );
+
+  box-shadow: -26px 0 64px rgba(0, 0, 0, .34);
+}
+
+/* Header */
+
+.calibration-guide-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42px;
+  align-items: start;
+  gap: 16px;
+
+  padding: 22px 22px 18px;
+
+  border-bottom: 1px solid var(--cg-line);
+}
+
+.calibration-guide-eyebrow {
+  color: #59c9e5;
+  font-size: var(--cg-eyebrow);
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+
+.calibration-guide-header h3 {
+  margin: 7px 0 0;
+
+  color: var(--cg-text);
+  font-size: var(--cg-h3);
+  font-weight: 700;
+}
+
+.calibration-guide-header p {
+  max-width: 610px;
+  margin: 7px 0 0;
+
+  color: var(--cg-text-3);
+  font-size: var(--cg-body);
+  font-weight: 450;
+  line-height: 1.55;
+}
+
+.calibration-guide-close {
+  width: 42px;
+  height: 42px;
+
+  border: 1px solid var(--cg-line);
+  border-radius: 8px;
+
+  background: rgba(5, 17, 25, .68);
+
+  color: #a9bec7;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 400;
+
+  cursor: pointer;
+}
+
+.calibration-guide-close:hover {
+  border-color: rgba(63, 200, 232, .30);
+  color: var(--cg-text);
+}
+
+/* Step navigation */
+
+.calibration-guide-step-nav {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+
+  padding: 12px 14px;
+
+  border-bottom: 1px solid var(--cg-line);
+
+  background: rgba(5, 17, 25, .44);
+}
+
+.calibration-guide-step-nav button {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 0;
+  min-height: 58px;
+  padding: 7px 5px;
+
+  border: 0;
+  border-right: 1px solid rgba(112, 187, 216, .07);
+
+  background: transparent;
+
+  color: #6f8a96;
+  font: inherit;
+  cursor: pointer;
+}
+
+.calibration-guide-step-nav button:last-child {
+  border-right: 0;
+}
+
+.calibration-guide-step-nav button::after {
+  content: "";
+
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 0;
+
+  height: 2px;
+
+  border-radius: 999px;
+
+  background: transparent;
+}
+
+.calibration-guide-step-nav button.active {
+  color: #d5e8ee;
+}
+
+.calibration-guide-step-nav button.active::after {
+  background: var(--cg-accent);
+}
+
+.calibration-guide-step-nav span {
+  color: #5fc8e1;
+  font-size: var(--cg-eyebrow);
+  font-weight: 800;
+}
+
+.calibration-guide-step-nav strong {
+  margin-top: 5px;
+
+  overflow: hidden;
+
+  max-width: 100%;
+
+  font-size: var(--cg-control);
+  font-weight: 600;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Scrollable content */
+
+.calibration-guide-content {
+  overflow-y: auto;
+
+  padding: 18px 22px 28px;
+
+  scrollbar-width: thin;
+  scrollbar-color: rgba(91, 142, 161, .30) transparent;
+}
+
+.calibration-guide-step-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+
+  padding-bottom: 14px;
+
+  border-bottom: 1px solid var(--cg-line);
+}
+
+.calibration-guide-step-heading > div > span {
+  color: var(--cg-accent);
+  font-size: var(--cg-eyebrow);
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.calibration-guide-step-heading h4 {
+  margin: 7px 0 0;
+
+  color: var(--cg-text);
+  font-size: var(--cg-h4);
+  font-weight: 700;
+}
+
+.calibration-guide-step-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 92px;
+  height: 30px;
+  padding: 0 10px;
+
+  border: 1px solid rgba(63, 200, 232, .16);
+  border-radius: 999px;
+
+  background: rgba(63, 200, 232, .055);
+
+  color: #77d0e5;
+  font-size: var(--cg-eyebrow);
+  font-weight: 800;
+}
+
+/* Purpose */
+
+.calibration-guide-purpose {
+  margin-top: 14px;
+  padding: 13px 14px;
+
+  border: 1px solid rgba(63, 200, 232, .12);
+  border-radius: 9px;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(22, 83, 103, .055),
+      rgba(5, 17, 25, .32)
+    );
+}
+
+.calibration-guide-purpose > span {
+  color: #57c2db;
+  font-size: var(--cg-eyebrow);
+  font-weight: 800;
+  letter-spacing: .10em;
+}
+
+.calibration-guide-purpose p {
+  margin: 7px 0 0;
+
+  color: #a9bec7;
+  font-size: var(--cg-body);
+  font-weight: 450;
+  line-height: 1.58;
+}
+
+/* Lists */
+
+.calibration-guide-list {
+  margin-top: 14px;
+  padding: 14px;
+
+  border: 1px solid var(--cg-line);
+  border-radius: 9px;
+
+  background: rgba(5, 17, 25, .36);
+}
+
+.calibration-guide-list h5 {
+  margin: 0;
+
+  color: #cfdee4;
+  font-size: var(--cg-h5);
+  font-weight: 650;
+}
+
+.calibration-guide-list ol {
+  display: grid;
+  gap: 8px;
+
+  margin: 11px 0 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.calibration-guide-list li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: start;
+  gap: 9px;
+}
+
+.calibration-guide-list li > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 26px;
+  height: 26px;
+
+  border: 1px solid rgba(100, 171, 197, .13);
+  border-radius: 7px;
+
+  background: rgba(42, 123, 149, .055);
+
+  color: #75c9dd;
+  font-size: var(--cg-eyebrow);
+  font-weight: 800;
+}
+
+.calibration-guide-list li p {
+  margin: 3px 0 0;
+
+  color: #91aab5;
+  font-size: var(--cg-body);
+  font-weight: 450;
+  line-height: 1.52;
+}
+
+.calibration-guide-list-success {
+  border-color: rgba(62, 215, 162, .12);
+}
+
+.calibration-guide-list-success li > span {
+  border-color: rgba(62, 215, 162, .14);
+  background: rgba(62, 215, 162, .05);
+  color: #6ad6ae;
+}
+
+.calibration-guide-list-warning {
+  border-color: rgba(239, 189, 88, .12);
+}
+
+.calibration-guide-list-warning li > span {
+  border-color: rgba(239, 189, 88, .14);
+  background: rgba(239, 189, 88, .05);
+  color: #d8aa54;
+}
+
+/* Output */
+
+.calibration-guide-output {
+  margin-top: 14px;
+  padding: 14px;
+
+  border: 1px solid var(--cg-line);
+  border-radius: 9px;
+
+  background: rgba(5, 17, 25, .36);
+}
+
+.calibration-guide-output h5 {
+  margin: 0;
+
+  color: #cfdee4;
+  font-size: var(--cg-h5);
+  font-weight: 650;
+}
+
+.calibration-guide-output > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+
+  margin-top: 10px;
+}
+
+.calibration-guide-output code {
+  display: inline-flex;
+  align-items: center;
+
+  min-height: 30px;
+  padding: 0 9px;
+
+  border: 1px solid rgba(63, 200, 232, .12);
+  border-radius: 7px;
+
+  background: rgba(63, 200, 232, .035);
+
+  color: #9fd1dd;
+  font-size: var(--cg-meta);
+  font-weight: 600;
+}
+
+/* Contract */
+
+.calibration-guide-contract {
+  display: grid;
+  gap: 8px;
+
+  margin-top: 14px;
+  padding: 14px;
+
+  border: 1px solid rgba(63, 200, 232, .13);
+  border-radius: 9px;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(15, 48, 63, .22),
+      rgba(5, 17, 25, .34)
+    );
+}
+
+.calibration-guide-contract > span {
+  color: #58c5dd;
+  font-size: var(--cg-eyebrow);
+  font-weight: 800;
+  letter-spacing: .11em;
+}
+
+.calibration-guide-contract > div {
+  padding-top: 8px;
+
+  border-top: 1px solid rgba(112, 187, 216, .07);
+}
+
+.calibration-guide-contract strong {
+  color: #bacdd5;
+  font-size: var(--cg-h6);
+  font-weight: 650;
+}
+
+.calibration-guide-contract p {
+  margin: 4px 0 0;
+
+  color: #728d98;
+  font-size: var(--cg-helper);
+  font-weight: 450;
+  line-height: 1.5;
+}
+
+/* Footer */
+
+.calibration-guide-footer {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) 130px;
+  align-items: center;
+  gap: 10px;
+
+  min-height: 66px;
+  padding: 10px 18px;
+
+  border-top: 1px solid var(--cg-line);
+
+  background: rgba(5, 17, 25, .90);
+}
+
+.calibration-guide-footer button {
+  height: 40px;
+
+  border: 1px solid rgba(63, 200, 232, .14);
+  border-radius: 8px;
+
+  background: rgba(32, 107, 132, .07);
+
+  color: #a7c3cd;
+  font: inherit;
+  font-size: var(--cg-control);
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.calibration-guide-footer button:disabled {
+  cursor: not-allowed;
+  opacity: .34;
+}
+
+.calibration-guide-footer span {
+  color: #78939f;
+  font-size: var(--cg-helper);
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Responsive */
+
+@media (max-width: 760px) {
+  .calibration-guide-launcher {
+    right: 12px;
+    bottom: 54px;
+
+    min-width: 210px;
+  }
+
+  .calibration-guide-drawer {
+    width: 100vw;
+  }
+
+  .calibration-guide-step-nav {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .calibration-guide-footer {
+    grid-template-columns: 110px minmax(0, 1fr) 110px;
+  }
+}
+
+@media (max-width: 520px) {
+  .calibration-guide-launcher-copy small {
+    display: none;
+  }
+
+  .calibration-guide-launcher {
+    min-width: 180px;
+  }
+
+  .calibration-guide-header {
+    padding: 18px 15px 14px;
+  }
+
+  .calibration-guide-content {
+    padding: 15px 15px 24px;
+  }
+
+  .calibration-guide-step-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .calibration-guide-step-heading {
+    grid-template-columns: 1fr;
+  }
+
+  .calibration-guide-step-badge {
+    justify-self: start;
+  }
+}

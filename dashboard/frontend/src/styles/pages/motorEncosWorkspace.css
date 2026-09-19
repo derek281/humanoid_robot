@@ -1,0 +1,1392 @@
+/* ============================================================
+   LAYER 09-08.14 — MOTOR / ENCOS WORKSPACE
+
+   Canonical dashboard typography:
+   H1                 28px / 800
+   H2                 22px / 750
+   H3                 18px / 700
+   H4                 16px / 700
+   H5                 14px / 650
+   H6                 13px / 650
+   Body               13px / 400-500
+   Control text       12px / 550-650
+   Table values       12px / 500-600
+   Table headers      12px / 650-700
+   Sidebar tabs       12px / 600
+   Helper text        11px / 400-500
+   Eyebrow/status     10px / 700-850
+   Metadata            9px minimum
+   ============================================================ */
+
+.motor-encos-workspace {
+  --me-bg: rgba(7, 22, 32, .64);
+  --me-panel: rgba(8, 24, 35, .82);
+  --me-panel-2: rgba(5, 17, 25, .70);
+
+  --me-line: rgba(112, 187, 216, .10);
+  --me-line-strong: rgba(63, 200, 232, .22);
+
+  --me-text: #edf7fb;
+  --me-text-2: #b8cbd4;
+  --me-text-3: #829da9;
+  --me-text-4: #5e7884;
+
+  --me-accent: #3fc8e8;
+  --me-success: #3ed7a2;
+  --me-warning: #efbd58;
+
+  --me-h3: 18px;
+  --me-h4: 16px;
+  --me-h5: 14px;
+  --me-h6: 13px;
+
+  --me-body: 13px;
+  --me-control: 12px;
+  --me-table: 12px;
+  --me-table-head: 12px;
+  --me-helper: 11px;
+  --me-eyebrow: 10px;
+  --me-meta: 9px;
+
+  --me-radius: 10px;
+  --me-row: 58px;
+  --me-control-height: 42px;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.motor-encos-workspace * {
+  box-sizing: border-box;
+}
+
+.motor-encos-workspace::before {
+  content: "";
+  position: absolute;
+  inset: -14px -12px auto;
+  height: 230px;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      circle at 12% 0%,
+      rgba(63, 200, 232, .050),
+      transparent 36%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(49, 151, 188, .025),
+      transparent 82%
+    );
+}
+
+.motor-encos-workspace > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Header */
+
+.motor-encos-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 224px;
+  align-items: stretch;
+  gap: 12px;
+  min-height: 92px;
+}
+
+.motor-encos-heading-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 10px 2px;
+}
+
+.motor-encos-eyebrow-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.motor-encos-eyebrow,
+.motor-encos-chip,
+.motor-encos-runtime-state > span {
+  font-size: var(--me-eyebrow);
+  font-weight: 800;
+  letter-spacing: .12em;
+  line-height: 1.15;
+}
+
+.motor-encos-eyebrow {
+  color: #58c8e5;
+}
+
+.motor-encos-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid rgba(63, 200, 232, .18);
+  border-radius: 999px;
+  background: rgba(63, 200, 232, .055);
+  color: #86d9eb;
+}
+
+.motor-encos-heading h3 {
+  margin: 7px 0 0;
+  color: var(--me-text);
+  font-size: var(--me-h3);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.motor-encos-heading p {
+  max-width: 780px;
+  margin: 7px 0 0;
+  color: var(--me-text-3);
+  font-size: var(--me-body);
+  font-weight: 450;
+  line-height: 1.55;
+}
+
+.motor-encos-runtime-state {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 12px 14px 12px 16px;
+  border: 1px solid var(--me-line);
+  border-radius: var(--me-radius);
+  background:
+    linear-gradient(
+      145deg,
+      rgba(12, 31, 43, .78),
+      rgba(6, 19, 28, .70)
+    );
+  overflow: hidden;
+}
+
+.motor-encos-runtime-state::before {
+  content: "";
+  position: absolute;
+  inset: 12px auto 12px 0;
+  width: 2px;
+  border-radius: 999px;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(63, 200, 232, .08),
+      rgba(63, 200, 232, .72),
+      rgba(63, 200, 232, .08)
+    );
+}
+
+.motor-encos-runtime-state > span {
+  color: var(--me-text-4);
+}
+
+.motor-encos-runtime-state strong {
+  margin-top: 5px;
+  color: #d4eaf0;
+  font-size: var(--me-h6);
+  font-weight: 650;
+}
+
+.motor-encos-runtime-state small {
+  margin-top: 4px;
+  color: #667f8a;
+  font-size: var(--me-helper);
+  font-weight: 450;
+}
+
+/* Signal path */
+
+.motor-encos-signal-path {
+  display: grid;
+  grid-template-columns:
+    minmax(110px, 1fr)
+    26px
+    minmax(150px, 1.2fr)
+    26px
+    minmax(110px, 1fr)
+    26px
+    minmax(120px, 1fr)
+    26px
+    minmax(100px, .9fr);
+  align-items: center;
+  min-height: 68px;
+  padding: 10px 14px;
+  border: 1px solid var(--me-line);
+  border-radius: var(--me-radius);
+  background:
+    linear-gradient(
+      90deg,
+      rgba(7, 22, 32, .72),
+      rgba(8, 27, 39, .54),
+      rgba(7, 22, 32, .72)
+    );
+}
+
+.motor-encos-signal-path > div {
+  min-width: 0;
+}
+
+.motor-encos-signal-path span {
+  display: block;
+  color: var(--me-text-4);
+  font-size: var(--me-eyebrow);
+  font-weight: 800;
+  letter-spacing: .10em;
+}
+
+.motor-encos-signal-path strong {
+  display: block;
+  margin-top: 5px;
+  overflow: hidden;
+  color: #bdd4dc;
+  font-size: var(--me-h6);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.motor-encos-signal-path i {
+  color: rgba(63, 200, 232, .46);
+  font-style: normal;
+  font-size: var(--me-h4);
+  text-align: center;
+}
+
+/* Summary */
+
+.motor-encos-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  min-height: 84px;
+  border: 1px solid var(--me-line);
+  border-radius: var(--me-radius);
+  background: rgba(7, 22, 32, .58);
+  overflow: hidden;
+}
+
+.motor-encos-summary-cell {
+  position: relative;
+  display: grid;
+  grid-template-rows: 16px 26px 18px;
+  align-content: center;
+  min-width: 0;
+  padding: 10px 14px;
+  border-right: 1px solid var(--me-line);
+}
+
+.motor-encos-summary-cell:last-child {
+  border-right: 0;
+}
+
+.motor-encos-summary-cell::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  bottom: 0;
+  width: 32px;
+  height: 1px;
+  background: rgba(63, 200, 232, .27);
+}
+
+.motor-encos-summary-cell > span {
+  align-self: end;
+  color: var(--me-text-4);
+  font-size: var(--me-eyebrow);
+  font-weight: 800;
+  letter-spacing: .10em;
+}
+
+.motor-encos-summary-cell strong {
+  align-self: center;
+  color: var(--me-text);
+  font-size: var(--me-h4);
+  font-weight: 700;
+}
+
+.motor-encos-summary-cell small {
+  align-self: start;
+  overflow: hidden;
+  color: #69828d;
+  font-size: var(--me-helper);
+  font-weight: 450;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Toolbar */
+
+.motor-encos-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 60px;
+  padding: 8px 9px 8px 13px;
+  border: 1px solid var(--me-line);
+  border-radius: var(--me-radius);
+  background: rgba(7, 22, 32, .58);
+}
+
+.motor-encos-toolbar > div:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.motor-encos-toolbar > div:first-child strong {
+  color: #d7e7ed;
+  font-size: var(--me-h5);
+  font-weight: 650;
+}
+
+.motor-encos-toolbar > div:first-child span {
+  color: var(--me-text-4);
+  font-size: var(--me-helper);
+  font-weight: 450;
+}
+
+.motor-encos-toolbar-controls {
+  display: grid;
+  grid-template-columns: 280px 160px;
+  gap: 7px;
+}
+
+.motor-encos-search {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  width: 280px;
+  height: var(--me-control-height);
+  padding: 0 12px;
+  border: 1px solid var(--me-line);
+  border-radius: 8px;
+  background: rgba(5, 17, 25, .76);
+}
+
+.motor-encos-search > span {
+  color: #66838e;
+  font-size: var(--me-h4);
+}
+
+.motor-encos-search input,
+.motor-encos-filter select {
+  border: 0;
+  outline: 0;
+  font: inherit;
+  font-size: var(--me-control);
+  font-weight: 600;
+}
+
+.motor-encos-search input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  color: var(--me-text);
+}
+
+.motor-encos-search input::placeholder {
+  color: #526e79;
+}
+
+.motor-encos-filter {
+  width: 160px;
+}
+
+.motor-encos-filter select {
+  width: 100%;
+  height: var(--me-control-height);
+  padding: 0 30px 0 12px;
+  border: 1px solid var(--me-line);
+  border-radius: 8px;
+  background: #081923;
+  color: #bdcdd4;
+}
+
+.motor-encos-sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Main */
+
+.motor-encos-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 72fr) minmax(340px, 28fr);
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+}
+
+.motor-encos-table-shell,
+.motor-encos-detail {
+  min-width: 0;
+  border: 1px solid var(--me-line);
+  border-radius: var(--me-radius);
+  background:
+    linear-gradient(
+      150deg,
+      rgba(8, 24, 35, .86),
+      rgba(5, 17, 25, .76)
+    );
+  overflow: hidden;
+}
+
+/* Table */
+
+.motor-encos-table-shell {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 46px;
+  min-height: 690px;
+}
+
+.motor-encos-table-scroll {
+  max-height: 644px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(90, 137, 156, .28) transparent;
+}
+
+.motor-encos-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+.motor-encos-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: rgba(8, 24, 35, .98);
+  backdrop-filter: blur(10px);
+}
+
+.motor-encos-table th {
+  height: 46px;
+  padding: 0 9px;
+  border-bottom: 1px solid rgba(78, 181, 214, .16);
+  color: #718e99;
+  font-size: var(--me-table-head);
+  font-weight: 675;
+  line-height: 1.2;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.motor-encos-table td {
+  height: var(--me-row);
+  padding: 0 9px;
+  border-bottom: 1px solid rgba(108, 190, 224, .052);
+  color: #b7c8cf;
+  font-size: var(--me-table);
+  font-weight: 550;
+  line-height: 1.2;
+  vertical-align: middle;
+}
+
+.motor-encos-table th:nth-child(1),
+.motor-encos-table td:nth-child(1) {
+  width: 38px;
+  text-align: center;
+}
+
+.motor-encos-table th:nth-child(2),
+.motor-encos-table td:nth-child(2) {
+  width: 190px;
+}
+
+.motor-encos-table th:nth-child(3),
+.motor-encos-table td:nth-child(3) {
+  width: 82px;
+}
+
+.motor-encos-table th:nth-child(4),
+.motor-encos-table td:nth-child(4) {
+  width: 66px;
+  text-align: center;
+}
+
+.motor-encos-table th:nth-child(5),
+.motor-encos-table td:nth-child(5) {
+  width: 74px;
+  text-align: right;
+}
+
+.motor-encos-table th:nth-child(6),
+.motor-encos-table td:nth-child(6) {
+  width: 58px;
+  text-align: center;
+}
+
+.motor-encos-table th:nth-child(7),
+.motor-encos-table td:nth-child(7),
+.motor-encos-table th:nth-child(8),
+.motor-encos-table td:nth-child(8),
+.motor-encos-table th:nth-child(9),
+.motor-encos-table td:nth-child(9) {
+  width: 104px;
+  text-align: right;
+}
+
+.motor-encos-table th:nth-child(10),
+.motor-encos-table td:nth-child(10) {
+  width: 104px;
+  text-align: center;
+}
+
+.motor-encos-table tbody tr {
+  cursor: pointer;
+  transition:
+    background .13s ease,
+    box-shadow .13s ease;
+}
+
+.motor-encos-table tbody tr:hover {
+  background: rgba(45, 157, 191, .045);
+}
+
+.motor-encos-table tbody tr.selected {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(48, 171, 206, .095),
+      rgba(48, 171, 206, .018)
+    );
+  box-shadow: inset 2px 0 0 rgba(63, 200, 232, .86);
+}
+
+.motor-encos-joint-button {
+  display: grid;
+  grid-template-rows: 20px 17px;
+  align-content: center;
+  gap: 3px;
+  width: 100%;
+  height: var(--me-row);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.motor-encos-joint-button strong {
+  align-self: end;
+  overflow: hidden;
+  color: #dce9ee;
+  font-size: var(--me-table);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.motor-encos-joint-button span {
+  align-self: start;
+  overflow: hidden;
+  color: #5d7985;
+  font-size: var(--me-meta);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.motor-encos-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 94px;
+  min-width: 94px;
+  height: 30px;
+  padding: 0 7px;
+  border: 1px solid rgba(128, 158, 171, .10);
+  border-radius: 6px;
+  background: rgba(106, 132, 145, .055);
+  color: #788e98;
+  font-size: var(--me-eyebrow);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.motor-encos-status.in-progress {
+  border-color: rgba(239, 189, 88, .15);
+  background: rgba(239, 189, 88, .055);
+  color: #d8aa54;
+}
+
+.motor-encos-status.validated {
+  border-color: rgba(63, 200, 232, .16);
+  background: rgba(63, 200, 232, .055);
+  color: #72cfe5;
+}
+
+.motor-encos-status.verified {
+  border-color: rgba(62, 215, 162, .16);
+  background: rgba(62, 215, 162, .055);
+  color: #66d4ad;
+}
+
+.motor-encos-table-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 0 11px;
+  border-top: 1px solid var(--me-line);
+  background: rgba(5, 17, 25, .54);
+  color: #607d88;
+  font-size: var(--me-helper);
+  font-weight: 450;
+}
+
+.motor-encos-table-footer > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.motor-encos-table-footer > div > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.motor-encos-table-footer i {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #637984;
+}
+
+.motor-encos-table-footer i.in-progress {
+  background: var(--me-warning);
+}
+
+.motor-encos-table-footer i.validated {
+  background: var(--me-accent);
+}
+
+.motor-encos-table-footer i.verified {
+  background: var(--me-success);
+}
+
+/* Detail */
+
+.motor-encos-detail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 690px;
+  padding: 16px;
+}
+
+.motor-encos-detail::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      rgba(63, 200, 232, .30),
+      transparent
+    );
+}
+
+.motor-encos-detail-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 94px;
+  align-items: start;
+  gap: 10px;
+  min-height: 78px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--me-line);
+}
+
+.motor-encos-detail-header > div > span {
+  color: var(--me-accent);
+  font-size: var(--me-eyebrow);
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.motor-encos-detail-header h4 {
+  margin: 8px 0 4px;
+  overflow: hidden;
+  color: var(--me-text);
+  font-size: var(--me-h4);
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.motor-encos-detail-header code {
+  display: block;
+  overflow: hidden;
+  color: #607f8b;
+  font-size: var(--me-meta);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.motor-encos-identity,
+.motor-encos-transform-values,
+.motor-encos-live-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.motor-encos-identity {
+  margin-top: 10px;
+}
+
+.motor-encos-identity > div,
+.motor-encos-transform-values > div,
+.motor-encos-live-values > div {
+  min-height: 64px;
+  padding: 10px;
+  border: 1px solid rgba(106, 181, 210, .075);
+  border-radius: 8px;
+  background: rgba(5, 17, 25, .40);
+}
+
+.motor-encos-identity span,
+.motor-encos-transform-values span,
+.motor-encos-live-values span,
+.motor-encos-verification-row span {
+  display: block;
+  color: #617d89;
+  font-size: var(--me-meta);
+  font-weight: 600;
+}
+
+.motor-encos-identity strong,
+.motor-encos-transform-values strong,
+.motor-encos-live-values strong {
+  display: inline-block;
+  margin-top: 8px;
+  color: #ddeaf0;
+  font-size: var(--me-h4);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.motor-encos-transform-values small,
+.motor-encos-live-values small {
+  margin-left: 4px;
+  color: #58737e;
+  font-size: var(--me-meta);
+  font-weight: 600;
+}
+
+.motor-encos-transform,
+.motor-encos-live,
+.motor-encos-note {
+  margin-top: 8px;
+  padding: 11px;
+  border: 1px solid var(--me-line);
+  border-radius: 8px;
+  background: rgba(5, 17, 25, .36);
+}
+
+.motor-encos-section-title {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.motor-encos-section-title > span {
+  color: #55bdd5;
+  font-size: var(--me-eyebrow);
+  font-weight: 800;
+  letter-spacing: .10em;
+}
+
+.motor-encos-section-title > strong {
+  overflow: hidden;
+  color: #aebfc7;
+  font-size: var(--me-meta);
+  font-weight: 600;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.motor-encos-transform > code {
+  display: block;
+  margin: 10px 0;
+  padding: 10px 11px;
+  border-left: 2px solid rgba(63, 200, 232, .42);
+  background: rgba(63, 200, 232, .035);
+  color: #c6dde4;
+  font-size: var(--me-body);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.motor-encos-live-values {
+  margin-top: 10px;
+}
+
+.motor-encos-verification {
+  margin-top: 8px;
+  border: 1px solid var(--me-line);
+  border-radius: 8px;
+  background: rgba(5, 17, 25, .34);
+  overflow: hidden;
+}
+
+.motor-encos-verification-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 10px;
+  border-bottom: 1px solid rgba(112, 187, 216, .065);
+}
+
+.motor-encos-verification-row:last-child {
+  border-bottom: 0;
+}
+
+.motor-encos-verification-row strong {
+  font-size: var(--me-control);
+  font-weight: 650;
+  text-align: right;
+}
+
+.motor-encos-verification-row strong.no {
+  color: #839aa4;
+}
+
+.motor-encos-verification-row strong.yes {
+  color: var(--me-success);
+}
+
+.motor-encos-note p {
+  margin: 9px 0 0;
+  color: #728d98;
+  font-size: var(--me-body);
+  font-weight: 450;
+  line-height: 1.5;
+}
+
+.motor-encos-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.motor-encos-actions button {
+  height: var(--me-control-height);
+  padding: 0 10px;
+  border: 1px solid rgba(74, 164, 194, .10);
+  border-radius: 7px;
+  background: rgba(28, 91, 112, .06);
+  color: #587480;
+  font: inherit;
+  font-size: var(--me-control);
+  font-weight: 600;
+}
+
+.motor-encos-actions button:disabled {
+  cursor: not-allowed;
+  opacity: .72;
+}
+
+.motor-encos-helper {
+  display: block;
+  margin-top: 8px;
+  color: #58727d;
+  font-size: var(--me-helper);
+  font-weight: 450;
+  line-height: 1.45;
+}
+
+/* Responsive */
+
+@media (max-width: 1380px) {
+  .motor-encos-main-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .motor-encos-detail {
+    min-height: 0;
+  }
+
+  .motor-encos-table-shell {
+    min-height: 620px;
+  }
+}
+
+@media (max-width: 1050px) {
+  .motor-encos-heading {
+    grid-template-columns: 1fr;
+  }
+
+  .motor-encos-signal-path {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .motor-encos-signal-path > i {
+    display: none;
+  }
+
+  .motor-encos-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .motor-encos-toolbar-controls {
+    grid-template-columns: minmax(0, 1fr) 160px;
+  }
+
+  .motor-encos-search {
+    width: 100%;
+  }
+}
+
+@media (max-width: 760px) {
+  .motor-encos-signal-path {
+    grid-template-columns: 1fr;
+  }
+
+  .motor-encos-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .motor-encos-toolbar-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .motor-encos-filter {
+    width: 100%;
+  }
+
+  .motor-encos-identity,
+  .motor-encos-transform-values,
+  .motor-encos-live-values,
+  .motor-encos-actions {
+    grid-template-columns: 1fr;
+  }
+}
+/* LAYER 09-08.14 DETAIL + TABLE REFINEMENT V2 */
+
+/* LAYER 09-08.14 DETAIL + TABLE REFINEMENT V2
+   Screenshot-driven refinement of the table and selected-joint panel.
+   Canonical dashboard font sizes remain unchanged.
+*/
+
+/* ------------------------------------------------------------
+   Main split — slightly more breathing room for hardware detail
+   ------------------------------------------------------------ */
+
+.motor-encos-main-grid {
+  grid-template-columns: minmax(0, 69fr) minmax(360px, 31fr);
+  gap: 14px;
+}
+
+/* ------------------------------------------------------------
+   Table — flatter, cleaner, less "button/card" appearance
+   ------------------------------------------------------------ */
+
+.motor-encos-table-shell {
+  border-color: rgba(112, 187, 216, .12);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(8, 24, 35, .91),
+      rgba(5, 17, 25, .80)
+    );
+}
+
+.motor-encos-table thead {
+  background: rgba(11, 32, 45, .98);
+}
+
+.motor-encos-table th {
+  color: #86a5b1;
+  border-bottom-color: rgba(73, 184, 220, .18);
+}
+
+.motor-encos-table td {
+  border-bottom-color: rgba(108, 190, 224, .065);
+}
+
+.motor-encos-table tbody tr:hover {
+  background: rgba(52, 170, 205, .055);
+}
+
+.motor-encos-table tbody tr.selected {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(52, 177, 211, .13),
+      rgba(52, 177, 211, .035) 72%,
+      transparent
+    );
+  box-shadow:
+    inset 3px 0 0 rgba(63, 200, 232, .92),
+    inset 0 1px 0 rgba(63, 200, 232, .045),
+    inset 0 -1px 0 rgba(63, 200, 232, .045);
+}
+
+/* Remove the boxed look around each joint name. */
+.motor-encos-joint-button {
+  appearance: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: 0;
+}
+
+.motor-encos-joint-button:hover,
+.motor-encos-joint-button:focus,
+.motor-encos-joint-button:active {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.motor-encos-joint-button:focus-visible {
+  outline: 1px solid rgba(63, 200, 232, .38);
+  outline-offset: 3px;
+}
+
+.motor-encos-joint-button strong {
+  color: #e0edf2;
+}
+
+.motor-encos-joint-button span {
+  color: #66818c;
+}
+
+/* Make the numeric columns feel like instrumentation. */
+.motor-encos-table td:nth-child(5),
+.motor-encos-table td:nth-child(7),
+.motor-encos-table td:nth-child(8),
+.motor-encos-table td:nth-child(9) {
+  color: #c1d4dc;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Refined status pill */
+.motor-encos-status {
+  border-radius: 999px;
+  background: rgba(99, 126, 138, .07);
+  border-color: rgba(138, 166, 178, .12);
+}
+
+/* Footer */
+.motor-encos-table-footer {
+  background: rgba(5, 17, 25, .70);
+  border-top-color: rgba(112, 187, 216, .10);
+}
+
+/* ------------------------------------------------------------
+   Selected-joint detail — stronger hierarchy and alignment
+   ------------------------------------------------------------ */
+
+.motor-encos-detail {
+  padding: 18px;
+  border-color: rgba(112, 187, 216, .13);
+  background:
+    radial-gradient(
+      circle at 40% 0%,
+      rgba(63, 200, 232, .035),
+      transparent 30%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(9, 27, 39, .94),
+      rgba(5, 17, 25, .84)
+    );
+}
+
+.motor-encos-detail-header {
+  min-height: 86px;
+  padding-bottom: 15px;
+}
+
+.motor-encos-detail-header h4 {
+  margin-top: 9px;
+}
+
+/* Hardware identity now looks like one coherent instrument strip. */
+.motor-encos-hardware-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  align-items: center;
+  min-height: 74px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid rgba(98, 180, 211, .10);
+  border-radius: 9px;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(8, 24, 35, .72),
+      rgba(10, 30, 43, .48),
+      rgba(8, 24, 35, .72)
+    );
+}
+
+.motor-encos-hardware-strip > div:not(.motor-encos-hardware-divider) {
+  min-width: 0;
+}
+
+.motor-encos-hardware-strip > div:last-child {
+  padding-left: 14px;
+}
+
+.motor-encos-hardware-strip > div:first-child {
+  padding-right: 14px;
+}
+
+.motor-encos-hardware-strip span {
+  display: block;
+  color: #668590;
+  font-size: var(--me-eyebrow);
+  font-weight: 800;
+  letter-spacing: .09em;
+}
+
+.motor-encos-hardware-strip strong {
+  display: block;
+  margin-top: 7px;
+  color: #e0edf2;
+  font-size: var(--me-h4);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.motor-encos-hardware-divider {
+  width: 1px;
+  height: 40px;
+  background:
+    linear-gradient(
+      180deg,
+      transparent,
+      rgba(110, 186, 215, .20),
+      transparent
+    );
+}
+
+/* ------------------------------------------------------------
+   Transform section
+   ------------------------------------------------------------ */
+
+.motor-encos-transform {
+  margin-top: 10px;
+  padding: 13px;
+  border-color: rgba(63, 200, 232, .12);
+  background:
+    linear-gradient(
+      145deg,
+      rgba(9, 29, 41, .64),
+      rgba(5, 17, 25, .38)
+    );
+}
+
+.motor-encos-equation {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  margin: 10px 0;
+  padding: 0 12px;
+  border-left: 2px solid rgba(63, 200, 232, .46);
+  background: rgba(63, 200, 232, .035);
+}
+
+.motor-encos-equation > span {
+  color: #68848f;
+  font-size: var(--me-meta);
+  font-weight: 700;
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+
+.motor-encos-equation code {
+  overflow: hidden;
+  color: #d1e5eb;
+  font-size: var(--me-body);
+  font-weight: 500;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Disable old direct-code styling now that code lives in .equation. */
+.motor-encos-transform > code {
+  display: none;
+}
+
+.motor-encos-transform-values {
+  gap: 8px;
+}
+
+.motor-encos-transform-values > div {
+  min-height: 70px;
+  padding: 11px 12px;
+}
+
+/* ------------------------------------------------------------
+   Actuator position
+   ------------------------------------------------------------ */
+
+.motor-encos-live {
+  padding: 13px;
+}
+
+.motor-encos-live-values {
+  gap: 8px;
+}
+
+.motor-encos-live-values > div {
+  min-height: 70px;
+  padding: 11px 12px;
+}
+
+/* ------------------------------------------------------------
+   Qualification state
+   ------------------------------------------------------------ */
+
+.motor-encos-verification {
+  margin-top: 10px;
+  border-color: rgba(112, 187, 216, .11);
+}
+
+.motor-encos-verification-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 11px;
+  border-bottom: 1px solid rgba(112, 187, 216, .10);
+  background: rgba(9, 27, 39, .42);
+}
+
+.motor-encos-verification-heading span {
+  color: #55bdd5;
+  font-size: var(--me-eyebrow);
+  font-weight: 800;
+  letter-spacing: .10em;
+}
+
+.motor-encos-verification-heading strong {
+  color: #9bb0b9;
+  font-size: var(--me-meta);
+  font-weight: 600;
+  text-align: right;
+}
+
+.motor-encos-verification-row {
+  min-height: 42px;
+  padding: 0 11px;
+}
+
+.motor-encos-verification-row:hover {
+  background: rgba(63, 200, 232, .020);
+}
+
+/* ------------------------------------------------------------
+   Purpose note + actions
+   ------------------------------------------------------------ */
+
+.motor-encos-note {
+  margin-top: 10px;
+  padding: 13px;
+}
+
+.motor-encos-note p {
+  color: #7c96a1;
+}
+
+.motor-encos-actions {
+  margin-top: 10px;
+}
+
+.motor-encos-actions button {
+  border-color: rgba(88, 176, 206, .14);
+  background: rgba(28, 91, 112, .08);
+}
+
+.motor-encos-helper {
+  color: #607b86;
+}
+
+/* ------------------------------------------------------------
+   Responsive
+   ------------------------------------------------------------ */
+
+@media (max-width: 1450px) {
+  .motor-encos-main-grid {
+    grid-template-columns: minmax(0, 67fr) minmax(350px, 33fr);
+  }
+}
+
+@media (max-width: 1240px) {
+  .motor-encos-main-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .motor-encos-detail {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .motor-encos-hardware-strip {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .motor-encos-hardware-divider {
+    width: 100%;
+    height: 1px;
+  }
+
+  .motor-encos-hardware-strip > div:first-child,
+  .motor-encos-hardware-strip > div:last-child {
+    padding: 0;
+  }
+
+  .motor-encos-equation {
+    grid-template-columns: 1fr;
+    gap: 5px;
+    padding: 9px 12px;
+  }
+
+  .motor-encos-equation code {
+    text-align: left;
+  }
+}
+

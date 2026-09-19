@@ -6979,3 +6979,1963 @@ body,
   background: rgba(72,157,193,.35);
 }
 
+
+/* ============================================================
+   DASHBOARD TAB FONT SIZE = 12PX
+   ============================================================ */
+
+.ops-nav button {
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+}
+
+.ops-nav button > span:not(.ops-nav-icon) {
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em !important;
+}
+
+.ops-nav button.active > span:not(.ops-nav-icon) {
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  font-weight: 650 !important;
+  letter-spacing: 0.01em !important;
+}
+
+.ops-nav .ops-nav-icon {
+  font-size: 12px !important;
+}
+
+/* ============================================================
+   LAYER 09-MOTIONS.UI.01 — MOTION TYPOGRAPHY SCALE REFINEMENT
+   Goal:
+   - make the Motions feature easier to read
+   - enlarge the motion editor typography
+   - use a clearer hierarchy by UI feature
+   - NO backend / ROS / action logic change
+   ============================================================ */
+
+/*
+   The motion editor may use one of several page-root class names.
+   This selector group is intentionally broad so the style applies
+   even if the Motions page root class differs slightly.
+*/
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) {
+  --motion-font-xs: 11px;
+  --motion-font-sm: 12px;
+  --motion-font-md: 13px;
+  --motion-font-lg: 15px;
+  --motion-font-xl: 18px;
+  --motion-font-xxl: 28px;
+}
+
+/* ------------------------------------------------------------
+   01. PAGE TITLES
+   ------------------------------------------------------------ */
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) h1 {
+  font-size: var(--motion-font-xxl) !important;
+  line-height: 1.06 !important;
+  font-weight: 820 !important;
+  letter-spacing: -0.035em !important;
+}
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) h2 {
+  font-size: var(--motion-font-xl) !important;
+  line-height: 1.15 !important;
+  font-weight: 760 !important;
+}
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) h3 {
+  font-size: var(--motion-font-lg) !important;
+  line-height: 1.18 !important;
+  font-weight: 720 !important;
+}
+
+/* ------------------------------------------------------------
+   02. SECTION LABELS / EYEBROWS
+   ------------------------------------------------------------ */
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="eyebrow"],
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="section-label"],
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="capsule-label"] {
+  font-size: var(--motion-font-xs) !important;
+  letter-spacing: 0.14em !important;
+  font-weight: 800 !important;
+}
+
+/* ------------------------------------------------------------
+   03. ACTION LIBRARY
+   ------------------------------------------------------------ */
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="action-library"],
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="action-list"] {
+  font-size: var(--motion-font-sm) !important;
+}
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="action-item"],
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="action-card"] {
+  font-size: var(--motion-font-sm) !important;
+}
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="action-item"] strong,
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="action-card"] strong {
+  font-size: var(--motion-font-md) !important;
+  font-weight: 760 !important;
+}
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="action-item"] small,
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="action-card"] small {
+  font-size: var(--motion-font-xs) !important;
+}
+
+/* ------------------------------------------------------------
+   04. FORM LABELS / INPUTS / SELECTS / BUTTONS
+   ------------------------------------------------------------ */
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) label,
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="field-label"] {
+  font-size: var(--motion-font-sm) !important;
+  font-weight: 650 !important;
+}
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) input,
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) select,
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) textarea,
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) button {
+  font-size: var(--motion-font-sm) !important;
+  line-height: 1.2 !important;
+}
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) button strong,
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) button span {
+  font-size: inherit !important;
+}
+
+/* ------------------------------------------------------------
+   05. STATUS / INFO STRIPS
+   ------------------------------------------------------------ */
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="status"],
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="telemetry"],
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="summary"] {
+  font-size: var(--motion-font-sm) !important;
+}
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="status"] strong,
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="summary"] strong {
+  font-size: var(--motion-font-lg) !important;
+  font-weight: 780 !important;
+}
+
+/* ------------------------------------------------------------
+   06. POSE COLUMN HEADERS / TABLE HEADERS
+   ------------------------------------------------------------ */
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) th,
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="table-header"],
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="pose-header"],
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="pose-column"] > header {
+  font-size: var(--motion-font-md) !important;
+  line-height: 1.2 !important;
+  font-weight: 760 !important;
+}
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="pose-header"] strong,
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="pose-column"] strong {
+  font-size: var(--motion-font-lg) !important;
+  font-weight: 780 !important;
+}
+
+/* ------------------------------------------------------------
+   07. JOINT TABLE
+   ------------------------------------------------------------ */
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) td,
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="table-cell"],
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="joint-row"] {
+  font-size: var(--motion-font-sm) !important;
+  line-height: 1.25 !important;
+}
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="joint-name"],
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) td:first-child {
+  font-size: var(--motion-font-sm) !important;
+  font-weight: 650 !important;
+}
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="joint-limit"],
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="range"] {
+  font-size: var(--motion-font-xs) !important;
+  color: inherit !important;
+  opacity: 0.82 !important;
+}
+
+/* ------------------------------------------------------------
+   08. NUMERIC CELLS / VALUES
+   ------------------------------------------------------------ */
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="value"],
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="numeric"],
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="rad"],
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="seconds"] {
+  font-size: var(--motion-font-sm) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* ------------------------------------------------------------
+   09. MODE TOGGLES / TOP-RIGHT CONTROLS
+   ------------------------------------------------------------ */
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="toggle"],
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="segment"],
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) [class*="mode-switch"] button {
+  font-size: var(--motion-font-sm) !important;
+  font-weight: 650 !important;
+}
+
+/* ------------------------------------------------------------
+   10. GLOBAL FALLBACKS FOR MOTION CARDS
+   ------------------------------------------------------------ */
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) .dashboard-card-title {
+  font-size: var(--motion-lg, 15px) !important;
+  font-weight: 760 !important;
+}
+
+:is(
+  .motions-page,
+  .motions-page-stack,
+  .motion-page,
+  .motion-editor-page,
+  .motion-workspace,
+  .motion-editor-workspace,
+  .page-motions,
+  .motion-panel-root,
+  .action-editor-root
+) .dashboard-muted {
+  font-size: var(--motion-font-xs) !important;
+}
+
+/* ============================================================
+   END LAYER 09-MOTIONS.UI.01
+   ============================================================ */
+
+/* ============================================================
+   LAYER 09-MOTIONS.UI.02 — DEFAULT TYPOGRAPHY CONTRACT
+
+   MOTIONS TAB ONLY
+   ------------------------------------------------------------
+   H1                 28px / 800
+   H2                 22px / 750
+   H3                 18px / 700
+   H4                 16px / 700
+   H5                 14px / 650
+   H6                 13px / 650
+   Body               13px / 400-500
+   Control text       12px / 550-650
+   Table values       12px / 500-600
+   Table headers      12px / 650-700
+   Helper text        11px / 400-500
+   Eyebrow/status     10px / 700-850
+   Small metadata      9px / 500-700
+   ============================================================ */
+
+.motions-page-stack {
+  --motion-h1: 28px;
+  --motion-h2: 22px;
+  --motion-h3: 18px;
+  --motion-h4: 16px;
+  --motion-h5: 14px;
+  --motion-h6: 13px;
+
+  --motion-body: 13px;
+  --motion-control: 12px;
+  --motion-table: 12px;
+  --motion-helper: 11px;
+  --motion-label: 10px;
+  --motion-meta: 9px;
+
+  font-size: var(--motion-body) !important;
+  font-weight: 450;
+  line-height: 1.42;
+}
+
+/* ---------- semantic headings ---------- */
+
+.motions-page-stack h1 {
+  font-size: var(--motion-h1) !important;
+  font-weight: 800 !important;
+  line-height: 1.08 !important;
+  letter-spacing: -0.035em !important;
+}
+
+.motions-page-stack h2 {
+  font-size: var(--motion-h2) !important;
+  font-weight: 750 !important;
+  line-height: 1.12 !important;
+  letter-spacing: -0.025em !important;
+}
+
+.motions-page-stack h3 {
+  font-size: var(--motion-h3) !important;
+  font-weight: 700 !important;
+  line-height: 1.16 !important;
+  letter-spacing: -0.018em !important;
+}
+
+.motions-page-stack h4 {
+  font-size: var(--motion-h4) !important;
+  font-weight: 700 !important;
+  line-height: 1.18 !important;
+}
+
+.motions-page-stack h5 {
+  font-size: var(--motion-h5) !important;
+  font-weight: 650 !important;
+  line-height: 1.20 !important;
+}
+
+.motions-page-stack h6 {
+  font-size: var(--motion-h6) !important;
+  font-weight: 650 !important;
+  line-height: 1.22 !important;
+}
+
+/* ---------- ordinary body text ---------- */
+
+.motions-page-stack p,
+.motions-page-stack [class*="description"],
+.motions-page-stack [class*="body-text"],
+.motions-page-stack [class*="message"] {
+  font-size: var(--motion-body) !important;
+  font-weight: 450;
+  line-height: 1.42;
+}
+
+/* ---------- controls ---------- */
+
+.motions-page-stack button,
+.motions-page-stack input,
+.motions-page-stack select,
+.motions-page-stack textarea {
+  font-size: var(--motion-control) !important;
+  font-weight: 600;
+  line-height: 1.20 !important;
+}
+
+.motions-page-stack label,
+.motions-page-stack [class*="field-label"],
+.motions-page-stack [class*="control-label"] {
+  font-size: var(--motion-control) !important;
+  font-weight: 600 !important;
+  line-height: 1.22 !important;
+}
+
+/* ---------- table typography ---------- */
+
+.motions-page-stack table {
+  font-size: var(--motion-table) !important;
+}
+
+.motions-page-stack th {
+  font-size: var(--motion-table) !important;
+  font-weight: 680 !important;
+  line-height: 1.22 !important;
+}
+
+.motions-page-stack td {
+  font-size: var(--motion-table) !important;
+  font-weight: 540 !important;
+  line-height: 1.24 !important;
+}
+
+.motions-page-stack td input {
+  font-size: var(--motion-table) !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- helper text ---------- */
+
+.motions-page-stack small,
+.motions-page-stack [class*="helper"],
+.motions-page-stack [class*="secondary-text"],
+.motions-page-stack [class*="hint"] {
+  font-size: var(--motion-helper) !important;
+  font-weight: 450 !important;
+  line-height: 1.28 !important;
+}
+
+/* ---------- eyebrow / status labels ---------- */
+
+.motions-page-stack [class*="eyebrow"],
+.motions-page-stack [class*="section-label"],
+.motions-page-stack [class*="status-label"],
+.motions-page-stack [class*="kicker"],
+.motions-page-stack [class*="overline"] {
+  font-size: var(--motion-label) !important;
+  font-weight: 800 !important;
+  line-height: 1.20 !important;
+  letter-spacing: 0.12em !important;
+}
+
+/* ---------- very small metadata ---------- */
+
+.motions-page-stack [class*="meta"],
+.motions-page-stack [class*="topic"],
+.motions-page-stack [class*="unit"],
+.motions-page-stack [class*="range"],
+.motions-page-stack [class*="limit-text"],
+.motions-page-stack [class*="timestamp"] {
+  font-size: var(--motion-meta) !important;
+  font-weight: 550 !important;
+  line-height: 1.24 !important;
+}
+
+/* ---------- action editor feature mapping ---------- */
+
+.motions-page-stack [class*="motion-title"],
+.motions-page-stack [class*="editor-title"] {
+  font-size: var(--motion-h2) !important;
+  font-weight: 750 !important;
+}
+
+.motions-page-stack [class*="action-library"] h3,
+.motions-page-stack [class*="action-library-title"] {
+  font-size: var(--motion-h3) !important;
+  font-weight: 700 !important;
+}
+
+.motions-page-stack [class*="action-item"] strong,
+.motions-page-stack [class*="action-card"] strong {
+  font-size: var(--motion-body) !important;
+  font-weight: 700 !important;
+}
+
+.motions-page-stack [class*="action-item"] small,
+.motions-page-stack [class*="action-card"] small {
+  font-size: var(--motion-helper) !important;
+  font-weight: 450 !important;
+}
+
+.motions-page-stack [class*="pose-header"],
+.motions-page-stack [class*="pose-title"] {
+  font-size: var(--motion-h5) !important;
+  font-weight: 700 !important;
+}
+
+.motions-page-stack [class*="joint-name"] {
+  font-size: var(--motion-table) !important;
+  font-weight: 650 !important;
+}
+
+.motions-page-stack [class*="joint-limit"],
+.motions-page-stack [class*="joint-range"] {
+  font-size: var(--motion-meta) !important;
+  font-weight: 550 !important;
+}
+
+/* ---------- status strip ---------- */
+
+.motions-page-stack [class*="action-status"] strong,
+.motions-page-stack [class*="motion-status"] strong {
+  font-size: var(--motion-h5) !important;
+  font-weight: 700 !important;
+}
+
+.motions-page-stack [class*="action-status"] small,
+.motions-page-stack [class*="motion-status"] small {
+  font-size: var(--motion-helper) !important;
+}
+
+/* ============================================================
+   END LAYER 09-MOTIONS.UI.02
+   ============================================================ */
+
+/* ============================================================
+   LAYER 09-SETTINGS.UI.01 — PREMIUM CONTROL CENTER
+
+   SETTINGS TAB ONLY
+   ------------------------------------------------------------
+   H1                 28px / 800
+   H2                 22px / 750
+   H3                 18px / 700
+   H4                 16px / 700
+   H5                 14px / 650
+   H6                 13px / 650
+   Body               13px
+   Control text       12px
+   Helper text        11px
+   Eyebrow/status     10px
+   Metadata            9px
+   ============================================================ */
+
+.settings-page-stack {
+  --settings-cyan: #6eddf8;
+  --settings-green: #68e1b3;
+  --settings-violet: #9b8cff;
+  --settings-amber: #f0c365;
+  --settings-text: #f1f9fd;
+  --settings-muted: #86a5b4;
+
+  --settings-h1: 28px;
+  --settings-h2: 22px;
+  --settings-h3: 18px;
+  --settings-h4: 16px;
+  --settings-h5: 14px;
+  --settings-h6: 13px;
+
+  --settings-body: 13px;
+  --settings-control: 12px;
+  --settings-helper: 11px;
+  --settings-label: 10px;
+  --settings-meta: 9px;
+
+  display: grid !important;
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(300px, 350px) !important;
+
+  gap: 14px !important;
+  align-items: start !important;
+
+  width: 100%;
+  min-width: 0;
+
+  font-size: var(--settings-body);
+}
+
+/* ------------------------------------------------------------
+   Break the existing heading wrapper into the Settings grid.
+   This removes the huge blank area caused by the tall speaker card.
+   ------------------------------------------------------------ */
+
+.settings-page-stack > .ops-page-heading {
+  display: contents !important;
+}
+
+/* Heading / page introduction */
+.settings-page-stack > .ops-page-heading > :first-child {
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+
+  position: relative;
+
+  min-height: 78px;
+  padding: 15px 18px 14px 20px;
+
+  overflow: hidden;
+
+  border:
+    1px solid
+    rgba(105, 199, 234, 0.11);
+
+  border-radius: 17px;
+
+  background:
+    radial-gradient(
+      circle at 10% 0%,
+      rgba(90, 205, 241, 0.085),
+      transparent 28%
+    ),
+    linear-gradient(
+      120deg,
+      rgba(8, 28, 41, 0.91),
+      rgba(5, 18, 28, 0.75)
+    );
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.025),
+    0 14px 30px rgba(0,0,0,0.12);
+}
+
+.settings-page-stack > .ops-page-heading > :first-child::before {
+  content: "";
+
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+
+  width: 3px;
+
+  border-radius: 999px;
+
+  background:
+    linear-gradient(
+      180deg,
+      var(--settings-cyan),
+      rgba(110, 221, 248, 0.14)
+    );
+
+  box-shadow:
+    0 0 14px rgba(110, 221, 248, 0.16);
+}
+
+.settings-page-stack .ops-page-heading h2 {
+  margin: 3px 0 5px !important;
+
+  color: var(--settings-text);
+
+  font-size: var(--settings-h2) !important;
+  font-weight: 750 !important;
+
+  line-height: 1.1 !important;
+  letter-spacing: -0.03em !important;
+}
+
+.settings-page-stack .ops-page-heading > div > span {
+  color: var(--settings-cyan);
+
+  font-size: var(--settings-label) !important;
+  font-weight: 800 !important;
+
+  letter-spacing: 0.15em;
+}
+
+.settings-page-stack .ops-page-heading p {
+  margin: 0 !important;
+
+  color: var(--settings-muted);
+
+  font-size: var(--settings-body) !important;
+  line-height: 1.35 !important;
+}
+
+/* ------------------------------------------------------------
+   Speaker Control: right-side utility console.
+   ------------------------------------------------------------ */
+
+.settings-page-stack > .ops-page-heading > :last-child {
+  grid-column: 2 !important;
+  grid-row: 2 / span 2 !important;
+
+  align-self: stretch;
+
+  min-width: 0;
+  width: 100% !important;
+
+  box-sizing: border-box;
+
+  border-radius: 18px !important;
+
+  border:
+    1px solid
+    rgba(110, 202, 236, 0.14) !important;
+
+  background:
+    radial-gradient(
+      circle at 90% 5%,
+      rgba(99, 185, 255, 0.07),
+      transparent 28%
+    ),
+    linear-gradient(
+      145deg,
+      rgba(8, 27, 40, 0.97),
+      rgba(4, 17, 26, 0.93)
+    ) !important;
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.03),
+    0 18px 40px rgba(0,0,0,0.19) !important;
+}
+
+/* Generic compacting of the speaker utility contents */
+.settings-page-stack > .ops-page-heading > :last-child button {
+  min-height: 30px;
+
+  padding: 6px 10px;
+
+  font-size: var(--settings-control) !important;
+}
+
+.settings-page-stack > .ops-page-heading > :last-child input[type="range"] {
+  width: 100%;
+}
+
+.settings-page-stack > .ops-page-heading > :last-child label,
+.settings-page-stack > .ops-page-heading > :last-child span {
+  font-size: var(--settings-helper);
+}
+
+/* ------------------------------------------------------------
+   Runtime Configuration + Backend Connection:
+   left-side configuration workspace.
+   ------------------------------------------------------------ */
+
+.settings-page-stack > .operations-panel {
+  grid-column: 1 !important;
+
+  min-width: 0;
+
+  padding: 17px 18px !important;
+
+  border:
+    1px solid
+    rgba(105, 197, 231, 0.12) !important;
+
+  border-radius: 18px !important;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(8, 27, 40, 0.96),
+      rgba(4, 17, 26, 0.91)
+    ) !important;
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.028),
+    0 16px 36px rgba(0,0,0,0.17) !important;
+}
+
+.settings-page-stack > .operations-panel:nth-of-type(1) {
+  border-top:
+    2px solid
+    rgba(110, 221, 248, 0.58) !important;
+}
+
+.settings-page-stack > .operations-panel:nth-of-type(2) {
+  border-top:
+    2px solid
+    rgba(104, 225, 179, 0.56) !important;
+}
+
+.settings-page-stack .operations-panel-header {
+  margin-bottom: 14px !important;
+  padding-bottom: 11px;
+
+  border-bottom:
+    1px solid
+    rgba(103, 192, 227, 0.07);
+}
+
+.settings-page-stack .dashboard-card-title {
+  color: var(--settings-text);
+
+  font-size: var(--settings-h5) !important;
+  font-weight: 700 !important;
+
+  letter-spacing: -0.018em;
+}
+
+.settings-page-stack .dashboard-muted {
+  color: var(--settings-muted) !important;
+
+  font-size: var(--settings-helper) !important;
+}
+
+/* ------------------------------------------------------------
+   Runtime configuration form.
+   ------------------------------------------------------------ */
+
+.settings-page-stack .config-grid {
+  display: grid !important;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr)) !important;
+
+  gap: 11px !important;
+
+  margin-bottom: 12px !important;
+}
+
+.settings-page-stack .config-grid label {
+  gap: 6px !important;
+
+  color: #8daab7 !important;
+
+  font-size: var(--settings-control) !important;
+  font-weight: 550;
+}
+
+.settings-page-stack .config-grid input {
+  min-height: 37px;
+
+  padding: 8px 11px !important;
+
+  border:
+    1px solid
+    rgba(100, 185, 221, 0.14) !important;
+
+  border-radius: 9px !important;
+
+  background:
+    rgba(3, 15, 23, 0.76) !important;
+
+  color: #edf9fe !important;
+
+  font-size: var(--settings-control) !important;
+
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background 150ms ease;
+}
+
+.settings-page-stack .config-grid input:hover {
+  border-color:
+    rgba(110, 211, 244, 0.25) !important;
+}
+
+.settings-page-stack .config-grid input:focus {
+  outline: none !important;
+
+  border-color:
+    rgba(110, 221, 248, 0.55) !important;
+
+  box-shadow:
+    0 0 0 3px
+    rgba(110, 221, 248, 0.07);
+}
+
+/* Contract tags */
+.settings-page-stack .config-safety-contract {
+  gap: 7px !important;
+
+  margin:
+    10px 0
+    12px !important;
+}
+
+.settings-page-stack .config-safety-contract span {
+  padding: 5px 8px !important;
+
+  border-radius: 999px !important;
+
+  background:
+    rgba(4, 17, 26, 0.54);
+
+  font-size: var(--settings-meta) !important;
+  font-weight: 700 !important;
+}
+
+/* Buttons */
+.settings-page-stack .operations-button-row {
+  gap: 10px !important;
+
+  margin-bottom: 0 !important;
+}
+
+.settings-page-stack .button {
+  min-height: 32px;
+
+  padding:
+    7px
+    11px;
+
+  border-radius:
+    9px !important;
+
+  font-size:
+    var(--settings-control) !important;
+}
+
+/* ------------------------------------------------------------
+   Connection metrics.
+   ------------------------------------------------------------ */
+
+.settings-page-stack .connection-grid {
+  display: grid !important;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr)) !important;
+
+  gap:
+    10px !important;
+
+  margin-bottom:
+    11px !important;
+}
+
+.settings-page-stack .connection-grid > div {
+  min-height:
+    66px;
+
+  padding:
+    11px
+    12px !important;
+
+  justify-content:
+    center;
+
+  border:
+    1px solid
+    rgba(105, 191, 225, 0.11) !important;
+
+  border-radius:
+    11px !important;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(9, 29, 41, 0.78),
+      rgba(4, 17, 26, 0.63)
+    ) !important;
+
+  box-shadow:
+    inset 0 1px 0
+    rgba(255,255,255,0.02);
+}
+
+.settings-page-stack .connection-grid span {
+  color:
+    #7f9fae;
+
+  font-size:
+    var(--settings-label) !important;
+
+  font-weight:
+    700;
+
+  letter-spacing:
+    0.07em;
+}
+
+.settings-page-stack .connection-grid strong {
+  color:
+    #f0faff;
+
+  font-size:
+    var(--settings-h5) !important;
+
+  font-weight:
+    700;
+}
+
+/* ------------------------------------------------------------
+   Advanced diagnostics.
+   ------------------------------------------------------------ */
+
+.settings-page-stack > .ops-advanced {
+  grid-column:
+    1 / -1 !important;
+
+  margin-top:
+    0 !important;
+
+  overflow:
+    hidden;
+
+  border:
+    1px solid
+    rgba(105, 190, 224, 0.09);
+
+  border-radius:
+    14px;
+
+  background:
+    rgba(5, 18, 27, 0.55);
+}
+
+.settings-page-stack > .ops-advanced summary {
+  padding:
+    12px
+    14px;
+
+  cursor:
+    pointer;
+
+  color:
+    #9bb8c5;
+
+  font-size:
+    var(--settings-control);
+
+  font-weight:
+    650;
+}
+
+.settings-page-stack > .ops-advanced[open] summary {
+  border-bottom:
+    1px solid
+    rgba(102, 188, 222, 0.07);
+}
+
+.settings-page-stack .ops-advanced-content {
+  padding:
+    14px;
+}
+
+/* ------------------------------------------------------------
+   Responsive.
+   ------------------------------------------------------------ */
+
+@media (max-width: 1180px) {
+  .settings-page-stack {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(270px, 315px) !important;
+  }
+}
+
+@media (max-width: 980px) {
+  .settings-page-stack {
+    grid-template-columns:
+      1fr !important;
+  }
+
+  .settings-page-stack > .ops-page-heading > :first-child,
+  .settings-page-stack > .ops-page-heading > :last-child,
+  .settings-page-stack > .operations-panel,
+  .settings-page-stack > .ops-advanced {
+    grid-column:
+      1 !important;
+
+    grid-row:
+      auto !important;
+  }
+
+  .settings-page-stack > .ops-page-heading > :last-child {
+    max-width:
+      none;
+  }
+}
+
+@media (max-width: 680px) {
+  .settings-page-stack .config-grid,
+  .settings-page-stack .connection-grid {
+    grid-template-columns:
+      1fr !important;
+  }
+
+  .settings-page-stack > .ops-page-heading > :first-child {
+    padding:
+      14px
+      15px;
+  }
+
+  .settings-page-stack > .operations-panel {
+    padding:
+      14px !important;
+  }
+}
+
+/* ============================================================
+   END LAYER 09-SETTINGS.UI.01
+   ============================================================ */
+
+/* ============================================================
+   LAYER 09-SAFETY.UI.01 — PREMIUM SAFETY CONSOLE
+   Safety tab only. No safety logic is changed.
+   ============================================================ */
+
+.safety-page-stack {
+  --safety-cyan: #70dff8;
+  --safety-green: #66dfad;
+  --safety-amber: #f0bf62;
+  --safety-red: #ff6e7d;
+  --safety-violet: #9e8cff;
+  --safety-text: #effaff;
+  --safety-muted: #89a8b6;
+
+  --safety-h1: 28px;
+  --safety-h2: 22px;
+  --safety-h3: 18px;
+  --safety-h4: 16px;
+  --safety-h5: 14px;
+  --safety-h6: 13px;
+  --safety-body: 13px;
+  --safety-control: 12px;
+  --safety-helper: 11px;
+  --safety-label: 10px;
+  --safety-meta: 9px;
+
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  width: 100%;
+  min-width: 0;
+  font-size: var(--safety-body);
+}
+
+/* ---------- page header ---------- */
+
+.safety-command-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 82px;
+  padding: 15px 18px 14px 21px;
+  overflow: hidden;
+  border: 1px solid rgba(111, 203, 235, 0.13);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 8% 0%, rgba(103, 218, 248, 0.095), transparent 28%),
+    radial-gradient(circle at 92% 30%, rgba(240, 191, 98, 0.055), transparent 25%),
+    linear-gradient(118deg, rgba(8, 29, 41, 0.96), rgba(4, 18, 27, 0.89));
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.025),
+    0 16px 34px rgba(0,0,0,0.16);
+}
+
+.safety-command-header::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--safety-cyan), var(--safety-amber));
+  box-shadow: 0 0 14px rgba(112, 223, 248, 0.16);
+}
+
+.safety-command-header-copy {
+  min-width: 0;
+}
+
+.safety-command-header-copy > span {
+  color: var(--safety-cyan);
+  font-size: var(--safety-label);
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}
+
+.safety-command-header-copy h2 {
+  margin: 4px 0 5px;
+  color: var(--safety-text);
+  font-size: var(--safety-h2);
+  font-weight: 750;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.safety-command-header-copy p {
+  margin: 0;
+  color: var(--safety-muted);
+  font-size: var(--safety-body);
+  line-height: 1.35;
+}
+
+.safety-command-header-status {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-width: 112px;
+  min-height: 52px;
+  padding: 9px 13px;
+  border: 1px solid rgba(240, 191, 98, 0.18);
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(70, 53, 22, 0.20), rgba(26, 27, 22, 0.10));
+}
+
+.safety-command-header-status span {
+  color: #c6a96f;
+  font-size: var(--safety-meta);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.safety-command-header-status strong {
+  color: #f4cf87;
+  font-size: var(--safety-h5);
+  font-weight: 750;
+}
+
+/* ---------- four summary metrics ---------- */
+
+.safety-page-stack .safety-summary-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+
+.safety-page-stack .safety-summary-grid .metric-box {
+  position: relative;
+  min-height: 76px;
+  padding: 13px 14px !important;
+  overflow: hidden;
+  border: 1px solid rgba(105, 192, 225, 0.12) !important;
+  border-radius: 15px !important;
+  background: linear-gradient(145deg, rgba(9, 29, 42, 0.95), rgba(4, 17, 26, 0.90)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.025),
+    0 14px 28px rgba(0,0,0,0.13);
+}
+
+.safety-page-stack .safety-summary-grid .metric-box::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  opacity: 0.82;
+}
+
+.safety-page-stack .safety-summary-grid .metric-box:nth-child(1)::before {
+  background: linear-gradient(90deg, var(--safety-amber), transparent);
+}
+
+.safety-page-stack .safety-summary-grid .metric-box:nth-child(2)::before {
+  background: linear-gradient(90deg, var(--safety-green), transparent);
+}
+
+.safety-page-stack .safety-summary-grid .metric-box:nth-child(3)::before {
+  background: linear-gradient(90deg, #d9aa59, transparent);
+}
+
+.safety-page-stack .safety-summary-grid .metric-box:nth-child(4)::before {
+  background: linear-gradient(90deg, var(--safety-cyan), transparent);
+}
+
+.safety-page-stack .safety-summary-grid .metric-box span {
+  color: #7f9eac !important;
+  font-size: var(--safety-label) !important;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+}
+
+.safety-page-stack .safety-summary-grid .metric-box strong {
+  margin-top: 7px !important;
+  color: var(--safety-text);
+  font-size: var(--safety-h3) !important;
+  font-weight: 760;
+  line-height: 1.08;
+}
+
+/* ---------- main safety grids ---------- */
+
+.safety-page-stack .safety-primary-grid,
+.safety-page-stack .safety-secondary-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+
+.safety-page-stack .safety-primary-grid > .dashboard-card,
+.safety-page-stack .safety-secondary-grid > .dashboard-card {
+  position: relative;
+  min-width: 0;
+  padding: 15px 16px !important;
+  overflow: hidden;
+  border: 1px solid rgba(105, 191, 225, 0.11) !important;
+  border-radius: 17px !important;
+  background: linear-gradient(145deg, rgba(8, 27, 40, 0.96), rgba(4, 17, 26, 0.91)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.025),
+    0 16px 32px rgba(0,0,0,0.15) !important;
+}
+
+.safety-page-stack .safety-primary-grid > .dashboard-card:nth-child(1) {
+  border-top: 2px solid rgba(102, 223, 173, 0.66) !important;
+}
+
+.safety-page-stack .safety-primary-grid > .dashboard-card:nth-child(2) {
+  border-top: 2px solid rgba(240, 191, 98, 0.72) !important;
+  background:
+    radial-gradient(circle at 92% 0%, rgba(240, 191, 98, 0.055), transparent 28%),
+    linear-gradient(145deg, rgba(10, 29, 38, 0.97), rgba(5, 18, 25, 0.93)) !important;
+}
+
+.safety-page-stack .safety-secondary-grid > .dashboard-card:nth-child(1) {
+  border-top: 2px solid rgba(112, 223, 248, 0.64) !important;
+}
+
+.safety-page-stack .safety-secondary-grid > .dashboard-card:nth-child(2) {
+  border-top: 2px solid rgba(158, 140, 255, 0.62) !important;
+}
+
+.safety-page-stack .safety-primary-grid .dashboard-card-title,
+.safety-page-stack .safety-secondary-grid .dashboard-card-title {
+  margin-bottom: 11px !important;
+  color: #eef9fd;
+  font-size: var(--safety-h5) !important;
+  font-weight: 720 !important;
+  letter-spacing: -0.018em;
+}
+
+.safety-page-stack .safety-primary-grid .dashboard-card > p,
+.safety-page-stack .safety-secondary-grid .dashboard-card > p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 31px;
+  margin: 0 !important;
+  padding: 7px 1px;
+  color: #88a5b2;
+  border-bottom: 1px solid rgba(109, 191, 221, 0.055);
+  font-size: var(--safety-control) !important;
+  line-height: 1.22;
+}
+
+.safety-page-stack .safety-primary-grid .dashboard-card > p:last-child,
+.safety-page-stack .safety-secondary-grid .dashboard-card > p:last-child {
+  border-bottom: 0;
+}
+
+.safety-page-stack .safety-primary-grid .dashboard-card > p b,
+.safety-page-stack .safety-secondary-grid .dashboard-card > p b {
+  flex: 0 0 auto;
+  max-width: 58%;
+  overflow-wrap: anywhere;
+  color: #f0f8fb;
+  font-size: var(--safety-control);
+  font-weight: 700;
+  text-align: right;
+}
+
+.safety-page-stack .safety-primary-grid > .dashboard-card:nth-child(1) p b {
+  color: #8ee9c3;
+}
+
+.safety-page-stack .safety-primary-grid > .dashboard-card:nth-child(2) p b {
+  color: #ebc57e;
+}
+
+.safety-page-stack .safety-secondary-grid > .dashboard-card:nth-child(2) p b {
+  color: #bcaeff;
+}
+
+/* ---------- safety warning ---------- */
+
+.safety-page-stack .safety-secondary-grid + .dashboard-card {
+  position: relative;
+  padding: 13px 16px !important;
+  border: 1px solid rgba(240, 191, 98, 0.20) !important;
+  border-left: 3px solid rgba(240, 191, 98, 0.72) !important;
+  border-radius: 15px !important;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(74, 51, 14, 0.17),
+      rgba(7, 22, 31, 0.85) 32%,
+      rgba(4, 17, 26, 0.91)
+    ) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.02),
+    0 12px 26px rgba(0,0,0,0.12) !important;
+}
+
+.safety-page-stack .safety-secondary-grid + .dashboard-card .dashboard-card-title {
+  color: #f2ca80;
+  font-size: var(--safety-h5) !important;
+  font-weight: 720;
+}
+
+.safety-page-stack .safety-secondary-grid + .dashboard-card p {
+  margin: 6px 0 !important;
+  color: #b7c7ce;
+  font-size: var(--safety-control) !important;
+}
+
+.safety-page-stack .safety-secondary-grid + .dashboard-card p b {
+  color: #f1d08f;
+}
+
+.safety-page-stack .safety-secondary-grid + .dashboard-card .hint {
+  color: #8da5b0 !important;
+  font-size: var(--safety-helper) !important;
+}
+
+/* ---------- fault history ---------- */
+
+.safety-page-stack > .operations-panel {
+  padding: 15px 16px !important;
+  border: 1px solid rgba(255, 110, 125, 0.13) !important;
+  border-top: 2px solid rgba(255, 110, 125, 0.54) !important;
+  border-radius: 17px !important;
+  background:
+    radial-gradient(circle at 90% 0%, rgba(255, 110, 125, 0.045), transparent 25%),
+    linear-gradient(145deg, rgba(8, 27, 40, 0.96), rgba(4, 17, 26, 0.91)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.025),
+    0 15px 30px rgba(0,0,0,0.14) !important;
+}
+
+.safety-page-stack > .operations-panel .operations-panel-header {
+  margin-bottom: 12px !important;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 110, 125, 0.07);
+}
+
+.safety-page-stack > .operations-panel .dashboard-card-title {
+  color: #f1f9fc;
+  font-size: var(--safety-h5) !important;
+  font-weight: 720;
+}
+
+.safety-page-stack .fault-summary-grid {
+  gap: 9px !important;
+  margin-bottom: 12px !important;
+}
+
+.safety-page-stack .fault-summary-grid > div {
+  min-height: 62px;
+  padding: 10px 12px !important;
+  border-radius: 11px !important;
+  background: linear-gradient(180deg, rgba(10, 29, 41, 0.74), rgba(4, 17, 26, 0.62)) !important;
+}
+
+.safety-page-stack .fault-summary-grid span {
+  font-size: var(--safety-label) !important;
+  font-weight: 700;
+}
+
+.safety-page-stack .fault-summary-grid strong {
+  font-size: var(--safety-h5) !important;
+  font-weight: 720;
+}
+
+.safety-page-stack .operations-table {
+  font-size: var(--safety-control) !important;
+}
+
+.safety-page-stack .operations-table th {
+  padding: 8px 9px !important;
+  color: #86a8b8;
+  font-size: var(--safety-label) !important;
+  font-weight: 720;
+}
+
+.safety-page-stack .operations-table td {
+  padding: 8px 9px !important;
+  font-size: var(--safety-helper) !important;
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 1050px) {
+  .safety-page-stack .safety-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .safety-command-header {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 14px 15px;
+  }
+
+  .safety-command-header-status {
+    width: 100%;
+    min-height: 48px;
+    box-sizing: border-box;
+  }
+
+  .safety-page-stack .safety-primary-grid,
+  .safety-page-stack .safety-secondary-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 540px) {
+  .safety-page-stack .safety-summary-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .safety-page-stack .safety-primary-grid .dashboard-card > p,
+  .safety-page-stack .safety-secondary-grid .dashboard-card > p {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .safety-page-stack .safety-primary-grid .dashboard-card > p b,
+  .safety-page-stack .safety-secondary-grid .dashboard-card > p b {
+    max-width: 100%;
+    text-align: left;
+  }
+}
+
+/* ============================================================
+   END LAYER 09-SAFETY.UI.01
+   ============================================================ */
