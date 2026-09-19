@@ -76,6 +76,8 @@ install(
 
 ament_export_include_directories(include)
 
+ament_export_libraries(calibration_jtc_action_client)
+
 ament_export_dependencies(
   rclcpp
   rclcpp_action
