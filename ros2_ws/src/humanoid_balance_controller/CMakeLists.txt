@@ -39,6 +39,8 @@ add_executable(
   src/dcm_model.cpp
 
   src/dcm_error_model.cpp
+
+  src/balance_feedback_controller.cpp
 )
 
 
