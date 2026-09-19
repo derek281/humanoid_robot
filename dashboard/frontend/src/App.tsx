@@ -30,6 +30,7 @@ import { SpeakerControlBox } from "./tabs/SettingsTab";
 import { JointsTab } from './tabs/JointsTab';
 import "./styles/pages/sensors.css";
 import { SafetyTabErrorBoundary } from "./components/SafetyTabErrorBoundary";
+import SensorLidarWorkspace from "./components/SensorLidarWorkspace";
 const joints = [
   'left_hip_yaw',
   'left_hip_roll',
@@ -376,7 +377,7 @@ export default function App(){
           </div>
 
 <div className="sensors-visual-grid">
-                <LidarScanCard />
+                <SensorLidarWorkspace />
                 <ImuOrientationCard />
               </div>
 

@@ -12,7 +12,7 @@
   --cal-accent: #42c4e7;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--ui-space-14px);
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
@@ -27,7 +27,7 @@
   padding: 18px 22px;
   box-sizing: border-box;
   border: 1px solid var(--cal-border);
-  border-radius: 15px;
+  border-radius: var(--ui-radius-15px);
   background: linear-gradient(135deg, rgba(11,30,44,.78), rgba(6,19,29,.63));
   box-shadow: 0 16px 44px rgba(0,0,0,.16);
 }
@@ -46,7 +46,7 @@
 .calibration-title-line {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: var(--ui-space-11px);
   margin-top: 5px;
 }
 
@@ -62,7 +62,7 @@
 .calibration-version {
   padding: 5px 8px;
   border: 1px solid rgba(66,196,231,.16);
-  border-radius: 999px;
+  border-radius: var(--ui-radius-999px);
   background: rgba(66,196,231,.065);
   color: #86d8ed;
   font-size: 9px;
@@ -81,7 +81,7 @@
 .calibration-status-strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(110px, 1fr));
-  gap: 8px;
+  gap: var(--ui-space-8px);
   flex: 0 0 auto;
 }
 
@@ -89,7 +89,7 @@
   min-width: 110px;
   padding: 10px 12px;
   border: 1px solid var(--cal-border-soft);
-  border-radius: 10px;
+  border-radius: var(--ui-radius-10px);
   background: rgba(5,17,26,.34);
 }
 
@@ -112,7 +112,7 @@
   min-width: 170px;
   padding: 10px 12px;
   border: 1px solid var(--cal-border-soft);
-  border-radius: 10px;
+  border-radius: var(--ui-radius-10px);
   background: rgba(5,17,26,.34);
 }
 .calibration-status-progress > span {
@@ -127,7 +127,7 @@
   width: 100%;
   height: 8px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--ui-radius-999px);
   background: rgba(145,199,220,.10);
   box-shadow: inset 0 0 0 1px rgba(139,203,228,.04);
 }
@@ -142,12 +142,12 @@
 .calibration-subnav {
   display: flex;
   align-items: stretch;
-  gap: 4px;
+  gap: var(--ui-space-4px);
   min-height: 46px;
   padding: 4px;
   overflow-x: auto;
   border: 1px solid var(--cal-border-soft);
-  border-radius: 12px;
+  border-radius: var(--ui-radius-12px);
   background: rgba(6,19,29,.54);
   scrollbar-width: none;
 }
@@ -159,7 +159,7 @@
   min-width: 122px;
   padding: 10px 15px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--ui-radius-9px);
   outline: none;
   background: transparent;
   color: var(--cal-muted);
@@ -184,7 +184,7 @@
   right: 18px;
   bottom: 2px;
   height: 2px;
-  border-radius: 999px;
+  border-radius: var(--ui-radius-999px);
   background: var(--cal-accent);
   box-shadow: 0 0 10px rgba(66,196,231,.30);
 }
@@ -194,7 +194,7 @@
 .calibration-overview-shell {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--ui-space-14px);
 }
 
 .calibration-overview-hero {
@@ -204,7 +204,7 @@
   min-height: 315px;
   overflow: hidden;
   border: 1px solid var(--cal-border);
-  border-radius: 15px;
+  border-radius: var(--ui-radius-15px);
   background:
     radial-gradient(circle at 78% 48%, rgba(45,155,193,.12), transparent 34%),
     linear-gradient(135deg, rgba(10,29,42,.72), rgba(5,17,26,.62));
@@ -273,7 +273,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--ui-space-16px);
   margin-bottom: 9px;
 }
 .calibration-progress-heading span { color: var(--cal-secondary); font-size: 11px; }
@@ -282,7 +282,7 @@
   width: 100%;
   height: 6px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--ui-radius-999px);
   background: rgba(150,200,220,.09);
 }
 .calibration-progress-value {
@@ -302,12 +302,12 @@
 .calibration-group-grid {
   display: grid;
   grid-template-columns: repeat(6,minmax(0,1fr));
-  gap: 10px;
+  gap: var(--ui-space-10px);
 }
 .calibration-group-card {
   padding: 15px;
   border: 1px solid var(--cal-border-soft);
-  border-radius: 12px;
+  border-radius: var(--ui-radius-12px);
   background: linear-gradient(145deg, rgba(10,27,39,.64), rgba(6,19,28,.50));
 }
 .calibration-group-card span {
@@ -322,7 +322,7 @@
   height: 9px;
   margin-top: 12px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--ui-radius-999px);
   background: rgba(145,199,220,.10);
   box-shadow: inset 0 0 0 1px rgba(139,203,228,.045);
 }
@@ -351,13 +351,13 @@
 .calibration-legacy-host {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--ui-space-12px);
 }
 .calibration-tab-heading {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 18px;
+  gap: var(--ui-space-18px);
   padding: 3px 3px 4px;
 }
 .calibration-tab-heading h3 {
@@ -380,7 +380,7 @@
   padding: 32px;
   box-sizing: border-box;
   border: 1px solid var(--cal-border);
-  border-radius: 15px;
+  border-radius: var(--ui-radius-15px);
   background: linear-gradient(145deg, rgba(10,28,40,.66), rgba(6,19,28,.51));
 }
 .calibration-placeholder-icon {
@@ -390,7 +390,7 @@
   width: 66px;
   height: 66px;
   border: 1px solid rgba(66,196,231,.19);
-  border-radius: 18px;
+  border-radius: var(--ui-radius-18px);
   background: rgba(66,196,231,.045);
   color: rgba(104,211,237,.66);
   font-size: 28px;

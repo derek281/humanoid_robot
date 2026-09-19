@@ -14,7 +14,7 @@
   --motion-violet: 152, 128, 255;
 
   display: grid;
-  gap: 12px;
+  gap: var(--ui-space-12px);
   min-width: 0;
 
   color: #eaf6ff;
@@ -31,7 +31,7 @@
 
   padding: 4px 5px 8px;
 
-  border-radius: 20px;
+  border-radius: var(--ui-radius-20px);
 
   background:
     radial-gradient(
@@ -53,7 +53,7 @@
 
 .motions-page-stack .motions-premium-title-block {
   display: grid;
-  gap: 3px;
+  gap: var(--ui-space-3px);
 }
 
 .motions-page-stack .motions-premium-title-block strong {
@@ -81,7 +81,7 @@
 
 .motions-page-stack button,
 .motions-page-stack .button {
-  border-radius: 9px !important;
+  border-radius: var(--ui-radius-9px) !important;
 
   border-color:
     rgba(78, 161, 207, 0.26) !important;
@@ -165,7 +165,7 @@
   border:
     1px solid rgba(73, 161, 210, 0.25) !important;
 
-  border-radius: 8px !important;
+  border-radius: var(--ui-radius-8px) !important;
 
   color: #e7f4fb !important;
 
@@ -261,7 +261,7 @@
   border:
     1px solid rgba(72, 154, 198, 0.17) !important;
 
-  border-radius: 10px !important;
+  border-radius: var(--ui-radius-10px) !important;
 
   background:
     linear-gradient(
@@ -344,7 +344,7 @@
     minmax(150px, 0.65fr)
     auto !important;
 
-  gap: 10px !important;
+  gap: var(--ui-space-10px) !important;
 
   align-items: end !important;
 
@@ -358,7 +358,7 @@
     1px solid rgba(73, 162, 211, 0.18) !important;
 
   border-radius:
-    12px !important;
+    var(--ui-radius-12px) !important;
 
   background:
     linear-gradient(
@@ -373,7 +373,7 @@
 
 .motions-page-stack .motions-premium-action-header label {
   display: grid;
-  gap: 5px;
+  gap: var(--ui-space-5px);
 }
 
 .motions-page-stack .motions-premium-action-header input {
@@ -399,7 +399,7 @@
     1px solid rgba(var(--motion-green), 0.19) !important;
 
   border-radius:
-    11px !important;
+    var(--ui-radius-11px) !important;
 
   background:
     linear-gradient(
@@ -427,7 +427,7 @@
     1px solid rgba(78, 172, 220, 0.27) !important;
 
   border-radius:
-    13px !important;
+    var(--ui-radius-13px) !important;
 
   background:
     rgba(3, 15, 26, 0.78) !important;
@@ -539,7 +539,7 @@
     3px 6px !important;
 
   border-radius:
-    7px !important;
+    var(--ui-radius-7px) !important;
 
   font-size:
     8px !important;
@@ -696,7 +696,7 @@
     1px solid rgba(70, 150, 194, 0.18);
 
   border-radius:
-    12px;
+    var(--ui-radius-12px);
 
   background:
     rgba(5, 18, 30, 0.58);
@@ -786,7 +786,7 @@
    ============================================================ */
 
 .motions-page-stack {
-  gap: 10px;
+  gap: var(--ui-space-10px);
 }
 
 .motions-page-stack > :first-child {
@@ -805,7 +805,7 @@
   top: 2px;
   bottom: 2px;
   width: 3px;
-  border-radius: 999px;
+  border-radius: var(--ui-radius-999px);
   background:
     linear-gradient(
       180deg,
@@ -836,7 +836,7 @@
   border:
     1px solid rgba(78, 184, 233, 0.33) !important;
   border-radius:
-    16px !important;
+    var(--ui-radius-16px) !important;
   background:
     linear-gradient(
       180deg,
@@ -890,7 +890,7 @@
   position: relative;
   min-height: 52px;
   padding: 9px 10px 9px 12px !important;
-  border-radius: 11px !important;
+  border-radius: var(--ui-radius-11px) !important;
   text-align: left !important;
 }
 
@@ -901,7 +901,7 @@
   top: 11px;
   bottom: 11px;
   width: 2px;
-  border-radius: 999px;
+  border-radius: var(--ui-radius-999px);
   background:
     rgba(92, 166, 204, 0.22);
 }
@@ -930,7 +930,7 @@
   align-items: center;
   margin-top: 4px;
   padding: 2px 6px;
-  border-radius: 999px;
+  border-radius: var(--ui-radius-999px);
   background:
     rgba(102, 163, 198, 0.055);
 }
@@ -958,7 +958,7 @@
   border-color:
     rgba(78, 176, 222, 0.22) !important;
   border-radius:
-    13px !important;
+    var(--ui-radius-13px) !important;
   background:
     radial-gradient(
       ellipse at 8% -20%,
@@ -996,7 +996,7 @@
 
 .motions-page-stack .motions-premium-action-header > div:last-child {
   align-items: center !important;
-  gap: 6px !important;
+  gap: var(--ui-space-6px) !important;
 }
 
 .motions-page-stack .motions-premium-action-header > div:last-child .button {
@@ -1013,7 +1013,7 @@
   padding:
     10px 12px !important;
   border-radius:
-    12px !important;
+    var(--ui-radius-12px) !important;
   border-color:
     rgba(var(--motion-green), 0.22) !important;
   background:
@@ -1045,7 +1045,7 @@
   border-color:
     rgba(81, 181, 228, 0.32) !important;
   border-radius:
-    14px !important;
+    var(--ui-radius-14px) !important;
   background:
     linear-gradient(
       180deg,
@@ -1114,7 +1114,7 @@
   padding:
     2px 6px !important;
   border-radius:
-    7px !important;
+    var(--ui-radius-7px) !important;
 }
 
 .motions-page-stack .motions-premium-matrix-wrap tbody td:first-child {
@@ -1172,7 +1172,7 @@
   border-color:
     rgba(74, 158, 202, 0.22) !important;
   border-radius:
-    8px !important;
+    var(--ui-radius-8px) !important;
   text-align:
     right;
   background:

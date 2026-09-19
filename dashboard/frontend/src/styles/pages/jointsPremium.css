@@ -12,7 +12,7 @@
   --joint-violet: 157, 133, 255;
 
   display: grid;
-  gap: 12px;
+  gap: var(--ui-space-12px);
   min-width: 0;
   padding: 2px;
 
@@ -32,7 +32,7 @@
   grid-template-columns:
     minmax(320px, 1.05fr)
     minmax(640px, 1.6fr);
-  gap: 18px;
+  gap: var(--ui-space-18px);
   align-items: center;
 
   min-height: 138px;
@@ -40,7 +40,7 @@
 
   border:
     1px solid rgba(74, 182, 238, 0.30);
-  border-radius: 18px;
+  border-radius: var(--ui-radius-18px);
 
   background:
     radial-gradient(
@@ -117,7 +117,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--ui-space-16px);
 }
 
 .joints-premium-title-row h2 {
@@ -144,8 +144,8 @@
   grid-template-columns:
     auto auto;
   align-items: center;
-  column-gap: 7px;
-  row-gap: 1px;
+  column-gap: var(--ui-space-7px);
+  row-gap: var(--ui-space-1px);
 
   flex: 0 0 auto;
 
@@ -153,7 +153,7 @@
 
   border:
     1px solid rgba(89, 170, 211, 0.20);
-  border-radius: 12px;
+  border-radius: var(--ui-radius-12px);
 
   background:
     rgba(4, 17, 29, 0.72);
@@ -217,7 +217,7 @@
   display: grid;
   grid-template-columns:
     repeat(5, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--ui-space-8px);
 }
 
 .joints-premium-summary-card {
@@ -225,7 +225,7 @@
   overflow: hidden;
 
   display: grid;
-  gap: 4px;
+  gap: var(--ui-space-4px);
 
   min-width: 0;
   min-height: 83px;
@@ -233,7 +233,7 @@
 
   border:
     1px solid rgba(77, 163, 212, 0.18);
-  border-radius: 12px;
+  border-radius: var(--ui-radius-12px);
 
   background:
     linear-gradient(
@@ -316,14 +316,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
+  gap: var(--ui-space-18px);
 
   min-height: 64px;
   padding: 10px 12px 10px 16px;
 
   border:
     1px solid rgba(73, 166, 218, 0.24);
-  border-radius: 15px;
+  border-radius: var(--ui-radius-15px);
 
   background:
     linear-gradient(
@@ -341,8 +341,8 @@
   display: grid;
   grid-template-columns:
     auto auto;
-  column-gap: 8px;
-  row-gap: 2px;
+  column-gap: var(--ui-space-8px);
+  row-gap: var(--ui-space-2px);
 
   min-width: 180px;
 }
@@ -372,7 +372,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 6px;
+  gap: var(--ui-space-6px);
 
   min-width: 0;
 }
@@ -380,14 +380,14 @@
 .joints-premium-tabs button {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--ui-space-8px);
 
   min-height: 34px;
   padding: 7px 10px;
 
   border:
     1px solid rgba(75, 154, 199, 0.17);
-  border-radius: 9px;
+  border-radius: var(--ui-radius-9px);
 
   color: #7895a9;
   background:
@@ -414,7 +414,7 @@
   min-width: 31px;
   padding: 2px 5px;
 
-  border-radius: 999px;
+  border-radius: var(--ui-radius-999px);
 
   color: #657f92;
   background:
@@ -472,7 +472,7 @@
 
   border:
     1px solid rgba(77, 173, 225, 0.29);
-  border-radius: 17px;
+  border-radius: var(--ui-radius-17px);
 
   background:
     linear-gradient(
@@ -512,7 +512,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--ui-space-16px);
 
   min-height: 67px;
   padding: 12px 16px;
@@ -538,7 +538,7 @@
 
 .joints-premium-selection {
   display: grid;
-  gap: 3px;
+  gap: var(--ui-space-3px);
 
   min-width: 185px;
   max-width: 350px;
@@ -546,7 +546,7 @@
 
   border:
     1px solid rgba(69, 154, 202, 0.15);
-  border-radius: 9px;
+  border-radius: var(--ui-radius-9px);
 
   background:
     rgba(4, 18, 30, 0.66);
@@ -712,7 +712,7 @@
 
   border:
     1px solid rgba(88, 179, 224, 0.17);
-  border-radius: 7px;
+  border-radius: var(--ui-radius-7px);
 
   color: #91bbd2;
   background:
@@ -725,14 +725,14 @@
 .joints-premium-live {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--ui-space-6px);
 
   min-width: 70px;
   padding: 4px 8px;
 
   border:
     1px solid currentColor;
-  border-radius: 999px;
+  border-radius: var(--ui-radius-999px);
 
   font-size: 8px;
   font-weight: 800;
@@ -776,7 +776,7 @@
 
 .joints-premium-joint-name {
   display: grid;
-  gap: 1px;
+  gap: var(--ui-space-1px);
 
   min-width: 175px;
 }
@@ -802,7 +802,7 @@
 
   border:
     1px solid rgba(83, 165, 210, 0.16);
-  border-radius: 7px;
+  border-radius: var(--ui-radius-7px);
 
   color: #83a5ba;
   background:
@@ -847,7 +847,7 @@
   grid-template-columns:
     51px minmax(46px, 1fr);
   align-items: center;
-  gap: 7px;
+  gap: var(--ui-space-7px);
 
   min-width: 120px;
 }
@@ -863,7 +863,7 @@
 
   height: 4px;
 
-  border-radius: 999px;
+  border-radius: var(--ui-radius-999px);
 
   background:
     rgba(2, 13, 23, 0.78);
@@ -942,7 +942,7 @@
 .joints-premium-footer > div {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--ui-space-6px);
 }
 
 .joints-premium-footer-dot {
@@ -1026,7 +1026,7 @@
    ============================================================ */
 
 .joints-premium-page {
-  gap: 10px;
+  gap: var(--ui-space-10px);
   padding: 4px 6px 12px;
 }
 
@@ -1037,7 +1037,7 @@
 
   min-height: 130px;
   padding: 16px 18px;
-  gap: 16px;
+  gap: var(--ui-space-16px);
 
   border-color:
     rgba(80, 194, 246, 0.36);
@@ -1095,7 +1095,7 @@
   align-self: stretch;
   grid-template-columns:
     repeat(5, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--ui-space-8px);
 }
 
 .joints-premium-summary-card {
@@ -1152,7 +1152,7 @@
     repeat(6, minmax(98px, 1fr));
 
   width: 100%;
-  gap: 6px;
+  gap: var(--ui-space-6px);
 }
 
 .joints-premium-tabs button {
@@ -1528,7 +1528,7 @@
 
   width: 100%;
   min-width: 0;
-  gap: 8px;
+  gap: var(--ui-space-8px);
 }
 
 .joints-premium-meter-value {
@@ -1638,14 +1638,6 @@
    disproportionately when the table stretches to full width.
 */
 
-.joints-premium-table col.joints-col-motor {
-  width: 5%;
-}
-
-.joints-premium-table col.joints-col-status {
-  width: 7%;
-}
-
 .joints-premium-table col.joints-col-joint {
   width: 23.5%;
 }
@@ -1666,16 +1658,8 @@
   width: 14%;
 }
 
-.joints-premium-table col.joints-col-dq {
-  width: 8%;
-}
-
 .joints-premium-table col.joints-col-torque {
   width: 14%;
-}
-
-.joints-premium-table col.joints-col-temp {
-  width: 8%;
 }
 
 /* Group chip should not visually fill the whole column. */

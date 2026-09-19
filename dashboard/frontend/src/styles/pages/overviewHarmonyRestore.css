@@ -101,7 +101,7 @@
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 12px !important;
+  gap: var(--ui-space-12px) !important;
 }
 
 .overview-dashboard-grid .dashboard-status-ok,
@@ -111,7 +111,7 @@
 .overview-status-pill {
   min-height: 24px !important;
   padding: 0 9px !important;
-  border-radius: 5px !important;
+  border-radius: var(--ui-radius-5px) !important;
   display: inline-flex !important;
   align-items: center !important;
   white-space: nowrap !important;
@@ -161,7 +161,7 @@
 .overview-perception-footer {
   min-height: 34px !important;
   padding: 7px 10px !important;
-  gap: 12px !important;
+  gap: var(--ui-space-12px) !important;
   font-size: 10px !important;
 }
 
