@@ -1,0 +1,206 @@
+schema_version: 1
+
+name: encos_calibration_request_validation
+
+layer: 09-10.21
+
+mode: software_only
+
+validation_order:
+  - lexical_and_size
+  - session_identifier
+  - operation_name
+  - joint_identity
+  - known_flag_consistency
+  - operation_specific_payload
+  - finite_numeric_values
+  - path_or_label_syntax
+  - handoff_to_next_layer
+
+session_id_policy:
+  required_for:
+    - EndCalibrationSession
+    - ApplyCalibrationStep
+    - SaveCalibrationDatabase
+    - CreateCalibrationBackup
+    - RestoreCalibrationBackup
+    - RollbackCalibrationDatabase
+    - ResetCalibrationJoint
+
+  min_length: 1
+  max_length: 128
+  allowed_pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+
+start_session_policy:
+  allowed_modes:
+    - VIRTUAL
+    - HARDWARE
+
+  requested_joint:
+    empty_means_session_without_preselected_joint: true
+    nonempty_must_be_command_joint: true
+
+joint_policy:
+  command_joint_count: 23
+  name_based: true
+
+  state_only_joints:
+    - left_wrist_yaw_joint
+    - right_wrist_yaw_joint
+
+  state_only_target_allowed: false
+
+apply_step_operations:
+  MAP:
+    required_payload:
+      - bus_name
+      - motor_id
+
+    forbidden_payload:
+      - direction_samples_absent
+      - measured_motor_position
+      - desired_ros_reference
+      - operating_margins
+
+  CALIBRATE_DIRECTION:
+    required_payload:
+      - ros_reference_deltas
+      - motor_position_deltas
+
+    minimum_sample_count: 3
+    equal_sample_count_required: true
+    all_samples_finite: true
+
+    forbidden_payload:
+      - mapping_identity
+      - measured_motor_position
+      - desired_ros_reference
+      - operating_margins
+
+  CALIBRATE_ZERO:
+    required_payload:
+      - measured_motor_position
+      - desired_ros_reference
+
+    all_values_finite: true
+
+    forbidden_payload:
+      - mapping_identity
+      - direction_samples
+      - operating_margins
+
+  CAPTURE_MINIMUM_LIMIT:
+    required_payload:
+      - measured_motor_position
+
+    all_values_finite: true
+
+    forbidden_payload:
+      - mapping_identity
+      - direction_samples
+      - desired_ros_reference
+      - operating_margins
+
+  CAPTURE_MAXIMUM_LIMIT:
+    required_payload:
+      - measured_motor_position
+
+    all_values_finite: true
+
+    forbidden_payload:
+      - mapping_identity
+      - direction_samples
+      - desired_ros_reference
+      - operating_margins
+
+  GENERATE_OPERATING_LIMITS:
+    required_payload:
+      - lower_margin
+      - upper_margin
+
+    margins_must_be_finite: true
+    margins_must_be_positive: true
+
+    forbidden_payload:
+      - mapping_identity
+      - direction_samples
+      - measured_motor_position
+      - desired_ros_reference
+
+  VALIDATE:
+    required_payload: []
+    forbidden_payload:
+      - mapping_identity
+      - direction_samples
+      - measured_motor_position
+      - desired_ros_reference
+      - operating_margins
+
+known_flag_policy:
+  false_flag_requires_default_payload: true
+
+  defaults:
+    bus_name: ""
+    motor_id: 0
+    measured_motor_position_rad: 0.0
+    desired_ros_reference_rad: 0.0
+    lower_margin_rad: 0.0
+    upper_margin_rad: 0.0
+
+backup_label_policy:
+  empty_allowed: true
+  max_length: 80
+  allowed_characters: "A-Za-z0-9._-"
+
+restore_path_policy:
+  required: true
+  absolute_path_required: true
+  yaml_extension_required: true
+  parent_traversal_rejected: true
+  nul_character_rejected: true
+  max_length: 4096
+  create_rollback_point_required: true
+
+reset_policy:
+  explicit_confirmation_required: true
+  target_must_be_command_joint: true
+
+query_policy:
+  GetCalibrationStatus:
+    request_fields: 0
+
+  GetCalibrationDatabase:
+    request_fields: 0
+
+mutation_policy:
+  calibration_record_mutation: false
+  persistence_mutation: false
+  session_mutation: false
+  driver_config_mutation: false
+
+handoff_policy:
+  request_validation_success_does_not_execute_operation: true
+  session_manager_layer: 09-10.22
+  safety_layer: 09-10.23
+  bumpless_initialization_layer: 09-10.24
+  trajectory_builder_layer: 09-10.25
+  jtc_integration_layer: 09-10.26
+  runtime_node_layer: 09-10.27
+
+software_authorization_policy:
+  policy: JOINT_LIMIT_ONLY
+  estop_used_as_software_authorization: false
+  fall_used_as_software_authorization: false
+  thermal_used_as_software_authorization: false
+
+control_policy:
+  direct_motor_command: false
+  direct_encos_command: false
+  motor_enable: false
+  send_joint_trajectory: false
+  modify_system_interface: false
+
+real_hardware:
+  required: false
+  hardware_verified: false
+  hardware_verification_claimed: false
