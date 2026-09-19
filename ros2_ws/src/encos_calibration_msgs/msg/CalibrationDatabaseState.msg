@@ -1,0 +1,20 @@
+std_msgs/Header header
+
+string database_type
+uint32 schema_version
+
+uint32 command_joint_count
+uint32 mapped_joint_count
+uint32 direction_calibrated_joint_count
+uint32 zero_calibrated_joint_count
+uint32 min_limit_calibrated_joint_count
+uint32 max_limit_calibrated_joint_count
+uint32 validated_joint_count
+uint32 verified_joint_count
+uint32 error_joint_count
+
+bool hardware_verified
+
+string sha256
+
+encos_calibration_msgs/CalibrationJointRecord[] joints
