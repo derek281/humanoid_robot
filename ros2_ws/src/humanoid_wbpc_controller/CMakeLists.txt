@@ -21,6 +21,7 @@ add_executable(
   src/wbpc_foot_pose_task.cpp
   src/wbpc_joint_limit_task.cpp
   src/wbpc_balance_task.cpp
+  src/wbpc_null_space.cpp
 )
 
 target_include_directories(
