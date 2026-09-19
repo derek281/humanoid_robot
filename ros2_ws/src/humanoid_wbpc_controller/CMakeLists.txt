@@ -24,6 +24,7 @@ add_executable(
   src/wbpc_null_space.cpp
   src/wbpc_position_reference.cpp
   src/wbpc_jtc_interface.cpp
+  src/wbpc_joint_state_adapter.cpp
 )
 
 target_include_directories(
@@ -46,6 +47,7 @@ ament_target_dependencies(
 add_executable(
   wbpc_ros2_node
   src/wbpc_ros2_node.cpp
+  src/wbpc_joint_state_adapter.cpp
 )
 
 
