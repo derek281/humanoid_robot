@@ -115,3 +115,12 @@ real_hardware:
   required: false
   hardware_verified: false
   hardware_verification_claimed: false
+full_23_joint_virtual_calibration:
+  qualified_layer: 09-10.32
+  command_joint_count: 23
+  operation_count: 161
+  unbound_virtual_session: true
+  expected_verified_joint_count: 23
+  expected_virtual_verified_joint_count: 23
+  expected_hardware_verified_joint_count: 0
+  state_only_wrists_excluded: true

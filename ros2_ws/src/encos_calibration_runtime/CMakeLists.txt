@@ -63,6 +63,20 @@ add_executable(virtual_joint_workflow_runtime_self_test
   src/virtual_joint_workflow_runtime_self_test.cpp
 )
 
+add_executable(full_23_joint_virtual_calibration_runtime_self_test
+  src/full_23_joint_virtual_calibration_runtime_self_test.cpp
+)
+
+target_link_libraries(full_23_joint_virtual_calibration_runtime_self_test
+  calibration_runtime_node_lib
+)
+
+ament_target_dependencies(full_23_joint_virtual_calibration_runtime_self_test
+  rclcpp
+  encos_calibration_msgs
+  encos_driver
+)
+
 target_link_libraries(virtual_joint_workflow_runtime_self_test
   calibration_runtime_node_lib
 )
@@ -89,6 +103,7 @@ install(
     encos_calibration_runtime_node
     calibration_runtime_self_test
     virtual_joint_workflow_runtime_self_test
+    full_23_joint_virtual_calibration_runtime_self_test
 
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
