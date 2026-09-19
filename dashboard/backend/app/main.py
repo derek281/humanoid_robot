@@ -96,10 +96,130 @@ from app.position_action_state_api import (
     receive_position_action_state,
 )
 
+# BEGIN LAYER 09-10.30 CALIBRATION HANDLER IMPORTS
+from .calibration_api import (
+    bridge_status as layer09_10_30_bridge_status,
+    get_runtime_status as layer09_10_30_get_runtime_status,
+    get_database as layer09_10_30_get_database,
+    get_joint_record as layer09_10_30_get_joint_record,
+    get_event as layer09_10_30_get_event,
+    get_supervisor as layer09_10_30_get_supervisor,
+    get_diagnostics as layer09_10_30_get_diagnostics,
+    start_session as layer09_10_30_start_session,
+    end_session as layer09_10_30_end_session,
+    apply_step as layer09_10_30_apply_step,
+    save_database as layer09_10_30_save_database,
+    backup_database as layer09_10_30_backup_database,
+    restore_database as layer09_10_30_restore_database,
+    rollback_database as layer09_10_30_rollback_database,
+    reset_joint as layer09_10_30_reset_joint,
+)
+# END LAYER 09-10.30 CALIBRATION HANDLER IMPORTS
 app = FastAPI(
     title="Humanoid Dashboard API",
     version="0.2.0",
 )
+
+# BEGIN LAYER 09-10.30 EXPLICIT CALIBRATION API ROUTES
+#
+# Direct registration is intentional. This dashboard already uses
+# app.add_api_route() for multi-route API modules because the local
+# FastAPI/Starlette include_router() path has not reliably preserved
+# every APIRouter route.
+
+app.add_api_route(
+    "/api/calibration/bridge/status",
+    layer09_10_30_bridge_status,
+    methods=["GET"],
+)
+
+app.add_api_route(
+    "/api/calibration/runtime/status",
+    layer09_10_30_get_runtime_status,
+    methods=["GET"],
+)
+
+app.add_api_route(
+    "/api/calibration/database",
+    layer09_10_30_get_database,
+    methods=["GET"],
+)
+
+app.add_api_route(
+    "/api/calibration/joint-record",
+    layer09_10_30_get_joint_record,
+    methods=["GET"],
+)
+
+app.add_api_route(
+    "/api/calibration/event",
+    layer09_10_30_get_event,
+    methods=["GET"],
+)
+
+app.add_api_route(
+    "/api/calibration/supervisor",
+    layer09_10_30_get_supervisor,
+    methods=["GET"],
+)
+
+app.add_api_route(
+    "/api/calibration/diagnostics",
+    layer09_10_30_get_diagnostics,
+    methods=["GET"],
+)
+
+app.add_api_route(
+    "/api/calibration/session/start",
+    layer09_10_30_start_session,
+    methods=["POST"],
+)
+
+app.add_api_route(
+    "/api/calibration/session/end",
+    layer09_10_30_end_session,
+    methods=["POST"],
+)
+
+app.add_api_route(
+    "/api/calibration/apply-step",
+    layer09_10_30_apply_step,
+    methods=["POST"],
+)
+
+app.add_api_route(
+    "/api/calibration/save",
+    layer09_10_30_save_database,
+    methods=["POST"],
+)
+
+app.add_api_route(
+    "/api/calibration/backup",
+    layer09_10_30_backup_database,
+    methods=["POST"],
+)
+
+app.add_api_route(
+    "/api/calibration/restore",
+    layer09_10_30_restore_database,
+    methods=["POST"],
+)
+
+app.add_api_route(
+    "/api/calibration/rollback",
+    layer09_10_30_rollback_database,
+    methods=["POST"],
+)
+
+app.add_api_route(
+    "/api/calibration/reset-joint",
+    layer09_10_30_reset_joint,
+    methods=["POST"],
+)
+
+# END LAYER 09-10.30 EXPLICIT CALIBRATION API ROUTES
+
+# Register Layer 09-10.30 immediately after the live FastAPI app is constructed.
 
 app.add_api_route(
     "/api/motions/position/cancel-action",

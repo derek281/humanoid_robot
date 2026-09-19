@@ -486,7 +486,7 @@ export function LidarScanCard() {
       {error && (
 
         <div
-          className="dashboard-status-warning"
+          className="dashboard-status-warning lidar-scan-runtime-status"
           style={{
             marginTop: "8px",
             fontSize: "11px",

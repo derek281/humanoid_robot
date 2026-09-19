@@ -90,6 +90,8 @@ setup(
     entry_points={
 
         "console_scripts": [
+            'dashboard_calibration_bridge = humanoid_dashboard_bridge.calibration_dashboard_bridge:main',
+            'dashboard_calibration_bridge_self_test = humanoid_dashboard_bridge.calibration_dashboard_bridge_self_test:main',
             'dashboard_robot_state_snapshot_bridge = humanoid_dashboard_bridge.robot_state_snapshot_bridge:main',
             'dashboard_thermal_status_snapshot_bridge = humanoid_dashboard_bridge.thermal_status_snapshot_bridge:main',
             'dashboard_publish_rate_snapshot_bridge = humanoid_dashboard_bridge.publish_rate_snapshot_bridge:main',
