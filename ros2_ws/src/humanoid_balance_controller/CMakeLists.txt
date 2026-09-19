@@ -11,6 +11,8 @@ find_package(sensor_msgs REQUIRED)
 
 find_package(geometry_msgs REQUIRED)
 
+find_package(trajectory_msgs REQUIRED)
+
 find_package(humanoid_control_msgs REQUIRED)
 
 find_package(diagnostic_msgs REQUIRED)
@@ -43,6 +45,10 @@ add_executable(
   src/balance_feedback_controller.cpp
 
   src/balance_reference_generator.cpp
+
+  src/jtc_balance_adapter.cpp
+
+  src/jtc_balance_adapter.cpp
 )
 
 
@@ -55,6 +61,10 @@ ament_target_dependencies(
   sensor_msgs
 
   geometry_msgs
+
+  trajectory_msgs
+
+  trajectory_msgs
 
   humanoid_control_msgs
 
@@ -110,6 +120,10 @@ ament_target_dependencies(
   rclcpp
 
   geometry_msgs
+
+  trajectory_msgs
+
+  trajectory_msgs
 
   humanoid_control_msgs
 )
