@@ -21,6 +21,36 @@ public:
     Node("humanoid_wbpc_controller_node")
   {
 
+    this->declare_parameter<int>(
+      "wbpc.command_joint_count",
+      23);
+
+
+    this->declare_parameter<std::string>(
+      "wbpc.control_mode",
+      "position");
+
+
+    this->declare_parameter<bool>(
+      "wbpc.bumpless_transfer",
+      true);
+
+
+    this->declare_parameter<bool>(
+      "wbpc.reject_non_finite",
+      true);
+
+
+    this->declare_parameter<bool>(
+      "wbpc.output_position",
+      true);
+
+
+    this->declare_parameter<bool>(
+      "wbpc.output_velocity",
+      true);
+
+
     joint_state_subscriber_ =
       this->create_subscription<sensor_msgs::msg::JointState>(
         "/joint_states",
@@ -40,6 +70,19 @@ public:
 
 
 private:
+
+  int command_joint_count_;
+
+  std::string control_mode_;
+
+  bool bumpless_transfer_;
+
+  bool reject_non_finite_;
+
+  bool output_position_;
+
+  bool output_velocity_;
+
 
   void joint_state_callback(
     const sensor_msgs::msg::JointState::SharedPtr msg)
