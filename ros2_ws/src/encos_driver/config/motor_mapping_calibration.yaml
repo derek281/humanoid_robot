@@ -1,0 +1,87 @@
+schema_version: 1
+
+name: encos_motor_mapping_calibration
+
+layer: 09-10.09
+
+mode: software_only
+
+input_state:
+  calibration_state: NOT_MAPPED
+  mapping_status: UNMAPPED
+
+success_state:
+  calibration_state: MAPPED
+  mapping_status: MAPPED
+
+mapping_identity:
+  logical_key: joint_name
+  physical_key:
+    - bus_name
+    - motor_id
+
+joint_contract:
+  command_joint_count: 23
+
+  state_only_joints:
+    - left_wrist_yaw_joint
+    - right_wrist_yaw_joint
+
+  state_only_mapping_allowed: false
+
+virtual_discovery:
+  enabled: true
+  source: generated_virtual_motor_manifest
+  bus_count: 2
+
+  buses:
+    virtual_can0: 12
+    virtual_can1: 11
+
+  require_discovered_joint_match: true
+
+real_hardware:
+  required: false
+  mapping_verified: false
+
+duplicate_policy:
+  duplicate_joint_allowed: false
+  duplicate_address_allowed: false
+
+invalid_mapping_policy:
+  mutate_record: false
+  transition_state: false
+
+successful_mapping_writes:
+  - bus_name
+  - motor_id
+  - mapping_status
+  - calibration_state
+
+successful_mapping_must_not_write:
+  - direction_sign
+  - encoder_zero
+  - ros_zero
+  - zero_offset
+  - mechanical_min
+  - mechanical_max
+  - operating_min
+  - operating_max
+  - verification_state
+
+reset_policy:
+  explicit_reset_supported: true
+  reset_target: NOT_MAPPED
+  release_joint_reservation: true
+  release_address_reservation: true
+
+persistence:
+  implemented_in_this_layer: false
+  planned_layer: 09-10.17
+
+control_policy:
+  send_motor_command: false
+  send_joint_trajectory: false
+  modify_ros2_control_system_interface: false
+
+hardware_verification_claimed: false

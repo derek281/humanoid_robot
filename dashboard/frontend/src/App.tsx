@@ -375,18 +375,6 @@ export default function App(){
             </div>
           </div>
 
-
-
-          {/* LAYER 09-SENSOR.UI.02 PRIMARY SENSORS */}
-          <div className="sensor-section-heading sensor-section-heading-primary">
-            <div>
-              <span>PRIMARY MOTION SENSORS</span>
-              <strong>Spatial awareness</strong>
-            </div>
-
-            <small>LiDAR + IMU</small>
-          </div>
-
 <div className="sensors-visual-grid">
                 <LidarScanCard />
                 <ImuOrientationCard />
