@@ -8,9 +8,9 @@
 
   overflow: hidden;
 
-  border-radius: 6px;
+  border-radius: var(--ui-radius-6px);
 
-  background: #ffffff;
+  background: var(--ui-color-ffffff);
 }
 
 .robot-figure img {
