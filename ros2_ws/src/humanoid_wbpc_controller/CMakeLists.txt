@@ -42,9 +42,32 @@ ament_target_dependencies(
 )
 
 
+
+add_executable(
+  wbpc_ros2_node
+  src/wbpc_ros2_node.cpp
+)
+
+
+target_include_directories(
+  wbpc_ros2_node
+  PUBLIC
+  include
+)
+
+
+ament_target_dependencies(
+  wbpc_ros2_node
+  rclcpp
+  sensor_msgs
+  trajectory_msgs
+)
+
+
 install(
   TARGETS
   wbpc_controller_node
+  wbpc_ros2_node
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -58,3 +81,5 @@ install(
 
 
 ament_package()
+
+
