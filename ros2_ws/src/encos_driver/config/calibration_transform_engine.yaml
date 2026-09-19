@@ -1,0 +1,100 @@
+schema_version: 1
+
+name: encos_calibration_transform_engine
+
+layer: 09-10.15
+
+mode: software_only
+
+canonical_transform:
+  position:
+    motor_to_ros: q_ros = direction_sign * q_motor + zero_offset
+    ros_to_motor: q_motor = direction_sign * (q_ros - zero_offset)
+
+  velocity:
+    motor_to_ros: qdot_ros = direction_sign * qdot_motor
+    ros_to_motor: qdot_motor = direction_sign * qdot_ros
+
+  acceleration:
+    motor_to_ros: qddot_ros = direction_sign * qddot_motor
+    ros_to_motor: qddot_motor = direction_sign * qddot_ros
+
+units:
+  position: rad
+  velocity: rad_per_sec
+  acceleration: rad_per_sec2
+
+transform_prerequisites:
+  mapping_status: MAPPED
+
+  direction_sign:
+    allowed:
+      - -1
+      - 1
+
+  require_bus_name: true
+  require_motor_id: true
+  require_zero_offset: true
+  require_finite_zero_offset: true
+  require_joint_identity_match: true
+
+operating_contract:
+  accepted_calibration_states:
+    - VALIDATED
+    - VERIFIED
+
+  validation_state: VALID
+
+  require_mechanical_min: true
+  require_mechanical_max: true
+  require_operating_min: true
+  require_operating_max: true
+
+  ordering:
+    - mechanical_min < mechanical_max
+    - mechanical_min < operating_min
+    - operating_min < operating_max
+    - operating_max < mechanical_max
+
+limit_semantics:
+  coordinate: ros_joint_position
+  mechanical_limits_inclusive: true
+  operating_limits_inclusive: true
+  implicit_clamping: false
+
+joint_contract:
+  command_joint_count: 23
+
+  state_only_joints:
+    - left_wrist_yaw_joint
+    - right_wrist_yaw_joint
+
+  state_only_transform_allowed: false
+
+numerical_policy:
+  reject_non_finite_inputs: true
+  round_trip_tolerance_rad: 1.0e-12
+
+mutation_policy:
+  calibration_record_mutation: false
+  calibration_state_mutation: false
+  validation_state_mutation: false
+  verification_state_mutation: false
+
+control_policy:
+  direct_motor_command: false
+  direct_encos_command: false
+  send_joint_trajectory: false
+  modify_ros2_control_system_interface: false
+
+integration:
+  canonical_engine_for_future_system_interface_integration: true
+  system_interface_integration_layer: 09-10.16
+
+persistence:
+  implemented_in_this_layer: false
+  planned_layer: 09-10.17
+
+real_hardware:
+  required: false
+  hardware_verified: false
