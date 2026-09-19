@@ -197,6 +197,10 @@ def generate_launch_description() -> LaunchDescription:
             "dashboard_position_action_state_http_forwarder",
         ),
         dashboard_receiver(
+            "dashboard_calibration_bridge",
+            "dashboard_calibration_bridge",
+        ),
+        dashboard_receiver(
             "dashboard_realsense_rgb_snapshot",
             "dashboard_realsense_rgb_snapshot",
         ),

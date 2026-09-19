@@ -2840,238 +2840,2681 @@
    END LAYER 09-SENSORS.UI.18
    ============================================================ */
 
-
-
+/* ============================================================
+   LAYER 09-SENSORS.UI.22 — REFERENCE-MATCHED FUTURE LiDAR
+   High-fidelity futuristic Sensors-tab LiDAR.
+   One primary sensor card per row.
+   ============================================================ */
 
 /* ============================================================
-   LAYER 09-SENSORS.UI.20 — LiDAR SIDE-INFO LAYOUT
-   Regular rectangular visualization + information beside it
-   Sensors-tab-only layout.
+   A. ONE SENSOR CARD PER ROW
+   ============================================================ */
+
+.sensors-page-stack.sensor-mission-control
+.sensors-visual-grid {
+  display: grid !important;
+
+  grid-template-columns:
+    minmax(0, 1fr) !important;
+
+  gap:
+    18px !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensors-visual-grid > * {
+  width:
+    100% !important;
+
+  min-width:
+    0 !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensors-realsense-grid {
+  display: grid !important;
+
+  grid-template-columns:
+    minmax(0, 1fr) !important;
+
+  gap:
+    18px !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensors-camera-column,
+.sensors-page-stack.sensor-mission-control
+.sensors-camera-column > .dashboard-card,
+.sensors-page-stack.sensor-mission-control
+.imu-card,
+.sensors-page-stack.sensor-mission-control
+.microphone-card,
+.sensors-page-stack.sensor-mission-control
+.sensors-realsense-section {
+  width:
+    100% !important;
+
+  max-width:
+    none !important;
+
+  min-width:
+    0 !important;
+}
+
+/* ============================================================
+   B. OUTER CYBER FRAME
    ============================================================ */
 
 .sensors-page-stack.sensor-mission-control
 .sensor-lidar-workspace {
-  width: 100%;
-  min-width: 0;
+  width:
+    100%;
+
+  min-width:
+    0;
 }
 
 .sensors-page-stack.sensor-mission-control
-.sensor-lidar-main-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.9fr) minmax(300px, 0.95fr);
-  gap: 14px;
-  align-items: stretch;
-  width: 100%;
-}
+.sensor22-lidar-card {
+  position:
+    relative;
 
-.sensors-page-stack.sensor-mission-control
-.sensor-lidar-visual-column,
-.sensors-page-stack.sensor-mission-control
-.sensor-lidar-info-column {
-  min-width: 0;
-}
+  isolation:
+    isolate;
 
-.sensors-page-stack.sensor-mission-control
-.sensor-lidar-visual-column {
-  display: flex;
-  flex-direction: column;
-}
+  width:
+    100% !important;
 
-.sensors-page-stack.sensor-mission-control
-.sensor-lidar-visual-column .lidar-card {
-  display: flex !important;
-  flex-direction: column !important;
-  width: 100% !important;
-  height: 100% !important;
-  min-height: 0 !important;
-  padding: 12px 13px 12px !important;
-  border-radius: 18px !important;
-}
+  min-width:
+    0;
 
-.sensors-page-stack.sensor-mission-control
-.sensor-lidar-visual-column .lidar-visualization {
-  position: relative;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 100% !important;
-  height: 340px !important;
-  min-height: 340px !important;
-  max-height: 340px !important;
-  flex: 0 0 340px !important;
-  padding: 8px 10px !important;
-  margin-bottom: 10px !important;
-  overflow: hidden !important;
-  border-radius: 14px !important;
+  min-height:
+    720px;
+
+  padding:
+    10px !important;
+
+  overflow:
+    hidden;
+
+  border:
+    1px solid
+    rgba(77, 221, 255, 0.72) !important;
+
+  border-radius:
+    22px !important;
+
+  clip-path:
+    polygon(
+      18px 0,
+      calc(100% - 18px) 0,
+      100% 18px,
+      100% calc(100% - 18px),
+      calc(100% - 18px) 100%,
+      18px 100%,
+      0 calc(100% - 18px),
+      0 18px
+    );
+
   background:
-    linear-gradient(180deg, rgba(3, 14, 22, 0.96), rgba(2, 10, 17, 0.99)) !important;
-}
+    radial-gradient(
+      circle at 12% 8%,
+      rgba(32, 193, 242, 0.11),
+      transparent 28%
+    ),
+    radial-gradient(
+      circle at 84% 8%,
+      rgba(32, 168, 242, 0.07),
+      transparent 34%
+    ),
+    linear-gradient(
+      145deg,
+      rgba(3, 24, 38, 0.995),
+      rgba(1, 12, 22, 0.998)
+    ) !important;
 
-.sensors-page-stack.sensor-mission-control
-.sensor-lidar-visual-column .lidar-visualization > svg {
-  display: block !important;
-  width: 100% !important;
-  height: 100% !important;
-  max-width: none !important;
-  max-height: none !important;
-  margin: 0 auto !important;
-  transform: none !important;
-  transform-origin: 50% 50% !important;
-}
-
-.sensors-page-stack.sensor-mission-control
-.sensor-lidar-visual-column .lidar-visualization::after {
-  left: 50% !important;
-  top: 50% !important;
-  width: 300px !important;
-  height: 300px !important;
-  transform-origin: 50% 50% !important;
-}
-
-.sensors-page-stack.sensor-mission-control
-.sensor-lidar-info-column {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 14px 14px 12px;
-  border: 1px solid rgba(94, 171, 217, 0.14);
-  border-radius: 18px;
-  background:
-    linear-gradient(180deg, rgba(8, 23, 36, 0.82), rgba(4, 17, 29, 0.92));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.03),
-    0 16px 36px rgba(0, 0, 0, 0.16);
+    inset 0 0 0 1px rgba(109, 230, 255, 0.09),
+    inset 0 1px 0 rgba(255,255,255,0.06),
+    0 0 18px rgba(26, 189, 232, 0.09),
+    0 28px 70px rgba(0,0,0,0.30) !important;
 }
 
 .sensors-page-stack.sensor-mission-control
-.sensor-lidar-info-header {
-  padding-bottom: 10px;
-  border-bottom: 1px solid rgba(83, 151, 193, 0.12);
+.sensor22-lidar-card::before {
+  content:
+    "";
+
+  position:
+    absolute;
+
+  inset:
+    5px;
+
+  z-index:
+    -1;
+
+  pointer-events:
+    none;
+
+  border:
+    1px solid
+    rgba(61, 190, 229, 0.20);
+
+  border-radius:
+    18px;
+
+  clip-path:
+    polygon(
+      14px 0,
+      calc(100% - 14px) 0,
+      100% 14px,
+      100% calc(100% - 14px),
+      calc(100% - 14px) 100%,
+      14px 100%,
+      0 calc(100% - 14px),
+      0 14px
+    );
+
+  box-shadow:
+    inset 0 0 30px rgba(39, 196, 238, 0.04);
 }
 
 .sensors-page-stack.sensor-mission-control
-.sensor-lidar-info-kicker {
-  display: block;
-  margin-bottom: 6px;
-  color: #7dd7ff;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
+.sensor22-lidar-card::after {
+  content:
+    "";
 
-.sensors-page-stack.sensor-mission-control
-.sensor-lidar-info-title {
-  margin: 0 0 6px;
-  color: #eaf7ff;
-  font-size: 18px;
-  font-weight: 750;
-  line-height: 1.12;
-}
+  position:
+    absolute;
 
-.sensors-page-stack.sensor-mission-control
-.sensor-lidar-info-subtitle {
-  margin: 0;
-  color: #8eaebe;
-  font-size: 12px;
-  line-height: 1.5;
-}
+  inset:
+    0;
 
-.sensors-page-stack.sensor-mission-control
-.sensor-lidar-side-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 8px;
-}
+  z-index:
+    -2;
 
-.sensors-page-stack.sensor-mission-control
-.sensor-lidar-side-card {
-  position: relative;
-  min-width: 0;
-  min-height: 52px;
-  padding: 10px 12px 10px 14px;
-  overflow: hidden;
-  border: 1px solid rgba(100, 176, 222, 0.11);
-  border-radius: 12px;
+  pointer-events:
+    none;
+
   background:
-    linear-gradient(180deg, rgba(7, 24, 39, 0.78), rgba(4, 17, 28, 0.92));
+    linear-gradient(
+      rgba(64, 204, 242, 0.024) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(64, 204, 242, 0.018) 1px,
+      transparent 1px
+    );
+
+  background-size:
+    32px 32px;
 }
 
 .sensors-page-stack.sensor-mission-control
-.sensor-lidar-side-card::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 2px;
-  border-radius: 999px;
-  background: rgba(101, 233, 255, 0.65);
+.sensor22-frame-corner {
+  position:
+    absolute;
+
+  z-index:
+    8;
+
+  width:
+    34px;
+
+  height:
+    34px;
+
+  pointer-events:
+    none;
 }
 
 .sensors-page-stack.sensor-mission-control
-.sensor-lidar-side-card span {
-  display: block;
-  margin-bottom: 4px;
-  color: #84aabb;
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+.sensor22-frame-corner::before,
+.sensors-page-stack.sensor-mission-control
+.sensor22-frame-corner::after {
+  content:
+    "";
+
+  position:
+    absolute;
+
+  background:
+    #58e0ff;
+
+  box-shadow:
+    0 0 10px rgba(73, 221, 255, 0.72);
 }
 
 .sensors-page-stack.sensor-mission-control
-.sensor-lidar-side-card strong {
-  display: block;
-  color: #eef9ff;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.25;
-  font-variant-numeric: tabular-nums;
-  word-break: break-word;
+.sensor22-frame-corner::before {
+  width:
+    24px;
+
+  height:
+    2px;
 }
 
-@media (max-width: 1300px) {
-  .sensors-page-stack.sensor-mission-control
-  .sensor-lidar-main-layout {
-    grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.95fr);
+.sensors-page-stack.sensor-mission-control
+.sensor22-frame-corner::after {
+  width:
+    2px;
+
+  height:
+    24px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-frame-corner-tl {
+  left:
+    10px;
+
+  top:
+    10px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-frame-corner-tr {
+  right:
+    10px;
+
+  top:
+    10px;
+
+  transform:
+    rotate(90deg);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-frame-corner-br {
+  right:
+    10px;
+
+  bottom:
+    10px;
+
+  transform:
+    rotate(180deg);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-frame-corner-bl {
+  left:
+    10px;
+
+  bottom:
+    10px;
+
+  transform:
+    rotate(270deg);
+}
+
+/* ============================================================
+   C. HEADER
+   ============================================================ */
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-header {
+  position:
+    relative;
+
+  z-index:
+    3;
+
+  display:
+    grid;
+
+  grid-template-columns:
+    minmax(0, 1.2fr)
+    minmax(250px, 0.8fr)
+    auto;
+
+  align-items:
+    center;
+
+  gap:
+    22px;
+
+  min-height:
+    118px;
+
+  padding:
+    12px
+    22px
+    16px;
+
+  border-bottom:
+    1px solid
+    rgba(66, 210, 246, 0.42);
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(7, 35, 52, 0.62),
+      rgba(2, 20, 31, 0.15)
+    );
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-header::after {
+  content:
+    "";
+
+  position:
+    absolute;
+
+  left:
+    0;
+
+  right:
+    0;
+
+  bottom:
+    -2px;
+
+  height:
+    2px;
+
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      #58e1ff 12%,
+      rgba(88, 225, 255, 0.2) 42%,
+      #58e1ff 70%,
+      transparent
+    );
+
+  opacity:
+    0.65;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-identity {
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  gap:
+    18px;
+
+  min-width:
+    0;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-lidar-mark {
+  position:
+    relative;
+
+  display:
+    block;
+
+  flex:
+    0 0 84px;
+
+  width:
+    84px;
+
+  height:
+    84px;
+
+  clip-path:
+    polygon(
+      14px 0,
+      calc(100% - 14px) 0,
+      100% 14px,
+      100% calc(100% - 14px),
+      calc(100% - 14px) 100%,
+      14px 100%,
+      0 calc(100% - 14px),
+      0 14px
+    );
+
+  border:
+    1px solid
+    rgba(76, 217, 251, 0.33);
+
+  background:
+    radial-gradient(
+      circle,
+      rgba(42, 203, 242, 0.15),
+      rgba(2, 24, 37, 0.92)
+    );
+
+  box-shadow:
+    inset 0 0 24px rgba(53, 209, 248, 0.08);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-lidar-mark span {
+  position:
+    absolute;
+
+  left:
+    50%;
+
+  border:
+    1px solid
+    #61e5ff;
+
+  border-radius:
+    50%;
+
+  transform:
+    translateX(-50%);
+
+  box-shadow:
+    0 0 8px rgba(74, 225, 255, 0.34);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-lidar-mark span:nth-child(1) {
+  top:
+    24px;
+
+  width:
+    15px;
+
+  height:
+    6px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-lidar-mark span:nth-child(2) {
+  top:
+    35px;
+
+  width:
+    30px;
+
+  height:
+    9px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-lidar-mark span:nth-child(3) {
+  top:
+    50px;
+
+  width:
+    43px;
+
+  height:
+    13px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-lidar-mark i {
+  position:
+    absolute;
+
+  left:
+    50%;
+
+  bottom:
+    9px;
+
+  width:
+    34px;
+
+  height:
+    1px;
+
+  background:
+    rgba(91, 225, 255, 0.46);
+
+  transform:
+    translateX(-50%);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-kicker {
+  margin-bottom:
+    8px;
+
+  color:
+    #71dffb;
+
+  font-size:
+    10px;
+
+  font-weight:
+    900;
+
+  line-height:
+    1;
+
+  letter-spacing:
+    0.30em;
+
+  text-transform:
+    uppercase;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-identity-copy h3 {
+  margin:
+    0;
+
+  color:
+    #effaff;
+
+  font-size:
+    clamp(
+      28px,
+      2.5vw,
+      42px
+    );
+
+  font-weight:
+    850;
+
+  line-height:
+    1;
+
+  letter-spacing:
+    -0.025em;
+
+  text-shadow:
+    0 0 14px rgba(104, 221, 255, 0.08);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-identity-copy p {
+  margin:
+    10px
+    0
+    0;
+
+  color:
+    #7fc5e2;
+
+  font-size:
+    15px;
+
+  font-weight:
+    520;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-mission-copy {
+  position:
+    relative;
+
+  min-width:
+    0;
+
+  padding:
+    5px
+    18px
+    5px
+    26px;
+
+  border-left:
+    1px solid
+    rgba(63, 196, 235, 0.31);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-mission-copy::before {
+  content:
+    "";
+
+  position:
+    absolute;
+
+  left:
+    -9px;
+
+  top:
+    7px;
+
+  width:
+    16px;
+
+  height:
+    30px;
+
+  border-top:
+    1px solid
+    rgba(69, 209, 244, 0.35);
+
+  border-bottom:
+    1px solid
+    rgba(69, 209, 244, 0.35);
+
+  transform:
+    skewX(-38deg);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-mission-copy strong {
+  display:
+    block;
+
+  color:
+    #60b9dc;
+
+  font-size:
+    9px;
+
+  font-weight:
+    800;
+
+  line-height:
+    1.4;
+
+  letter-spacing:
+    0.34em;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-mission-slashes {
+  display:
+    flex;
+
+  gap:
+    4px;
+
+  margin:
+    8px
+    0
+    9px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-mission-slashes span {
+  width:
+    18px;
+
+  height:
+    5px;
+
+  background:
+    linear-gradient(
+      90deg,
+      #2eaad8,
+      #65e5ff
+    );
+
+  transform:
+    skewX(-35deg);
+
+  opacity:
+    0.66;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-mission-copy small {
+  display:
+    flex;
+
+  gap:
+    9px;
+
+  color:
+    #5fa4c0;
+
+  font-size:
+    8px;
+
+  font-weight:
+    700;
+
+  letter-spacing:
+    0.18em;
+
+  white-space:
+    nowrap;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-mission-copy small b {
+  color:
+    #2b7d9e;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-state {
+  display:
+    inline-flex;
+
+  align-items:
+    center;
+
+  justify-content:
+    center;
+
+  gap:
+    13px;
+
+  min-width:
+    188px;
+
+  min-height:
+    58px;
+
+  padding:
+    0
+    24px;
+
+  border:
+    1px solid
+    rgba(255, 198, 65, 0.62);
+
+  border-radius:
+    999px;
+
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(255, 201, 77, 0.15),
+      transparent 45%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(100, 73, 15, 0.28),
+      rgba(48, 34, 6, 0.23)
+    );
+
+  color:
+    #ffd155;
+
+  font-size:
+    19px;
+
+  font-weight:
+    880;
+
+  letter-spacing:
+    0.04em;
+
+  box-shadow:
+    inset 0 0 16px rgba(255, 203, 75, 0.05),
+    0 0 15px rgba(255, 192, 49, 0.08);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-state span {
+  width:
+    13px;
+
+  height:
+    13px;
+
+  border-radius:
+    50%;
+
+  background:
+    currentColor;
+
+  box-shadow:
+    0 0 13px currentColor;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-state.is-online {
+  border-color:
+    rgba(90, 235, 186, 0.58);
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(25, 108, 79, 0.24),
+      rgba(11, 59, 44, 0.20)
+    );
+
+  color:
+    #66ebba;
+}
+
+/* ============================================================
+   D. TWO-PANEL MAIN BODY
+   ============================================================ */
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-main {
+  position:
+    relative;
+
+  z-index:
+    2;
+
+  display:
+    grid;
+
+  grid-template-columns:
+    minmax(0, 1.65fr)
+    minmax(370px, 0.95fr);
+
+  gap:
+    14px;
+
+  padding:
+    12px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-scan-panel,
+.sensors-page-stack.sensor-mission-control
+.sensor22-topic-panel {
+  position:
+    relative;
+
+  min-width:
+    0;
+
+  overflow:
+    hidden;
+
+  border:
+    1px solid
+    rgba(72, 215, 252, 0.65);
+
+  border-radius:
+    16px;
+
+  clip-path:
+    polygon(
+      18px 0,
+      calc(100% - 18px) 0,
+      100% 18px,
+      100% calc(100% - 18px),
+      calc(100% - 18px) 100%,
+      18px 100%,
+      0 calc(100% - 18px),
+      0 18px
+    );
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(4, 29, 43, 0.96),
+      rgba(2, 15, 25, 0.985)
+    );
+
+  box-shadow:
+    inset 0 0 0 1px rgba(76, 211, 247, 0.06),
+    inset 0 0 32px rgba(31, 175, 216, 0.04);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-panel-title {
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  justify-content:
+    space-between;
+
+  gap:
+    12px;
+
+  min-height:
+    58px;
+
+  padding:
+    0
+    18px;
+
+  border-bottom:
+    1px solid
+    rgba(81, 217, 250, 0.34);
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(8, 44, 61, 0.62),
+      rgba(4, 28, 41, 0.26)
+    );
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-panel-title-left {
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  gap:
+    12px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-panel-title strong {
+  color:
+    #8ce9ff;
+
+  font-size:
+    16px;
+
+  font-weight:
+    850;
+
+  letter-spacing:
+    0.04em;
+
+  text-transform:
+    uppercase;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-panel-title > span {
+  color:
+    #77cae6;
+
+  font-size:
+    10px;
+
+  font-weight:
+    750;
+
+  letter-spacing:
+    0.10em;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-wave-icon {
+  display:
+    inline-flex;
+
+  align-items:
+    center;
+
+  gap:
+    2px;
+
+  width:
+    26px;
+
+  height:
+    25px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-wave-icon i {
+  display:
+    block;
+
+  width:
+    2px;
+
+  border-radius:
+    999px;
+
+  background:
+    #66e7ff;
+
+  box-shadow:
+    0 0 6px rgba(98, 229, 255, 0.52);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-wave-icon i:nth-child(1),
+.sensors-page-stack.sensor-mission-control
+.sensor22-wave-icon i:nth-child(5) {
+  height:
+    9px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-wave-icon i:nth-child(2),
+.sensors-page-stack.sensor-mission-control
+.sensor22-wave-icon i:nth-child(4) {
+  height:
+    17px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-wave-icon i:nth-child(3) {
+  height:
+    25px;
+}
+
+/* ============================================================
+   E. RADAR
+   ============================================================ */
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-radar-shell {
+  position:
+    relative;
+
+  display:
+    grid;
+
+  place-items:
+    center;
+
+  height:
+    530px;
+
+  min-height:
+    530px;
+
+  margin:
+    12px;
+
+  overflow:
+    hidden;
+
+  border:
+    1px solid
+    rgba(62, 201, 238, 0.18);
+
+  border-radius:
+    10px;
+
+  background:
+    linear-gradient(
+      rgba(69, 200, 237, 0.055) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(69, 200, 237, 0.055) 1px,
+      transparent 1px
+    ),
+    radial-gradient(
+      circle at 50% 50%,
+      rgba(24, 150, 188, 0.10),
+      rgba(1, 9, 16, 0.99) 68%
+    );
+
+  background-size:
+    32px 32px,
+    32px 32px,
+    auto;
+
+  box-shadow:
+    inset 0 0 42px rgba(36, 183, 221, 0.05);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-radar-shell::before {
+  content:
+    "";
+
+  position:
+    absolute;
+
+  inset:
+    12px;
+
+  border:
+    1px solid
+    rgba(70, 221, 255, 0.08);
+
+  pointer-events:
+    none;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-radar-svg {
+  position:
+    relative;
+
+  z-index:
+    3;
+
+  display:
+    block;
+
+  width:
+    min(100%, 545px);
+
+  height:
+    min(100%, 545px);
+
+  overflow:
+    visible;
+
+  filter:
+    drop-shadow(
+      0 0 15px
+      rgba(71, 222, 255, 0.10)
+    );
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-outer-ring {
+  fill:
+    none;
+
+  stroke:
+    rgba(71, 220, 253, 0.38);
+
+  stroke-width:
+    1;
+
+  stroke-dasharray:
+    2 5;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-range-ring {
+  fill:
+    none;
+
+  stroke:
+    rgba(80, 223, 252, 0.43);
+
+  stroke-width:
+    1.2;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-axis {
+  stroke:
+    rgba(84, 227, 255, 0.36);
+
+  stroke-width:
+    1.1;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-front-axis {
+  stroke:
+    rgba(109, 239, 255, 0.86);
+
+  stroke-width:
+    1.6;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-tick {
+  stroke:
+    rgba(61, 198, 233, 0.52);
+
+  stroke-width:
+    1;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-tick-major {
+  stroke:
+    #66e6ff;
+
+  stroke-width:
+    1.5;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-range-text,
+.sensors-page-stack.sensor-mission-control
+.sensor22-bearing {
+  fill:
+    #87d8ef;
+
+  font-size:
+    12px;
+
+  font-weight:
+    720;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-bearing {
+  fill:
+    #73e8ff;
+
+  font-size:
+    13px;
+
+  font-weight:
+    850;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-point {
+  fill:
+    #6ef0ff;
+
+  filter:
+    drop-shadow(
+      0 0 2px
+      rgba(109, 240, 255, 0.82)
+    );
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-origin {
+  fill:
+    #72edc1;
+
+  stroke:
+    rgba(223,255,246,0.82);
+
+  stroke-width:
+    1.2;
+
+  filter:
+    drop-shadow(
+      0 0 7px
+      rgba(114, 237, 193, 0.55)
+    );
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-sweep {
+  position:
+    absolute;
+
+  z-index:
+    2;
+
+  left:
+    50%;
+
+  top:
+    50%;
+
+  width:
+    455px;
+
+  height:
+    455px;
+
+  border-radius:
+    50%;
+
+  background:
+    conic-gradient(
+      from 0deg,
+      transparent 0 326deg,
+      rgba(78, 224, 255, 0.02) 328deg,
+      rgba(78, 224, 255, 0.23) 350deg,
+      rgba(78, 224, 255, 0.05) 358deg,
+      transparent 360deg
+    );
+
+  transform:
+    translate(-50%, -50%);
+
+  transform-origin:
+    50% 50%;
+
+  animation:
+    sensor22Sweep
+    7s
+    linear
+    infinite;
+
+  pointer-events:
+    none;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-range-badge,
+.sensors-page-stack.sensor-mission-control
+.sensor22-points-badge {
+  position:
+    absolute;
+
+  z-index:
+    5;
+
+  top:
+    22px;
+
+  display:
+    flex;
+
+  flex-direction:
+    column;
+
+  gap:
+    4px;
+
+  padding:
+    7px
+    10px;
+
+  border-left:
+    2px solid
+    #61e4ff;
+
+  background:
+    linear-gradient(
+      90deg,
+      rgba(4, 31, 44, 0.88),
+      rgba(4, 31, 44, 0.15)
+    );
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-range-badge {
+  left:
+    28px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-points-badge {
+  right:
+    28px;
+
+  align-items:
+    flex-end;
+
+  border-left:
+    0;
+
+  border-right:
+    2px solid
+    #61e4ff;
+
+  background:
+    linear-gradient(
+      270deg,
+      rgba(4, 31, 44, 0.88),
+      rgba(4, 31, 44, 0.15)
+    );
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-range-badge span,
+.sensors-page-stack.sensor-mission-control
+.sensor22-points-badge span {
+  color:
+    #65dcf7;
+
+  font-size:
+    9px;
+
+  font-weight:
+    820;
+
+  letter-spacing:
+    0.12em;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-range-badge strong,
+.sensors-page-stack.sensor-mission-control
+.sensor22-points-badge strong {
+  color:
+    #81ecff;
+
+  font-size:
+    12px;
+
+  font-weight:
+    760;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-radar-side {
+  position:
+    absolute;
+
+  z-index:
+    5;
+
+  top:
+    146px;
+
+  display:
+    flex;
+
+  flex-direction:
+    column;
+
+  gap:
+    14px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-radar-side-left {
+  left:
+    18px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-radar-side-right {
+  right:
+    18px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-radar-side span {
+  width:
+    4px;
+
+  height:
+    4px;
+
+  border-radius:
+    50%;
+
+  background:
+    #5edfff;
+
+  box-shadow:
+    0 0 6px rgba(94, 223, 255, 0.55);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-radar-corner {
+  position:
+    absolute;
+
+  z-index:
+    5;
+
+  width:
+    28px;
+
+  height:
+    28px;
+
+  pointer-events:
+    none;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-radar-corner::before,
+.sensors-page-stack.sensor-mission-control
+.sensor22-radar-corner::after {
+  content:
+    "";
+
+  position:
+    absolute;
+
+  background:
+    #58ddff;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-radar-corner::before {
+  width:
+    22px;
+
+  height:
+    2px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-radar-corner::after {
+  width:
+    2px;
+
+  height:
+    22px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-radar-corner-tl {
+  left:
+    16px;
+
+  top:
+    16px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-radar-corner-tr {
+  right:
+    16px;
+
+  top:
+    16px;
+
+  transform:
+    rotate(90deg);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-radar-corner-br {
+  right:
+    16px;
+
+  bottom:
+    16px;
+
+  transform:
+    rotate(180deg);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-radar-corner-bl {
+  left:
+    16px;
+
+  bottom:
+    16px;
+
+  transform:
+    rotate(270deg);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-scan-footer {
+  display:
+    grid;
+
+  grid-template-columns:
+    auto
+    auto
+    minmax(0, 1fr);
+
+  gap:
+    10px;
+
+  align-items:
+    end;
+
+  padding:
+    2px
+    20px
+    18px;
+
+  color:
+    #5fd4f1;
+
+  font-size:
+    9px;
+
+  font-weight:
+    750;
+
+  line-height:
+    1.35;
+
+  letter-spacing:
+    0.13em;
+
+  text-transform:
+    uppercase;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-scan-footer span:nth-child(2) {
+  grid-column:
+    1;
+
+  grid-row:
+    2;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-scan-footer strong {
+  grid-column:
+    3;
+
+  grid-row:
+    1 / 3;
+
+  justify-self:
+    end;
+
+  align-self:
+    center;
+
+  color:
+    #7ce7ff;
+
+  font-size:
+    10px;
+
+  font-weight:
+    800;
+}
+
+/* ============================================================
+   F. STATUS PANEL
+   ============================================================ */
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-topic-panel {
+  display:
+    flex;
+
+  flex-direction:
+    column;
+
+  min-height:
+    648px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-runtime {
+  position:
+    relative;
+
+  display:
+    grid;
+
+  grid-template-columns:
+    70px
+    minmax(0, 1fr);
+
+  align-items:
+    center;
+
+  gap:
+    16px;
+
+  min-height:
+    126px;
+
+  margin:
+    12px
+    12px
+    0;
+
+  padding:
+    16px
+    18px;
+
+  overflow:
+    hidden;
+
+  border:
+    1px solid
+    rgba(255, 93, 98, 0.75);
+
+  clip-path:
+    polygon(
+      14px 0,
+      calc(100% - 14px) 0,
+      100% 14px,
+      100% calc(100% - 14px),
+      calc(100% - 14px) 100%,
+      14px 100%,
+      0 calc(100% - 14px),
+      0 14px
+    );
+
+  background:
+    radial-gradient(
+      circle at 18% 50%,
+      rgba(255, 79, 86, 0.12),
+      transparent 32%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(88, 20, 27, 0.44),
+      rgba(28, 12, 18, 0.75)
+    );
+
+  box-shadow:
+    inset 0 0 26px rgba(255, 76, 86, 0.05);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-runtime-ok {
+  border-color:
+    rgba(95, 236, 184, 0.72);
+
+  background:
+    linear-gradient(
+      135deg,
+      rgba(17, 86, 63, 0.38),
+      rgba(8, 39, 30, 0.70)
+    );
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-runtime-warn {
+  border-color:
+    rgba(245, 196, 78, 0.72);
+
+  background:
+    linear-gradient(
+      135deg,
+      rgba(91, 64, 13, 0.38),
+      rgba(42, 29, 6, 0.70)
+    );
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-runtime-icon {
+  display:
+    grid;
+
+  place-items:
+    center;
+
+  width:
+    56px;
+
+  height:
+    56px;
+
+  border:
+    3px solid
+    currentColor;
+
+  border-radius:
+    50%;
+
+  color:
+    #ff676c;
+
+  font-size:
+    29px;
+
+  font-weight:
+    900;
+
+  box-shadow:
+    inset 0 0 15px rgba(255,255,255,0.03),
+    0 0 14px currentColor;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-runtime-ok
+.sensor22-runtime-icon {
+  color:
+    #65e8b5;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-runtime-warn
+.sensor22-runtime-icon {
+  color:
+    #f0c34e;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-runtime strong {
+  display:
+    block;
+
+  color:
+    #ff7479;
+
+  font-size:
+    19px;
+
+  font-weight:
+    850;
+
+  line-height:
+    1.18;
+
+  overflow-wrap:
+    anywhere;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-runtime-ok strong {
+  color:
+    #84e8c0;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-runtime-warn strong {
+  color:
+    #efc65b;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-runtime span {
+  display:
+    block;
+
+  margin-top:
+    8px;
+
+  color:
+    #8eaab6;
+
+  font-size:
+    11px;
+
+  font-weight:
+    620;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-runtime-cut {
+  position:
+    absolute;
+
+  right:
+    -2px;
+
+  bottom:
+    -2px;
+
+  width:
+    34px;
+
+  height:
+    12px;
+
+  border-top:
+    2px solid
+    currentColor;
+
+  transform:
+    rotate(-43deg);
+
+  transform-origin:
+    right center;
+
+  color:
+    #ff6268;
+}
+
+/* metric cards */
+.sensors-page-stack.sensor-mission-control
+.sensor22-metrics {
+  display:
+    grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap:
+    10px;
+
+  margin:
+    12px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-metric {
+  display:
+    grid;
+
+  grid-template-columns:
+    52px
+    minmax(0, 1fr);
+
+  align-items:
+    center;
+
+  gap:
+    10px;
+
+  min-height:
+    86px;
+
+  padding:
+    10px;
+
+  border:
+    1px solid
+    rgba(63, 212, 250, 0.62);
+
+  border-radius:
+    10px;
+
+  background:
+    radial-gradient(
+      circle at 10% 50%,
+      rgba(54, 205, 244, 0.10),
+      transparent 35%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(7, 40, 57, 0.88),
+      rgba(3, 23, 35, 0.94)
+    );
+
+  box-shadow:
+    inset 0 0 18px rgba(51, 199, 239, 0.03);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-metric-icon {
+  display:
+    grid;
+
+  place-items:
+    center;
+
+  width:
+    48px;
+
+  height:
+    48px;
+
+  border:
+    1px solid
+    rgba(71, 206, 242, 0.24);
+
+  border-radius:
+    8px;
+
+  background:
+    rgba(4, 26, 40, 0.75);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-metric-icon svg {
+  width:
+    28px;
+
+  height:
+    28px;
+
+  fill:
+    none;
+
+  stroke:
+    #69e4ff;
+
+  stroke-width:
+    1.5;
+
+  stroke-linecap:
+    round;
+
+  stroke-linejoin:
+    round;
+
+  filter:
+    drop-shadow(
+      0 0 4px
+      rgba(91, 226, 255, 0.25)
+    );
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-metric span {
+  display:
+    block;
+
+  margin-bottom:
+    6px;
+
+  color:
+    #8bc1d5;
+
+  font-size:
+    11px;
+
+  font-weight:
+    650;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-metric strong {
+  display:
+    block;
+
+  color:
+    #edfaff;
+
+  font-size:
+    22px;
+
+  font-weight:
+    820;
+
+  line-height:
+    1;
+
+  font-variant-numeric:
+    tabular-nums;
+}
+
+/* detail table */
+.sensors-page-stack.sensor-mission-control
+.sensor22-detail-list {
+  margin:
+    0
+    12px;
+
+  overflow:
+    hidden;
+
+  border:
+    1px solid
+    rgba(65, 200, 238, 0.30);
+
+  border-radius:
+    10px;
+
+  background:
+    rgba(2, 18, 29, 0.65);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-detail-list > div {
+  display:
+    grid;
+
+  grid-template-columns:
+    28px
+    minmax(100px, 0.8fr)
+    minmax(0, 1.2fr);
+
+  align-items:
+    center;
+
+  gap:
+    8px;
+
+  min-height:
+    46px;
+
+  padding:
+    7px
+    12px;
+
+  border-bottom:
+    1px solid
+    rgba(66, 190, 228, 0.14);
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-detail-list > div:last-child {
+  border-bottom:
+    0;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-detail-icon {
+  display:
+    grid;
+
+  place-items:
+    center;
+
+  width:
+    22px;
+
+  height:
+    22px;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-detail-icon svg {
+  width:
+    21px;
+
+  height:
+    21px;
+
+  fill:
+    none;
+
+  stroke:
+    #62ddf9;
+
+  stroke-width:
+    1.5;
+
+  stroke-linecap:
+    round;
+
+  stroke-linejoin:
+    round;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-detail-list > div > span:nth-child(2) {
+  color:
+    #83bdd1;
+
+  font-size:
+    10px;
+
+  font-weight:
+    640;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-detail-list strong {
+  min-width:
+    0;
+
+  overflow:
+    hidden;
+
+  color:
+    #dceff6;
+
+  font-size:
+    11px;
+
+  font-weight:
+    650;
+
+  text-align:
+    right;
+
+  text-overflow:
+    ellipsis;
+
+  white-space:
+    nowrap;
+
+  font-variant-numeric:
+    tabular-nums;
+}
+
+/* footer rail */
+.sensors-page-stack.sensor-mission-control
+.sensor22-topic-footer {
+  display:
+    grid;
+
+  grid-template-columns:
+    36px
+    minmax(0, 1fr)
+    36px;
+
+  align-items:
+    center;
+
+  min-height:
+    70px;
+
+  margin-top:
+    auto;
+
+  padding:
+    0
+    14px;
+
+  border-top:
+    1px solid
+    rgba(67, 219, 251, 0.45);
+
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(54, 208, 244, 0.12),
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(7, 50, 68, 0.52),
+      rgba(3, 25, 37, 0.82)
+    );
+
+  color:
+    #64e2fb;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-topic-footer i {
+  color:
+    #5bdff9;
+
+  font-size:
+    35px;
+
+  font-style:
+    normal;
+
+  font-weight:
+    300;
+
+  text-align:
+    center;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-topic-footer span {
+  color:
+    #6fe1fb;
+
+  font-size:
+    9px;
+
+  font-weight:
+    820;
+
+  letter-spacing:
+    0.38em;
+
+  text-align:
+    center;
+}
+
+/* ============================================================
+   G. ANIMATION
+   ============================================================ */
+
+@keyframes sensor22Sweep {
+  from {
+    transform:
+      translate(-50%, -50%)
+      rotate(0deg);
+  }
+
+  to {
+    transform:
+      translate(-50%, -50%)
+      rotate(360deg);
   }
 }
 
-@media (max-width: 1120px) {
+@media (prefers-reduced-motion: reduce) {
   .sensors-page-stack.sensor-mission-control
-  .sensor-lidar-main-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .sensors-page-stack.sensor-mission-control
-  .sensor-lidar-side-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 680px) {
-  .sensors-page-stack.sensor-mission-control
-  .sensor-lidar-visual-column .lidar-visualization {
-    height: 280px !important;
-    min-height: 280px !important;
-    max-height: 280px !important;
-    flex-basis: 280px !important;
-  }
-
-  .sensors-page-stack.sensor-mission-control
-  .sensor-lidar-visual-column .lidar-visualization::after {
-    width: 240px !important;
-    height: 240px !important;
-  }
-
-  .sensors-page-stack.sensor-mission-control
-  .sensor-lidar-side-grid {
-    grid-template-columns: 1fr;
+  .sensor22-sweep {
+    animation:
+      none !important;
   }
 }
 
 /* ============================================================
-   END LAYER 09-SENSORS.UI.20
+   H. RESPONSIVE
+   ============================================================ */
+
+@media (max-width: 1300px) {
+  .sensors-page-stack.sensor-mission-control
+  .sensor22-main {
+    grid-template-columns:
+      minmax(0, 1.5fr)
+      minmax(340px, 0.9fr);
+  }
+
+  .sensors-page-stack.sensor-mission-control
+  .sensor22-mission-copy {
+    display:
+      none;
+  }
+
+  .sensors-page-stack.sensor-mission-control
+  .sensor22-header {
+    grid-template-columns:
+      minmax(0, 1fr)
+      auto;
+  }
+
+  .sensors-page-stack.sensor-mission-control
+  .sensor22-radar-shell {
+    height:
+      490px;
+
+    min-height:
+      490px;
+  }
+}
+
+@media (max-width: 1020px) {
+  .sensors-page-stack.sensor-mission-control
+  .sensor22-main {
+    grid-template-columns:
+      minmax(0, 1fr);
+  }
+
+  .sensors-page-stack.sensor-mission-control
+  .sensor22-topic-panel {
+    min-height:
+      0;
+  }
+}
+
+@media (max-width: 720px) {
+  .sensors-page-stack.sensor-mission-control
+  .sensor22-header {
+    display:
+      flex;
+
+    align-items:
+      flex-start;
+
+    flex-direction:
+      column;
+
+    padding:
+      16px;
+  }
+
+  .sensors-page-stack.sensor-mission-control
+  .sensor22-state {
+    min-width:
+      150px;
+
+    min-height:
+      46px;
+
+    font-size:
+      15px;
+  }
+
+  .sensors-page-stack.sensor-mission-control
+  .sensor22-identity-copy h3 {
+    font-size:
+      25px;
+  }
+
+  .sensors-page-stack.sensor-mission-control
+  .sensor22-radar-shell {
+    height:
+      360px;
+
+    min-height:
+      360px;
+  }
+
+  .sensors-page-stack.sensor-mission-control
+  .sensor22-metrics {
+    grid-template-columns:
+      minmax(0, 1fr);
+  }
+
+  .sensors-page-stack.sensor-mission-control
+  .sensor22-range-badge,
+  .sensors-page-stack.sensor-mission-control
+  .sensor22-points-badge {
+    display:
+      none;
+  }
+
+  .sensors-page-stack.sensor-mission-control
+  .sensor22-detail-list > div {
+    grid-template-columns:
+      24px
+      minmax(0, 1fr);
+  }
+
+  .sensors-page-stack.sensor-mission-control
+  .sensor22-detail-list strong {
+    grid-column:
+      2;
+
+    text-align:
+      left;
+  }
+}
+
+/* ============================================================
+   END LAYER 09-SENSORS.UI.22
+   ============================================================ */
+
+/* ============================================================
+   LAYER 09-SENSORS.UI.23 — FINAL BALANCE POLISH
+   Refine UI.22 toward the concept image without backups.
+   ============================================================ */
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-main {
+  grid-template-columns:
+    minmax(0, 1.72fr)
+    minmax(420px, 0.88fr) !important;
+
+  gap:
+    18px !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-scan-panel,
+.sensors-page-stack.sensor-mission-control
+.sensor22-topic-panel {
+  border-color:
+    rgba(79, 221, 255, 0.72) !important;
+
+  box-shadow:
+    inset 0 0 0 1px rgba(80, 216, 251, 0.07),
+    inset 0 0 34px rgba(37, 178, 220, 0.045),
+    0 10px 30px rgba(0, 0, 0, 0.16) !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-topic-panel {
+  min-height:
+    648px !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-topic-panel::before,
+.sensors-page-stack.sensor-mission-control
+.sensor22-topic-panel::after {
+  content:
+    none !important;
+
+  display:
+    none !important;
+
+  background:
+    none !important;
+
+  box-shadow:
+    none !important;
+
+  border:
+    0 !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-panel-title {
+  min-height:
+    60px !important;
+
+  padding:
+    0 22px !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-panel-title strong {
+  font-size:
+    14px !important;
+
+  letter-spacing:
+    0.065em !important;
+
+  white-space:
+    nowrap;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-panel-title > span {
+  white-space:
+    nowrap;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-radar-shell {
+  height:
+    500px !important;
+
+  min-height:
+    500px !important;
+
+  margin:
+    14px 14px 10px !important;
+
+  border-radius:
+    12px !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-radar-svg {
+  width:
+    min(100%, 520px) !important;
+
+  height:
+    min(100%, 520px) !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-sweep {
+  width:
+    435px !important;
+
+  height:
+    435px !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-range-badge,
+.sensors-page-stack.sensor-mission-control
+.sensor22-points-badge {
+  top:
+    18px !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-scan-footer {
+  padding:
+    2px 22px 16px !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-runtime {
+  min-height:
+    112px !important;
+
+  margin:
+    12px 12px 0 !important;
+
+  padding:
+    14px 16px !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-runtime strong {
+  font-size:
+    17px !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-metrics {
+  gap:
+    10px !important;
+
+  margin:
+    12px !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-metric {
+  min-height:
+    78px !important;
+
+  padding:
+    10px 11px !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-metric strong {
+  font-size:
+    17px !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-detail-list {
+  margin:
+    0 12px !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-detail-list > div {
+  min-height:
+    42px !important;
+
+  padding:
+    6px 12px !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-detail-list strong {
+  font-size:
+    11px !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-topic-footer {
+  min-height:
+    56px !important;
+
+  padding:
+    0 14px !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-topic-footer span {
+  letter-spacing:
+    0.28em !important;
+}
+
+@media (max-width: 1340px) {
+  .sensors-page-stack.sensor-mission-control
+  .sensor22-main {
+    grid-template-columns:
+      minmax(0, 1.58fr)
+      minmax(390px, 0.92fr) !important;
+  }
+}
+
+@media (max-width: 1180px) {
+  .sensors-page-stack.sensor-mission-control
+  .sensor22-main {
+    grid-template-columns:
+      minmax(0, 1fr) !important;
+  }
+
+  .sensors-page-stack.sensor-mission-control
+  .sensor22-topic-panel {
+    min-height:
+      0 !important;
+  }
+}
+
+/* ============================================================
+   END LAYER 09-SENSORS.UI.23
+   ============================================================ */
+
+/* ============================================================
+   LAYER 09-SENSORS.UI.23R — REMOVE LiDAR STATUS ELLIPSE
+   Protect the right topic panel from broad historical status styles.
+   ============================================================ */
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-topic-panel {
+  position: relative !important;
+
+  border-radius: 16px !important;
+
+  clip-path:
+    polygon(
+      18px 0,
+      calc(100% - 18px) 0,
+      100% 18px,
+      100% calc(100% - 18px),
+      calc(100% - 18px) 100%,
+      18px 100%,
+      0 calc(100% - 18px),
+      0 18px
+    ) !important;
+
+  overflow: hidden !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-topic-panel::before,
+.sensors-page-stack.sensor-mission-control
+.sensor22-topic-panel::after {
+  content: none !important;
+
+  display: none !important;
+
+  position: static !important;
+
+  width: 0 !important;
+  height: 0 !important;
+
+  border: 0 !important;
+  border-radius: 0 !important;
+
+  background: none !important;
+  box-shadow: none !important;
+
+  opacity: 0 !important;
+}
+
+.sensors-page-stack.sensor-mission-control
+.sensor22-topic-footer {
+  border-radius: 0 !important;
+}
+
+/* ============================================================
+   END LAYER 09-SENSORS.UI.23R
    ============================================================ */
