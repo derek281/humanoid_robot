@@ -1,0 +1,127 @@
+schema_version: 1
+
+name: encos_hardware_interface_calibration_integration
+
+layer: 09-10.16
+
+mode: software_only
+
+architecture:
+  transform_owner: DriverCore
+
+  system_interface_role:
+    read:
+      input: DriverCore.motor_states
+      coordinate: ros_joint_coordinate
+      additional_direction_transform: false
+      additional_zero_transform: false
+
+    write:
+      input: ros2_control_position_command
+      coordinate: ros_joint_coordinate
+      additional_direction_transform: false
+      additional_zero_transform: false
+
+  driver_core_existing_transform:
+    feedback:
+      equation: q_ros = direction * q_motor + position_offset_rad
+
+    command:
+      equation: q_motor = direction * (q_ros - position_offset_rad)
+
+  double_transform_allowed: false
+
+calibration_to_driver_config:
+  mapping:
+    direction_sign: direction
+    zero_offset: position_offset_rad
+    operating_min: position_min_rad
+    operating_max: position_max_rad
+
+  preserve:
+    - name
+    - group_name
+    - actuator_model
+    - actuator_id
+    - bus_index
+    - velocity_max_rad_s
+    - current_max_a
+    - torque_max_nm
+    - torque_constant_nm_per_a
+    - default_kp
+    - default_kd
+    - hybrid_ranges
+
+record_requirements:
+  mapping_status: MAPPED
+
+  accepted_calibration_states:
+    - VALIDATED
+    - VERIFIED
+
+  validation_state: VALID
+
+  direction_sign:
+    allowed:
+      - -1
+      - 1
+
+  require_zero_offset: true
+  require_operating_min: true
+  require_operating_max: true
+  require_mechanical_min: true
+  require_mechanical_max: true
+
+  ordering:
+    - mechanical_min < operating_min
+    - operating_min < operating_max
+    - operating_max < mechanical_max
+
+identity_policy:
+  mapping_key: joint_name
+  require_exact_joint_name_match: true
+  require_bus_match: true
+  require_motor_id_match: true
+  require_unique_joint_records: true
+  expected_command_joint_count: 23
+
+  state_only_joints:
+    - left_wrist_yaw_joint
+    - right_wrist_yaw_joint
+
+  state_only_integration_allowed: false
+
+batch_policy:
+  atomic_apply: true
+  partial_apply_on_failure: false
+  exact_record_count: 23
+  exact_driver_joint_count: 23
+
+hardware_policy:
+  software_only_default_require_hardware_verified: false
+  hardware_mode_can_require_hardware_verified: true
+  no_hardware_verification_claim_in_this_layer: true
+
+persistence:
+  load_records_in_this_layer: false
+  planned_layer: 09-10.17
+
+mutation_policy:
+  calibration_record_mutation: false
+  driver_config_mutation_on_success: true
+  driver_config_mutation_on_failure: false
+
+control_policy:
+  direct_motor_command: false
+  direct_encos_command: false
+  send_joint_trajectory: false
+  enable_motor: false
+  modify_system_interface_read_write_transform: false
+
+production_policy:
+  production_database_modified: false
+  unknown_production_values_preserved: true
+
+real_hardware:
+  required: false
+  hardware_verified: false
