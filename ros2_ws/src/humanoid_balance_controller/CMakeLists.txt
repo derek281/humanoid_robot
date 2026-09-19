@@ -115,4 +115,32 @@ install(
 )
 
 
+
+
+add_executable(
+  support_estimator_node
+
+  src/support_estimator_node.cpp
+)
+
+
+ament_target_dependencies(
+  support_estimator_node
+
+  rclcpp
+
+  humanoid_control_msgs
+)
+
+
+install(
+  TARGETS
+
+  support_estimator_node
+
+  DESTINATION
+  lib/${PROJECT_NAME}
+)
+
+
 ament_package()
