@@ -1,4 +1,4 @@
-import './RobotFigure.css';
+import '../../styles/components/robot/RobotFigure.css';
 
 type RobotFigureProps = {
   size?: 'small' | 'medium' | 'large';

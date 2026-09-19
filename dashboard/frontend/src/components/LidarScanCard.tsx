@@ -17,7 +17,7 @@ const DISPLAY_RANGE_M = 40.0;
 
 const VIEW_SIZE = 600;
 
-const VIEW_RADIUS = 296;
+const VIEW_RADIUS = 168;
 
 
 interface PlotPoint {
@@ -359,6 +359,7 @@ export function LidarScanCard() {
       >
 
         <svg
+          preserveAspectRatio="xMidYMid meet"
           viewBox={
             `${-VIEW_SIZE / 2} `
             +
