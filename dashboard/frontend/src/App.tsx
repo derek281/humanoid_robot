@@ -28,7 +28,7 @@ import { OverviewPage } from "./pages/OverviewPage";
 
 import { SpeakerControlBox } from "./tabs/SettingsTab";
 import { JointsTab } from './tabs/JointsTab';
-import "./styles/pages/sensorSuitePremium.css";
+import "./styles/pages/sensors.css";
 import { SafetyTabErrorBoundary } from "./components/SafetyTabErrorBoundary";
 const joints = [
   'left_hip_yaw',

@@ -6166,8 +6166,8 @@ body {
 
 
 .imu-attitude-panel {
-  width: 360px;
-  min-width: 360px;
+  width: 245px;
+  min-width: 245px;
   max-width: 360px;
 
   box-sizing: border-box;
