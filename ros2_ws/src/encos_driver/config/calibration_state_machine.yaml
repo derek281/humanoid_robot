@@ -1,0 +1,120 @@
+schema_version: 1
+
+name: encos_calibration_runtime_state_machine
+
+normal_sequence:
+  - UNINITIALIZED
+  - NOT_MAPPED
+  - MAPPED
+  - DIRECTION_CALIBRATED
+  - ZERO_CALIBRATED
+  - MIN_LIMIT_CALIBRATED
+  - MAX_LIMIT_CALIBRATED
+  - VALIDATED
+  - VERIFIED
+
+legal_forward_transitions:
+  UNINITIALIZED:
+    - NOT_MAPPED
+
+  NOT_MAPPED:
+    - MAPPED
+
+  MAPPED:
+    - DIRECTION_CALIBRATED
+
+  DIRECTION_CALIBRATED:
+    - ZERO_CALIBRATED
+
+  ZERO_CALIBRATED:
+    - MIN_LIMIT_CALIBRATED
+
+  MIN_LIMIT_CALIBRATED:
+    - MAX_LIMIT_CALIBRATED
+
+  MAX_LIMIT_CALIBRATED:
+    - VALIDATED
+
+  VALIDATED:
+    - VERIFIED
+
+  VERIFIED: []
+  ERROR: []
+
+transition_guards:
+
+  NOT_MAPPED:
+    requirement: none
+
+  MAPPED:
+    requirements:
+      - mapping_status == MAPPED
+      - bus_name is known
+      - motor_id is known
+
+  DIRECTION_CALIBRATED:
+    requirements:
+      - direction_sign == -1 or +1
+
+  ZERO_CALIBRATED:
+    requirements:
+      - encoder_zero is finite
+      - ros_zero is finite
+      - zero_offset is finite
+
+  MIN_LIMIT_CALIBRATED:
+    requirements:
+      - mechanical_min is finite
+
+  MAX_LIMIT_CALIBRATED:
+    requirements:
+      - mechanical_min is finite
+      - mechanical_max is finite
+      - mechanical_min < mechanical_max
+
+  VALIDATED:
+    requirements:
+      - mechanical limits valid
+      - operating limits valid
+      - operating limits inside mechanical limits
+
+  VERIFIED:
+    requirements:
+      - validation_state == VALID
+      - verification_state is VIRTUAL_VERIFIED or HARDWARE_VERIFIED
+
+error_policy:
+  state: ERROR
+  reachable_from_all_non_error_states: true
+  validation_state_on_error: INVALID
+  verification_state_on_error: FAILED
+
+invalid_transition_policy:
+  accepted: false
+  mutate_record: false
+  preserve_previous_state: true
+
+reset_policy:
+  explicit_operation: true
+  target_state: NOT_MAPPED
+
+  clear:
+    - bus_name
+    - motor_id
+    - mapping_status
+    - direction_sign
+    - encoder_zero
+    - ros_zero
+    - zero_offset
+    - mechanical_min
+    - mechanical_max
+    - operating_min
+    - operating_max
+    - validation_state
+    - verification_state
+    - timestamp
+
+hardware_policy:
+  virtual_verified_is_not_hardware_verified: true
+  automatic_hardware_verification: false
+  real_hardware_required: false
