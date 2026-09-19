@@ -23,6 +23,7 @@ add_executable(
   src/wbpc_balance_task.cpp
   src/wbpc_null_space.cpp
   src/wbpc_position_reference.cpp
+  src/wbpc_jtc_interface.cpp
 )
 
 target_include_directories(
