@@ -15,6 +15,7 @@ add_executable(
   wbpc_controller_node
   src/wbpc_controller_node.cpp
   src/wbpc_state_manager.cpp
+  src/wbpc_task_manager.cpp
 )
 
 target_include_directories(
