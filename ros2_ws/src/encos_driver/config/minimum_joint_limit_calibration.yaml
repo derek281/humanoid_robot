@@ -1,0 +1,109 @@
+schema_version: 1
+
+name: encos_minimum_joint_limit_calibration
+
+layer: 09-10.12
+
+mode: software_only
+
+input_state:
+  calibration_state: ZERO_CALIBRATED
+  mapping_status: MAPPED
+
+  direction_sign:
+    allowed:
+      - -1
+      - 1
+
+  require_encoder_zero: true
+  require_ros_zero: true
+  require_zero_offset: true
+
+  mechanical_min: null
+  mechanical_max: null
+
+success_state:
+  calibration_state: MIN_LIMIT_CALIBRATED
+  mapping_status: MAPPED
+  mechanical_min_known: true
+  mechanical_max_known: false
+
+limit_definition:
+  persisted_coordinate: ros_joint_position
+  persisted_unit: rad
+
+  transform:
+    expression: mechanical_min = direction_sign * measured_motor_position_rad + zero_offset
+
+  inverse_transform:
+    expression: measured_motor_position_rad = direction_sign * (mechanical_min - zero_offset)
+
+observation_contract:
+  measured_motor_position_unit: rad
+  require_finite_motor_position: true
+  require_finite_transformed_limit: true
+
+zero_prerequisite:
+  validate_zero_contract: true
+  equation: ros_zero = direction_sign * encoder_zero + zero_offset
+  tolerance_rad: 1.0e-12
+
+mapping_guard:
+  require_bus_name: true
+  require_motor_id: true
+  require_virtual_motor_present: true
+  require_joint_identity_match: true
+
+joint_contract:
+  command_joint_count: 23
+
+  state_only_joints:
+    - left_wrist_yaw_joint
+    - right_wrist_yaw_joint
+
+  state_only_calibration_allowed: false
+
+mutation_policy:
+  successful_write:
+    - mechanical_min
+    - calibration_state
+
+  must_remain_unchanged:
+    - joint_name
+    - bus_name
+    - motor_id
+    - mapping_status
+    - direction_sign
+    - encoder_zero
+    - ros_zero
+    - zero_offset
+    - mechanical_max
+    - operating_min
+    - operating_max
+    - validation_state
+    - verification_state
+
+  failure_mutates_record: false
+
+ordering_policy:
+  compare_against_mechanical_max_in_this_layer: false
+  mechanical_max_expected_unknown: true
+  full_min_max_order_validation_layer: 09-10.13
+
+control_policy:
+  direct_motor_command: false
+  direct_encos_command: false
+  send_joint_trajectory: false
+  movement_execution: external_to_this_layer
+  future_trajectory_builder_layer: 09-10.25
+  future_jtc_integration_layer: 09-10.26
+  modify_ros2_control_system_interface: false
+
+persistence:
+  implemented_in_this_layer: false
+  planned_layer: 09-10.17
+
+real_hardware:
+  required: false
+  hardware_minimum_limit_claimed: false
+  hardware_verified: false
