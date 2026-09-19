@@ -7,6 +7,8 @@ find_package(ament_cmake REQUIRED)
 
 find_package(rclcpp REQUIRED)
 
+find_package(std_msgs REQUIRED)
+
 find_package(sensor_msgs REQUIRED)
 
 find_package(geometry_msgs REQUIRED)
@@ -57,6 +59,8 @@ ament_target_dependencies(
   balance_controller_node
 
   rclcpp
+
+  std_msgs
 
   sensor_msgs
 
@@ -119,6 +123,8 @@ ament_target_dependencies(
 
   rclcpp
 
+  std_msgs
+
   geometry_msgs
 
   trajectory_msgs
@@ -153,6 +159,8 @@ ament_target_dependencies(
 
   rclcpp
 
+  std_msgs
+
   humanoid_control_msgs
 )
 
@@ -161,6 +169,34 @@ install(
   TARGETS
 
   support_estimator_node
+
+  DESTINATION
+  lib/${PROJECT_NAME}
+)
+
+
+
+
+add_executable(
+  balance_diagnostic_node
+
+  src/balance_diagnostic_node.cpp
+)
+
+
+ament_target_dependencies(
+  balance_diagnostic_node
+
+  rclcpp
+
+  std_msgs
+)
+
+
+install(
+  TARGETS
+
+  balance_diagnostic_node
 
   DESTINATION
   lib/${PROJECT_NAME}
