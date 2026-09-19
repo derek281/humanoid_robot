@@ -1,0 +1,14 @@
+wbpc:
+
+  command_joint_count: 23
+
+  control_mode: position
+
+  output:
+    position: true
+    velocity: true
+    effort: false
+
+  initialization:
+    bumpless_transfer: true
+
