@@ -15,6 +15,8 @@ find_package(humanoid_control_msgs REQUIRED)
 
 find_package(diagnostic_msgs REQUIRED)
 
+find_package(tf2_ros REQUIRED)
+
 find_package(Eigen3 REQUIRED)
 
 
@@ -47,6 +49,8 @@ ament_target_dependencies(
   humanoid_control_msgs
 
   diagnostic_msgs
+
+  tf2_ros
 )
 
 

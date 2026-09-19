@@ -32,6 +32,8 @@
 
   <depend>diagnostic_msgs</depend>
 
+  <depend>tf2_ros</depend>
+
 
   <depend>eigen3_cmake_module</depend>
 

@@ -1,0 +1,40 @@
+coordinate_frames:
+
+  world:
+    name: world
+
+
+  pelvis:
+    name: pelvis_link
+
+
+  left_foot:
+    name: left_foot_link
+
+
+  right_foot:
+    name: right_foot_link
+
+
+  com:
+    name: com
+
+
+  dcm:
+    name: dcm
+
+
+
+convention:
+
+  x_axis: forward
+
+  y_axis: left
+
+  z_axis: upward
+
+
+
+gravity:
+
+  value: 9.81
