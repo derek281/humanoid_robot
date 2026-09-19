@@ -19,6 +19,7 @@ add_executable(
   src/wbpc_posture_task.cpp
   src/wbpc_com_task.cpp
   src/wbpc_foot_pose_task.cpp
+  src/wbpc_joint_limit_task.cpp
 )
 
 target_include_directories(
