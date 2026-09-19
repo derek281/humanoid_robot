@@ -35,6 +35,8 @@ add_executable(
   src/robot_state_interface.cpp
 
   src/lipm_model.cpp
+
+  src/dcm_model.cpp
 )
 
 
