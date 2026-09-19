@@ -1,0 +1,100 @@
+schema_version: 1
+
+name: encos_calibration_persistence_manager
+
+layer: 09-10.17
+
+mode: software_only
+
+database_contract:
+  format: yaml
+  schema_version: 1
+  command_joint_count: 23
+  canonical_record_field_count: 17
+  preserve_existing_top_level_metadata: true
+  joint_matching_policy: NAME_BASED
+
+  state_only_joints:
+    - left_wrist_yaw_joint
+    - right_wrist_yaw_joint
+
+  state_only_persistence_allowed: false
+
+canonical_record_fields:
+  - joint_name
+  - bus_name
+  - motor_id
+  - mapping_status
+  - direction_sign
+  - encoder_zero
+  - ros_zero
+  - zero_offset
+  - mechanical_min
+  - mechanical_max
+  - operating_min
+  - operating_max
+  - calibration_state
+  - validation_state
+  - verification_state
+  - timestamp
+  - schema_version
+
+validation_before_commit:
+  enabled: true
+  reject_invalid_schema: true
+  reject_wrong_joint_count: true
+  reject_duplicate_joint: true
+  reject_state_only_joint: true
+  reject_duplicate_mapped_address: true
+  reject_invalid_direction: true
+  reject_invalid_limits: true
+  reject_non_finite_numeric_values: true
+  reject_invalid_state_combinations: true
+
+atomic_write:
+  enabled: true
+  temporary_file_same_directory: true
+  flush_before_replace: true
+  fsync_file_before_replace: true
+  replace_operation: os.replace
+  fsync_parent_directory_after_replace: true
+  failed_validation_keeps_previous_file: true
+  failed_write_keeps_previous_file: true
+
+integrity:
+  sha256_digest_supported: true
+  load_after_save_verification: true
+  round_trip_equality_required: true
+
+runtime_storage:
+  source_template_files_are_read_only: true
+  production_uncommissioned_template_read_only: true
+  virtual_template_read_only: true
+  qualification_runtime_directory: /tmp/humanoid_layer09_10_17
+  production_runtime_path_selected_in_this_layer: false
+
+backup_restore:
+  backup_creation_in_this_layer: false
+  restore_in_this_layer: false
+  rollback_in_this_layer: false
+  planned_layer: 09-10.18
+
+hardware_interface:
+  driver_config_integration_available_from_layer: 09-10.16
+  automatic_hardware_application_in_this_layer: false
+
+control_policy:
+  direct_motor_command: false
+  direct_encos_command: false
+  motor_enable: false
+  send_joint_trajectory: false
+  modify_system_interface: false
+
+production_policy:
+  production_database_modified_by_qualification: false
+  fabricate_unknown_hardware_values: false
+  hardware_verification_claimed: false
+
+real_hardware:
+  required: false
+  hardware_verified: false
