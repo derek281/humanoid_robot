@@ -33,6 +33,8 @@ add_executable(
   src/balance_controller_node.cpp
 
   src/robot_state_interface.cpp
+
+  src/lipm_model.cpp
 )
 
 
