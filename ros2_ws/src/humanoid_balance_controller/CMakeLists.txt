@@ -41,6 +41,8 @@ add_executable(
   src/dcm_error_model.cpp
 
   src/balance_feedback_controller.cpp
+
+  src/balance_reference_generator.cpp
 )
 
 
