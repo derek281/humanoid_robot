@@ -1,3 +1,4 @@
+import SensorSubTabs from "./components/SensorSubTabs";
 import "./styles/pages/motionsPremium.css";
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -375,6 +376,8 @@ export default function App(){
               <em>AUDIO</em>
             </div>
           </div>
+
+<SensorSubTabs />
 
 <div className="sensors-visual-grid">
                 <SensorLidarWorkspace />

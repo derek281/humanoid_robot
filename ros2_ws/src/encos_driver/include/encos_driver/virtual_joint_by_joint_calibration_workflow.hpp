@@ -9,6 +9,7 @@
 #include "encos_driver/bumpless_calibration_command_initialization.hpp"
 #include "encos_driver/calibration_record.hpp"
 #include "encos_driver/calibration_request_validation.hpp"
+#include "encos_driver/calibration_motor_can_fault_injection.hpp"
 #include "encos_driver/calibration_state_machine.hpp"
 #include "encos_driver/direction_calibration.hpp"
 #include "encos_driver/maximum_joint_limit_calibration.hpp"
@@ -226,6 +227,26 @@ public:
         target->calibration_state);
 
 
+    // LAYER_09_10_33_FAULT_PREFLIGHT
+    const std::string effective_bus_name =
+      request.operation == "MAP" ?
+      request.bus_name :
+      target->bus_name.value_or(request.bus_name);
+
+    const auto fault_decision =
+      motor_can_fault_injection_.evaluate(
+        request.joint_name, effective_bus_name, request.operation);
+
+    if (!fault_decision.allowed)
+    {
+      result.accepted = false;
+      result.current_state = result.previous_state;
+      result.message = fault_decision.message;
+      result.record = *target;
+      return result;
+    }
+
+
     if (request.operation == "MAP")
     {
       const auto operation =
@@ -394,6 +415,26 @@ public:
     return result;
   }
 
+
+
+  // LAYER_09_10_33_FAULT_TEST_HOOKS
+  void inject_motor_can_fault_for_test(
+    CalibrationMotorCanFault fault,
+    const std::string & joint_name,
+    const std::string & bus_name)
+  {
+    motor_can_fault_injection_.inject(fault, joint_name, bus_name);
+  }
+
+  void clear_motor_can_fault_for_test() noexcept
+  {
+    motor_can_fault_injection_.clear();
+  }
+
+  [[nodiscard]] CalibrationMotorCanFault active_motor_can_fault_for_test() const noexcept
+  {
+    return motor_can_fault_injection_.active_fault();
+  }
 
 private:
   static CalibrationRecord
@@ -571,6 +612,10 @@ private:
 
     return result;
   }
+
+
+  CalibrationMotorCanFaultInjection
+    motor_can_fault_injection_;
 
 
   virtual_backend::VirtualDualCanBackend

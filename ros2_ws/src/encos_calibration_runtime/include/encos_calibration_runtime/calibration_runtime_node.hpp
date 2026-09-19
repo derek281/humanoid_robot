@@ -81,6 +81,28 @@ public:
   std::uint64_t event_sequence_for_test() const noexcept;
 
 
+
+  // LAYER_09_10_33_RUNTIME_FAULT_TEST_HOOKS
+  // C++ qualification only; no ROS service/topic/dashboard API.
+  void inject_virtual_calibration_fault_for_test(
+    encos_driver::calibration::CalibrationMotorCanFault fault,
+    const std::string & joint_name,
+    const std::string & bus_name)
+  {
+    virtual_workflow_.inject_motor_can_fault_for_test(fault, joint_name, bus_name);
+  }
+
+  void clear_virtual_calibration_fault_for_test() noexcept
+  {
+    virtual_workflow_.clear_motor_can_fault_for_test();
+  }
+
+  [[nodiscard]] encos_driver::calibration::CalibrationMotorCanFault
+  active_virtual_calibration_fault_for_test() const noexcept
+  {
+    return virtual_workflow_.active_motor_can_fault_for_test();
+  }
+
 private:
   void create_publishers();
 

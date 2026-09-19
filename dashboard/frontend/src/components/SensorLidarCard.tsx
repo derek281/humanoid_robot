@@ -1036,40 +1036,6 @@ export default function SensorLidarCard() {
           </div>
 
           <div
-            className={runtimeClass}
-          >
-            <div
-              className="sensor22-runtime-icon"
-              aria-hidden="true"
-            >
-              {
-                error
-                  ? "!"
-                  : (
-                      online
-                        ? "✓"
-                        : "•"
-                    )
-              }
-            </div>
-
-            <div>
-              <strong>
-                {runtimeMessage}
-              </strong>
-
-              <span>
-                Original runtime status
-              </span>
-            </div>
-
-            <i
-              className="sensor22-runtime-cut"
-              aria-hidden="true"
-            />
-          </div>
-
-          <div
             className="sensor22-metrics"
           >
             <div
