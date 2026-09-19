@@ -320,82 +320,165 @@ create_services()
 }
 
 
+
 CalibrationRuntimeNode::
 CalibrationJointRecord
 CalibrationRuntimeNode::
 make_bootstrap_joint_record(
   const std::string & joint_name) const
 {
-  CalibrationJointRecord record;
+  CalibrationJointRecord message;
 
-  record.header.stamp =
+  message.header.stamp =
     now();
 
-  record.joint_name =
-    joint_name;
+  const auto * source =
+    virtual_workflow_.record(
+      joint_name);
 
-  record.bus_name_known =
-    false;
+  if (source == nullptr)
+  {
+    message.joint_name =
+      joint_name;
 
-  record.bus_name =
-    "";
+    message.mapping_status =
+      "UNMAPPED";
 
-  record.motor_id_known =
-    false;
+    message.calibration_state =
+      "NOT_MAPPED";
 
-  record.motor_id =
-    0U;
+    message.validation_state =
+      "NOT_VALIDATED";
 
-  record.mapping_status =
-    "UNMAPPED";
+    message.verification_state =
+      "NOT_VERIFIED";
 
-  record.direction_sign_known =
-    false;
+    message.schema_version =
+      1U;
 
-  record.direction_sign =
-    0;
+    message.hardware_verified =
+      false;
 
-  record.encoder_zero_known =
-    false;
+    return message;
+  }
 
-  record.ros_zero_known =
-    false;
+  message.joint_name =
+    source->joint_name;
 
-  record.zero_offset_known =
-    false;
+  message.bus_name_known =
+    source->bus_name.has_value();
 
-  record.mechanical_min_known =
-    false;
+  message.bus_name =
+    source->bus_name.value_or("");
 
-  record.mechanical_max_known =
-    false;
+  message.motor_id_known =
+    source->motor_id.has_value();
 
-  record.operating_min_known =
-    false;
+  message.motor_id =
+    source->motor_id.has_value() ?
+      static_cast<std::uint16_t>(
+        *source->motor_id) :
+      0U;
 
-  record.operating_max_known =
-    false;
+  message.mapping_status =
+    encos_driver::calibration::
+      VirtualJointByJointCalibrationWorkflow::
+        mapping_status_name(
+          source->mapping_status);
 
-  record.calibration_state =
-    "NOT_MAPPED";
+  message.direction_sign_known =
+    source->direction_sign.has_value();
 
-  record.validation_state =
-    "NOT_VALIDATED";
+  message.direction_sign =
+    source->direction_sign.has_value() ?
+      static_cast<std::int8_t>(
+        *source->direction_sign) :
+      0;
 
-  record.verification_state =
-    "NOT_VERIFIED";
+  message.encoder_zero_known =
+    source->encoder_zero.has_value();
 
-  record.timestamp =
-    "";
+  message.encoder_zero =
+    source->encoder_zero.value_or(
+      0.0);
 
-  record.schema_version =
-    1U;
+  message.ros_zero_known =
+    source->ros_zero.has_value();
 
-  record.hardware_verified =
-    false;
+  message.ros_zero =
+    source->ros_zero.value_or(
+      0.0);
 
-  return record;
+  message.zero_offset_known =
+    source->zero_offset.has_value();
+
+  message.zero_offset =
+    source->zero_offset.value_or(
+      0.0);
+
+  message.mechanical_min_known =
+    source->mechanical_min.has_value();
+
+  message.mechanical_min =
+    source->mechanical_min.value_or(
+      0.0);
+
+  message.mechanical_max_known =
+    source->mechanical_max.has_value();
+
+  message.mechanical_max =
+    source->mechanical_max.value_or(
+      0.0);
+
+  message.operating_min_known =
+    source->operating_min.has_value();
+
+  message.operating_min =
+    source->operating_min.value_or(
+      0.0);
+
+  message.operating_max_known =
+    source->operating_max.has_value();
+
+  message.operating_max =
+    source->operating_max.value_or(
+      0.0);
+
+  message.calibration_state =
+    encos_driver::calibration::
+      VirtualJointByJointCalibrationWorkflow::
+        calibration_state_name(
+          source->calibration_state);
+
+  message.validation_state =
+    encos_driver::calibration::
+      VirtualJointByJointCalibrationWorkflow::
+        validation_state_name(
+          source->validation_state);
+
+  message.verification_state =
+    encos_driver::calibration::
+      VirtualJointByJointCalibrationWorkflow::
+        verification_state_name(
+          source->verification_state);
+
+  message.timestamp =
+    source->timestamp.value_or(
+      "");
+
+  message.schema_version =
+    source->schema_version;
+
+  message.hardware_verified =
+    encos_driver::calibration::
+      VirtualJointByJointCalibrationWorkflow::
+        hardware_verified(
+          *source);
+
+  return message;
 }
+
+
 
 
 CalibrationRuntimeNode::
@@ -409,37 +492,13 @@ make_bootstrap_database_message() const
     now();
 
   database.database_type =
-    "runtime_bootstrap_uncommissioned_view";
+    "runtime_virtual_calibration_in_memory";
 
   database.schema_version =
     1U;
 
   database.command_joint_count =
     23U;
-
-  database.mapped_joint_count =
-    0U;
-
-  database.direction_calibrated_joint_count =
-    0U;
-
-  database.zero_calibrated_joint_count =
-    0U;
-
-  database.min_limit_calibrated_joint_count =
-    0U;
-
-  database.max_limit_calibrated_joint_count =
-    0U;
-
-  database.validated_joint_count =
-    0U;
-
-  database.verified_joint_count =
-    0U;
-
-  database.error_joint_count =
-    0U;
 
   database.hardware_verified =
     false;
@@ -455,16 +514,75 @@ make_bootstrap_database_message() const
   database.joints.reserve(
     names.size());
 
-  for (const auto & name :
-    names)
+  for (const auto & name : names)
   {
-    database.joints.push_back(
+    auto record =
       make_bootstrap_joint_record(
-        name));
+        name);
+
+    if (
+      record.mapping_status ==
+        "MAPPED")
+    {
+      ++database.mapped_joint_count;
+    }
+
+    if (
+      record.direction_sign_known)
+    {
+      ++database.direction_calibrated_joint_count;
+    }
+
+    if (
+      record.encoder_zero_known &&
+      record.ros_zero_known &&
+      record.zero_offset_known)
+    {
+      ++database.zero_calibrated_joint_count;
+    }
+
+    if (
+      record.mechanical_min_known)
+    {
+      ++database.min_limit_calibrated_joint_count;
+    }
+
+    if (
+      record.mechanical_max_known)
+    {
+      ++database.max_limit_calibrated_joint_count;
+    }
+
+    if (
+      record.validation_state ==
+        "VALID")
+    {
+      ++database.validated_joint_count;
+    }
+
+    if (
+      record.calibration_state ==
+        "VERIFIED")
+    {
+      ++database.verified_joint_count;
+    }
+
+    if (
+      record.calibration_state ==
+        "ERROR")
+    {
+      ++database.error_joint_count;
+    }
+
+    database.joints.push_back(
+      std::move(
+        record));
   }
 
   return database;
 }
+
+
 
 
 CalibrationRuntimeNode::
@@ -480,6 +598,8 @@ make_status_message() const
   status.runtime_active =
     true;
 
+  std::string selected_joint;
+
   if (
     session_manager_.session().
       has_value())
@@ -488,9 +608,12 @@ make_status_message() const
       session_manager_.session()->
         mode;
 
-    status.selected_joint =
+    selected_joint =
       session_manager_.session()->
         selected_joint;
+
+    status.selected_joint =
+      selected_joint;
   }
   else
   {
@@ -501,14 +624,38 @@ make_status_message() const
       "";
   }
 
-  status.calibration_state =
-    "NOT_MAPPED";
+  if (!selected_joint.empty())
+  {
+    const auto selected =
+      make_bootstrap_joint_record(
+        selected_joint);
 
-  status.validation_state =
-    "NOT_VALIDATED";
+    status.calibration_state =
+      selected.calibration_state;
 
-  status.verification_state =
-    "NOT_VERIFIED";
+    status.validation_state =
+      selected.validation_state;
+
+    status.verification_state =
+      selected.verification_state;
+
+    status.hardware_verified =
+      selected.hardware_verified;
+  }
+  else
+  {
+    status.calibration_state =
+      "NOT_MAPPED";
+
+    status.validation_state =
+      "NOT_VALIDATED";
+
+    status.verification_state =
+      "NOT_VERIFIED";
+
+    status.hardware_verified =
+      false;
+  }
 
   status.persistence_ready =
     false;
@@ -519,34 +666,41 @@ make_status_message() const
   status.hardware_required =
     false;
 
-  status.hardware_verified =
-    false;
-
   status.command_joint_count =
     23U;
 
+  const auto database =
+    make_bootstrap_database_message();
+
   status.validated_joint_count =
-    0U;
+    database.validated_joint_count;
 
   status.verified_joint_count =
-    0U;
+    database.verified_joint_count;
 
   status.error_joint_count =
-    0U;
+    database.error_joint_count;
+
+  const auto authorization =
+    safety_.authorization();
 
   status.status =
-    safety_.authorization().
+    authorization.
       effective_authorization ?
       "READY" :
       "JOINT_LIMIT_NOT_OK";
 
   status.message =
-    has_complete_joint_state_ ?
-      "runtime active; complete 25-joint state captured; operation dispatch deferred to Layer 09-10.31" :
-      "runtime active; waiting for complete 25-joint state; operation dispatch deferred to Layer 09-10.31";
+    authorization.
+      effective_authorization ?
+      "Layer 09-10.31 virtual calibration workflow ready; "
+      "software authorization remains JOINT_LIMIT_ONLY" :
+      "Layer 09-10.31 virtual calibration workflow blocked "
+      "because joint_limit_ok=false";
 
   return status;
 }
+
 
 
 void
@@ -1144,26 +1298,59 @@ on_apply_step(
   }
 
 
+  const auto workflow_result =
+    virtual_workflow_.apply(
+      view);
+
   response->accepted =
-    false;
+    workflow_result.accepted;
 
   response->previous_state =
-    "";
+    workflow_result.previous_state;
 
   response->current_state =
-    "";
+    workflow_result.current_state;
 
   response->message =
-    "OPERATION_DISPATCH_DEFERRED_TO_LAYER_09_10_31";
+    workflow_result.message;
+
+  response->joint_record =
+    make_bootstrap_joint_record(
+      request->joint_name);
+
+  if (workflow_result.accepted)
+  {
+    const auto dirty_result =
+      session_manager_.mark_dirty(
+        request->session_id);
+
+    if (!dirty_result.accepted)
+    {
+      response->message +=
+        "; warning: active-session dirty tracking rejected";
+    }
+
+    joint_record_publisher_->
+      publish(
+        response->joint_record);
+
+    database_publisher_->
+      publish(
+        make_bootstrap_database_message());
+  }
 
   publish_event(
-    "APPLY_STEP_DEFERRED",
+    workflow_result.accepted ?
+      "APPLY_STEP_ACCEPTED" :
+      "APPLY_STEP_REJECTED",
     request->operation,
     request->joint_name,
-    false,
-    "",
-    "",
-    response->message);
+    workflow_result.accepted,
+    workflow_result.previous_state,
+    workflow_result.current_state,
+    workflow_result.message);
+
+  publish_status();
 }
 
 
