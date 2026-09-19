@@ -1,7 +1,8 @@
 import {
-  useEffect,
+  useLayoutEffect,
   useRef,
   useState,
+  type KeyboardEvent,
 } from "react";
 
 type SensorSubTab =
@@ -13,9 +14,9 @@ type SensorSubTab =
 interface SensorTabDefinition {
   id: SensorSubTab;
   index: string;
-  shortLabel: string;
   title: string;
   subtitle: string;
+  type: string;
   glyph: string;
 }
 
@@ -23,38 +24,38 @@ const SENSOR_TABS: SensorTabDefinition[] = [
   {
     id: "lidar",
     index: "01",
-    shortLabel: "LiDAR",
     title: "SLAMTEC LPX-T1M4",
     subtitle: "360° spatial ranging",
+    type: "LiDAR",
     glyph: "◎",
   },
   {
     id: "imu",
     index: "02",
-    shortLabel: "IMU",
     title: "MicroStrain 3DM-GX5-25",
     subtitle: "Attitude · motion · acceleration",
+    type: "IMU",
     glyph: "✥",
   },
   {
     id: "realsense",
     index: "03",
-    shortLabel: "RGB-D",
     title: "Intel RealSense D435i",
     subtitle: "Color · depth perception",
+    type: "RGB-D",
     glyph: "◉",
   },
   {
     id: "microphone",
     index: "04",
-    shortLabel: "Audio",
     title: "XVF3800 4-MIC",
     subtitle: "DOA · VAD · channel levels",
+    type: "AUDIO",
     glyph: "≋",
   },
 ];
 
-function getInitialTab(): SensorSubTab {
+function initialSensorTab(): SensorSubTab {
   try {
     const stored =
       window.sessionStorage.getItem(
@@ -84,10 +85,10 @@ export default function SensorSubTabs() {
     activeTab,
     setActiveTab,
   ] = useState<SensorSubTab>(
-    getInitialTab,
+    initialSensorTab,
   );
 
-  const buttonRefs =
+  const refs =
     useRef<
       Partial<
         Record<
@@ -97,7 +98,7 @@ export default function SensorSubTabs() {
       >
     >({});
 
-  useEffect(
+  useLayoutEffect(
     () => {
       const page =
         document.querySelector<HTMLElement>(
@@ -119,16 +120,6 @@ export default function SensorSubTabs() {
       } catch {
         // sessionStorage is optional.
       }
-
-      return () => {
-        if (
-          page.dataset.sensorSubtab
-          ===
-          activeTab
-        ) {
-          delete page.dataset.sensorSubtab;
-        }
-      };
     },
     [
       activeTab,
@@ -137,24 +128,24 @@ export default function SensorSubTabs() {
 
   const activate =
     (
-      next: SensorSubTab,
+      id: SensorSubTab,
     ) => {
       setActiveTab(
-        next,
+        id,
       );
     };
 
-  const handleKeyDown =
+  const onKeyDown =
     (
       event:
-        React.KeyboardEvent<HTMLButtonElement>,
+        KeyboardEvent<HTMLButtonElement>,
       current:
         SensorSubTab,
     ) => {
       const currentIndex =
         SENSOR_TABS.findIndex(
-          item =>
-            item.id === current,
+          tab =>
+            tab.id === current,
         );
 
       let nextIndex =
@@ -216,45 +207,18 @@ export default function SensorSubTabs() {
 
       window.requestAnimationFrame(
         () => {
-          buttonRefs
-            .current[
-              next.id
-            ]
-            ?.focus();
+          refs.current[
+            next.id
+          ]?.focus();
         },
       );
     };
 
   return (
-    <section
+    <nav
       className="sensor-subtabs-shell"
-      aria-label="Sensor selector"
+      aria-label="Sensor sub-tabs"
     >
-      <div
-        className="sensor-subtabs-heading"
-      >
-        <div>
-          <span>
-            SENSOR WORKSPACES
-          </span>
-
-          <strong>
-            Select a sensor
-          </strong>
-        </div>
-
-        <div
-          className="sensor-subtabs-active-name"
-        >
-          {
-            SENSOR_TABS.find(
-              item =>
-                item.id === activeTab,
-            )?.title
-          }
-        </div>
-      </div>
-
       <div
         className="sensor-subtabs-rail"
         role="tablist"
@@ -262,19 +226,17 @@ export default function SensorSubTabs() {
       >
         {
           SENSOR_TABS.map(
-            item => {
+            tab => {
               const active =
-                item.id
-                ===
-                activeTab;
+                tab.id === activeTab;
 
               return (
                 <button
-                  key={item.id}
+                  key={tab.id}
                   ref={
                     element => {
-                      buttonRefs.current[
-                        item.id
+                      refs.current[
+                        tab.id
                       ] =
                         element
                         ??
@@ -297,46 +259,46 @@ export default function SensorSubTabs() {
                   onClick={
                     () =>
                       activate(
-                        item.id,
+                        tab.id,
                       )
                   }
                   onKeyDown={
                     event =>
-                      handleKeyDown(
+                      onKeyDown(
                         event,
-                        item.id,
+                        tab.id,
                       )
                   }
                 >
                   <span
                     className="sensor-subtab-index"
                   >
-                    {item.index}
+                    {tab.index}
                   </span>
 
                   <span
                     className="sensor-subtab-glyph"
                     aria-hidden="true"
                   >
-                    {item.glyph}
+                    {tab.glyph}
                   </span>
 
                   <span
                     className="sensor-subtab-copy"
                   >
                     <strong>
-                      {item.title}
+                      {tab.title}
                     </strong>
 
                     <small>
-                      {item.subtitle}
+                      {tab.subtitle}
                     </small>
                   </span>
 
                   <span
                     className="sensor-subtab-type"
                   >
-                    {item.shortLabel}
+                    {tab.type}
                   </span>
                 </button>
               );
@@ -344,6 +306,6 @@ export default function SensorSubTabs() {
           )
         }
       </div>
-    </section>
+    </nav>
   );
 }

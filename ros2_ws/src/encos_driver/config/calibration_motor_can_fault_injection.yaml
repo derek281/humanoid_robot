@@ -1,0 +1,73 @@
+schema_version: 1
+name: encos_calibration_motor_can_fault_injection
+layer: 09-10.33
+mode: software_only
+scope:
+  fault_domain: [MOTOR, CAN]
+  calibration_data_faults_in_this_layer: false
+  calibration_data_fault_layer: 09-10.34
+fault_injection_surface:
+  test_only: true
+  ros_service_created: false
+  ros_topic_created: false
+  dashboard_api_created: false
+  authorization_input_created: false
+low_level_backend_regression:
+  motor_faults: [DISCONNECTED, STUCK, ENCODER_INVALID]
+  can_faults: [BUS_OFF, DROP_TX, DROP_RX]
+  unknown_motor_rejected: true
+  unknown_bus_rejected: true
+workflow_faults:
+  - MOTOR_DISCONNECTED
+  - MOTOR_STUCK
+  - MOTOR_ENCODER_INVALID
+  - MOTOR_TIMEOUT
+  - MOTOR_READ_FAILURE
+  - CAN_BUS_OFF
+  - CAN_DROP_TX
+  - CAN_DROP_RX
+  - CAN_RESPONSE_DELAY_TIMEOUT
+  - CAN_WRONG_ROUTE
+fault_behavior:
+  operation_rejected: true
+  record_mutation_on_rejection: false
+  fabricated_values_allowed: false
+  accidental_validated_state_allowed: false
+  accidental_verified_state_allowed: false
+  accidental_hardware_verified_allowed: false
+recovery:
+  clear_fault_supported: true
+  retry_after_clear_required: true
+  same_record_continues_after_clear: true
+isolation:
+  motor_fault_affects_only_target_joint: true
+  can_fault_affects_only_target_bus: true
+  unaffected_joint_can_continue: true
+  unaffected_bus_can_continue: true
+qualification_targets:
+  primary_joint: left_knee_joint
+  primary_bus: virtual_can0
+  primary_motor_id: 7
+  unaffected_joint: right_knee_joint
+  unaffected_bus: virtual_can1
+  unaffected_motor_id: 7
+authorization_policy:
+  policy: JOINT_LIMIT_ONLY
+  only_authorization_input: [joint_limit_ok]
+  fault_injection_used_as_authorization_input: false
+  estop_used_as_software_authorization: false
+  fall_used_as_software_authorization: false
+  thermal_used_as_software_authorization: false
+command_policy:
+  direct_motor_command: false
+  direct_encos_command: false
+  direct_joint_trajectory_publish: false
+  live_public_action_goal_sent: false
+  live_internal_jtc_goal_sent: false
+  public_gated_action_path_preserved: true
+hardware_policy:
+  real_hardware_required: false
+  hardware_verification_claimed: false
+next_layer:
+  id: 09-10.34
+  name: Fault Injection — Calibration Data Failures

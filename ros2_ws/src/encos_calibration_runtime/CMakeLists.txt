@@ -67,6 +67,20 @@ add_executable(full_23_joint_virtual_calibration_runtime_self_test
   src/full_23_joint_virtual_calibration_runtime_self_test.cpp
 )
 
+add_executable(calibration_motor_can_fault_runtime_self_test
+  src/calibration_motor_can_fault_runtime_self_test.cpp
+)
+
+target_link_libraries(calibration_motor_can_fault_runtime_self_test
+  calibration_runtime_node_lib
+)
+
+ament_target_dependencies(calibration_motor_can_fault_runtime_self_test
+  rclcpp
+  encos_calibration_msgs
+  encos_driver
+)
+
 target_link_libraries(full_23_joint_virtual_calibration_runtime_self_test
   calibration_runtime_node_lib
 )
@@ -104,6 +118,7 @@ install(
     calibration_runtime_self_test
     virtual_joint_workflow_runtime_self_test
     full_23_joint_virtual_calibration_runtime_self_test
+    calibration_motor_can_fault_runtime_self_test
 
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
