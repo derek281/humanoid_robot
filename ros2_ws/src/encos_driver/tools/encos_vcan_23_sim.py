@@ -170,6 +170,22 @@ def encode_speed(speed_rad_s: float) -> int:
     return int(normalized * 4095.0)
 
 
+def encode_current(current_a: float) -> int:
+    # ENCOS Type-1 phase-current feedback encoding.
+    # Decoder contract: raw 0..4095 -> -30..+30 A.
+    # Virtual fixture contract: current_A = CAN_ID / 2.
+    # int() is intentional so zero keeps the existing
+    # 0x7FF zero-current convention.
+
+    current_a = max(-30.0, min(30.0, float(current_a)))
+
+    raw = int(
+        ((current_a - (-30.0)) / 60.0)
+        * 4095.0
+    )
+
+    return clamp(raw, 0, 4095)
+
 def encode_zero_current() -> int:
     """
     Keep the normalized current field at its neutral midpoint.
@@ -206,7 +222,8 @@ def make_type1_feedback(
 
     position_raw = encode_position(position_rad)
     speed_raw = encode_speed(velocity_rad_s)
-    current_raw = encode_zero_current()
+    current_a = float(can_id) / 2.0
+    current_raw = encode_current(current_a)
 
     motor_temp_raw = encode_temperature(temperature_c)
     driver_temp_raw = encode_temperature(temperature_c)
@@ -270,6 +287,7 @@ def print_contract() -> None:
         f"{'ID':<5}"
         f"{'JOINT':<34}"
         f"{'POSITION':<12}"
+        f"{'CURRENT':<12}"
         f"{'TEMP'}"
     )
 
@@ -277,6 +295,7 @@ def print_contract() -> None:
 
     for motor in MOTORS:
         position = float(motor.can_id)
+        current = float(motor.can_id) / 2.0
         temperature = float(2 * motor.can_id)
 
         print(
@@ -284,6 +303,7 @@ def print_contract() -> None:
             f"{motor.can_id:<5}"
             f"{motor.joint_name:<34}"
             f"{position:>5.1f} rad   "
+            f"{current:>5.1f} A     "
             f"{temperature:>5.1f} C"
         )
 

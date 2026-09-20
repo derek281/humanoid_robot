@@ -55,6 +55,14 @@ private:
 
   std::vector<double> position_state_;
   std::vector<double> velocity_state_;
+
+  // Read-only ENCOS auxiliary telemetry.
+  // Custom ros2_control state interfaces are visible through
+  // /dynamic_joint_states. /joint_states remains unchanged.
+  std::vector<double> current_state_;
+  std::vector<double> estimated_torque_state_;
+  std::vector<double> motor_temperature_state_;
+  std::vector<double> mos_temperature_state_;
   std::vector<double> position_command_;
 
   bool active_{false};

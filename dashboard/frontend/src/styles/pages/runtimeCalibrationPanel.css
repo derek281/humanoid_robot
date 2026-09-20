@@ -1,0 +1,178 @@
+.runtime-calibration-panel {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.46);
+}
+
+.runtime-calibration-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.runtime-calibration-header h3 {
+  margin: 4px 0;
+}
+
+.runtime-calibration-header p {
+  margin: 0;
+  opacity: 0.72;
+}
+
+.runtime-calibration-kicker {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  opacity: 0.7;
+}
+
+.runtime-session {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.runtime-session.active {
+  border-color: rgba(34, 197, 94, 0.55);
+}
+
+.runtime-calibration-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(250px, 1fr));
+  gap: 12px;
+}
+
+.runtime-calibration-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.38);
+}
+
+.runtime-calibration-card h4 {
+  margin: 0 0 4px;
+}
+
+.runtime-calibration-card label {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  opacity: 0.92;
+}
+
+.runtime-calibration-card input,
+.runtime-calibration-card select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 9px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.72);
+  color: inherit;
+}
+
+.runtime-calibration-card button,
+.runtime-calibration-toolbar button {
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  cursor: pointer;
+}
+
+.runtime-calibration-card button:disabled,
+.runtime-calibration-toolbar button:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+
+.runtime-calibration-card button.secondary,
+.runtime-calibration-toolbar button.secondary {
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.runtime-calibration-pairs {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 12px;
+}
+
+.runtime-calibration-actions {
+  display: grid;
+  gap: 7px;
+}
+
+.runtime-session-id {
+  display: grid;
+  gap: 5px;
+  font-size: 11px;
+}
+
+.runtime-session-id code {
+  overflow-wrap: anywhere;
+}
+
+.runtime-calibration-toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.runtime-calibration-error {
+  padding: 10px 12px;
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  border-radius: 8px;
+}
+
+.runtime-calibration-monitor-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.runtime-calibration-monitor-grid details {
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.runtime-calibration-monitor-grid summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.runtime-calibration-monitor-grid pre {
+  max-height: 280px;
+  overflow: auto;
+  font-size: 11px;
+  white-space: pre-wrap;
+}
+
+.runtime-calibration-footer {
+  font-size: 11px;
+  opacity: 0.66;
+}
+
+
+/* Layer 09-10.60E.26B — main-visible live runtime placement */
+.runtime-calibration-panel[data-calibration-runtime="live"] {
+  margin: 0 0 16px;
+}
+
+.runtime-calibration-panel[data-calibration-runtime="live"]::before {
+  content: "LIVE ROS CALIBRATION RUNTIME";
+  display: block;
+  width: fit-content;
+  padding: 4px 8px;
+  border: 1px solid rgba(34, 197, 94, 0.38);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+}

@@ -191,6 +191,7 @@ ament_export_dependencies(
 install(
   PROGRAMS
     tools/encos_vcan_23_sim.py
+    tools/encos_vcan_23_safe_pose_sim.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

@@ -1,4 +1,5 @@
 #include "encos_calibration_runtime/calibration_runtime_node.hpp"
+#include "encos_driver/encos_motor_map.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -20,6 +21,71 @@ CalibrationRuntimeNode(
     "encos_calibration_runtime_node",
     options)
 {
+  // ----------------------------------------------------------
+  // LAYER 09-10.60E.23B
+  //
+  // Initialize fixed ENCOS wiring identity using the shared
+  // hardware motor-map contract.
+  //
+  // This does NOT perform interactive mapping discovery.
+  // It does NOT establish direction, zero, limits,
+  // validation or hardware verification.
+  // ----------------------------------------------------------
+
+  std::size_t fixed_mapping_count =
+    0U;
+
+  for (const auto & entry :
+    encos_driver::kEncosMotorMap)
+  {
+    const std::string bus_name =
+      encos_driver::logical_bus_name(
+        entry.bus_index);
+
+    const bool initialized =
+      virtual_workflow_.
+        initialize_fixed_mapping_identity(
+          entry.joint_name,
+          bus_name,
+          entry.motor_id);
+
+    if (!initialized)
+    {
+      RCLCPP_ERROR(
+        get_logger(),
+        "Failed to initialize fixed ENCOS identity: "
+        "joint=%s bus=%s motor_id=%u",
+        entry.joint_name,
+        bus_name.c_str(),
+        static_cast<unsigned int>(
+          entry.motor_id));
+
+      continue;
+    }
+
+    ++fixed_mapping_count;
+  }
+
+  if (
+    fixed_mapping_count !=
+      encos_driver::kEncosMotorMap.size())
+  {
+    RCLCPP_ERROR(
+      get_logger(),
+      "Fixed ENCOS identity initialization incomplete: "
+      "%zu/%zu.",
+      fixed_mapping_count,
+      encos_driver::kEncosMotorMap.size());
+  }
+  else
+  {
+    RCLCPP_INFO(
+      get_logger(),
+      "Initialized fixed ENCOS identity for all "
+      "%zu actuated joints.",
+      fixed_mapping_count);
+  }
+
   create_publishers();
 
   create_subscriptions();
