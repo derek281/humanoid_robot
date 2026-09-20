@@ -1,0 +1,119 @@
+schema_version: 1
+
+name: encos_calibration_reset_recovery
+
+layer: 09-10.36
+
+mode: software_only
+
+dependencies:
+  persistence_manager_layer: 09-10.17
+  backup_restore_layer: 09-10.18
+  service_contract_layer: 09-10.20
+  request_validation_layer: 09-10.21
+  session_manager_layer: 09-10.22
+  safety_layer: 09-10.23
+  virtual_joint_workflow_layer: 09-10.31
+  full_virtual_calibration_layer: 09-10.32
+  data_fault_layer: 09-10.34
+  persistence_restart_layer: 09-10.35
+
+joint_contract:
+  command_joint_count: 23
+  state_joint_count: 25
+  state_only_joints:
+    - left_wrist_yaw_joint
+    - right_wrist_yaw_joint
+  state_only_reset_allowed: false
+  unknown_joint_reset_allowed: false
+
+per_joint_reset:
+  explicit_confirmation_required_at_service_boundary: true
+  target_calibration_state: NOT_MAPPED
+  target_mapping_status: UNMAPPED
+  target_validation_state: NOT_VALIDATED
+  target_verification_state: NOT_VERIFIED
+
+  preserve:
+    - joint_name
+    - schema_version
+
+  clear:
+    - bus_name
+    - motor_id
+    - direction_sign
+    - encoder_zero
+    - ros_zero
+    - zero_offset
+    - mechanical_min
+    - mechanical_max
+    - operating_min
+    - operating_max
+    - timestamp
+
+  non_selected_records_must_remain_identical: true
+
+full_database_reset:
+  reset_exactly_23_command_joints: true
+  state_only_joints_absent: true
+  hardware_verified_after_reset: false
+  resulting_database_must_validate: true
+
+failed_session_recovery:
+  pre_session_snapshot_required: true
+  candidate_mutation_isolated: true
+  failed_candidate_never_committed: true
+  rollback_must_be_canonical_exact: true
+  rollback_must_restore_sha256_equivalence: true
+
+backup_restore:
+  use_layer_09_10_18_manager: true
+  restore_valid_backup: true
+  create_pre_restore_rollback_point: true
+  rollback_latest_restores_pre_restore_active: true
+  validate_manifest: true
+  validate_sha256: true
+
+corrupt_active_recovery:
+  active_database_may_be_unparseable: true
+  do_not_create_rollback_from_corrupt_active: true
+  restore_with_create_rollback_point_false: true
+  select_latest_valid_backup: true
+  skip_invalid_or_tampered_backup: true
+  recovery_result_must_validate: true
+
+tampered_backup_policy:
+  reject_checksum_mismatch: true
+  preserve_active_database_on_rejection: true
+
+source_template_policy:
+  source_virtual_database_mutation: false
+  source_production_database_mutation: false
+  qualification_runtime_root: /tmp/humanoid_layer09_10_36
+
+authorization_policy:
+  policy: JOINT_LIMIT_ONLY
+  only_authorization_input:
+    - joint_limit_ok
+  reset_state_used_as_authorization_input: false
+  recovery_state_used_as_authorization_input: false
+  calibration_data_validity_used_as_authorization_input: false
+  estop_used_as_software_authorization: false
+  fall_used_as_software_authorization: false
+  thermal_used_as_software_authorization: false
+
+control_policy:
+  direct_motor_command: false
+  direct_encos_command: false
+  motor_enable: false
+  direct_joint_trajectory_publish: false
+  live_public_action_goal_sent: false
+  live_internal_jtc_goal_sent: false
+  modify_ros2_control_system_interface: false
+
+hardware_policy:
+  real_hardware_required: false
+  hardware_verification_claimed: false
+  automatic_hardware_verification: false
+
+next_layer: 09-10.37
