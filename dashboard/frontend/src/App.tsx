@@ -69,7 +69,7 @@ const emptyTelemetry: Telemetry = {
   connected:false,timestamp:0,robot_mode:'STANDING',command_source:'JOYSTICK',command:{vx:0,vy:0,wz:0},base:{position:[0,0,.92],quaternion:[1,0,0,0]},
   battery:{percentage:78,voltage:47.6,current:8.2,temperature:34,state:'DISCHARGING',bms_ok:true},safety:{safe:true,estop_ok:true,watchdog_ok:true,fall_detector_ok:true},
   sensors:{imu_hz:249.9,lidar_hz:10,rgb_fps:30,depth_fps:30},compute:{nanopc_cpu:38,nanopc_ram:42,nanopc_temp:57,jetson_cpu:44,jetson_gpu:71,jetson_temp:62},
-  joints:joints.map((name,i)=>({name,q:0,q_des:0,dq:0,dq_des:0,kp:i%6===3?180:100,kd:4,tau_ff:0,tau_cmd:0,temperature:39+i%5})),action_player:{state:'IDLE',action_name:null,step_index:0,step_count:0,progress:0},
+  joints:joints.map((name,i)=>({name,q:0,q_des:0,dq:0,dq_des:0,kp:i%6===3?180:100,kd:4,tau_ff:0,tau_cmd:0,temperature:0,current_a:null,estimated_torque_nm:null,estimated_torque_raw_nm:null,torque_verified:false,motor_temperature_c:null,mos_temperature_c:null,joint_aux_fresh:false})),action_player:{state:'IDLE',action_name:null,step_index:0,step_count:0,progress:0},
 };
 
 type Tab =

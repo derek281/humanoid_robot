@@ -21,6 +21,7 @@ export function JointsTab({
       <JointRobotMapPanel
         t={t}
       />
+
     </div>
   );
 }

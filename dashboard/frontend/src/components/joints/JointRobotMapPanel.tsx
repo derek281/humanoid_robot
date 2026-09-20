@@ -8,6 +8,16 @@ import type {
 type JointTelemetry =
   Telemetry['joints'][number];
 
+type EncosAuxJointTelemetry =
+  JointTelemetry & {
+    current_a?: number | null;
+    estimated_torque_nm?: number | null;
+    torque_verified?: boolean;
+    motor_temperature_c?: number | null;
+    mos_temperature_c?: number | null;
+    joint_aux_fresh?: boolean;
+  };
+
 
 type Side =
   | 'left'
@@ -123,24 +133,6 @@ function signedText(value: unknown, digits = 3): string {
   return value > 0 ? `+${text}` : text;
 }
 
-function torque(
-  joint: JointTelemetry | undefined,
-): number | undefined {
-  if (!joint) {
-    return undefined;
-  }
-
-  const extended = joint as JointTelemetry & {
-    tau_measured?: number | null;
-  };
-
-  if (finite(extended.tau_measured)) {
-    return extended.tau_measured;
-  }
-
-  return finite(joint.tau_cmd) ? joint.tau_cmd : undefined;
-}
-
 function telemetryAgeSec(value: unknown): number | undefined {
   if (typeof value === 'number' && Number.isFinite(value)) {
     if (value > 1e12) {
@@ -242,18 +234,52 @@ function JointValues({
 }) {
 
   /*
-   * Mathematical joint-state convention:
+   * Active robot-map display:
    *
-   *   q                 actual joint position
-   *   q_dot             joint angular velocity
-   *   tau               joint torque
-   *   T                 joint temperature
+   *   q       actual position
+   *   q_dot   actual velocity
+   *   I       ENCOS current
+   *   Tm      ENCOS motor temperature
+   *   Tmos    ENCOS MOS / driver temperature
+   *
+   * Torque-derived values are intentionally not rendered.
    */
 
-  const tau =
-    torque(
-      joint,
-    );
+  const auxFresh =
+    joint?.joint_aux_fresh === true;
+
+  const currentA =
+    (
+      auxFresh
+      &&
+      finite(
+        joint?.current_a,
+      )
+    )
+      ? joint.current_a
+      : undefined;
+
+  const motorTemperatureC =
+    (
+      auxFresh
+      &&
+      finite(
+        joint?.motor_temperature_c,
+      )
+    )
+      ? joint.motor_temperature_c
+      : undefined;
+
+  const mosTemperatureC =
+    (
+      auxFresh
+      &&
+      finite(
+        joint?.mos_temperature_c,
+      )
+    )
+      ? joint.mos_temperature_c
+      : undefined;
 
   return (
     <div
@@ -296,42 +322,58 @@ function JointValues({
       </span>
 
 
-      <span>
+      <span title="ENCOS current">
         <b className="joint-math-label">
           <span className="joint-math-symbol">
-            τ
+            I
           </span>
-          <em>[N·m]</em>
+          <em>[A]</em>
         </b>
 
         <strong>
           {
             numberText(
-              tau,
-              2,
+              currentA,
+              3,
             )
           }
         </strong>
       </span>
 
 
-      <span>
+      <span title="ENCOS motor temperature">
         <b className="joint-math-label">
           <span className="joint-math-symbol">
-            T
+            Tm
           </span>
           <em>[°C]</em>
         </b>
 
         <strong>
           {
-            finite(
-              joint?.temperature,
+            numberText(
+              motorTemperatureC,
+              1,
             )
-              ? (
-                  joint.temperature.toFixed(1)
-                )
-              : '--'
+          }
+        </strong>
+      </span>
+
+
+      <span title="ENCOS MOS / driver temperature">
+        <b className="joint-math-label">
+          <span className="joint-math-symbol">
+            Tmos
+          </span>
+          <em>[°C]</em>
+        </b>
+
+        <strong>
+          {
+            numberText(
+              mosTemperatureC,
+              1,
+            )
           }
         </strong>
       </span>

@@ -101,6 +101,35 @@ class Runtime:
 
         self.start = time.monotonic()
 
+        # Layer 09-10.60E.26D.8F:
+        # dashboard-only ENCOS auxiliary telemetry.
+        self.current_a = {
+            name: None
+            for name in JOINTS
+        }
+
+        self.estimated_torque_raw_nm = {
+            name: None
+            for name in JOINTS
+        }
+
+        self.motor_temperature_c = {
+            name: None
+            for name in JOINTS
+        }
+
+        self.mos_temperature_c = {
+            name: None
+            for name in JOINTS
+        }
+
+        self.ros_joint_aux_stamp = 0.0
+        self.ros_joint_aux_active = False
+        self.ros_joint_aux_timeout_sec = 0.75
+
+        # Fail closed until real torque constants are verified.
+        self.torque_constants_verified = False
+
     # ==============================================================
     # Calibration
     # ==============================================================
@@ -381,6 +410,104 @@ class Runtime:
 
         return accepted
 
+    def update_joint_aux_states(
+        self,
+        names,
+        currents=None,
+        estimated_torques=None,
+        motor_temperatures=None,
+        mos_temperatures=None,
+    ):
+        # /joint_states remains canonical for q/dq.
+        currents = currents or []
+        estimated_torques = (
+            estimated_torques or []
+        )
+        motor_temperatures = (
+            motor_temperatures or []
+        )
+        mos_temperatures = (
+            mos_temperatures or []
+        )
+
+        accepted = 0
+
+        def finite_or_none(value):
+            if value is None:
+                return None
+
+            try:
+                number = float(value)
+            except (TypeError, ValueError):
+                return None
+
+            if not math.isfinite(number):
+                return None
+
+            return number
+
+        for i, ros_name in enumerate(names):
+
+            if ros_name.endswith("_joint"):
+                name = ros_name[:-6]
+            else:
+                name = ros_name
+
+            if name not in self.q:
+                continue
+
+            if i < len(currents):
+                self.current_a[name] = (
+                    finite_or_none(
+                        currents[i]
+                    )
+                )
+
+            if i < len(estimated_torques):
+                self.estimated_torque_raw_nm[name] = (
+                    finite_or_none(
+                        estimated_torques[i]
+                    )
+                )
+
+            if i < len(motor_temperatures):
+                self.motor_temperature_c[name] = (
+                    finite_or_none(
+                        motor_temperatures[i]
+                    )
+                )
+
+            if i < len(mos_temperatures):
+                self.mos_temperature_c[name] = (
+                    finite_or_none(
+                        mos_temperatures[i]
+                    )
+                )
+
+            accepted += 1
+
+        if accepted > 0:
+            self.ros_joint_aux_stamp = (
+                time.monotonic()
+            )
+
+            self.ros_joint_aux_active = True
+
+        return accepted
+
+    def ros_joint_aux_state_is_fresh(
+        self,
+    ) -> bool:
+
+        if not self.ros_joint_aux_active:
+            return False
+
+        return (
+            time.monotonic()
+            - self.ros_joint_aux_stamp
+            <= self.ros_joint_aux_timeout_sec
+        )
+
     def ros_joint_state_is_fresh(self) -> bool:
         if not self.ros_joint_active:
             return False
@@ -573,7 +700,52 @@ class Runtime:
                         if ros_joint_fresh
                         else tau * 0.96
                     ),
-                    "temperature": 39 + (i % 5),
+                    "current_a": (
+                        self.current_a.get(name)
+                        if self.ros_joint_aux_state_is_fresh()
+                        else None
+                    ),
+                    "estimated_torque_raw_nm": (
+                        self.estimated_torque_raw_nm.get(name)
+                        if self.ros_joint_aux_state_is_fresh()
+                        else None
+                    ),
+                    "estimated_torque_nm": (
+                        self.estimated_torque_raw_nm.get(name)
+                        if (
+                            self.ros_joint_aux_state_is_fresh()
+                            and self.torque_constants_verified
+                        )
+                        else None
+                    ),
+                    "torque_verified": bool(
+                        self.ros_joint_aux_state_is_fresh()
+                        and self.torque_constants_verified
+                    ),
+                    "motor_temperature_c": (
+                        self.motor_temperature_c.get(name)
+                        if self.ros_joint_aux_state_is_fresh()
+                        else None
+                    ),
+                    "mos_temperature_c": (
+                        self.mos_temperature_c.get(name)
+                        if self.ros_joint_aux_state_is_fresh()
+                        else None
+                    ),
+                    "joint_aux_fresh": bool(
+                        self.ros_joint_aux_state_is_fresh()
+                    ),
+                    "temperature": (
+                        float(
+                            self.motor_temperature_c.get(name)
+                        )
+                        if (
+                            self.ros_joint_aux_state_is_fresh()
+                            and self.motor_temperature_c.get(name)
+                            is not None
+                        )
+                        else 0.0
+                    ),
                 }
             )
 
