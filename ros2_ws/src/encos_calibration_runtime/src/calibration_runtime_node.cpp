@@ -37,6 +37,17 @@ CalibrationRuntimeNode(
   publish_bootstrap_database();
 
   publish_status();
+
+  // LAYER_09_10_38_DATABASE_HEARTBEAT_FIX2
+  // /humanoid/calibration/database is TRANSIENT_LOCAL, but the
+  // supervisor also enforces receive-time freshness. Republish the
+  // current database snapshot at 2 Hz while the NanoPC runtime lives.
+  database_heartbeat_timer_ = this->create_wall_timer(
+    std::chrono::milliseconds(500),
+    [this]()
+    {
+      this->publish_bootstrap_database();
+    });
 }
 
 

@@ -347,6 +347,10 @@ private:
 
   rclcpp::TimerBase::SharedPtr
     status_timer_;
+  // LAYER_09_10_38_DATABASE_HEARTBEAT_FIX2
+  // Periodic database snapshot heartbeat for supervisor freshness.
+  rclcpp::TimerBase::SharedPtr database_heartbeat_timer_;
+
 
 
   std::unique_ptr<
