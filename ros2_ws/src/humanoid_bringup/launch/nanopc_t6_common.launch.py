@@ -582,6 +582,55 @@ def generate_launch_description():
         ],
     )
 
+    # ------------------------------------------------------------------
+    # LAYER 09-10 / NANOPC_T6_CALIBRATION_INFRASTRUCTURE
+    # ------------------------------------------------------------------
+    # NanoPC T6 permanently owns the calibration control-plane nodes.
+    #
+    # These nodes run in BOTH NanoPC modes:
+    #   mode:=mujoco
+    #   mode:=actual
+    #
+    # They do not bypass the public gated trajectory path.
+    # Motor-command software authorization remains JOINT_LIMIT_ONLY.
+    #
+    # respawn=True keeps the infrastructure alive while NanoPC bringup
+    # remains active.
+    calibration_infrastructure_group = GroupAction(
+        actions=[
+            LogInfo(
+                msg=(
+                    "[NanoPC T6] Starting permanent calibration "
+                    "runtime + supervisor + diagnostics infrastructure."
+                )
+            ),
+            Node(
+                package="encos_calibration_runtime",
+                executable="encos_calibration_runtime_node",
+                name="encos_calibration_runtime_node",
+                output="screen",
+                respawn=True,
+                respawn_delay=2.0,
+            ),
+            Node(
+                package="encos_calibration_supervisor",
+                executable="encos_calibration_supervisor_node",
+                name="encos_calibration_supervisor",
+                output="screen",
+                respawn=True,
+                respawn_delay=2.0,
+            ),
+            Node(
+                package="encos_calibration_diagnostics",
+                executable="encos_calibration_diagnostics_node",
+                name="encos_calibration_diagnostics",
+                output="screen",
+                respawn=True,
+                respawn_delay=2.0,
+            ),
+        ],
+    )
+
     return LaunchDescription(
         [
             # ----------------------------------------------------------
@@ -707,6 +756,7 @@ def generate_launch_description():
             virtual_shutdown_agents_group,
             nanopc_shutdown_agent_group,
             position_trajectory_gate_group,
+            calibration_infrastructure_group,
             OpaqueFunction(function=_actuator_hook),
             OpaqueFunction(function=_pdu_hook),
             OpaqueFunction(function=_estop_input_hook),
