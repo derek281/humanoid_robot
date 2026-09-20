@@ -874,6 +874,7 @@
   gap: var(--ui-space-3px);
   color: #7f9eb0;
   white-space: nowrap;
+  padding-left: 10px;
 }
 
 .joint-math-symbol {

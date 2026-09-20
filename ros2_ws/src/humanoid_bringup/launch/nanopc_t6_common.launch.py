@@ -159,6 +159,22 @@ def generate_launch_description():
     hardware_mode = LaunchConfiguration("hardware_mode")
     use_sim_time = LaunchConfiguration("use_sim_time")
 
+    # ----------------------------------------------------------
+    # Authoritative runtime clock policy
+    #
+    # hardware_mode == virtual  -> MuJoCo -> simulation clock
+    # hardware_mode == physical -> actual -> wall clock
+    #
+    # Do not let nested launch defaults decide this.
+    # ----------------------------------------------------------
+    runtime_use_sim_time = PythonExpression(
+        [
+            "'true' if '",
+            hardware_mode,
+            "' == 'virtual' else 'false'",
+        ]
+    )
+
     enable_imu = LaunchConfiguration("enable_imu")
     enable_bms = LaunchConfiguration("enable_bms")
     enable_state_pipeline = LaunchConfiguration("enable_state_pipeline")
@@ -255,7 +271,7 @@ def generate_launch_description():
                 "asimov_complete_layer03_pipeline.launch.py",
                 {
                     "input_profile": state_input_profile,
-                    "use_sim_time": use_sim_time,
+                    "use_sim_time": runtime_use_sim_time,
                 },
             ),
         ],
@@ -316,6 +332,9 @@ def generate_launch_description():
             _include_launch(
                 "humanoid_safety",
                 "joint_limit_checker_passive.launch.py",
+                {
+                    "use_sim_time": runtime_use_sim_time,
+                },
             ),
             _include_launch(
                 "humanoid_safety",

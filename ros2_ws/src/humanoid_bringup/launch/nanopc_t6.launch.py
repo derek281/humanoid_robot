@@ -94,6 +94,24 @@ def validate_mode(context):
             f"received {mode!r}"
         )
 
+    encos_transport = (
+        LaunchConfiguration(
+            "encos_transport"
+        )
+        .perform(context)
+        .strip()
+        .lower()
+    )
+
+    if encos_transport not in {
+        "vcan",
+        "can",
+    }:
+        raise RuntimeError(
+            "encos_transport must be 'vcan' or 'can'; "
+            f"received {encos_transport!r}"
+        )
+
     return []
 
 
@@ -103,26 +121,51 @@ def generate_launch_description():
         "mode"
     )
 
+    encos_transport = LaunchConfiguration(
+        "encos_transport"
+    )
+
 
     enable_compute = LaunchConfiguration(
         "enable_compute"
     )
-    enable_actuator_backend = (
-        LaunchConfiguration(
-            "enable_actuator_backend"
-        )
+
+    enable_imu = LaunchConfiguration(
+        "enable_imu"
+    )
+    # ------------------------------------------------------
+    # Final NanoPC ENCOS selector
+    #
+    # mode:=mujoco
+    #   -> no ENCOS backend
+    #
+    # mode:=actual encos_transport:=vcan
+    #   -> EncosSystemInterface -> vcan0/vcan1
+    #
+    # mode:=actual encos_transport:=can
+    #   -> EncosSystemInterface -> can0/can1
+    #
+    # There is no VirtualEncosSystemInterface selector here.
+    # ------------------------------------------------------
+
+    resolved_enable_actuator_backend = PythonExpression(
+        [
+            "'true' if '",
+            mode,
+            "' == 'actual' else 'false'"
+        ]
     )
 
-    actuator_launch_package = (
-        LaunchConfiguration(
-            "actuator_launch_package"
-        )
-    )
+    resolved_actuator_launch_package = "encos_driver"
 
-    actuator_launch_file = (
-        LaunchConfiguration(
-            "actuator_launch_file"
-        )
+    resolved_actuator_launch_file = PythonExpression(
+        [
+            "'encos_nanopc_full23_vcan.launch.py' "
+            "if '",
+            encos_transport,
+            "' == 'vcan' "
+            "else 'encos_nanopc_full23_can.launch.py'"
+        ]
     )
 
 
@@ -239,8 +282,9 @@ def generate_launch_description():
         [
             "'false' if '",
             mode,
-            "' == 'mujoco' "
-            "else 'true'",
+            "' == 'mujoco' else '",
+            enable_imu,
+            "'"
         ]
     )
 
@@ -259,13 +303,13 @@ def generate_launch_description():
                 common_enable_imu,
 
             "enable_actuator_backend":
-                enable_actuator_backend,
+                resolved_enable_actuator_backend,
 
             "actuator_launch_package":
-                actuator_launch_package,
+                resolved_actuator_launch_package,
 
             "actuator_launch_file":
-                actuator_launch_file,
+                resolved_actuator_launch_file,
         },
     )
 
@@ -348,6 +392,14 @@ def generate_launch_description():
                     "NanoPC T6 mode: mujoco or actual."
                 ),
             ),
+            DeclareLaunchArgument(
+                "encos_transport",
+                default_value="vcan",
+                description=(
+                    "ENCOS transport for mode:=actual: "
+                    "vcan or can."
+                ),
+            ),
 
             DeclareLaunchArgument(
                 "enable_compute",
@@ -356,26 +408,6 @@ def generate_launch_description():
                     "Start NanoPC compute telemetry from the "
                     "NanoPC top-level bringup."
                 ),
-            ),
-
-            DeclareLaunchArgument(
-                "enable_actuator_backend",
-                default_value="false",
-                description=(
-                    "Enable physical ENCOS ros2_control "
-                    "backend. Keep false until physical "
-                    "qualification."
-                ),
-            ),
-
-            DeclareLaunchArgument(
-                "actuator_launch_package",
-                default_value="",
-            ),
-
-            DeclareLaunchArgument(
-                "actuator_launch_file",
-                default_value="",
             ),
 
             OpaqueFunction(

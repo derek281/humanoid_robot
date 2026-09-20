@@ -12,7 +12,6 @@ import {
 export type JointTelemetryRow = {
   name: string;
   q: number;
-  q_des: number;
   dq: number;
   dq_des?: number;
   kp: number;
@@ -102,7 +101,9 @@ function JointChart(props: {
   const width = 700;
   const height = 300;
 
-  const values = samples.flatMap((sample) => [sample.q, sample.q_des]);
+  const values = samples.map(
+    (sample) => sample.q
+  );
   const range = clampRange(
     Math.min(...values),
     Math.max(...values),
@@ -159,7 +160,6 @@ function JointChart(props: {
         </div>
         <div style={{ display: "flex", gap: 16, fontSize: 12 }}>
           <span>q = solid</span>
-          <span>q_des = dashed</span>
           <span>
             range [{range.min.toFixed(3)}, {range.max.toFixed(3)}]
           </span>
@@ -333,8 +333,7 @@ export default function JointMonitorPanel(
         arr.push({
           t: now,
           q: joint.q,
-          q_des: joint.q_des,
-        });
+});
 
         next[joint.name] = arr.slice(-240);
       }
@@ -464,8 +463,6 @@ export default function JointMonitorPanel(
                 Joint
               </th>
               <th style={{ textAlign: "right", padding: 10 }}>q</th>
-              <th style={{ textAlign: "right", padding: 10 }}>q_des</th>
-              <th style={{ textAlign: "right", padding: 10 }}>error</th>
               <th style={{ textAlign: "right", padding: 10 }}>dq</th>
               <th style={{ textAlign: "right", padding: 10 }}>Kp</th>
               <th style={{ textAlign: "right", padding: 10 }}>Kd</th>
@@ -477,8 +474,6 @@ export default function JointMonitorPanel(
 
           <tbody>
             {joints.map((joint, index) => {
-              const error =
-                joint.error ?? (joint.q_des - joint.q);
 
               const temp =
                 joint.temperature ?? joint.temp ?? 0;
@@ -548,14 +543,6 @@ export default function JointMonitorPanel(
 
                   <td style={{ textAlign: "right", padding: 10 }}>
                     {joint.q.toFixed(3)}
-                  </td>
-
-                  <td style={{ textAlign: "right", padding: 10 }}>
-                    {joint.q_des.toFixed(3)}
-                  </td>
-
-                  <td style={{ textAlign: "right", padding: 10 }}>
-                    {error.toFixed(3)}
                   </td>
 
                   <td style={{ textAlign: "right", padding: 10 }}>
