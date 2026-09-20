@@ -1,0 +1,60 @@
+schema_version: 1
+name: encos_calibration_unit_test_suite
+layer: 09-10.37
+mode: software_only
+
+scope:
+  subsystem: ENCOS calibration
+  test_kind: unit_and_regression
+  real_hardware_required: false
+
+dependencies:
+  previous_layer: 09-10.36
+  next_layer: 09-10.38
+
+required_python_tests:
+  - test_calibration_persistence_manager.py
+  - test_calibration_backup_restore.py
+  - test_calibration_database_fault_injection.py
+  - test_calibration_reset_recovery.py
+
+cpp_discovery:
+  directory: src/encos_driver/test
+  minimum_pure_cpp_passed: 12
+  ros_dependent_tests_covered_by_colcon: true
+
+joint_contract:
+  command_joint_count: 23
+  state_joint_count: 25
+  state_only_joints:
+    - left_wrist_yaw_joint
+    - right_wrist_yaw_joint
+
+authorization_policy:
+  policy: JOINT_LIMIT_ONLY
+  only_authorization_input:
+    - joint_limit_ok
+  calibration_test_result_used_as_authorization_input: false
+  calibration_validity_used_as_authorization_input: false
+  estop_used_as_software_authorization: false
+  fall_used_as_software_authorization: false
+  thermal_used_as_software_authorization: false
+
+control_policy:
+  direct_motor_command: false
+  direct_encos_command: false
+  actuator_enable: false
+  direct_joint_trajectory_publish: false
+  live_public_action_goal_sent: false
+  live_internal_jtc_goal_sent: false
+  modify_ros2_control_system_interface: false
+
+acceptance:
+  required_python_passed: 4
+  minimum_pure_cpp_passed: 12
+  zero_pure_cpp_failures: true
+  colcon_test_must_pass: true
+  hardware_verification_claimed: false
+
+summary_json: /tmp/humanoid_layer09_10_37/unit_test_summary.json
+next_layer: 09-10.38
