@@ -22,6 +22,13 @@ export type JointTelemetryRow = {
   error?: number;
   temperature?: number;
   temp?: number;
+  current_a?: number | null;
+  estimated_torque_nm?: number | null;
+  estimated_torque_raw_nm?: number | null;
+  torque_verified?: boolean;
+  motor_temperature_c?: number | null;
+  mos_temperature_c?: number | null;
+  joint_aux_fresh?: boolean;
   commandable?: boolean;
 };
 
@@ -450,7 +457,10 @@ export default function JointMonitorPanel(
               <th style={{ textAlign: "right", padding: 10 }}>Kd</th>
               <th style={{ textAlign: "right", padding: 10 }}>tau_ff</th>
               <th style={{ textAlign: "right", padding: 10 }}>tau_cmd</th>
-              <th style={{ textAlign: "right", padding: 10 }}>Temp</th>
+              <th style={{ textAlign: "right", padding: 10 }}>Current (A)</th>
+              <th style={{ textAlign: "right", padding: 10 }}>Moment (N·m)</th>
+              <th style={{ textAlign: "right", padding: 10 }}>Motor Temp</th>
+              <th style={{ textAlign: "right", padding: 10 }}>MOS Temp</th>
             </tr>
           </thead>
 
@@ -459,6 +469,21 @@ export default function JointMonitorPanel(
 
               const temp =
                 joint.temperature ?? joint.temp ?? 0;
+
+              const currentA =
+                joint.current_a ?? null;
+
+              const momentNm =
+                joint.torque_verified
+                  ? (joint.estimated_torque_nm ?? null)
+                  : null;
+
+              const motorTempC =
+                joint.motor_temperature_c
+                ?? temp;
+
+              const mosTempC =
+                joint.mos_temperature_c ?? null;
 
               const thermalSeverity =
                 jointThermalSeverity(
@@ -547,7 +572,26 @@ export default function JointMonitorPanel(
                     {joint.tau_cmd.toFixed(2)}
                   </td>
 
-                  <td
+                  <td style={{ textAlign: "right", padding: 10 }}>
+                    {currentA == null
+                      ? "—"
+                      : `${currentA.toFixed(3)} A`}
+                  </td>
+
+<td
+                    style={{ textAlign: "right", padding: 10 }}
+                    title={
+                      joint.torque_verified
+                        ? "Verified estimated joint moment"
+                        : "Torque constant not verified"
+                    }
+                  >
+                    {momentNm == null
+                      ? "N/A"
+                      : `${momentNm.toFixed(3)} N·m`}
+                  </td>
+
+<td
                     style={{
                       textAlign: "right",
                       padding: 10,
@@ -559,7 +603,15 @@ export default function JointMonitorPanel(
                           : 800,
                     }}
                   >
-                    {temp.toFixed(1)}°C
+                    {motorTempC == null
+                      ? "—"
+                      : `${motorTempC.toFixed(1)}°C`}
+                  </td>
+
+<td style={{ textAlign: "right", padding: 10 }}>
+                    {mosTempC == null
+                      ? "—"
+                      : `${mosTempC.toFixed(1)}°C`}
                   </td>
                 </tr>
               );

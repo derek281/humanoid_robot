@@ -193,6 +193,10 @@ def generate_launch_description() -> LaunchDescription:
             "dashboard_joint_state_http_forwarder",
         ),
         dashboard_receiver(
+            "dashboard_dynamic_joint_state_http_forwarder",
+            "dashboard_dynamic_joint_state_http_forwarder",
+        ),
+        dashboard_receiver(
             "dashboard_position_action_state_http_forwarder",
             "dashboard_position_action_state_http_forwarder",
         ),

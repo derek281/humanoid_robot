@@ -434,6 +434,26 @@ class RosJointStatesIn(BaseModel):
     )
 
 
+class RosDynamicJointStatesIn(BaseModel):
+    name: list[str]
+
+    current: list[float | None] = Field(
+        default_factory=list
+    )
+
+    estimated_torque: list[float | None] = Field(
+        default_factory=list
+    )
+
+    motor_temperature: list[float | None] = Field(
+        default_factory=list
+    )
+
+    mos_temperature: list[float | None] = Field(
+        default_factory=list
+    )
+
+
 # Dashboard 02-74 direct WebSocket route
 if not any(
     getattr(route, "path", None) == "/ws/health"
@@ -450,7 +470,7 @@ app.include_router(
 )
 
 @app.post("/api/ros/joint_states")
-def ros_joint_states(
+async def ros_joint_states(
     msg: RosJointStatesIn,
 ):
     accepted = runtime.update_joint_states(
@@ -466,6 +486,26 @@ def ros_joint_states(
         "source": "/joint_states",
     }
 
+
+@app.post("/api/ros/dynamic_joint_states")
+async def ros_dynamic_joint_states(
+    msg: RosDynamicJointStatesIn,
+):
+    accepted = runtime.update_joint_aux_states(
+        names=msg.name,
+        currents=msg.current,
+        estimated_torques=msg.estimated_torque,
+        motor_temperatures=msg.motor_temperature,
+        mos_temperatures=msg.mos_temperature,
+    )
+
+    return {
+        "accepted": True,
+        "joint_count": accepted,
+        "source": "/dynamic_joint_states",
+        "torque_physical_validity": "UNVERIFIED",
+    }
+
 @app.middleware("http")
 async def dashboard_command_audit_middleware(
     request,
@@ -479,6 +519,7 @@ async def dashboard_command_audit_middleware(
     # Never write these samples into the command-audit database.
     audit_exempt_paths = {
         "/api/ros/joint_states",
+        "/api/ros/dynamic_joint_states",
     }
 
     should_log = (
