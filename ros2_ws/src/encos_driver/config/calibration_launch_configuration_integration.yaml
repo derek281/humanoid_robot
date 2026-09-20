@@ -1,0 +1,127 @@
+schema_version: 1
+layer: "09-10.39"
+name: "Launch and Configuration Integration"
+status: "implementation_and_qualification"
+
+ownership:
+  compute: "NanoPC T6"
+  top_level_launch_package: "humanoid_bringup"
+  top_level_launch_file: "nanopc_t6.launch.py"
+  common_launch_file: "nanopc_t6_common.launch.py"
+  persistent: true
+  single_instance_required: true
+
+supported_modes:
+  mujoco:
+    calibration_infrastructure_enabled: true
+    hardware_required: false
+    hardware_verified_claimed: false
+  actual:
+    calibration_infrastructure_enabled: true
+    hardware_required_by_launch_integration: false
+    hardware_verified_claimed: false
+
+persistent_nodes:
+  - package: "encos_calibration_runtime"
+    executable: "encos_calibration_runtime_node"
+    node_name: "/encos_calibration_runtime_node"
+    respawn: true
+    respawn_delay_sec: 2.0
+  - package: "encos_calibration_supervisor"
+    executable: "encos_calibration_supervisor_node"
+    node_name: "/encos_calibration_supervisor"
+    respawn: true
+    respawn_delay_sec: 2.0
+  - package: "encos_calibration_diagnostics"
+    executable: "encos_calibration_diagnostics_node"
+    node_name: "/encos_calibration_diagnostics"
+    respawn: true
+    respawn_delay_sec: 2.0
+
+required_runtime_dependencies:
+  - "encos_calibration_runtime"
+  - "encos_calibration_supervisor"
+  - "encos_calibration_diagnostics"
+
+contract_files:
+  runtime: "encos_driver/config/calibration_runtime_node.yaml"
+  supervisor: "encos_driver/config/calibration_supervisor_node.yaml"
+  diagnostics: "encos_driver/config/calibration_diagnostics.yaml"
+  interpretation: "layer_contract"
+  pass_directly_as_ros_parameters: false
+
+runtime_topics:
+  required:
+    - "/humanoid/calibration/status"
+    - "/humanoid/calibration/database"
+    - "/humanoid/calibration/event"
+    - "/humanoid/calibration/joint_record"
+    - "/humanoid/calibration/supervisor_status"
+  shared:
+    - "/diagnostics"
+
+runtime_services:
+  exact_count: 10
+  required:
+    - "/humanoid/calibration/apply_step"
+    - "/humanoid/calibration/backup"
+    - "/humanoid/calibration/get_database"
+    - "/humanoid/calibration/get_status"
+    - "/humanoid/calibration/reset_joint"
+    - "/humanoid/calibration/restore"
+    - "/humanoid/calibration/rollback"
+    - "/humanoid/calibration/save"
+    - "/humanoid/calibration/session/end"
+    - "/humanoid/calibration/session/start"
+
+database_heartbeat:
+  required: true
+  expected_period_ms: 500
+  expected_rate_hz: 2.0
+  minimum_live_samples_in_4_sec: 4
+  supervisor_requires_database_fresh: true
+
+joint_contract:
+  state_joint_count: 25
+  command_joint_count: 23
+  state_only_joints:
+    - "left_wrist_yaw_joint"
+    - "right_wrist_yaw_joint"
+  state_only_joints_must_not_appear_in_calibration_database: true
+
+command_path:
+  public_action: "/humanoid/control/follow_joint_trajectory"
+  public_action_server_node: "/position_trajectory_safety_gate_node"
+  internal_jtc_action: "/position_trajectory_controller/follow_joint_trajectory"
+  calibration_runtime_is_public_action_client: true
+  calibration_runtime_is_action_server: false
+  direct_internal_jtc_goal_allowed: false
+  direct_joint_trajectory_publish_allowed: false
+  direct_motor_command_allowed: false
+  direct_encos_command_allowed: false
+
+authorization:
+  policy: "JOINT_LIMIT_ONLY"
+  only_authorization_input:
+    - "joint_limit_ok"
+  calibration_runtime_is_authorization_source: false
+  calibration_supervisor_is_authorization_source: false
+  calibration_diagnostics_is_authorization_source: false
+  estop_used_as_software_authorization: false
+  fall_used_as_software_authorization: false
+  thermal_used_as_software_authorization: false
+
+live_qualification:
+  domain_id: 20
+  read_only: true
+  starts_nanopc_bringup: false
+  stops_nanopc_bringup: false
+  starts_calibration_nodes: false
+  stops_calibration_nodes: false
+  mutates_calibration_database: false
+  sends_action_goal: false
+  required_supervisor_state: "HEALTHY"
+
+next_layer: "09-10.40"
+real_hardware_required: false
+hardware_verification_claimed: false
