@@ -297,3 +297,75 @@ def test_nonfinite_effort_is_rejected():
         mapper.validate_and_map(message)
 
     assert captured.value.code == JointStateErrorCode.NONFINITE_EFFORT
+
+def test_all_nan_effort_is_treated_as_unavailable():
+    """All-NaN effort from JointStateBroadcaster means unavailable effort."""
+
+    import math
+
+    from sensor_msgs.msg import JointState
+
+    canonical_names = [
+        "left_hip_pitch_joint",
+        "left_hip_roll_joint",
+        "left_hip_yaw_joint",
+        "left_knee_joint",
+        "left_ankle_pitch_joint",
+        "left_ankle_roll_joint",
+        "right_hip_pitch_joint",
+        "right_hip_roll_joint",
+        "right_hip_yaw_joint",
+        "right_knee_joint",
+        "right_ankle_pitch_joint",
+        "right_ankle_roll_joint",
+        "left_shoulder_pitch_joint",
+        "left_shoulder_roll_joint",
+        "left_shoulder_yaw_joint",
+        "left_elbow_joint",
+        "left_wrist_yaw_joint",
+        "right_shoulder_pitch_joint",
+        "right_shoulder_roll_joint",
+        "right_shoulder_yaw_joint",
+        "right_elbow_joint",
+        "right_wrist_yaw_joint",
+        "waist_yaw_joint",
+        "neck_yaw_joint",
+        "neck_pitch_joint",
+    ]
+
+    parameters = {
+        "expected_joint_count": 25,
+        "reject_empty_joint_names": True,
+        "reject_duplicate_joint_names": True,
+        "reject_unknown_joint_names": True,
+        "reject_missing_canonical_joint_names": True,
+        "require_position_for_every_joint": True,
+        "require_velocity_for_every_joint": True,
+        "require_finite_positions": True,
+        "require_finite_velocities": True,
+        "reject_partial_position_array": True,
+        "reject_partial_velocity_array": True,
+        "effort_input_policy": "all_valid_or_unavailable",
+        "allow_empty_effort_input": True,
+        "require_exact_effort_count_when_present": True,
+        "require_finite_effort_when_present": True,
+        "invalid_effort_output_policy": "nan",
+    }
+
+    mapper = JointStateMapper(
+        canonical_joint_names=canonical_names,
+        parameters=parameters,
+    )
+
+    msg = JointState()
+    msg.name = list(canonical_names)
+    msg.position = [0.0] * 25
+    msg.velocity = [0.0] * 25
+    msg.effort = [math.nan] * 25
+
+    result = mapper.validate_and_map(msg)
+
+    assert result.effort_valid is False
+    assert len(result.effort) == 25
+    assert all(math.isnan(value) for value in result.effort)
+

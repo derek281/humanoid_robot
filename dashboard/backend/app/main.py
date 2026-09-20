@@ -1,4 +1,6 @@
 from __future__ import annotations
+
+import math
 from .calibration_api_v2 import router as calibration_v2_router
 from app.speaker_api import router as speaker_router
 from app.api_error_handlers import install_api_error_handlers
@@ -671,9 +673,46 @@ def health():
 # Telemetry
 # ==============================================================
 
+
+def _json_safe_telemetry_value(value):
+    """
+    Convert telemetry into strict JSON-compatible values.
+
+    Non-finite floating-point measurements such as ENCOS
+    effort=NaN represent unavailable sensor data. Preserve
+    that semantic as JSON null rather than inventing 0.0.
+    """
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            return None
+        return value
+
+    if isinstance(value, dict):
+        return {
+            key: _json_safe_telemetry_value(item)
+            for key, item in value.items()
+        }
+
+    if isinstance(value, list):
+        return [
+            _json_safe_telemetry_value(item)
+            for item in value
+        ]
+
+    if isinstance(value, tuple):
+        return [
+            _json_safe_telemetry_value(item)
+            for item in value
+        ]
+
+    return value
+
+
 @app.get("/api/telemetry")
 def telemetry():
-    return runtime.telemetry()
+    return _json_safe_telemetry_value(
+        runtime.telemetry()
+    )
 
 
 
