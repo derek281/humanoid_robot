@@ -436,6 +436,141 @@ public:
     return motor_can_fault_injection_.active_fault();
   }
 
+
+  // ----------------------------------------------------------
+  // LAYER 09-10.60E.23B
+  //
+  // Initialize fixed robot wiring identity.
+  //
+  // This is intentionally different from interactive MAP:
+  // no CAN discovery is performed here because the mapping
+  // comes from the robot's authoritative wiring contract.
+  //
+  // Only fixed identity is established:
+  //   joint_name
+  //   logical bus name
+  //   motor ID
+  //
+  // Direction, zero, limits, validation and verification
+  // remain unknown.
+  // ----------------------------------------------------------
+
+  bool initialize_fixed_mapping_identity(
+    const std::string & joint_name,
+    const std::string & bus_name,
+    std::uint16_t motor_id)
+  {
+    if (
+      joint_name.empty() ||
+      bus_name.empty() ||
+      motor_id == 0U)
+    {
+      return false;
+    }
+
+    auto target_it =
+      records_.find(
+        joint_name);
+
+    if (target_it == records_.end())
+    {
+      return false;
+    }
+
+    CalibrationRecord & target =
+      target_it->second;
+
+    if (
+      target.calibration_state !=
+        CalibrationState::NOT_MAPPED ||
+      target.mapping_status !=
+        MappingStatus::UNMAPPED)
+    {
+      return false;
+    }
+
+    for (const auto & item : records_)
+    {
+      const CalibrationRecord & record =
+        item.second;
+
+      if (&record == &target)
+      {
+        continue;
+      }
+
+      if (
+        record.mapping_status ==
+          MappingStatus::MAPPED &&
+        record.bus_name.has_value() &&
+        record.motor_id.has_value() &&
+        *record.bus_name == bus_name &&
+        *record.motor_id == motor_id)
+      {
+        return false;
+      }
+    }
+
+    const auto previous_bus =
+      target.bus_name;
+
+    const auto previous_motor =
+      target.motor_id;
+
+    const auto previous_mapping =
+      target.mapping_status;
+
+    const auto previous_state =
+      target.calibration_state;
+
+    target.bus_name =
+      bus_name;
+
+    target.motor_id =
+      motor_id;
+
+    target.mapping_status =
+      MappingStatus::MAPPED;
+
+    CalibrationStateMachine machine(
+      target);
+
+    const auto transition =
+      machine.transition(
+        CalibrationState::MAPPED);
+
+    if (!transition.accepted)
+    {
+      target.bus_name =
+        previous_bus;
+
+      target.motor_id =
+        previous_motor;
+
+      target.mapping_status =
+        previous_mapping;
+
+      target.calibration_state =
+        previous_state;
+
+      return false;
+    }
+
+    target.direction_sign.reset();
+
+    target.encoder_zero.reset();
+    target.ros_zero.reset();
+    target.zero_offset.reset();
+
+    target.mechanical_min.reset();
+    target.mechanical_max.reset();
+
+    target.operating_min.reset();
+    target.operating_max.reset();
+
+    return true;
+  }
+
 private:
   static CalibrationRecord
   make_unmapped_record(

@@ -1,4 +1,5 @@
 #include "encos_driver/encos_system_interface.hpp"
+#include "encos_driver/encos_motor_map.hpp"
 
 #include <algorithm>
 #include <array>
@@ -19,59 +20,6 @@ namespace encos_driver
 
 namespace
 {
-
-struct ExpectedJoint
-{
-  const char * name;
-  const char * group;
-  std::uint16_t actuator_id;
-  std::size_t bus_index;
-};
-
-//
-// FINAL TWO-BUS MAPPING
-//
-// bus 0 = left leg + left arm + neck = 12 motors
-// bus 1 = right leg + right arm + waist = 11 motors
-//
-// IDs restart from 1 independently on each CAN bus.
-//
-constexpr std::array<ExpectedJoint, 23> kExpectedJoints{{
-
-  // ----------------------------------------------------------
-  // BUS 0
-  // ----------------------------------------------------------
-
-  {"left_ankle_pitch_joint",    "left_leg",  1, 0},
-  {"left_ankle_roll_joint",     "left_leg",  2, 0},
-  {"left_elbow_joint",          "left_arm",  3, 0},
-  {"left_hip_pitch_joint",      "left_leg",  4, 0},
-  {"left_hip_roll_joint",       "left_leg",  5, 0},
-  {"left_hip_yaw_joint",        "left_leg",  6, 0},
-  {"left_knee_joint",           "left_leg",  7, 0},
-  {"left_shoulder_pitch_joint", "left_arm",  8, 0},
-  {"left_shoulder_roll_joint",  "left_arm",  9, 0},
-  {"left_shoulder_yaw_joint",   "left_arm", 10, 0},
-  {"neck_pitch_joint",          "head",      11, 0},
-  {"neck_yaw_joint",            "head",      12, 0},
-
-  // ----------------------------------------------------------
-  // BUS 1
-  // ----------------------------------------------------------
-
-  {"right_ankle_pitch_joint",    "right_leg",  1, 1},
-  {"right_ankle_roll_joint",     "right_leg",  2, 1},
-  {"right_elbow_joint",          "right_arm",  3, 1},
-  {"right_hip_pitch_joint",      "right_leg",  4, 1},
-  {"right_hip_roll_joint",       "right_leg",  5, 1},
-  {"right_hip_yaw_joint",        "right_leg",  6, 1},
-  {"right_knee_joint",           "right_leg",  7, 1},
-  {"right_shoulder_pitch_joint", "right_arm",  8, 1},
-  {"right_shoulder_roll_joint",  "right_arm",  9, 1},
-  {"right_shoulder_yaw_joint",   "right_arm", 10, 1},
-  {"waist_yaw_joint",            "waist",     11, 1},
-}};
-
 
 bool has_interface(
   const std::vector<hardware_interface::InterfaceInfo> & interfaces,
@@ -176,14 +124,14 @@ EncosSystemInterface::on_init(
   std::unordered_map<std::string, std::size_t>
     expected_index;
 
-  expected_index.reserve(kExpectedJoints.size());
+  expected_index.reserve(kEncosMotorMap.size());
 
   for (std::size_t i = 0;
-       i < kExpectedJoints.size();
+       i < kEncosMotorMap.size();
        ++i)
   {
     expected_index.emplace(
-      kExpectedJoints[i].name,
+      kEncosMotorMap[i].joint_name,
       i);
   }
 
@@ -253,13 +201,13 @@ EncosSystemInterface::on_init(
       mapping->second);
   }
 
-  if (seen.size() != kExpectedJoints.size())
+  if (seen.size() != kEncosMotorMap.size())
   {
     RCLCPP_ERROR(
       logger,
       "ENCOS joint set incomplete: %zu/%zu.",
       seen.size(),
-      kExpectedJoints.size());
+      kEncosMotorMap.size());
 
     return hardware_interface::CallbackReturn::ERROR;
   }
@@ -304,18 +252,18 @@ EncosSystemInterface::on_init(
   driver_config_.allow_zero_current_feedback_probe = false;
 
   driver_config_.joints.clear();
-  driver_config_.joints.reserve(kExpectedJoints.size());
+  driver_config_.joints.reserve(kEncosMotorMap.size());
 
-  for (const auto & expected : kExpectedJoints)
+  for (const auto & expected : kEncosMotorMap)
   {
     JointConfig joint;
 
-    joint.name = expected.name;
-    joint.group_name = expected.group;
+    joint.name = expected.joint_name;
+    joint.group_name = expected.group_name;
     joint.actuator_model = "ENCOS";
 
     joint.actuator_id =
-      expected.actuator_id;
+      expected.motor_id;
 
     joint.bus_index =
       expected.bus_index;
@@ -366,6 +314,22 @@ EncosSystemInterface::on_init(
     kExpectedActuatedJointCount,
     nan);
 
+  current_state_.assign(
+    kExpectedActuatedJointCount,
+    nan);
+
+  estimated_torque_state_.assign(
+    kExpectedActuatedJointCount,
+    nan);
+
+  motor_temperature_state_.assign(
+    kExpectedActuatedJointCount,
+    nan);
+
+  mos_temperature_state_.assign(
+    kExpectedActuatedJointCount,
+    nan);
+
   position_command_.assign(
     kExpectedActuatedJointCount,
     nan);
@@ -396,7 +360,7 @@ EncosSystemInterface::export_state_interfaces()
     interfaces;
 
   interfaces.reserve(
-    kExpectedActuatedJointCount * 2U);
+    kExpectedActuatedJointCount * 6U);
 
   for (std::size_t i = 0;
        i < info_.joints.size();
@@ -411,11 +375,30 @@ EncosSystemInterface::export_state_interfaces()
       info_.joints[i].name,
       hardware_interface::HW_IF_VELOCITY,
       &velocity_state_[i]);
+
+    interfaces.emplace_back(
+      info_.joints[i].name,
+      "current",
+      &current_state_[i]);
+
+    interfaces.emplace_back(
+      info_.joints[i].name,
+      "estimated_torque",
+      &estimated_torque_state_[i]);
+
+    interfaces.emplace_back(
+      info_.joints[i].name,
+      "motor_temperature",
+      &motor_temperature_state_[i]);
+
+    interfaces.emplace_back(
+      info_.joints[i].name,
+      "mos_temperature",
+      &mos_temperature_state_[i]);
   }
 
   return interfaces;
 }
-
 
 std::vector<hardware_interface::CommandInterface>
 EncosSystemInterface::export_command_interfaces()
@@ -543,6 +526,26 @@ EncosSystemInterface::read(
       velocity_state_.end(),
       nan);
 
+    std::fill(
+      current_state_.begin(),
+      current_state_.end(),
+      nan);
+
+    std::fill(
+      estimated_torque_state_.begin(),
+      estimated_torque_state_.end(),
+      nan);
+
+    std::fill(
+      motor_temperature_state_.begin(),
+      motor_temperature_state_.end(),
+      nan);
+
+    std::fill(
+      mos_temperature_state_.begin(),
+      mos_temperature_state_.end(),
+      nan);
+
     return hardware_interface::return_type::OK;
   }
 
@@ -585,6 +588,26 @@ EncosSystemInterface::read(
       velocity_state_[ros_index] =
         state.velocity_rad_s;
 
+      current_state_[ros_index] =
+        std::isfinite(state.current_a)
+        ? state.current_a
+        : nan;
+
+      estimated_torque_state_[ros_index] =
+        std::isfinite(state.estimated_torque_nm)
+        ? state.estimated_torque_nm
+        : nan;
+
+      motor_temperature_state_[ros_index] =
+        std::isfinite(state.motor_temperature_c)
+        ? state.motor_temperature_c
+        : nan;
+
+      mos_temperature_state_[ros_index] =
+        std::isfinite(state.mos_temperature_c)
+        ? state.mos_temperature_c
+        : nan;
+
       //
       // Bumpless reference initialization only.
       // This value is NOT transmitted in Layer 60E.05A.
@@ -600,14 +623,15 @@ EncosSystemInterface::read(
     {
       position_state_[ros_index] = nan;
       velocity_state_[ros_index] = nan;
+      current_state_[ros_index] = nan;
+      estimated_torque_state_[ros_index] = nan;
+      motor_temperature_state_[ros_index] = nan;
+      mos_temperature_state_[ros_index] = nan;
     }
   }
 
   return hardware_interface::return_type::OK;
-}
-
-
-hardware_interface::return_type
+}hardware_interface::return_type
 EncosSystemInterface::write(
   const rclcpp::Time &,
   const rclcpp::Duration &)

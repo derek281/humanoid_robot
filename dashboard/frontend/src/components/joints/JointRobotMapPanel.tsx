@@ -245,27 +245,10 @@ function JointValues({
    * Mathematical joint-state convention:
    *
    *   q                 actual joint position
-   *   q_d               desired joint position
-   *   e_q = q_d - q     position tracking error
    *   q_dot             joint angular velocity
    *   tau               joint torque
    *   T                 joint temperature
    */
-
-  const error =
-    (
-      joint
-      &&
-      finite(joint.q_des)
-      &&
-      finite(joint.q)
-    )
-      ? (
-          joint.q_des
-          -
-          joint.q
-        )
-      : undefined;
 
   const tau =
     torque(
@@ -289,45 +272,6 @@ function JointValues({
           {
             signedText(
               joint?.q,
-            )
-          }
-        </strong>
-      </span>
-
-
-      <span>
-        <b className="joint-math-label">
-          <span className="joint-math-symbol">
-            q<sub>d</sub>
-          </span>
-          <em>[rad]</em>
-        </b>
-
-        <strong>
-          {
-            signedText(
-              joint?.q_des,
-            )
-          }
-        </strong>
-      </span>
-
-
-      <span>
-        <b className="joint-math-label joint-math-error-label">
-          <span className="joint-math-symbol">
-            e<sub>q</sub>
-            <span className="joint-math-definition">
-              = q<sub>d</sub> − q
-            </span>
-          </span>
-          <em>[rad]</em>
-        </b>
-
-        <strong>
-          {
-            signedText(
-              error,
             )
           }
         </strong>

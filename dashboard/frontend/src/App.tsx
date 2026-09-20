@@ -18,6 +18,7 @@ import { DistributedHealthCard } from "./components/DistributedHealthCard";
 import { FaultHistoryPanel, CommandHistoryPanel, RuntimeConfigPanel, BackendConnectionPanel } from "./components/OperationsPanels";
 import { CalibrationJointGraph } from "./components/CalibrationJointGraph";
 import { CalibrationWorkspaceShell } from "./components/calibration/CalibrationWorkspaceShell";
+import { RuntimeCalibrationPanel } from "./components/calibration/RuntimeCalibrationPanel";
 
 import {
   JointCalibrationPrototype,
@@ -267,9 +268,12 @@ export default function App(){
 
           {tab === 'Calibration' && (
             <CalibrationWorkspaceShell>
+              
+              <RuntimeCalibrationPanel />
               <JointCalibrationPrototype telemetry={telemetry}>
 
             <div className="calibration-page-stack">
+              
               <Calibration t={telemetry} log={log} />
               <CalibrationJointGraph telemetry={telemetry} />
 
@@ -298,7 +302,6 @@ export default function App(){
               <span className="sensor-orbit-core" />
               <i className="sensor-orbit-sweep" />
             </div>
-
 
             <div className="sensor-studio-hero-copy">
               <span className="sensor-studio-eyebrow">
@@ -1305,7 +1308,6 @@ function Safety(_props:{t:Telemetry}){
       try{
         const next=await api.safetyStatus();
 
-
         // SAFETY_RUNTIME_SHAPE_GUARD
         const candidate: any = next;
 
@@ -1352,7 +1354,6 @@ if(active){
     };
   },[]);
 
-
   const stateText=(value:boolean|null)=>{
     if(value===null){
       return 'UNKNOWN';
@@ -1361,7 +1362,6 @@ if(active){
     return value ? 'YES' : 'NO';
   };
 
-
   const safetyText=(value:boolean|null)=>{
     if(value===null){
       return 'UNKNOWN';
@@ -1369,7 +1369,6 @@ if(active){
 
     return value ? 'SAFE' : 'UNSAFE';
   };
-
 
   if(!status){
     return (
@@ -1385,7 +1384,6 @@ if(active){
       </Card>
     );
   }
-
 
   return (
     <>
@@ -1414,7 +1412,6 @@ if(active){
           value={status.robot_mode}
         />
       </div>
-
 
       <div className="grid2 safety-primary-grid">
 
@@ -1475,7 +1472,6 @@ if(active){
             </b>
           </p>
         </Card>
-
 
         <Card title="Physical Safety — NOT VALIDATED">
           <p>
@@ -1551,7 +1547,6 @@ if(active){
 
       </div>
 
-
       <div className="grid2 safety-secondary-grid">
 
         <SafetySupervisorPanel />
@@ -1595,7 +1590,6 @@ if(active){
           </p>
         </Card>
 
-
         <Card title="Dashboard Safety Authority">
           <p>
             Clear physical E-stop:
@@ -1632,7 +1626,6 @@ if(active){
 
       </div>
 
-
       <Card title="Safety Warning">
         <p>
           <b>
@@ -1648,7 +1641,6 @@ if(active){
     </>
   );
 }
-
 
 function Compute({t}:{t:Telemetry}){return <div className="grid3"><Card title="NanoPC T6"><p>CPU {t.compute.nanopc_cpu.toFixed(0)}%</p><p>RAM {t.compute.nanopc_ram.toFixed(0)}%</p><p>{t.compute.nanopc_temp.toFixed(0)}°C</p></Card><Card title="Jetson Orin NX"><p>CPU {t.compute.jetson_cpu.toFixed(0)}%</p><p>GPU {t.compute.jetson_gpu.toFixed(0)}%</p><p>{t.compute.jetson_temp.toFixed(0)}°C</p></Card><Card title="Battery / BMS"><p>{Math.round(t.battery.percentage)}% · {t.battery.voltage.toFixed(1)} V</p><p>{t.battery.current.toFixed(1)} A · {t.battery.temperature.toFixed(1)}°C</p><p>{t.battery.state}</p></Card></div>}
 function Ros(){return <Card title="ROS 2 Integration"><p>The ROS package <code>humanoid_dashboard_bridge</code> aggregates selected state onto <code>/humanoid/dashboard/telemetry_json</code>.</p><p className="hint">The starter FastAPI runtime remains simulated. Connect it to a ROS-side IPC/service/action gateway only after Layer 04/05 contracts are finalized.</p></Card>}

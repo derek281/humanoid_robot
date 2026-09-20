@@ -28,7 +28,6 @@ export type JointTelemetryRow = {
 type JointHistoryPoint = {
   t: number;
   q: number;
-  q_des: number;
 };
 
 type JointMonitorPanelProps = {
@@ -116,16 +115,7 @@ function JointChart(props: {
     range.min,
     range.max,
   );
-
-  const qDesPath = buildPath(
-    samples.map((sample) => sample.q_des),
-    width,
-    height,
-    range.min,
-    range.max,
-  );
-
-  const thermalVisual =
+const thermalVisual =
     thermalVisualForSeverity(
       thermalSeverity,
     );
@@ -239,14 +229,6 @@ function JointChart(props: {
             fill="none"
             stroke="#4fc3f7"
             strokeWidth="2"
-          />
-
-          <path
-            d={qDesPath}
-            fill="none"
-            stroke="#ffb74d"
-            strokeWidth="2"
-            strokeDasharray="7 5"
           />
         </svg>
       )}

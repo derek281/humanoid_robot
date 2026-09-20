@@ -31,6 +31,7 @@ def generate_launch_description():
             LogInfo(
                 msg=(
                     "[ENCOS] position_rad=CAN_ID, "
+                    "current_A=CAN_ID/2, "
                     "temperature_C=2*CAN_ID"
                 )
             ),
