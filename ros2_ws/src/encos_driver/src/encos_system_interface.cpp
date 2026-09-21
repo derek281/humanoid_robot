@@ -14,6 +14,12 @@
 #include "hardware_interface/types/hardware_interface_type_values.hpp"
 #include "pluginlib/class_list_macros.hpp"
 #include "rclcpp/rclcpp.hpp"
+#include <chrono>
+#include <cstdlib>
+#include <fstream>
+#include <regex>
+#include <sstream>
+#include <sys/stat.h>
 
 namespace encos_driver
 {
@@ -55,12 +61,313 @@ bool valid_transport_pair(
 
 EncosSystemInterface::~EncosSystemInterface()
 {
+  stop_calibration_reload_thread();
   if (core_)
   {
     core_->set_safety_permit(false, false);
     core_->set_power_permit(false);
     core_->disable_all();
     core_->stop();
+  }
+}
+
+
+
+bool EncosSystemInterface::load_calibration_file_non_rt(std::string & error)
+{
+  std::ifstream input(calibration_file_path_);
+
+  if (!input.is_open())
+  {
+    error = "cannot open calibration file: " + calibration_file_path_;
+    return false;
+  }
+
+  if (info_.joints.size() != kCalibrationJointCount)
+  {
+    error = "calibration reload requires exactly 23 command joints";
+    return false;
+  }
+
+  std::unordered_map<std::string, std::size_t> joint_index;
+  joint_index.reserve(info_.joints.size());
+
+  for (std::size_t i = 0; i < info_.joints.size(); ++i)
+  {
+    const auto inserted =
+      joint_index.emplace(info_.joints[i].name, i);
+
+    if (!inserted.second)
+    {
+      error =
+        "duplicate ros2_control joint name: " +
+        info_.joints[i].name;
+      return false;
+    }
+  }
+
+  std::array<int, kCalibrationJointCount> next_direction{};
+  std::array<double, kCalibrationJointCount> next_adjust{};
+  std::array<bool, kCalibrationJointCount> saw_joint{};
+  std::array<bool, kCalibrationJointCount> saw_direction{};
+  std::array<bool, kCalibrationJointCount> saw_adjust{};
+
+  next_direction.fill(1);
+  next_adjust.fill(0.0);
+
+  const std::regex joint_re(
+    R"(^  ([A-Za-z0-9_]+):[[:space:]]*$)");
+
+  const std::regex direction_re(
+    R"(^    direction:[[:space:]]*(-?1)[[:space:]]*$)");
+
+  const std::regex adjust_re(
+    R"(^    adjust_rad:[[:space:]]*([-+0-9.eE]+)[[:space:]]*$)");
+
+  bool schema_ok = false;
+  bool joints_section = false;
+  bool have_current_joint = false;
+  std::size_t current_index = 0U;
+
+  std::string line;
+
+  while (std::getline(input, line))
+  {
+    if (!line.empty() && line.back() == '\r')
+    {
+      line.pop_back();
+    }
+
+    if (line == "schema_version: 1")
+    {
+      schema_ok = true;
+      continue;
+    }
+
+    if (line == "joints:")
+    {
+      joints_section = true;
+      have_current_joint = false;
+      continue;
+    }
+
+    if (!joints_section)
+    {
+      continue;
+    }
+
+    std::smatch match;
+
+    if (std::regex_match(line, match, joint_re))
+    {
+      const std::string joint_name = match[1].str();
+      const auto it = joint_index.find(joint_name);
+
+      if (it == joint_index.end())
+      {
+        error =
+          "unknown joint in calibration file: " +
+          joint_name;
+        return false;
+      }
+
+      current_index = it->second;
+
+      if (saw_joint[current_index])
+      {
+        error =
+          "duplicate joint in calibration file: " +
+          joint_name;
+        return false;
+      }
+
+      saw_joint[current_index] = true;
+      have_current_joint = true;
+      continue;
+    }
+
+    if (!have_current_joint)
+    {
+      continue;
+    }
+
+    if (std::regex_match(line, match, direction_re))
+    {
+      const int direction = std::stoi(match[1].str());
+
+      if (direction != -1 && direction != 1)
+      {
+        error =
+          "direction must be -1 or +1 for " +
+          info_.joints[current_index].name;
+        return false;
+      }
+
+      next_direction[current_index] = direction;
+      saw_direction[current_index] = true;
+      continue;
+    }
+
+    if (std::regex_match(line, match, adjust_re))
+    {
+      double adjust = 0.0;
+
+      try
+      {
+        adjust = std::stod(match[1].str());
+      }
+      catch (const std::exception &)
+      {
+        error =
+          "invalid adjust_rad for " +
+          info_.joints[current_index].name;
+        return false;
+      }
+
+      if (!std::isfinite(adjust))
+      {
+        error =
+          "non-finite adjust_rad for " +
+          info_.joints[current_index].name;
+        return false;
+      }
+
+      next_adjust[current_index] = adjust;
+      saw_adjust[current_index] = true;
+      continue;
+    }
+  }
+
+  if (!schema_ok)
+  {
+    error = "calibration schema_version must be 1";
+    return false;
+  }
+
+  if (!joints_section)
+  {
+    error = "calibration joints section missing";
+    return false;
+  }
+
+  for (std::size_t i = 0; i < kCalibrationJointCount; ++i)
+  {
+    if (!saw_joint[i])
+    {
+      error =
+        "calibration joint missing: " +
+        info_.joints[i].name;
+      return false;
+    }
+
+    if (!saw_direction[i])
+    {
+      error =
+        "calibration direction missing: " +
+        info_.joints[i].name;
+      return false;
+    }
+
+    if (!saw_adjust[i])
+    {
+      error =
+        "calibration adjust_rad missing: " +
+        info_.joints[i].name;
+      return false;
+    }
+  }
+
+  // Publish only after the complete candidate has validated.
+  for (std::size_t i = 0; i < kCalibrationJointCount; ++i)
+  {
+    calibration_direction_[i].store(
+      next_direction[i],
+      std::memory_order_release);
+
+    calibration_adjust_rad_[i].store(
+      next_adjust[i],
+      std::memory_order_release);
+  }
+
+  return true;
+}
+
+
+void EncosSystemInterface::calibration_reload_loop()
+{
+  const auto logger =
+    rclcpp::get_logger("EncosSystemInterface");
+
+  struct stat previous_stat {};
+  bool previous_valid = false;
+
+  while (!calibration_reload_stop_.load(std::memory_order_acquire))
+  {
+    struct stat current_stat {};
+
+    if (::stat(calibration_file_path_.c_str(), &current_stat) == 0)
+    {
+      const bool changed =
+        !previous_valid ||
+        current_stat.st_mtim.tv_sec != previous_stat.st_mtim.tv_sec ||
+        current_stat.st_mtim.tv_nsec != previous_stat.st_mtim.tv_nsec ||
+        current_stat.st_size != previous_stat.st_size;
+
+      if (changed)
+      {
+        std::string error;
+
+        if (load_calibration_file_non_rt(error))
+        {
+          previous_stat = current_stat;
+          previous_valid = true;
+
+          RCLCPP_INFO(
+            logger,
+            "ENCOS calibration table reloaded from %s",
+            calibration_file_path_.c_str());
+        }
+        else
+        {
+          RCLCPP_ERROR(
+            logger,
+            "Rejected ENCOS calibration reload from %s: %s",
+            calibration_file_path_.c_str(),
+            error.c_str());
+        }
+      }
+    }
+
+    std::this_thread::sleep_for(
+      std::chrono::milliseconds(250));
+  }
+}
+
+
+void EncosSystemInterface::start_calibration_reload_thread()
+{
+  stop_calibration_reload_thread();
+
+  calibration_reload_stop_.store(
+    false,
+    std::memory_order_release);
+
+  calibration_reload_thread_ =
+    std::thread(
+      &EncosSystemInterface::calibration_reload_loop,
+      this);
+}
+
+
+void EncosSystemInterface::stop_calibration_reload_thread() noexcept
+{
+  calibration_reload_stop_.store(
+    true,
+    std::memory_order_release);
+
+  if (calibration_reload_thread_.joinable())
+  {
+    calibration_reload_thread_.join();
   }
 }
 
@@ -349,7 +656,53 @@ EncosSystemInterface::on_init(
     "ENCOS write path is intentionally command-INHIBITED "
     "for Layer 09-10.60E.05A.");
 
-  return hardware_interface::CallbackReturn::SUCCESS;
+
+  const auto calibration_file_it =
+    info_.hardware_parameters.find("calibration_file");
+
+  if (calibration_file_it == info_.hardware_parameters.end() ||
+      calibration_file_it->second.empty())
+  {
+    RCLCPP_ERROR(
+      logger,
+      "calibration_file hardware parameter is required.");
+
+    return hardware_interface::CallbackReturn::ERROR;
+  }
+
+  calibration_file_path_ = calibration_file_it->second;
+
+  if (const char * override_path =
+        std::getenv("HUMANOID_ENCOS_CALIBRATION_FILE");
+      override_path != nullptr && override_path[0] != '\0')
+  {
+    calibration_file_path_ = override_path;
+
+    RCLCPP_WARN(
+      logger,
+      "Using HUMANOID_ENCOS_CALIBRATION_FILE test/runtime override: %s",
+      calibration_file_path_.c_str());
+  }
+
+  std::string calibration_error;
+
+  if (!load_calibration_file_non_rt(calibration_error))
+  {
+    RCLCPP_ERROR(
+      logger,
+      "Initial ENCOS calibration load failed from %s: %s",
+      calibration_file_path_.c_str(),
+      calibration_error.c_str());
+
+    return hardware_interface::CallbackReturn::ERROR;
+  }
+
+  RCLCPP_INFO(
+    logger,
+    "Initial ENCOS calibration loaded from %s",
+    calibration_file_path_.c_str());
+
+return hardware_interface::CallbackReturn::SUCCESS;
 }
 
 
@@ -515,7 +868,9 @@ EncosSystemInterface::on_activate(
     logger,
     "Motor command transmission remains disabled.");
 
-  return hardware_interface::CallbackReturn::SUCCESS;
+    start_calibration_reload_thread();
+
+return hardware_interface::CallbackReturn::SUCCESS;
 }
 
 
@@ -523,6 +878,8 @@ hardware_interface::CallbackReturn
 EncosSystemInterface::on_deactivate(
   const rclcpp_lifecycle::State &)
 {
+  stop_calibration_reload_thread();
+
   active_ = false;
 
   if (core_)
@@ -624,17 +981,28 @@ EncosSystemInterface::read(
       position_state_[ros_index] =
         state.position_rad;
       raw_position_[ros_index] = position_state_[ros_index];
+      // Layer 09-10.12 calibrated position: q = direction*q_raw + adjust.
+      position_state_[ros_index] =
+        static_cast<double>(calibration_direction_[ros_index].load(std::memory_order_acquire)) *
+        raw_position_[ros_index] +
+        calibration_adjust_rad_[ros_index].load(std::memory_order_acquire);
 
       velocity_state_[ros_index] =
         state.velocity_rad_s;
       raw_velocity_[ros_index] = velocity_state_[ros_index];
+      // Layer 09-10.12 calibrated velocity: v = direction*v_raw.
+      velocity_state_[ros_index] =
+        static_cast<double>(calibration_direction_[ros_index].load(std::memory_order_acquire)) *
+        raw_velocity_[ros_index];
 
       current_state_[ros_index] =
         std::isfinite(state.current_a)
         ? state.current_a
         : nan;
       raw_current_[ros_index] = current_state_[ros_index];
-      joint_current_[ros_index] = raw_current_[ros_index];
+      joint_current_[ros_index] =
+      static_cast<double>(calibration_direction_[ros_index].load(std::memory_order_acquire)) *
+      raw_current_[ros_index];
 
       estimated_torque_state_[ros_index] =
         std::isfinite(state.estimated_torque_nm)
@@ -666,11 +1034,22 @@ EncosSystemInterface::read(
     {
       position_state_[ros_index] = nan;
       raw_position_[ros_index] = position_state_[ros_index];
+      // Layer 09-10.12 calibrated position: q = direction*q_raw + adjust.
+      position_state_[ros_index] =
+        static_cast<double>(calibration_direction_[ros_index].load(std::memory_order_acquire)) *
+        raw_position_[ros_index] +
+        calibration_adjust_rad_[ros_index].load(std::memory_order_acquire);
       velocity_state_[ros_index] = nan;
       raw_velocity_[ros_index] = velocity_state_[ros_index];
+      // Layer 09-10.12 calibrated velocity: v = direction*v_raw.
+      velocity_state_[ros_index] =
+        static_cast<double>(calibration_direction_[ros_index].load(std::memory_order_acquire)) *
+        raw_velocity_[ros_index];
       current_state_[ros_index] = nan;
       raw_current_[ros_index] = current_state_[ros_index];
-      joint_current_[ros_index] = raw_current_[ros_index];
+      joint_current_[ros_index] =
+      static_cast<double>(calibration_direction_[ros_index].load(std::memory_order_acquire)) *
+      raw_current_[ros_index];
       estimated_torque_state_[ros_index] = nan;
       motor_temperature_state_[ros_index] = nan;
       mos_temperature_state_[ros_index] = nan;

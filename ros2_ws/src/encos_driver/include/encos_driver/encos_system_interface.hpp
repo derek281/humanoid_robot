@@ -10,6 +10,9 @@
 #include "rclcpp/macros.hpp"
 
 #include "encos_driver/driver_core.hpp"
+#include <array>
+#include <atomic>
+#include <thread>
 
 namespace encos_driver
 {
@@ -75,6 +78,20 @@ private:
   // Layer 09-10.10: joint-sign current channel.
   // Direction is applied when the calibration table enters C++ runtime.
   std::vector<double> joint_current_;
+
+  // Layer 09-10.12: non-RT calibration reload.
+  static constexpr std::size_t kCalibrationJointCount = 23U;
+
+  bool load_calibration_file_non_rt(std::string & error);
+  void calibration_reload_loop();
+  void start_calibration_reload_thread();
+  void stop_calibration_reload_thread() noexcept;
+
+  std::string calibration_file_path_;
+  std::array<std::atomic<int>, kCalibrationJointCount> calibration_direction_;
+  std::array<std::atomic<double>, kCalibrationJointCount> calibration_adjust_rad_;
+  std::atomic<bool> calibration_reload_stop_{false};
+  std::thread calibration_reload_thread_;
 };
 
 }  // namespace encos_driver
