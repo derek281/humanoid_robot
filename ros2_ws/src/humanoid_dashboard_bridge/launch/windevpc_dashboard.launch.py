@@ -321,10 +321,7 @@ def generate_launch_description():
                 "dashboard_position_action_state_http_forwarder",
                 parameters=common_parameters,
             ),
-            dashboard_receiver(
-                "dashboard_calibration_bridge",
-                "dashboard_calibration_bridge",
-            ),
+            
         ],
     )
 

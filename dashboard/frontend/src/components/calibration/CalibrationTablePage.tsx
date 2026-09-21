@@ -8,7 +8,16 @@ import {
   calibrationReadApi,
 } from "../../calibrationReadApi";
 
+import {
+  RobotJointSelector,
+} from "./RobotJointSelector";
+
+import {
+  SelectedJointCalibrationPanel,
+} from "./SelectedJointCalibrationPanel";
+
 import type {
+  CalibrationCommandJointName,
   CalibrationContractResponse,
   CalibrationJointRecord,
   CalibrationTableResponse,
@@ -91,6 +100,13 @@ export function CalibrationTablePage() {
   );
 
   const [
+    selectedJoint,
+    setSelectedJoint,
+  ] = useState<CalibrationCommandJointName>(
+    "left_knee_joint",
+  );
+
+  const [
     loading,
     setLoading,
   ] = useState(
@@ -165,9 +181,37 @@ export function CalibrationTablePage() {
     ],
   );
 
+  useEffect(
+    () => {
+      const selector = (
+        `[data-calibration-joint-row="${selectedJoint}"]`
+      );
+
+      const row = document.querySelector(
+        selector,
+      );
+
+      row?.scrollIntoView(
+        {
+          block: "nearest",
+          behavior: "smooth",
+        },
+      );
+    },
+    [
+      selectedJoint,
+    ],
+  );
+
   const rows =
     table?.joints
     ?? [];
+
+  const selectedRow =
+    rows.find(
+      (row) => row.joint_name === selectedJoint,
+    )
+    ?? null;
 
   return (
     <section className="calibration-table-page">
@@ -183,9 +227,9 @@ export function CalibrationTablePage() {
 
           <p className="calibration-table-description">
             Read-only view of the authoritative 23 command-joint
-            calibration database. Mapping, CALIBRATE and calibrated-limit
-            backend operations are qualified, but their editing controls
-            are intentionally deferred to later dashboard layers.
+            calibration database. Select a joint from the robot visual
+            or directly from the table. Mapping, CALIBRATE and
+            calibrated-limit editing controls remain deferred.
           </p>
         </div>
 
@@ -297,7 +341,27 @@ export function CalibrationTablePage() {
         />
       </div>
 
+      <RobotJointSelector
+        rows={rows}
+        selectedJoint={selectedJoint}
+        onSelect={setSelectedJoint}
+      />
+
+      <SelectedJointCalibrationPanel
+        selectedJoint={selectedJoint}
+        row={selectedRow}
+        onChanged={refresh}
+      />
+
       <div className="calibration-table-contract-strip">
+        <span>
+          Selected:
+          <b>
+            {" "}
+            {selectedJoint}
+          </b>
+        </span>
+
         <span>
           Motor command:
           <b>
@@ -393,89 +457,111 @@ export function CalibrationTablePage() {
 
             {
               rows.map(
-                (row) => (
-                  <tr
-                    key={row.joint_name}
-                  >
-                    <td className="calibration-table-index">
-                      {row.index + 1}
-                    </td>
+                (row) => {
+                  const isSelected =
+                    row.joint_name === selectedJoint;
 
-                    <td>
-                      <strong className="calibration-table-joint">
-                        {row.joint_name}
-                      </strong>
-                    </td>
-
-                    <td>
-                      <span
-                        className={
-                          row.can_number !== null
-                          && row.motor_id !== null
-                            ? "calibration-table-pill mapped"
-                            : "calibration-table-pill muted"
-                        }
-                      >
-                        {formatCanMapping(row)}
-                      </span>
-                    </td>
-
-                    <td className="calibration-table-number">
-                      {
-                        row.direction > 0
-                          ? "+1"
-                          : "-1"
+                  return (
+                    <tr
+                      key={row.joint_name}
+                      className={
+                        isSelected
+                          ? (
+                              "calibration-table-row-selectable "
+                              + "calibration-table-row-selected"
+                            )
+                          : "calibration-table-row-selectable"
                       }
-                    </td>
-
-                    <td className="calibration-table-number">
-                      {formatRad(row.adjust_rad)}
-                    </td>
-
-                    <td>
-                      <span
-                        className={
-                          row.calibrated
-                            ? "calibration-table-pill calibrated"
-                            : "calibration-table-pill muted"
+                      data-calibration-joint-row={row.joint_name}
+                      aria-selected={isSelected}
+                      onClick={
+                        () => {
+                          setSelectedJoint(
+                            row.joint_name,
+                          );
                         }
-                      >
+                      }
+                    >
+                      <td className="calibration-table-index">
+                        {row.index + 1}
+                      </td>
+
+                      <td>
+                        <strong className="calibration-table-joint">
+                          {row.joint_name}
+                        </strong>
+                      </td>
+
+                      <td>
+                        <span
+                          className={
+                            row.can_number !== null
+                            && row.motor_id !== null
+                              ? "calibration-table-pill mapped"
+                              : "calibration-table-pill muted"
+                          }
+                        >
+                          {formatCanMapping(row)}
+                        </span>
+                      </td>
+
+                      <td className="calibration-table-number">
                         {
-                          row.calibrated
-                            ? "Calibrated"
-                            : "Pending"
+                          row.direction > 0
+                            ? "+1"
+                            : "-1"
                         }
-                      </span>
-                    </td>
+                      </td>
 
-                    <td className="calibration-table-number">
-                      {
-                        formatLimitPair(
-                          row.original_min_rad,
-                          row.original_max_rad,
-                        )
-                      }
-                    </td>
+                      <td className="calibration-table-number">
+                        {formatRad(row.adjust_rad)}
+                      </td>
 
-                    <td className="calibration-table-number">
-                      {
-                        formatLimitPair(
-                          row.calibrated_limit_min_rad,
-                          row.calibrated_limit_max_rad,
-                        )
-                      }
-                    </td>
+                      <td>
+                        <span
+                          className={
+                            row.calibrated
+                              ? "calibration-table-pill calibrated"
+                              : "calibration-table-pill muted"
+                          }
+                        >
+                          {
+                            row.calibrated
+                              ? "Calibrated"
+                              : "Pending"
+                          }
+                        </span>
+                      </td>
 
-                    <td className="calibration-table-number">
-                      {
-                        formatLimitPair(
-                          row.effective_min_rad,
-                          row.effective_max_rad,
-                        )
-                      }
-                    </td>
-                  </tr>
-                ),
+                      <td className="calibration-table-number">
+                        {
+                          formatLimitPair(
+                            row.original_min_rad,
+                            row.original_max_rad,
+                          )
+                        }
+                      </td>
+
+                      <td className="calibration-table-number">
+                        {
+                          formatLimitPair(
+                            row.calibrated_limit_min_rad,
+                            row.calibrated_limit_max_rad,
+                          )
+                        }
+                      </td>
+
+                      <td className="calibration-table-number">
+                        {
+                          formatLimitPair(
+                            row.effective_min_rad,
+                            row.effective_max_rad,
+                          )
+                        }
+                      </td>
+                    </tr>
+                  );
+                },
               )
             }
           </tbody>
