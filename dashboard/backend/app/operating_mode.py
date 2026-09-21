@@ -103,67 +103,8 @@ class OperatingModeManager:
         }
 
 
-    def enter_calibration(self) -> dict:
-        """IDLE -> CALIBRATION."""
-
-        with self._lock:
-
-            if self._mode != OperatingMode.IDLE:
-                return {
-                    "accepted": False,
-                    "previous_mode":
-                        self._mode.value,
-                    "mode":
-                        self._mode.value,
-                    "reason": (
-                        "CALIBRATION requires IDLE mode"
-                    ),
-                }
-
-            return self._transition(
-                OperatingMode.CALIBRATION,
-                "calibration mode entered",
-            )
 
 
-    def leave_calibration(self) -> dict:
-        """CALIBRATION -> IDLE.
-
-        Repeated cleanup while IDLE is safe.
-
-        FAULT/ESTOP are deliberately never cleared here.
-        """
-
-        with self._lock:
-
-            if self._mode == OperatingMode.IDLE:
-                return {
-                    "accepted": True,
-                    "previous_mode":
-                        OperatingMode.IDLE.value,
-                    "mode":
-                        OperatingMode.IDLE.value,
-                    "reason":
-                        "robot already IDLE",
-                }
-
-            if self._mode != OperatingMode.CALIBRATION:
-                return {
-                    "accepted": False,
-                    "previous_mode":
-                        self._mode.value,
-                    "mode":
-                        self._mode.value,
-                    "reason": (
-                        "calibration exit cannot clear "
-                        f"{self._mode.value} mode"
-                    ),
-                }
-
-            return self._transition(
-                OperatingMode.IDLE,
-                "calibration mode exited",
-            )
 
 
     def begin_action(self) -> dict:

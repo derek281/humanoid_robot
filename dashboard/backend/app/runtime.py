@@ -8,7 +8,6 @@ from .database import JOINTS, STATE_JOINTS, list_poses
 
 
 from .joint_limits import validate_joint_command
-from .calibration_state import calibration_state
 from .control_contract import default_sim_kd, default_sim_kp
 
 
@@ -134,80 +133,7 @@ class Runtime:
     # Calibration
     # ==============================================================
 
-    def apply_calibration(
-        self,
-        *,
-        joint: str,
-        q_des: float,
-        kp: float,
-        kd: float,
-        tau_ff: float,
-    ):
-        state_allowed, state_reason = (
-            calibration_state.can_command(joint)
-        )
 
-        if not state_allowed:
-            return {
-                "accepted": False,
-                "reason": state_reason,
-            }
-
-        valid, reason = validate_joint_command(
-            joint,
-            q_des=q_des,
-            kp=kp,
-            kd=kd,
-            tau_ff=tau_ff,
-        )
-
-        if not valid:
-            return {
-                "accepted": False,
-                "reason": reason,
-            }
-
-        self.q_des[joint] = q_des
-        self.kp[joint] = kp
-        self.kd[joint] = kd
-        self.tau_ff[joint] = tau_ff
-
-        return {
-            "accepted": True,
-            "reason": "simulation calibration applied",
-        }
-
-    def reset_calibration_joint(
-        self,
-        joint: str,
-    ):
-        """Return one simulated calibration joint to neutral defaults.
-
-        This is an internal simulation cleanup operation used when
-        calibration mode exits.
-
-        It bypasses the external calibration-state gate intentionally
-        because EXIT must be able to remove a stale calibration command.
-        """
-
-        if joint not in self.q_des:
-            return {
-                "accepted": False,
-                "reason": f"unknown joint: {joint}",
-            }
-
-        self.q_des[joint] = 0.0
-        self.kp[joint] = default_sim_kp(joint)
-        self.kd[joint] = default_sim_kd(joint)
-        self.tau_ff[joint] = 0.0
-
-        return {
-            "accepted": True,
-            "reason": (
-                f"simulation calibration state reset "
-                f"for {joint}"
-            ),
-        }
 
 
     # ==============================================================

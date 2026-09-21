@@ -16,13 +16,7 @@ import { NanoPcComputeCard } from "./components/NanoPcComputeCard";
 import { JetsonComputeCard } from "./components/JetsonComputeCard";
 import { DistributedHealthCard } from "./components/DistributedHealthCard";
 import { FaultHistoryPanel, CommandHistoryPanel, RuntimeConfigPanel, BackendConnectionPanel } from "./components/OperationsPanels";
-import { CalibrationJointGraph } from "./components/CalibrationJointGraph";
-import { CalibrationWorkspaceShell } from "./components/calibration/CalibrationWorkspaceShell";
-import { RuntimeCalibrationPanel } from "./components/calibration/RuntimeCalibrationPanel";
 
-import {
-  JointCalibrationPrototype,
-} from "./components/calibration/JointCalibrationPrototype";
 import { OverviewPerceptionPanel } from "./components/OverviewPerceptionPanel";
 import { MotionsTab } from './tabs/MotionsTab';
 import RobotFigure from './components/robot/RobotFigure';
@@ -267,26 +261,12 @@ export default function App(){
           )}
 
           {tab === 'Calibration' && (
-            <CalibrationWorkspaceShell>
-              
-              <RuntimeCalibrationPanel />
-              <JointCalibrationPrototype telemetry={telemetry}>
-
-            <div className="calibration-page-stack">
-              
-              <Calibration t={telemetry} log={log} />
-              <CalibrationJointGraph telemetry={telemetry} />
-
-              <details className="ops-advanced">
-                <summary>Raw joint monitor / state</summary>
-                <div className="ops-advanced-content">
-                  <State t={telemetry} />
-                </div>
-              </details>
-            </div>
-
-              </JointCalibrationPrototype>
-            </CalibrationWorkspaceShell>
+                        <section className="dashboard-card">
+              <div className="dashboard-card-title">Calibration</div>
+              <div className="dashboard-muted">
+                New simplified ENCOS calibration architecture is being integrated.
+              </div>
+            </section>
           )}
 
           {tab === 'Sensors' && (
@@ -1198,7 +1178,7 @@ function JointMonitor({t}:{t:Telemetry}) {
   );
 }
 
-function Calibration({t,log}:{t:Telemetry;log:(s:string)=>void}){const [backendState,setBackendState]=useState<Awaited<ReturnType<typeof api.calibrationStatus>>|null>(null);const [calibrationBusy,setCalibrationBusy]=useState(false);const [joint,setJoint]=useState(t.joints[0]?.name??'left_knee');const current=t.joints.find(j=>j.name===joint);const [q,setQ]=useState(0);const [kp,setKp]=useState(10);const [kd,setKd]=useState(1);const [ff,setFf]=useState(0);
+:{t:Telemetry;log:(s:string)=>void}){const [backendState,setBackendState]=useState<Awaited<ReturnType<typeof api.calibrationStatus>>|null>(null);const [calibrationBusy,setCalibrationBusy]=useState(false);const [joint,setJoint]=useState(t.joints[0]?.name??'left_knee');const current=t.joints.find(j=>j.name===joint);const [q,setQ]=useState(0);const [kp,setKp]=useState(10);const [kd,setKd]=useState(1);const [ff,setFf]=useState(0);
 
 const refreshCalibrationState=async()=>{
   const state=await api.calibrationStatus();

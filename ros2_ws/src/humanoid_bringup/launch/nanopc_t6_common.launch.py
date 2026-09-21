@@ -623,30 +623,6 @@ def generate_launch_description():
                     "runtime + supervisor + diagnostics infrastructure."
                 )
             ),
-            Node(
-                package="encos_calibration_runtime",
-                executable="encos_calibration_runtime_node",
-                name="encos_calibration_runtime_node",
-                output="screen",
-                respawn=True,
-                respawn_delay=2.0,
-            ),
-            Node(
-                package="encos_calibration_supervisor",
-                executable="encos_calibration_supervisor_node",
-                name="encos_calibration_supervisor",
-                output="screen",
-                respawn=True,
-                respawn_delay=2.0,
-            ),
-            Node(
-                package="encos_calibration_diagnostics",
-                executable="encos_calibration_diagnostics_node",
-                name="encos_calibration_diagnostics",
-                output="screen",
-                respawn=True,
-                respawn_delay=2.0,
-            ),
         ],
     )
 
