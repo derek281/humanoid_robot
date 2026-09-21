@@ -1,7 +1,0 @@
-string session_id
-bool save_before_close
----
-bool success
-bool saved
-string final_state
-string message

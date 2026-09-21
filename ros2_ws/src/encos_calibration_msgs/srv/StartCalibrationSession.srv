@@ -1,8 +1,0 @@
-string requested_mode
-string requested_joint
----
-bool success
-string session_id
-string mode
-string selected_joint
-string message

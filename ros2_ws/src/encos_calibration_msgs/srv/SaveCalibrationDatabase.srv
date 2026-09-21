@@ -1,6 +1,0 @@
-string session_id
----
-bool success
-string sha256
-string database_path
-string message
