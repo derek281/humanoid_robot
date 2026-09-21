@@ -18,6 +18,7 @@ find_package(pluginlib REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_lifecycle REQUIRED)
 find_package(mujoco_ros2_control_msgs REQUIRED)
+find_package(std_srvs REQUIRED)
 find_package(mujoco_ros2_control_plugins REQUIRED)
 find_package(Threads REQUIRED)
 find_package(transmission_interface REQUIRED)
@@ -205,6 +206,7 @@ PUBLIC
   ${nav_msgs_TARGETS}
   ${sensor_msgs_TARGETS}
   ${mujoco_ros2_control_msgs_TARGETS}
+  ${std_srvs_TARGETS}
   pluginlib::pluginlib
   fmt::fmt
   ${MUJOCO_LIB}
@@ -295,6 +297,7 @@ ament_export_dependencies(
   nav_msgs
   sensor_msgs
   mujoco_ros2_control_msgs
+  std_srvs
   mujoco_ros2_control_plugins
   pluginlib
   control_toolbox

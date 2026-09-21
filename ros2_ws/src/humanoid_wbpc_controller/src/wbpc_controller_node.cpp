@@ -9,7 +9,7 @@ class WbpcControllerNode : public rclcpp::Node
 public:
 
   WbpcControllerNode()
-  : Node("humanoid_wbpc_controller_node")
+  : Node("humanoid_wbpc_scaffold_node")
   {
 
     joint_state_subscriber_ =

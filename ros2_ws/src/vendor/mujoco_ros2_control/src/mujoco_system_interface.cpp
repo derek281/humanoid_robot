@@ -1087,9 +1087,47 @@ MujocoSystemInterface::on_init(const hardware_interface::HardwareComponentInterf
                                            RMW_QOS_LIVELINESS_LEASE_DURATION_DEFAULT,
                                            false };
 #endif
-  reset_world_cb_group_ = get_node()->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
+  
+  // ==========================================================
+  // Test-only deterministic external wrench
+  // ==========================================================
+
+  get_node()->declare_parameter<std::string>(
+    "test_wrench_body_name",
+    "pelvis_link");
+
+  get_node()->declare_parameter<double>(
+    "test_wrench_force_x_n",
+    0.0);
+
+  get_node()->declare_parameter<double>(
+    "test_wrench_force_y_n",
+    0.0);
+
+  get_node()->declare_parameter<double>(
+    "test_wrench_force_z_n",
+    0.0);
+
+  get_node()->declare_parameter<double>(
+    "test_wrench_torque_x_nm",
+    0.0);
+
+  get_node()->declare_parameter<double>(
+    "test_wrench_torque_y_nm",
+    0.0);
+
+  get_node()->declare_parameter<double>(
+    "test_wrench_torque_z_nm",
+    0.0);
+
+  get_node()->declare_parameter<double>(
+    "test_wrench_duration_sec",
+    0.05);
+
+reset_world_cb_group_ = get_node()->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
   set_pause_cb_group_ = get_node()->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
   step_simulation_cb_group_ = get_node()->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
+  apply_test_wrench_cb_group_ = get_node()->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
 
   // Create reset_world service
   reset_world_service_ = get_node()->create_service<mujoco_ros2_control_msgs::srv::ResetWorld>(
@@ -1113,7 +1151,29 @@ MujocoSystemInterface::on_init(const hardware_interface::HardwareComponentInterf
   RCLCPP_INFO(get_logger(), "Created step_simulation service at: %s/step_simulation",
               get_node()->get_fully_qualified_name());
 
-  // Ready cameras
+  
+  // Create deterministic test-wrench service.
+  apply_test_wrench_service_ =
+    get_node()->create_service<
+      std_srvs::srv::Trigger>(
+        "~/apply_test_wrench",
+        std::bind(
+          &MujocoSystemInterface::
+            apply_test_wrench_callback,
+          this,
+          std::placeholders::_1,
+          std::placeholders::_2),
+        qos_services,
+        apply_test_wrench_cb_group_);
+
+  RCLCPP_INFO(
+    get_logger(),
+    "Created test wrench service at: "
+    "%s/apply_test_wrench",
+    get_node()->
+      get_fully_qualified_name());
+
+// Ready cameras
   RCLCPP_INFO(get_logger(), "Initializing cameras...");
   cameras_ = std::make_unique<MujocoCameras>(get_node(), sim_mutex_, mj_data_, mj_model_, camera_publish_rate);
   cameras_->register_cameras(get_hardware_info());
@@ -2741,6 +2801,10 @@ void MujocoSystemInterface::reset_simulation_state(bool fill_initial_state)
   std::fill(mj_data_->qfrc_applied, mj_data_->qfrc_applied + mj_model_->nv, 0.0);
   std::fill(mj_data_->xfrc_applied, mj_data_->xfrc_applied + 6 * mj_model_->nbody, 0.0);
 
+  std::fill(xfrc_test_desired_.begin(), xfrc_test_desired_.end(), 0.0);
+  test_wrench_active_ = false;
+  test_wrench_end_sim_time_ = 0.0;
+
   // Restore simulation time to preserve ROS clock continuity
   mj_data_->time = saved_time;
 
@@ -2944,6 +3008,236 @@ void MujocoSystemInterface::step_simulation_callback(
 }
 
 // simulate in background thread (while rendering in main thread)
+
+void MujocoSystemInterface::
+update_test_wrench_locked()
+{
+  if (
+    !test_wrench_active_ ||
+    !mj_data_)
+  {
+    return;
+  }
+
+  if (
+    mj_data_->time <
+    test_wrench_end_sim_time_)
+  {
+    return;
+  }
+
+  std::fill(
+    xfrc_test_desired_.begin(),
+    xfrc_test_desired_.end(),
+    0.0);
+
+  test_wrench_active_ =
+    false;
+
+  test_wrench_end_sim_time_ =
+    0.0;
+}
+
+
+void MujocoSystemInterface::
+apply_test_wrench_callback(
+  const std::shared_ptr<
+    std_srvs::srv::Trigger::Request>
+      /*request*/,
+  std::shared_ptr<
+    std_srvs::srv::Trigger::Response>
+      response)
+{
+  const std::unique_lock<
+    std::recursive_mutex>
+      lock(*sim_mutex_);
+
+  if (
+    !mj_model_ ||
+    !mj_data_)
+  {
+    response->success =
+      false;
+
+    response->message =
+      "MuJoCo model/data unavailable.";
+
+    return;
+  }
+
+  const std::string body_name =
+    get_node()->
+      get_parameter(
+        "test_wrench_body_name").
+      as_string();
+
+  const double force_x =
+    get_node()->
+      get_parameter(
+        "test_wrench_force_x_n").
+      as_double();
+
+  const double force_y =
+    get_node()->
+      get_parameter(
+        "test_wrench_force_y_n").
+      as_double();
+
+  const double force_z =
+    get_node()->
+      get_parameter(
+        "test_wrench_force_z_n").
+      as_double();
+
+  const double torque_x =
+    get_node()->
+      get_parameter(
+        "test_wrench_torque_x_nm").
+      as_double();
+
+  const double torque_y =
+    get_node()->
+      get_parameter(
+        "test_wrench_torque_y_nm").
+      as_double();
+
+  const double torque_z =
+    get_node()->
+      get_parameter(
+        "test_wrench_torque_z_nm").
+      as_double();
+
+  const double duration =
+    get_node()->
+      get_parameter(
+        "test_wrench_duration_sec").
+      as_double();
+
+
+  if (
+    !std::isfinite(force_x) ||
+    !std::isfinite(force_y) ||
+    !std::isfinite(force_z) ||
+    !std::isfinite(torque_x) ||
+    !std::isfinite(torque_y) ||
+    !std::isfinite(torque_z))
+  {
+    response->success =
+      false;
+
+    response->message =
+      "Test wrench must contain finite values.";
+
+    return;
+  }
+
+
+  if (
+    !std::isfinite(duration) ||
+    duration <= 0.0 ||
+    duration > 2.0)
+  {
+    response->success =
+      false;
+
+    response->message =
+      "test_wrench_duration_sec must be "
+      "> 0 and <= 2.0.";
+
+    return;
+  }
+
+
+  const int body_id =
+    mj_name2id(
+      mj_model_,
+      mjOBJ_BODY,
+      body_name.c_str());
+
+
+  if (body_id < 0)
+  {
+    response->success =
+      false;
+
+    response->message =
+      "MuJoCo body not found: "
+      + body_name;
+
+    return;
+  }
+
+
+  const int nbody6 =
+    6 *
+    mj_model_->nbody;
+
+
+  if (
+    static_cast<int>(
+      xfrc_test_desired_.size())
+    !=
+    nbody6)
+  {
+    xfrc_test_desired_.assign(
+      nbody6,
+      0.0);
+  }
+  else
+  {
+    std::fill(
+      xfrc_test_desired_.begin(),
+      xfrc_test_desired_.end(),
+      0.0);
+  }
+
+
+  const int offset =
+    6 *
+    body_id;
+
+
+  // MuJoCo xfrc_applied order:
+  // force xyz, torque xyz.
+  xfrc_test_desired_[offset + 0] =
+    force_x;
+
+  xfrc_test_desired_[offset + 1] =
+    force_y;
+
+  xfrc_test_desired_[offset + 2] =
+    force_z;
+
+  xfrc_test_desired_[offset + 3] =
+    torque_x;
+
+  xfrc_test_desired_[offset + 4] =
+    torque_y;
+
+  xfrc_test_desired_[offset + 5] =
+    torque_z;
+
+
+  test_wrench_end_sim_time_ =
+    mj_data_->time +
+    duration;
+
+  test_wrench_active_ =
+    true;
+
+
+  response->success =
+    true;
+
+  response->message =
+    "Test wrench applied to body '"
+    + body_name
+    + "' for "
+    + std::to_string(duration)
+    + " simulated seconds.";
+}
+
+
 void MujocoSystemInterface::PhysicsLoop()
 {
   // cpu-sim synchronization point
@@ -3062,6 +3356,11 @@ void MujocoSystemInterface::PhysicsLoop()
             // Restore viewer forces, then add plugin contribution on top.
             mju_copy(mj_data_->xfrc_applied, xfrc_viewer_capture_.data(), nbody6);
             mju_addTo(mj_data_->xfrc_applied, xfrc_plugin_desired_.data(), nbody6);
+            update_test_wrench_locked();
+            if (static_cast<int>(xfrc_test_desired_.size()) == nbody6)
+            {
+              mju_addTo(mj_data_->xfrc_applied, xfrc_test_desired_.data(), nbody6);
+            }
             // run single step, let next iteration deal with timing
             mj_step(mj_model_, mj_data_);
 
@@ -3118,6 +3417,11 @@ void MujocoSystemInterface::PhysicsLoop()
               // written by the control thread between outer loop iterations — constant here).
               mju_copy(mj_data_->xfrc_applied, xfrc_viewer_capture_.data(), nbody6);
               mju_addTo(mj_data_->xfrc_applied, xfrc_plugin_desired_.data(), nbody6);
+              update_test_wrench_locked();
+              if (static_cast<int>(xfrc_test_desired_.size()) == nbody6)
+              {
+                mju_addTo(mj_data_->xfrc_applied, xfrc_test_desired_.data(), nbody6);
+              }
               // call mj_step
               mj_step(mj_model_, mj_data_);
 
@@ -3158,6 +3462,11 @@ void MujocoSystemInterface::PhysicsLoop()
             // whether the render thread ran and updated xfrc_applied in the interim.
             mju_copy(mj_data_->xfrc_applied, xfrc_viewer_capture_.data(), nbody6);
             mju_addTo(mj_data_->xfrc_applied, xfrc_plugin_desired_.data(), nbody6);
+            update_test_wrench_locked();
+            if (static_cast<int>(xfrc_test_desired_.size()) == nbody6)
+            {
+              mju_addTo(mj_data_->xfrc_applied, xfrc_test_desired_.data(), nbody6);
+            }
             mju_copy(xfrc_last_restore_.data(), mj_data_->xfrc_applied, nbody6);
 
             sim_->AddToHistory();
@@ -3183,6 +3492,11 @@ void MujocoSystemInterface::PhysicsLoop()
             mju_copy(mj_data_->qfrc_applied, mj_data_control_->qfrc_applied, static_cast<int>(mj_model_->nu));
             mju_copy(mj_data_->xfrc_applied, xfrc_viewer_capture_.data(), nbody6);
             mju_addTo(mj_data_->xfrc_applied, xfrc_plugin_desired_.data(), nbody6);
+            update_test_wrench_locked();
+            if (static_cast<int>(xfrc_test_desired_.size()) == nbody6)
+            {
+              mju_addTo(mj_data_->xfrc_applied, xfrc_test_desired_.data(), nbody6);
+            }
             mj_step(mj_model_, mj_data_);
             publish_clock();
 
@@ -3199,6 +3513,11 @@ void MujocoSystemInterface::PhysicsLoop()
               mj_copyData(mj_data_control_, mj_model_, mj_data_);
               mju_copy(mj_data_->xfrc_applied, xfrc_viewer_capture_.data(), nbody6);
               mju_addTo(mj_data_->xfrc_applied, xfrc_plugin_desired_.data(), nbody6);
+              update_test_wrench_locked();
+              if (static_cast<int>(xfrc_test_desired_.size()) == nbody6)
+              {
+                mju_addTo(mj_data_->xfrc_applied, xfrc_test_desired_.data(), nbody6);
+              }
               mju_copy(xfrc_last_restore_.data(), mj_data_->xfrc_applied, nbody6);
               sim_->AddToHistory();
               pending_steps_.fetch_sub(1);
@@ -3218,6 +3537,11 @@ void MujocoSystemInterface::PhysicsLoop()
             mj_copyData(mj_data_control_, mj_model_, mj_data_);
             mju_copy(mj_data_->xfrc_applied, xfrc_viewer_capture_.data(), nbody6);
             mju_addTo(mj_data_->xfrc_applied, xfrc_plugin_desired_.data(), nbody6);
+            update_test_wrench_locked();
+            if (static_cast<int>(xfrc_test_desired_.size()) == nbody6)
+            {
+              mju_addTo(mj_data_->xfrc_applied, xfrc_test_desired_.data(), nbody6);
+            }
             mju_copy(xfrc_last_restore_.data(), mj_data_->xfrc_applied, nbody6);
 
             // run mj_forward, to update rendering and joint sliders

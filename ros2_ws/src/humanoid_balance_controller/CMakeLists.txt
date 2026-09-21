@@ -50,7 +50,6 @@ add_executable(
 
   src/jtc_balance_adapter.cpp
 
-  src/jtc_balance_adapter.cpp
 )
 
 
@@ -65,8 +64,6 @@ ament_target_dependencies(
   sensor_msgs
 
   geometry_msgs
-
-  trajectory_msgs
 
   trajectory_msgs
 
@@ -126,8 +123,6 @@ ament_target_dependencies(
   std_msgs
 
   geometry_msgs
-
-  trajectory_msgs
 
   trajectory_msgs
 

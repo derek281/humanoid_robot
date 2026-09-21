@@ -35,6 +35,7 @@
 #include <mujoco_ros2_control_msgs/srv/reset_world.hpp>
 #include <mujoco_ros2_control_msgs/srv/set_pause.hpp>
 #include <mujoco_ros2_control_msgs/srv/step_simulation.hpp>
+#include <std_srvs/srv/trigger.hpp>
 #include <nav_msgs/msg/odometry.hpp>
 #include <rclcpp/macros.hpp>
 #include <rclcpp/rclcpp.hpp>
@@ -289,7 +290,18 @@ private:
   void step_simulation_callback(const std::shared_ptr<mujoco_ros2_control_msgs::srv::StepSimulation::Request> request,
                                 std::shared_ptr<mujoco_ros2_control_msgs::srv::StepSimulation::Response> response);
 
-  /**
+  
+
+  // Test-only deterministic external wrench for
+  // fixed-feet balance qualification.
+  void apply_test_wrench_callback(
+    const std::shared_ptr<
+      std_srvs::srv::Trigger::Request> request,
+    std::shared_ptr<
+      std_srvs::srv::Trigger::Response> response);
+
+  void update_test_wrench_locked();
+/**
    * @brief Spins the physics simulation for the Simulate Application
    */
   void PhysicsLoop();
@@ -427,7 +439,13 @@ private:
 
   // Step simulation service
   rclcpp::CallbackGroup::SharedPtr step_simulation_cb_group_;
+  rclcpp::CallbackGroup::SharedPtr apply_test_wrench_cb_group_;
   rclcpp::Service<mujoco_ros2_control_msgs::srv::StepSimulation>::SharedPtr step_simulation_service_;
+
+  rclcpp::Service<
+    std_srvs::srv::Trigger>::SharedPtr
+      apply_test_wrench_service_;
+
 
   // Pending steps to execute while paused, and synchronization for blocking callers
   std::atomic<uint32_t> pending_steps_{ 0 };
@@ -454,7 +472,19 @@ private:
   // Because this buffer is never touched by mj_copyData, it holds the last plugin contribution
   // cleanly until the next control cycle — no restore and no undo mechanism required.
   std::vector<mjtNum> xfrc_viewer_capture_;  ///< viewer-only forces (drag), used per inner step
-  std::vector<mjtNum> xfrc_plugin_desired_;  ///< plugin forces, set once per control cycle
+  std::vector<mjtNum> xfrc_plugin_desired_;
+
+  // Test-only deterministic wrench.  Kept independent
+  // of viewer drag and plugin-applied forces.
+  std::vector<mjtNum>
+    xfrc_test_desired_;
+
+  bool
+    test_wrench_active_{false};
+
+  double
+    test_wrench_end_sim_time_{0.0};
+  ///< plugin forces, set once per control cycle
   /// Last value written to mj_data_->xfrc_applied by the physics loop (viewer + plugin).
   /// Used at the start of each outer iteration to detect whether the render thread ran
   /// (and zeroed/re-applied drag) since the last physics step.  If mj_data_->xfrc_applied

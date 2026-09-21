@@ -9,6 +9,7 @@ find_package(sensor_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(trajectory_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
+find_package(Eigen3 REQUIRED)
 
 
 add_executable(
@@ -51,8 +52,14 @@ ament_target_dependencies(
 
 add_executable(
   wbpc_ros2_node
+
   src/wbpc_ros2_node.cpp
   src/wbpc_joint_state_adapter.cpp
+  src/wbpc_balance_task.cpp
+  src/wbpc_position_reference.cpp
+  src/wbpc_jtc_interface.cpp
+  src/wbpc_standing_solver.cpp
+
   src/wbpc_safety_interface.cpp
   src/wbpc_encos_boundary.cpp
   src/wbpc_encos_command_monitor.cpp
@@ -72,7 +79,13 @@ ament_target_dependencies(
   wbpc_ros2_node
   rclcpp
   sensor_msgs
+  std_msgs
   trajectory_msgs
+)
+
+target_link_libraries(
+  wbpc_ros2_node
+  Eigen3::Eigen
 )
 
 
