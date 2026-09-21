@@ -28,10 +28,10 @@ from .operating_mode import operating_mode
 from .walking_execution_mode import walking_execution_mode_owner
 
 class MotionOwnershipArbiter:
-    OWNER_TO_MODE = {'CALIBRATION': 'CALIBRATION', 'ACTION': 'ACTION', 'WALKING': 'WALKING'}
+    OWNER_TO_MODE = {'ACTION': 'ACTION', 'WALKING': 'WALKING'}
     MODE_TO_OWNER = {value: key for (key, value) in OWNER_TO_MODE.items()}
 
-    def __init__(self, *, action_provider=calibration_mode_coordinator, walking_provider=action_execution_mode_owner, mode_manager=walking_execution_mode_owner):
+    def __init__(self, *, action_provider=action_execution_mode_owner, walking_provider=walking_execution_mode_owner, mode_manager=operating_mode):
         self._lock = RLock()
         self._action = action_provider
         self._walking = walking_provider
@@ -49,7 +49,7 @@ class MotionOwnershipArbiter:
             action = self._status(self._action)
             walking = self._status(self._walking)
             mode = self._modes.status()['mode']
-            owners = {'CALIBRATION': {'expected_mode': 'CALIBRATION'}, 'ACTION': {'active': bool(action.get('active', False)), 'expected_mode': 'ACTION', 'status': action}, 'WALKING': {'active': bool(walking.get('active', False)), 'expected_mode': 'WALKING', 'status': walking}}
+            owners = {'ACTION': {'active': bool(action.get('active', False)), 'expected_mode': 'ACTION', 'status': action}, 'WALKING': {'active': bool(walking.get('active', False)), 'expected_mode': 'WALKING', 'status': walking}}
             active_owners = [name for (name, data) in owners.items() if data['active']]
             active_count = len(active_owners)
             exclusive = active_count <= 1
