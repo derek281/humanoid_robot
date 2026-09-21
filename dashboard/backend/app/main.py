@@ -72,6 +72,9 @@ from .calibration_mapping_api import (
 from .calibration_calibrate_api import (
     calibrate_joint_adjustment,
 )
+from .calibration_limits_api import (
+    update_joint_calibrated_limits,
+)
 app = FastAPI(title='Humanoid Dashboard API', version='0.2.0')
 # Layer 09-10.13 minimal calibration API.
 #
@@ -121,6 +124,14 @@ app.add_api_route(
     "/api/calibration/joints/{joint_name}/calibrate",
     calibrate_joint_adjustment,
     methods=["POST"],
+    tags=["calibration"],
+)
+
+# Layer 09-10.16 calibrated-limit management.
+app.add_api_route(
+    "/api/calibration/joints/{joint_name}/limits",
+    update_joint_calibrated_limits,
+    methods=["PUT"],
     tags=["calibration"],
 )
 app.add_api_route('/api/motions/position/cancel-action', cancel_position_action, methods=['POST'])
