@@ -66,6 +66,15 @@ private:
   std::vector<double> position_command_;
 
   bool active_{false};
+
+  // Layer 09-10.09: decoded ENCOS feedback before calibration transform.
+  std::vector<double> raw_position_;
+  std::vector<double> raw_velocity_;
+  std::vector<double> raw_current_;
+
+  // Layer 09-10.10: joint-sign current channel.
+  // Direction is applied when the calibration table enters C++ runtime.
+  std::vector<double> joint_current_;
 };
 
 }  // namespace encos_driver

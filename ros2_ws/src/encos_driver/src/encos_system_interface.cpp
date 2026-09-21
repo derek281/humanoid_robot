@@ -397,7 +397,46 @@ EncosSystemInterface::export_state_interfaces()
       &mos_temperature_state_[i]);
   }
 
-  return interfaces;
+    const double raw_state_nan =
+    std::numeric_limits<double>::quiet_NaN();
+
+  raw_position_.assign(info_.joints.size(), raw_state_nan);
+  raw_velocity_.assign(info_.joints.size(), raw_state_nan);
+  raw_current_.assign(info_.joints.size(), raw_state_nan);
+
+  for (std::size_t raw_i = 0; raw_i < info_.joints.size(); ++raw_i)
+  {
+    interfaces.emplace_back(
+      info_.joints[raw_i].name,
+      "raw_position",
+      &raw_position_[raw_i]);
+
+    interfaces.emplace_back(
+      info_.joints[raw_i].name,
+      "raw_velocity",
+      &raw_velocity_[raw_i]);
+
+    interfaces.emplace_back(
+      info_.joints[raw_i].name,
+      "raw_current",
+      &raw_current_[raw_i]);
+  }
+
+  joint_current_.assign(
+    info_.joints.size(),
+    std::numeric_limits<double>::quiet_NaN());
+
+  for (std::size_t joint_current_i = 0;
+       joint_current_i < info_.joints.size();
+       ++joint_current_i)
+  {
+    interfaces.emplace_back(
+      info_.joints[joint_current_i].name,
+      "joint_current",
+      &joint_current_[joint_current_i]);
+  }
+
+return interfaces;
 }
 
 std::vector<hardware_interface::CommandInterface>
@@ -584,14 +623,18 @@ EncosSystemInterface::read(
     {
       position_state_[ros_index] =
         state.position_rad;
+      raw_position_[ros_index] = position_state_[ros_index];
 
       velocity_state_[ros_index] =
         state.velocity_rad_s;
+      raw_velocity_[ros_index] = velocity_state_[ros_index];
 
       current_state_[ros_index] =
         std::isfinite(state.current_a)
         ? state.current_a
         : nan;
+      raw_current_[ros_index] = current_state_[ros_index];
+      joint_current_[ros_index] = raw_current_[ros_index];
 
       estimated_torque_state_[ros_index] =
         std::isfinite(state.estimated_torque_nm)
@@ -622,8 +665,12 @@ EncosSystemInterface::read(
     else
     {
       position_state_[ros_index] = nan;
+      raw_position_[ros_index] = position_state_[ros_index];
       velocity_state_[ros_index] = nan;
+      raw_velocity_[ros_index] = velocity_state_[ros_index];
       current_state_[ros_index] = nan;
+      raw_current_[ros_index] = current_state_[ros_index];
+      joint_current_[ros_index] = raw_current_[ros_index];
       estimated_torque_state_[ros_index] = nan;
       motor_temperature_state_[ros_index] = nan;
       mos_temperature_state_[ros_index] = nan;
