@@ -1,0 +1,10 @@
+int64 pose_id
+string name
+string description
+float64 transition_duration_sec
+string[] joint_names
+float64[] positions
+---
+bool ok
+int64 pose_id
+string reason

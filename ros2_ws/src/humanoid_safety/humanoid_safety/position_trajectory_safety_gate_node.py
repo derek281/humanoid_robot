@@ -6,6 +6,7 @@ import math
 import time
 
 import rclpy
+from rclpy.task import Future
 
 from action_msgs.msg import GoalStatus
 
@@ -730,6 +731,14 @@ class PositionTrajectorySafetyGate(Node):
                 )
             )
 
+            self._last_goal_callback_decision = (
+                "REJECT"
+            )
+
+            self._last_goal_callback_reason = (
+                ",".join(reasons)
+            )
+
             self.get_logger().error(
                 "Trajectory rejected: "
                 +
@@ -742,6 +751,14 @@ class PositionTrajectorySafetyGate(Node):
 
         self._last_decision = (
             "GOAL_ACCEPTED_FOR_FORWARDING"
+        )
+
+        self._last_goal_callback_decision = (
+            "ACCEPT"
+        )
+
+        self._last_goal_callback_reason = (
+            "goal accepted for forwarding"
         )
 
         return GoalResponse.ACCEPT
@@ -759,12 +776,55 @@ class PositionTrajectorySafetyGate(Node):
 
         return CancelResponse.ACCEPT
 
+    async def _executor_sleep(
+        self,
+        duration_sec: float,
+    ) -> None:
+        """
+        ROS 2 Humble executor-compatible asynchronous delay.
+
+        rclpy action execute callbacks are not guaranteed to
+        execute inside a standard Python asyncio event loop.
+        """
+
+        future = Future()
+
+        timer = None
+
+        def wake() -> None:
+            if not future.done():
+                future.set_result(True)
+
+        timer = self.create_timer(
+            float(duration_sec),
+            wake,
+        )
+
+        try:
+            await future
+
+        finally:
+            if timer is not None:
+                try:
+                    timer.cancel()
+                except Exception:
+                    pass
+
+                try:
+                    self.destroy_timer(timer)
+                except Exception:
+                    pass
+
+
     async def _execute_callback(
         self,
         goal_handle,
     ):
 
         self._active_goal = True
+
+        self._last_execution_stage = "ENTER_EXECUTE"
+        self._last_execution_exception = ""
 
         try:
 
@@ -790,6 +850,10 @@ class PositionTrajectorySafetyGate(Node):
                 )
 
                 return result
+
+            self._last_execution_stage = (
+                "AUTHORIZATION_OK"
+            )
 
             available = (
                 self._controller_client.wait_for_server(
@@ -834,6 +898,10 @@ class PositionTrajectorySafetyGate(Node):
 
                     pass
 
+            self._last_execution_stage = (
+                "SENDING_TO_JTC"
+            )
+
             send_future = (
                 self._controller_client.send_goal_async(
                     goal_handle.request,
@@ -870,6 +938,10 @@ class PositionTrajectorySafetyGate(Node):
 
             self._last_decision = (
                 "FORWARDED_TO_JTC"
+            )
+
+            self._last_execution_stage = (
+                "JTC_GOAL_ACCEPTED"
             )
 
             result_future = (
@@ -930,16 +1002,68 @@ class PositionTrajectorySafetyGate(Node):
 
                     return result
 
-                await asyncio.sleep(
+                await self._executor_sleep(
                     0.02
                 )
+
+            self._last_execution_stage = (
+                "JTC_RESULT_READY"
+            )
 
             wrapped_result = (
                 result_future.result()
             )
 
+            self._last_execution_stage = (
+                "JTC_RESULT_RECEIVED"
+            )
+
             downstream_result = (
                 wrapped_result.result
+            )
+
+            self._last_downstream_status = int(
+                wrapped_result.status
+            )
+
+            self._last_downstream_error_code = int(
+                downstream_result.error_code
+            )
+
+            self._last_downstream_error_string = str(
+                downstream_result.error_string
+            )
+
+            status_names = {
+                GoalStatus.STATUS_UNKNOWN:
+                    "UNKNOWN",
+                GoalStatus.STATUS_ACCEPTED:
+                    "ACCEPTED",
+                GoalStatus.STATUS_EXECUTING:
+                    "EXECUTING",
+                GoalStatus.STATUS_CANCELING:
+                    "CANCELING",
+                GoalStatus.STATUS_SUCCEEDED:
+                    "SUCCEEDED",
+                GoalStatus.STATUS_CANCELED:
+                    "CANCELED",
+                GoalStatus.STATUS_ABORTED:
+                    "ABORTED",
+            }
+
+            downstream_status_name = (
+                status_names.get(
+                    wrapped_result.status,
+                    f"UNRECOGNIZED_{wrapped_result.status}",
+                )
+            )
+
+            self.get_logger().info(
+                "DOWNSTREAM_JTC_RESULT "
+                f"status={wrapped_result.status} "
+                f"status_name={downstream_status_name} "
+                f"error_code={downstream_result.error_code} "
+                f"error_string={downstream_result.error_string!r}"
             )
 
             if (
@@ -974,7 +1098,51 @@ class PositionTrajectorySafetyGate(Node):
 
                 goal_handle.abort()
 
+            self._last_execution_stage = (
+                "PUBLIC_RESULT_RETURNED"
+            )
+
             return downstream_result
+
+        except Exception as exc:
+
+            self._last_execution_stage = (
+                "EXECUTE_EXCEPTION"
+            )
+
+            self._last_execution_exception = (
+                repr(exc)
+            )
+
+            self._last_decision = (
+                "ABORTED_EXECUTE_EXCEPTION"
+            )
+
+            self.get_logger().error(
+                "Trajectory gate execute exception: "
+                + repr(exc)
+            )
+
+            try:
+                goal_handle.abort()
+            except Exception:
+                pass
+
+            result = (
+                FollowJointTrajectory.Result()
+            )
+
+            result.error_code = (
+                FollowJointTrajectory.Result.INVALID_GOAL
+            )
+
+            result.error_string = (
+                "Position trajectory safety gate "
+                "execution exception: "
+                + repr(exc)
+            )
+
+            return result
 
         finally:
 
@@ -1039,6 +1207,55 @@ class PositionTrajectorySafetyGate(Node):
 
             "active_goal":
                 self._active_goal,
+
+            "last_downstream_status":
+                getattr(
+                    self,
+                    "_last_downstream_status",
+                    None,
+                ),
+
+            "last_downstream_error_code":
+                getattr(
+                    self,
+                    "_last_downstream_error_code",
+                    None,
+                ),
+
+            "last_downstream_error_string":
+                getattr(
+                    self,
+                    "_last_downstream_error_string",
+                    "",
+                ),
+
+            "last_execution_stage":
+                getattr(
+                    self,
+                    "_last_execution_stage",
+                    "NONE",
+                ),
+
+            "last_execution_exception":
+                getattr(
+                    self,
+                    "_last_execution_exception",
+                    "",
+                ),
+
+            "last_goal_callback_decision":
+                getattr(
+                    self,
+                    "_last_goal_callback_decision",
+                    "NONE",
+                ),
+
+            "last_goal_callback_reason":
+                getattr(
+                    self,
+                    "_last_goal_callback_reason",
+                    "",
+                ),
 
             "public_action":
                 self._public_action_name,

@@ -1,0 +1,42 @@
+schema: humanoid.friction-compensation.v1
+owner: layer_09_07_07D
+
+enabled: false
+mode: position_bias
+
+defaults:
+  enabled: false
+  bias_max_rad: 0.0
+  velocity_scale_rad_s: 0.01
+  velocity_deadband_rad_s: 0.0005
+  position_deadband_rad: 0.0005
+
+joints:
+  left_hip_pitch_joint:       {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+  left_hip_roll_joint:        {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+  left_hip_yaw_joint:         {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+  left_knee_joint:            {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+  left_ankle_pitch_joint:     {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+  left_ankle_roll_joint:      {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+
+  right_hip_pitch_joint:      {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+  right_hip_roll_joint:       {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+  right_hip_yaw_joint:        {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+  right_knee_joint:           {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+  right_ankle_pitch_joint:    {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+  right_ankle_roll_joint:     {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+
+  waist_yaw_joint:            {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+
+  neck_yaw_joint:             {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+  neck_pitch_joint:           {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+
+  right_shoulder_pitch_joint: {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+  right_shoulder_roll_joint:  {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+  right_shoulder_yaw_joint:   {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+  right_elbow_joint:          {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+
+  left_shoulder_pitch_joint:  {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+  left_shoulder_roll_joint:   {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+  left_shoulder_yaw_joint:    {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}
+  left_elbow_joint:           {enabled: false, bias_max_rad: 0.0, velocity_scale_rad_s: 0.01, velocity_deadband_rad_s: 0.0005, position_deadband_rad: 0.0005}

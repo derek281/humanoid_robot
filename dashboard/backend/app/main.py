@@ -48,6 +48,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import database as db
+from . import motion_authoritative_view as motion_view
 from .calibration_state import calibration_state
 from .calibration_mode_coordinator import calibration_mode_coordinator
 from .operating_mode import operating_mode
@@ -175,13 +176,13 @@ app.add_api_route(
 # Layer 05-03.17B3 — motion library delete operations.
 app.add_api_route(
     "/api/motions/actions/{action_id}",
-    delete_motion_action,
+    motion_view.delete_action,
     methods=["DELETE"],
 )
 
 app.add_api_route(
     "/api/motions/poses/{pose_id}",
-    delete_motion_pose,
+    motion_view.delete_pose,
     methods=["DELETE"],
 )
 
@@ -554,19 +555,25 @@ def telemetry():
     return runtime.telemetry()
 
 
+
+@app.get("/api/motions/database-source")
+def motion_database_source():
+    return motion_view.source_status()
+
+
 # ==============================================================
 # Pose API
 # ==============================================================
 
 @app.get("/api/motions/poses")
 def poses():
-    return db.list_poses()
+    return motion_view.list_poses()
 
 
 @app.post("/api/motions/poses")
 def create_pose(p: PoseIn):
     try:
-        return db.upsert_pose(
+        return motion_view.save_pose(
             None,
             p,
         )
@@ -583,7 +590,7 @@ def update_pose(
     p: PoseIn,
 ):
     try:
-        return db.upsert_pose(
+        return motion_view.save_pose(
             pose_id,
             p,
         )
@@ -600,13 +607,13 @@ def update_pose(
 
 @app.get("/api/motions/actions")
 def actions():
-    return db.list_actions()
+    return motion_view.list_actions()
 
 
 @app.post("/api/motions/actions")
 def create_action(a: ActionIn):
     try:
-        return db.upsert_action(
+        return motion_view.save_action(
             None,
             a,
         )
@@ -623,7 +630,7 @@ def update_action(
     a: ActionIn,
 ):
     try:
-        return db.upsert_action(
+        return motion_view.save_action(
             action_id,
             a,
         )
@@ -2494,6 +2501,30 @@ from app.publish_rate_api import publish_rate_status
 def dashboard_publish_rate_status():
     return publish_rate_status()
 
+# Layer 09-07.07.10.06.02C production motion-action routes
+from .motion_action_service_api import (
+    motion_action_service_status,
+    start_saved_motion_action,
+    stop_saved_motion_action,
+)
+
+app.add_api_route(
+    "/api/motions/executor/status",
+    motion_action_service_status,
+    methods=["GET"],
+)
+
+app.add_api_route(
+    "/api/motions/actions/{action_id}/start",
+    start_saved_motion_action,
+    methods=["POST"],
+)
+
+app.add_api_route(
+    "/api/motions/actions/stop",
+    stop_saved_motion_action,
+    methods=["POST"],
+)
 
 if FRONTEND.exists():
     
@@ -2530,7 +2561,3 @@ if FRONTEND.exists():
             FRONTEND
             / "index.html"
         )
-
-
-
-

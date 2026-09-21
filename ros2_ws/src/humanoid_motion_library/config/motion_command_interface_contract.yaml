@@ -1,0 +1,158 @@
+schema_version: humanoid.motion-command-interface.v1
+
+owner:
+  package: humanoid_motion_library
+  node: motion_action_executor
+  target_computer: NanoPC_T6
+
+command_joint_count: 23
+
+coordinate_system:
+  motion_library_coordinates: robot_joint_coordinates
+  raw_motor_coordinates_allowed_in_motion_db: false
+
+services:
+
+  start:
+    name: /humanoid/motion/action/start
+    type: humanoid_motion_interfaces/srv/StartAction
+    server: /motion_action_executor
+
+  stop:
+    name: /humanoid/motion/action/stop
+    type: humanoid_motion_interfaces/srv/StopAction
+    server: /motion_action_executor
+
+topics:
+
+  state:
+    name: /humanoid/motion/action/state
+    type: std_msgs/msg/String
+    publisher: /motion_action_executor
+    schema: humanoid.motion-action-state.v1
+
+actions:
+
+  public_trajectory:
+    name: /humanoid/control/follow_joint_trajectory
+    type: control_msgs/action/FollowJointTrajectory
+    client: /motion_action_executor
+    server: /position_trajectory_safety_gate_node
+
+  internal_controller:
+    name: /position_trajectory_controller/follow_joint_trajectory
+    type: control_msgs/action/FollowJointTrajectory
+    client: /position_trajectory_safety_gate_node
+    server: /position_trajectory_controller
+
+command_sources:
+
+  dashboard:
+    enabled: true
+    direct_trajectory_allowed: false
+    uses_start_stop_services: true
+
+  futaba:
+    enabled: true
+    role: joystick_remote_control
+    direct_trajectory_allowed: false
+    uses_start_stop_services: true
+
+  cli:
+    enabled: true
+    direct_trajectory_allowed: false
+    uses_start_stop_services: true
+
+authorization:
+
+  policy: JOINT_LIMIT_ONLY
+
+  affects_authorization:
+    joint_limit: true
+    estop: false
+    fall: false
+    thermal: false
+    power: false
+    shutdown: false
+    effort: false
+
+database:
+
+  authoritative_owner: NanoPC_T6
+
+  development_path:
+    /home/member1/robot_project/humanoid_robot/data/motion_library.db
+
+  production_path:
+    /var/lib/humanoid/motion_library.db
+
+initial_pose:
+
+  database_flag: is_initial
+  expected_count: 1
+  command_joint_count: 23
+
+  purpose:
+    - canonical_robot_initial_pose
+    - future_motor_zero_point_reference
+
+motor_calibration:
+
+  status: reserved_for_future_development
+
+  responsibility:
+    - map_raw_motor_encoder_position_to_robot_joint_position
+    - map_robot_joint_command_to_calibrated_motor_command
+    - store_motor_zero_offsets
+    - preserve_robot_joint_coordinate_contract
+
+  zero_reference:
+    source: canonical_initial_pose
+
+  motion_database_stores_raw_motor_offsets: false
+
+balance_controller:
+
+  status: reserved_for_future_development
+
+  responsibility:
+    - consume_nominal_motion_reference
+    - generate_balance_corrected_joint_reference
+    - preserve_23_joint_command_contract
+
+  motion_library_remains_nominal_reference: true
+
+state_stages:
+
+  - VALIDATED
+  - SUBMITTING
+  - RUNNING
+  - CANCELING
+  - SUCCEEDED
+  - CANCELED
+  - REJECTED
+  - ABORTED
+  - FAILED
+
+busy_policy:
+
+  simultaneous_actions_allowed: false
+
+  reject_start_when:
+    - submission_pending
+    - goal_active
+
+  rejection_reason:
+    another action is already active
+
+stop_policy:
+
+  submitting:
+    action: pending_cancel
+
+  running:
+    action: cancel_goal_async
+
+  idle:
+    accepted: false
+    reason: no active trajectory goal

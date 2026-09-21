@@ -1,0 +1,7 @@
+---
+bool ok
+string database_path
+int64 pose_count
+int64 action_count
+string schema_version
+string reason
