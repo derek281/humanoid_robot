@@ -27,6 +27,7 @@ import { JointsTab } from './tabs/JointsTab';
 import "./styles/pages/sensors.css";
 import { SafetyTabErrorBoundary } from "./components/SafetyTabErrorBoundary";
 import SensorLidarWorkspace from "./components/SensorLidarWorkspace";
+import { CalibrationTablePage } from "./components/calibration/CalibrationTablePage";
 const joints = [
   'left_hip_yaw',
   'left_hip_roll',
@@ -260,14 +261,7 @@ export default function App(){
             <JointsTab t={telemetry} />
           )}
 
-          {tab === 'Calibration' && (
-                        <section className="dashboard-card">
-              <div className="dashboard-card-title">Calibration</div>
-              <div className="dashboard-muted">
-                New simplified ENCOS calibration architecture is being integrated.
-              </div>
-            </section>
-          )}
+          {tab==='Calibration'&&<CalibrationTablePage />}
 
           {tab === 'Sensors' && (
             <div className="sensors-page-stack sensor-mission-control">
