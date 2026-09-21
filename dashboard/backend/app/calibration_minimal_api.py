@@ -296,6 +296,7 @@ def calibration_contract() -> Dict[str, Any]:
         "enabled_mutations": [
             "mapping",
             "calibrate_adjustment",
+            "calibrated_limits",
         ],
         "mapping_edit_enabled": True,
         "mapping_edit_endpoint": (
@@ -305,6 +306,11 @@ def calibration_contract() -> Dict[str, Any]:
         "calibrate_adjustment_endpoint": (
             "/api/calibration/joints/{joint_name}/calibrate"
         ),
+        "calibrated_limit_edit_enabled": True,
+        "calibrated_limit_edit_endpoint": (
+            "/api/calibration/joints/{joint_name}/limits"
+        ),
+        "calibrated_limits_may_expand_specification": False,
         "generic_record_mutation_enabled": False,
         "motor_command_enabled": False,
         "trajectory_command_enabled": False,

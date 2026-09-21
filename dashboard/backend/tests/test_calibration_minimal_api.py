@@ -42,9 +42,16 @@ def test_contract() -> None:
     assert data["enabled_mutations"] == [
         "mapping",
         "calibrate_adjustment",
+        "calibrated_limits",
     ]
     assert data["mapping_edit_enabled"] is True
     assert data["calibrate_adjustment_enabled"] is True
+    assert data["calibrated_limit_edit_enabled"] is True
+    assert (
+        data["calibrated_limit_edit_endpoint"]
+        == "/api/calibration/joints/{joint_name}/limits"
+    )
+    assert data["calibrated_limits_may_expand_specification"] is False
     assert (
         data["calibrate_adjustment_endpoint"]
         == "/api/calibration/joints/{joint_name}/calibrate"
