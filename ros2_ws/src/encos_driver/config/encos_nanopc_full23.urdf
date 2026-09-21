@@ -5,6 +5,7 @@
 
     <hardware>
       <plugin>encos_driver/EncosSystemInterface</plugin>
+      <param name="calibration_file">/home/member1/robot_project/humanoid_robot/data/calibration/encos_calibration.yaml</param>
 
       <!--
         Replaced by the launch file:
@@ -20,6 +21,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -30,6 +35,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -40,6 +49,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -50,6 +63,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -60,6 +77,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -70,6 +91,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -80,6 +105,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -90,6 +119,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -100,6 +133,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -110,6 +147,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -120,6 +161,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -130,6 +175,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -140,6 +189,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -150,6 +203,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -160,6 +217,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -170,6 +231,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -180,6 +245,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -190,6 +259,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -200,6 +273,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -210,6 +287,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -220,6 +301,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -230,6 +315,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
@@ -240,6 +329,10 @@
       <state_interface name="position"/>
       <state_interface name="velocity"/>
       <state_interface name="current"/>
+      <state_interface name="raw_position"/>
+      <state_interface name="raw_velocity"/>
+      <state_interface name="raw_current"/>
+      <state_interface name="joint_current"/>
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>

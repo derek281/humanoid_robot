@@ -60,7 +60,69 @@ from .perception_api import perception_status
 from .perception_api import perception_debug_frame, perception_debug_status
 from .distributed_data_policy import distributed_data_policy
 from app.position_action_state_api import get_position_action_execution_state, receive_position_action_state
+from .calibration_minimal_api import (
+    calibration_contract,
+    calibration_joint,
+    calibration_table,
+    validate_calibration_candidate,
+)
+from .calibration_mapping_api import (
+    update_joint_mapping,
+)
+from .calibration_calibrate_api import (
+    calibrate_joint_adjustment,
+)
 app = FastAPI(title='Humanoid Dashboard API', version='0.2.0')
+# Layer 09-10.13 minimal calibration API.
+#
+# NOTE:
+# This dashboard's current local FastAPI/Starlette environment has
+# previously failed to preserve all endpoints from a multi-route
+# APIRouter through include_router(). Direct app.add_api_route()
+# registration is the qualified compatibility path.
+app.add_api_route(
+    "/api/calibration/contract",
+    calibration_contract,
+    methods=["GET"],
+    tags=["calibration"],
+)
+
+app.add_api_route(
+    "/api/calibration/table",
+    calibration_table,
+    methods=["GET"],
+    tags=["calibration"],
+)
+
+app.add_api_route(
+    "/api/calibration/joints/{joint_name}",
+    calibration_joint,
+    methods=["GET"],
+    tags=["calibration"],
+)
+
+app.add_api_route(
+    "/api/calibration/validate",
+    validate_calibration_candidate,
+    methods=["POST"],
+    tags=["calibration"],
+)
+
+# Layer 09-10.14 CAN/ID mapping editing.
+app.add_api_route(
+    "/api/calibration/joints/{joint_name}/mapping",
+    update_joint_mapping,
+    methods=["PUT"],
+    tags=["calibration"],
+)
+
+# Layer 09-10.15 CALIBRATE adjustment calculation.
+app.add_api_route(
+    "/api/calibration/joints/{joint_name}/calibrate",
+    calibrate_joint_adjustment,
+    methods=["POST"],
+    tags=["calibration"],
+)
 app.add_api_route('/api/motions/position/cancel-action', cancel_position_action, methods=['POST'])
 install_api_error_handlers(app)
 install_api_error_handlers(app)
