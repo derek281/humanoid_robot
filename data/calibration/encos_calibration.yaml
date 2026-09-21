@@ -1,0 +1,227 @@
+# Humanoid Robot — authoritative ENCOS calibration database
+#
+# Layer 09-10 simplified calibration architecture.
+#
+# IMPORTANT:
+# - This file contains only persistent calibration configuration.
+# - Raw telemetry, current, torque and temperatures are NOT persisted here.
+# - null CAN/ID means the physical mapping has not yet been commissioned.
+# - null calibrated limits mean calibrated limits have not yet been set.
+# - direction=1 and adjust_rad=0.0 are neutral bootstrap values only.
+# - calibrated=false means the adjustment has not been accepted.
+#
+# Runtime transform, once the SystemInterface integration is implemented:
+#   q_calibrated = direction * q_raw + adjust_rad
+#   v_calibrated = direction * v_raw
+#
+# Velocity must NEVER receive adjust_rad.
+
+schema_version: 1
+
+joints:
+  left_hip_pitch_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  left_hip_roll_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  left_hip_yaw_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  left_knee_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  left_ankle_pitch_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  left_ankle_roll_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  right_hip_pitch_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  right_hip_roll_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  right_hip_yaw_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  right_knee_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  right_ankle_pitch_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  right_ankle_roll_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  waist_yaw_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  neck_yaw_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  neck_pitch_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  right_shoulder_pitch_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  right_shoulder_roll_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  right_shoulder_yaw_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  right_elbow_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  left_shoulder_pitch_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  left_shoulder_roll_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  left_shoulder_yaw_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
+
+  left_elbow_joint:
+    can_number: null
+    motor_id: null
+    direction: 1
+    adjust_rad: 0.0
+    calibrated_limit_min_rad: null
+    calibrated_limit_max_rad: null
+    calibrated: false
