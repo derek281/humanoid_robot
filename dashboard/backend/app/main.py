@@ -52,8 +52,6 @@ from fastapi.staticfiles import StaticFiles
 
 from . import database as db
 from . import motion_authoritative_view as motion_view
-from .calibration_state import calibration_state
-from .calibration_mode_coordinator import calibration_mode_coordinator
 from .operating_mode import operating_mode
 from .safety_state import safety_state
 from .physical_estop_status import physical_estop_status
@@ -1243,7 +1241,7 @@ async def software_stop_safety_bridge(
         if path == "/api/commands/stop":
 
             software_safety_bridge.mark_stop()
-            calibration_mode_coordinator.release_for_stop()
+            pass  # legacy calibration coordinator removed
             walking_execution_mode_owner.release_for_stop()
             action_execution_mode_owner.release_for_stop("software STOP")
 
@@ -1507,7 +1505,7 @@ async def dashboard_unified_motion_ownership():
     )
 
 
-    calibration_mode_coordinator.reconcile()
+    pass  # legacy calibration coordinator removed
 
 
     ownership=(
@@ -1531,22 +1529,6 @@ async def dashboard_unified_motion_ownership():
     }
 
 
-@app.get("/api/calibration/ownership")
-def dashboard_calibration_ownership_status():
-    """Read-only calibration ownership consistency status."""
-
-    return {
-        "mode":"simulation",
-        "physical_output":False,
-
-        **calibration_mode_coordinator.status(),
-
-        "warning":(
-            "calibration ownership is software/simulation "
-            "coordination only; physical motor output "
-            "remains disabled"
-        ),
-    }
 
 
 @app.get("/api/motions/walking-ownership")
@@ -1703,7 +1685,7 @@ async def dashboard_safety_supervisor():
         watchdog_sync
     )
 
-    calibration_mode_coordinator.reconcile()
+    pass  # legacy calibration coordinator removed
 
     result=(
         safety_supervisor_snapshot.snapshot()
@@ -1728,7 +1710,7 @@ async def dashboard_safety_readiness():
         watchdog_sync
     )
 
-    calibration_mode_coordinator.reconcile()
+    pass  # legacy calibration coordinator removed
 
     result=(
         safety_readiness_gate.status()
@@ -2242,129 +2224,14 @@ def robot_operating_mode():
     }
 
 
-@app.get("/api/calibration/status")
-def calibration_status():
-    """Return backend-enforced calibration state."""
-
-    return {
-        "mode": "simulation",
-        "physical_output": False,
-        **calibration_state.status(),
-        "warning": (
-            "software calibration state machine only; "
-            "no physical actuator output"
-        ),
-    }
-
-
-@app.post("/api/calibration/enter")
-def calibration_enter():
-    """Transition robot IDLE -> CALIBRATION -> READY."""
-
-    mode_result = operating_mode.enter_calibration()
-
-    if not mode_result["accepted"]:
-        raise HTTPException(
-            status_code=409,
-            detail=mode_result,
-        )
-
-    result = calibration_state.enter()
-
-    if not result["accepted"]:
-        operating_mode.leave_calibration()
-
-        raise HTTPException(
-            status_code=409,
-            detail=result,
-        )
-
-    return {
-        **result,
-        "robot_mode": operating_mode.status()["mode"],
-        "physical_output": False,
-    }
 
 
 
 
-@app.post("/api/calibration/select/{joint}")
-def calibration_select_joint(
-    joint: str,
-):
-    """Transition READY -> CALIBRATING."""
-
-    result = calibration_state.select_joint(
-        joint
-    )
-
-    if not result["accepted"]:
-
-        status_code = (
-            404
-            if "unknown joint" in result["reason"]
-            else 409
-        )
-
-        raise HTTPException(
-            status_code=status_code,
-            detail=result,
-        )
-
-    return {
-        **result,
-        "physical_output": False,
-    }
 
 
-@app.post("/api/calibration/exit")
-def calibration_exit():
-    """Reset calibration state without clearing FAULT/ESTOP."""
 
-    current = calibration_state.status()
 
-    selected_joint = (
-        current["selected_joint"]
-        if current["state"] == "CALIBRATING"
-        else None
-    )
-
-    reset_result = None
-
-    if selected_joint is not None:
-
-        reset_result = runtime.reset_calibration_joint(
-            selected_joint
-        )
-
-        if not reset_result["accepted"]:
-            raise HTTPException(
-                status_code=500,
-                detail={
-                    "accepted": False,
-                    "reason": (
-                        "failed to reset simulated "
-                        "calibration joint"
-                    ),
-                    "reset": reset_result,
-                },
-            )
-
-    result = calibration_state.exit()
-
-    mode_result = (
-        operating_mode.leave_calibration()
-    )
-
-    return {
-        **result,
-        "reset": reset_result,
-        "robot_mode":
-            operating_mode.status()["mode"],
-        "mode_transition":
-            mode_result,
-        "physical_output": False,
-    }
 
 
 
@@ -2602,33 +2469,6 @@ def get_motions_position_joint_limits():
     }
 
 
-@app.post("/api/calibration/command")
-def calibration(
-    c: CalibrationCommand,
-):
-    result = runtime.apply_calibration(
-        joint=c.joint,
-        q_des=c.q_des,
-        kp=c.kp,
-        kd=c.kd,
-        tau_ff=c.tau_ff,
-    )
-
-    if not result["accepted"]:
-        raise HTTPException(
-            status_code=400,
-            detail=result,
-        )
-
-    return {
-        **result,
-        "physical_output": False,
-        "command": c.model_dump(),
-        "warning": (
-            "simulation only; "
-            "no physical actuator output"
-        ),
-    }
 
 
 # ==============================================================

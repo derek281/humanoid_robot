@@ -298,30 +298,6 @@ export const api = {
 
   velocity: (vx: number, vy: number, wz: number, source: string) => request('/api/commands/velocity', { method: 'POST', body: JSON.stringify({ vx, vy, wz, source }) }),
   stop: () => request('/api/commands/stop', { method: 'POST' }),
-  calibrationStatus: () =>
-    request<CalibrationBackendStatus>(
-      '/api/calibration/status',
-    ),
-
-  calibrationEnter: () =>
-    request<CalibrationTransition>(
-      '/api/calibration/enter',
-      { method: 'POST' },
-    ),
-
-  calibrationSelect: (joint: string) =>
-    request<CalibrationTransition>(
-      `/api/calibration/select/${encodeURIComponent(joint)}`,
-      { method: 'POST' },
-    ),
-
-  calibrationExit: () =>
-    request<CalibrationTransition>(
-      '/api/calibration/exit',
-      { method: 'POST' },
-    ),
-
-  calibrationCommand: (command: { joint: string; q_des: number; kp: number; kd: number; tau_ff: number }) => request('/api/calibration/command', { method: 'POST', body: JSON.stringify(command) }),
 };
 
 export function telemetryWebSocket(onMessage: (t: Telemetry) => void): WebSocket {

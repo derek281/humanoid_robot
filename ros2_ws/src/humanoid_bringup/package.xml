@@ -71,7 +71,4 @@
   <exec_depend>humanoid_shutdown</exec_depend>
   <exec_depend>humanoid_motion_interfaces</exec_depend>
   <exec_depend>humanoid_motion_library</exec_depend>
-  <exec_depend>encos_calibration_runtime</exec_depend>
-  <exec_depend>encos_calibration_supervisor</exec_depend>
-  <exec_depend>encos_calibration_diagnostics</exec_depend>
 </package>
