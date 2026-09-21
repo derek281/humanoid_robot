@@ -382,6 +382,17 @@ def generate_launch_description():
         [
 
             DeclareLaunchArgument(
+                "enable_imu",
+                default_value="true",
+                description=(
+                    "Enable the common-stack IMU source in actual mode. "
+                    "For mode:=mujoco, common_enable_imu resolves this "
+                    "to false because MuJoCo ros2_control provides the "
+                    "canonical pelvis IMU."
+                ),
+            ),
+
+            DeclareLaunchArgument(
                 "mode",
                 default_value="mujoco",
                 choices=[
