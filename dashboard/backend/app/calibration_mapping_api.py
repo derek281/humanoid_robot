@@ -387,8 +387,32 @@ def _update_mapping_at_path(
 
         before = dict(record)
 
+        previous_mapping = (
+            record.get("can_number"),
+            record.get("motor_id"),
+        )
+
+        requested_mapping = (
+            can_number,
+            motor_id,
+        )
+
+        mapping_identity_changed = (
+            previous_mapping
+            != requested_mapping
+        )
+
         record["can_number"] = can_number
         record["motor_id"] = motor_id
+
+        # Adjustment/calibrated status belongs to the physical motor
+        # identity. Never carry an old motor zero across remap/clear.
+        #
+        # Direction and calibrated joint-space limits are joint/mechanism
+        # properties and remain unchanged here.
+        if mapping_identity_changed:
+            record["adjust_rad"] = 0.0
+            record["calibrated"] = False
 
         try:
             validate_calibration_data(
@@ -409,9 +433,37 @@ def _update_mapping_at_path(
             if before.get(key) != record.get(key)
         }
 
+        allowed_mapping_change_fields = {
+            "can_number",
+            "motor_id",
+        }
+
+        if mapping_identity_changed:
+            allowed_mapping_change_fields.update(
+                {
+                    "adjust_rad",
+                    "calibrated",
+                }
+            )
+
+            if (
+                record.get("adjust_rad") != 0.0
+                or record.get("calibrated") is not False
+            ):
+                raise HTTPException(
+                    status_code=500,
+                    detail={
+                        "code": (
+                            "MAPPING_IDENTITY_INVALIDATION_VIOLATION"
+                        ),
+                        "adjust_rad": record.get("adjust_rad"),
+                        "calibrated": record.get("calibrated"),
+                    },
+                )
+
         forbidden_changes = (
             changed_fields
-            - {"can_number", "motor_id"}
+            - allowed_mapping_change_fields
         )
 
         if forbidden_changes:

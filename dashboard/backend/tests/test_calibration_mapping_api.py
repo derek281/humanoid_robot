@@ -45,6 +45,28 @@ def _copy_database(
         AUTHORITATIVE.read_bytes()
     )
 
+    # LAYER_09_10_24_TEST_FIXTURE_NEUTRALIZATION
+    # Tests must not inherit commissioned production values.
+    import yaml as _fixture_yaml
+    _fixture_path = target
+    _fixture_data = _fixture_yaml.safe_load(
+        _fixture_path.read_text()
+    )
+    _fixture_joint = _fixture_data["joints"]["left_knee_joint"]
+    _fixture_joint["can_number"] = None
+    _fixture_joint["motor_id"] = None
+    _fixture_joint["direction"] = 1
+    _fixture_joint["adjust_rad"] = 0.0
+    _fixture_joint["calibrated_limit_min_rad"] = None
+    _fixture_joint["calibrated_limit_max_rad"] = None
+    _fixture_joint["calibrated"] = False
+    _fixture_path.write_text(
+        _fixture_yaml.safe_dump(
+            _fixture_data,
+            sort_keys=False,
+        )
+    )
+
     return target
 
 
@@ -295,3 +317,109 @@ def test_public_endpoint_uses_configured_database(
 
 def test_production_database_not_modified_by_tests() -> None:
     assert AUTHORITATIVE.is_file()
+
+
+def test_mapping_identity_change_invalidates_motor_specific_calibration(
+    tmp_path: Path,
+) -> None:
+    # Remap/clear must invalidate old motor-specific zero data.
+
+    import yaml
+
+    path = _copy_database(
+        tmp_path
+    )
+
+    _update_mapping_at_path(
+        path,
+        "left_knee_joint",
+        0,
+        7,
+    )
+
+    data = yaml.safe_load(
+        path.read_text()
+    )
+
+    record = data["joints"]["left_knee_joint"]
+
+    record["adjust_rad"] = 0.321
+    record["calibrated_limit_min_rad"] = 0.0
+    record["calibrated_limit_max_rad"] = 1.5
+    record["calibrated"] = True
+
+    path.write_text(
+        yaml.safe_dump(
+            data,
+            sort_keys=False,
+        )
+    )
+
+    _update_mapping_at_path(
+        path,
+        "left_knee_joint",
+        0,
+        8,
+    )
+
+    remapped = yaml.safe_load(
+        path.read_text()
+    )["joints"]["left_knee_joint"]
+
+    assert remapped["can_number"] == 0
+    assert remapped["motor_id"] == 8
+    assert remapped["adjust_rad"] == 0.0
+    assert remapped["calibrated"] is False
+
+    assert remapped["direction"] == 1
+    assert remapped["calibrated_limit_min_rad"] == 0.0
+    assert remapped["calibrated_limit_max_rad"] == 1.5
+
+    remapped["adjust_rad"] = 0.456
+    remapped["calibrated"] = True
+
+    remapped_data = yaml.safe_load(
+        path.read_text()
+    )
+    remapped_data["joints"]["left_knee_joint"] = remapped
+
+    path.write_text(
+        yaml.safe_dump(
+            remapped_data,
+            sort_keys=False,
+        )
+    )
+
+    _update_mapping_at_path(
+        path,
+        "left_knee_joint",
+        0,
+        8,
+    )
+
+    same = yaml.safe_load(
+        path.read_text()
+    )["joints"]["left_knee_joint"]
+
+    assert same["adjust_rad"] == 0.456
+    assert same["calibrated"] is True
+
+    _update_mapping_at_path(
+        path,
+        "left_knee_joint",
+        None,
+        None,
+    )
+
+    cleared = yaml.safe_load(
+        path.read_text()
+    )["joints"]["left_knee_joint"]
+
+    assert cleared["can_number"] is None
+    assert cleared["motor_id"] is None
+    assert cleared["adjust_rad"] == 0.0
+    assert cleared["calibrated"] is False
+
+    assert cleared["direction"] == 1
+    assert cleared["calibrated_limit_min_rad"] == 0.0
+    assert cleared["calibrated_limit_max_rad"] == 1.5
