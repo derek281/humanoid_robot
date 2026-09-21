@@ -1,6 +1,0 @@
-string session_id
----
-bool success
-string rollback_path
-string restored_sha256
-string message
