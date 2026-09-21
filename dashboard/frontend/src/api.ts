@@ -1,29 +1,7 @@
 import type { MotionAction, Pose, Telemetry } from './types';
 
 
-export type CalibrationBackendStatus = {
-  mode: string;
-  physical_output: boolean;
-  state: 'DISABLED' | 'READY' | 'CALIBRATING';
-  selected_joint: string | null;
-  command_allowed: boolean;
-  transition_count: number;
-  warning?: string;
-};
 
-export type CalibrationTransition = {
-  accepted: boolean;
-  previous_state: string;
-  state: 'DISABLED' | 'READY' | 'CALIBRATING';
-  selected_joint: string | null;
-  previous_joint?: string | null;
-  reason: string;
-  physical_output: boolean;
-  reset?: {
-    accepted: boolean;
-    reason: string;
-  } | null;
-};
 
 
 export type SafetyStatus = {
