@@ -266,54 +266,6 @@ export default function App(){
           {tab === 'Sensors' && (
             <div className="sensors-page-stack sensor-mission-control">
 
-          {/* LAYER 09-SENSOR.UI.02 SENSOR WORKSPACE HERO */}
-          <section className="sensor-studio-hero">
-            {/* LAYER 09-SENSOR.UI.04 DECORATIVE SENSOR ORBIT */}
-            <div className="sensor-hero-orbit" aria-hidden="true">
-              <span className="sensor-orbit-ring sensor-orbit-ring-a" />
-              <span className="sensor-orbit-ring sensor-orbit-ring-b" />
-              <span className="sensor-orbit-ring sensor-orbit-ring-c" />
-              <span className="sensor-orbit-core" />
-              <i className="sensor-orbit-sweep" />
-            </div>
-
-            <div className="sensor-studio-hero-copy">
-              <span className="sensor-studio-eyebrow">
-                PERCEPTION SYSTEM
-              </span>
-
-              <div className="sensor-studio-title-row">
-                <h2>
-                  Sensor Fusion Workspace
-                </h2>
-
-                <span className="sensor-studio-live-pill">
-                  LIVE TELEMETRY
-                </span>
-              </div>
-
-              <p>
-                LiDAR · Inertial · RGB-D · Acoustic perception
-              </p>
-            </div>
-
-            <div className="sensor-studio-summary">
-              <div>
-                <span>SENSOR GROUPS</span>
-                <strong>04</strong>
-              </div>
-
-              <div>
-                <span>TRANSPORT</span>
-                <strong>ROS 2</strong>
-              </div>
-
-              <div>
-                <span>MODE</span>
-                <strong>MONITOR</strong>
-              </div>
-            </div>
-          </section>
 
           {/* LAYER 09-SENSOR.UI.04 DEVICE RAIL */}
           <div className="sensor-device-rail">
