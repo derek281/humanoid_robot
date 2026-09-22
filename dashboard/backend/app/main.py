@@ -773,6 +773,40 @@ app.add_api_route('/api/motions/actions/stop', stop_saved_motion_action, methods
 from .robot_state_api import robot_state as _robot_state_endpoint_pass16h
 if not any((getattr(route, 'path', None) == '/api/robot/state' for route in app.routes)):
     app.add_api_route('/api/robot/state', _robot_state_endpoint_pass16h, methods=['GET'], name='robot_state')
+
+# ACTUAL_POSITION_CALIBRATION_API_V1
+# Jog commands reuse the validated 23-joint JTC POSITION path.
+from .calibration_actual_position_mode_api import (
+    get_actual_calibration_mode,
+    get_actual_motor_state,
+    jog_actual_joint_position,
+    set_actual_joint_zero,
+)
+
+app.add_api_route(
+    "/api/calibration/actual/runtime-mode",
+    get_actual_calibration_mode,
+    methods=["GET"],
+)
+
+app.add_api_route(
+    "/api/calibration/actual/motor-state",
+    get_actual_motor_state,
+    methods=["GET"],
+)
+
+app.add_api_route(
+    "/api/calibration/actual/joints/{joint_name}/jog",
+    jog_actual_joint_position,
+    methods=["POST"],
+)
+
+app.add_api_route(
+    "/api/calibration/actual/joints/{joint_name}/set-zero",
+    set_actual_joint_zero,
+    methods=["POST"],
+)
+
 if FRONTEND.exists():
     app.mount('/assets', StaticFiles(directory=FRONTEND / 'assets'), name='assets')
 
@@ -790,3 +824,31 @@ if not any((getattr(route, 'path', None) == '/api/robot/state' for route in app.
 from .robot_state_api import robot_state as _robot_state_endpoint_pass16f
 if not any((getattr(route, 'path', None) == '/api/robot/state' for route in app.routes)):
     app.add_api_route('/api/robot/state', _robot_state_endpoint_pass16f, methods=['GET'], name='robot_state')
+
+# CALIBRATION_DIRECTION_LIVE_API_V1
+# Persistent direction + passive live ENCOS feedback only.
+from .calibration_direction_live_api import (
+    get_live_calibration_motor,
+    get_live_calibration_motor_status,
+    set_calibration_direction,
+)
+
+app.add_api_route(
+    "/api/calibration/live-motor",
+    get_live_calibration_motor,
+    methods=["GET"],
+)
+
+app.add_api_route(
+    "/api/calibration/live-motor/status",
+    get_live_calibration_motor_status,
+    methods=["GET"],
+)
+
+app.add_api_route(
+    "/api/calibration/joints/{joint_name}/direction",
+    set_calibration_direction,
+    methods=["PUT"],
+)
+
+
