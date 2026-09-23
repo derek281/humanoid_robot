@@ -1487,8 +1487,37 @@ EncosSystemInterface::write(
       position_output_armed_ = false;
       RCLCPP_ERROR(
         logger,
-        "Full-23 POSITION output inhibited: ENCOS actuator fault for '%s'.",
-        info_.joints[ros_index].name.c_str());
+        "Full-23 POSITION output inhibited: ENCOS actuator fault for '%s': "
+        "raw_fault=%u "
+        "fault_active=%d "
+        "fault_latched=%d "
+        "feedback_valid=%d "
+        "feedback_fresh=%d "
+        "communication_online=%d "
+        "command_fresh=%d "
+        "feedback_age_s=%.6f "
+        "command_age_s=%.6f "
+        "timeout_count=%llu "
+        "invalid_frame_count=%llu "
+        "enabled=%d "
+        "control_mode=%d.",
+        info_.joints[ros_index].name.c_str(),
+        static_cast<unsigned>(state.raw_fault),
+        state.fault_active ? 1 : 0,
+        state.fault_latched ? 1 : 0,
+        state.feedback_valid ? 1 : 0,
+        state.feedback_fresh ? 1 : 0,
+        state.communication_online ? 1 : 0,
+        state.command_fresh ? 1 : 0,
+        state.feedback_age_s,
+        state.command_age_s,
+        static_cast<unsigned long long>(
+          state.timeout_count),
+        static_cast<unsigned long long>(
+          state.invalid_frame_count),
+        state.enabled ? 1 : 0,
+        static_cast<int>(
+          state.control_mode));
       return hardware_interface::return_type::ERROR;
     }
 
