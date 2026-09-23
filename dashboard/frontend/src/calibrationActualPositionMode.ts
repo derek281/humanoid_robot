@@ -146,7 +146,7 @@ function ensureStyles(): void {
   const style = document.createElement('style');
   style.id = STYLE_ID;
   style.textContent = `
-.actual-cal-mode { margin:12px 0; padding:11px 13px; border:1px solid #2b5571; border-radius:8px; background:rgba(7,24,37,.82); color:#ccecff; font-size:11px; line-height:1.5; }
+.actual-cal-mode { grid-column:1 / -1; display:flex; align-items:center; min-height:34px; margin:0; padding:7px 11px; border:1px solid #2b5571; border-radius:8px; background:rgba(7,24,37,.82); color:#ccecff; font-size:10px; font-weight:700; line-height:1.35; }
 .actual-cal-mode.actual { border-color:rgba(70,205,147,.45); color:#81dfb6; }
 .actual-cal-mode.mujoco { border-color:rgba(71,158,213,.45); color:#9edaff; }
 .actual-cal-mode.unknown { border-color:rgba(255,193,73,.40); color:#e8bf69; }

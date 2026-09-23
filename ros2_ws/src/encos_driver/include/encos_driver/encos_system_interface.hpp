@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -33,6 +34,17 @@ public:
 
   std::vector<hardware_interface::CommandInterface>
   export_command_interfaces() override;
+
+  // FULL23_CONTROLLER_ACTIVATION_GATE_API
+  // Arm ENCOS POSITION output only after the 23-joint JTC
+  // owns all 23 POSITION command interfaces.
+  hardware_interface::return_type prepare_command_mode_switch(
+    const std::vector<std::string> & start_interfaces,
+    const std::vector<std::string> & stop_interfaces) override;
+
+  hardware_interface::return_type perform_command_mode_switch(
+    const std::vector<std::string> & start_interfaces,
+    const std::vector<std::string> & stop_interfaces) override;
 
   hardware_interface::CallbackReturn on_activate(
     const rclcpp_lifecycle::State & previous_state) override;
@@ -86,6 +98,14 @@ private:
   std::vector<double> motor_temperature_state_;
   std::vector<double> mos_temperature_state_;
   std::vector<double> position_command_;
+
+  // FULL23_POSITION_WRITE_STATE
+  // Normal robot motion remains JTC POSITION control.
+  std::uint64_t command_sequence_{0U};
+  bool position_output_armed_{false};
+
+  // FULL23_CONTROLLER_ACTIVATION_GATE_STATE
+  std::atomic<bool> position_command_mode_active_{false};
 
   bool active_{false};
 
