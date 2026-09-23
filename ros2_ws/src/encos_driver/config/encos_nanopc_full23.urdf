@@ -28,7 +28,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="left_hip_roll_joint">
       <command_interface name="position"/>
@@ -42,7 +48,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="left_hip_yaw_joint">
       <command_interface name="position"/>
@@ -56,7 +68,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="left_knee_joint">
       <command_interface name="position"/>
@@ -70,7 +88,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="left_ankle_pitch_joint">
       <command_interface name="position"/>
@@ -84,7 +108,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="left_ankle_roll_joint">
       <command_interface name="position"/>
@@ -98,7 +128,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="right_hip_pitch_joint">
       <command_interface name="position"/>
@@ -112,7 +148,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="right_hip_roll_joint">
       <command_interface name="position"/>
@@ -126,7 +168,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="right_hip_yaw_joint">
       <command_interface name="position"/>
@@ -140,7 +188,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="right_knee_joint">
       <command_interface name="position"/>
@@ -154,7 +208,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="right_ankle_pitch_joint">
       <command_interface name="position"/>
@@ -168,7 +228,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="right_ankle_roll_joint">
       <command_interface name="position"/>
@@ -182,7 +248,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="waist_yaw_joint">
       <command_interface name="position"/>
@@ -196,7 +268,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="neck_yaw_joint">
       <command_interface name="position"/>
@@ -210,7 +288,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="neck_pitch_joint">
       <command_interface name="position"/>
@@ -224,7 +308,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="right_shoulder_pitch_joint">
       <command_interface name="position"/>
@@ -238,7 +328,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="right_shoulder_roll_joint">
       <command_interface name="position"/>
@@ -252,7 +348,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="right_shoulder_yaw_joint">
       <command_interface name="position"/>
@@ -266,7 +368,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="right_elbow_joint">
       <command_interface name="position"/>
@@ -280,7 +388,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="left_shoulder_pitch_joint">
       <command_interface name="position"/>
@@ -294,7 +408,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="left_shoulder_roll_joint">
       <command_interface name="position"/>
@@ -308,7 +428,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="left_shoulder_yaw_joint">
       <command_interface name="position"/>
@@ -322,7 +448,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
     <joint name="left_elbow_joint">
       <command_interface name="position"/>
@@ -336,7 +468,13 @@
       <state_interface name="estimated_torque"/>
       <state_interface name="motor_temperature"/>
       <state_interface name="mos_temperature"/>
-</joint>
+      <state_interface name="can_number"/>
+      <state_interface name="motor_id"/>
+      <state_interface name="feedback_age"/>
+      <state_interface name="feedback_fresh"/>
+      <state_interface name="communication_online"/>
+      <state_interface name="raw_fault"/>
+    </joint>
 
   </ros2_control>
 

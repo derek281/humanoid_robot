@@ -29,8 +29,8 @@ from .calibration_atomic_writer import (
 from .calibration_yaml_validator import (
     validate_calibration_data,
 )
-from .encos_can_observer import (
-    encos_can_observer,
+from .encos_decoded_ros_state_observer import (
+    encos_decoded_state_observer,
 )
 
 
@@ -252,7 +252,7 @@ def get_live_calibration_motor(
             ),
         )
 
-    return encos_can_observer.get(
+    return encos_decoded_state_observer.get(
         can_number=can_number,
         motor_id=motor_id,
     )
@@ -261,7 +261,7 @@ def get_live_calibration_motor(
 def get_live_calibration_motor_status() -> Dict[str, Any]:
     return {
         "ok": True,
-        **encos_can_observer.status(),
+        **encos_decoded_state_observer.status(),
         "read_only": True,
         "can_transmit": False,
         "encos_query_sent": False,

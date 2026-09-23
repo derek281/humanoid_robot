@@ -587,6 +587,11 @@ void DriverCore::update_feedback(std::size_t i, const protocol::DecodedFeedback 
   m.state.rx_count++;
   if (f.message_type == protocol::MessageType::type1) {
     const auto & x = std::get<protocol::Type1Feedback>(f.payload);
+    // Preserve true motor-side feedback for hardware calibration.
+    // ROS position/velocity remain calibrated control coordinates.
+    m.state.raw_position_rad = x.position_rad;
+    m.state.raw_velocity_rad_s = x.velocity_rad_s;
+
     m.state.position_rad = static_cast<double>(cfg.direction) * x.position_rad + cfg.position_offset_rad;
     m.state.velocity_rad_s = static_cast<double>(cfg.direction) * x.velocity_rad_s;
     m.state.current_a = x.phase_current_a;
@@ -653,6 +658,7 @@ void DriverCore::update_feedback(std::size_t i, const protocol::DecodedFeedback 
         const auto calibrated_raw = static_cast<std::int16_t>(raw_u16);
         const double calibrated_deg = static_cast<double>(calibrated_raw) / 100.0;
         const double motor_pos_rad = calibrated_deg * kPi / 180.0;
+        m.state.raw_position_rad = motor_pos_rad;
         m.state.position_rad = static_cast<double>(cfg.direction) * motor_pos_rad + cfg.position_offset_rad;
         m.have_position_feedback = true;
         m.last_position_feedback_ns = now;
