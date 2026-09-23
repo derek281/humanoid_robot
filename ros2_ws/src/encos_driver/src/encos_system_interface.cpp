@@ -613,6 +613,22 @@ EncosSystemInterface::on_init(
   const double nan =
     std::numeric_limits<double>::quiet_NaN();
 
+  raw_position_state_.assign(kExpectedActuatedJointCount, nan);
+
+  raw_velocity_state_.assign(kExpectedActuatedJointCount, nan);
+
+  can_number_state_.assign(kExpectedActuatedJointCount, nan);
+
+  motor_id_state_.assign(kExpectedActuatedJointCount, nan);
+
+  feedback_age_state_.assign(kExpectedActuatedJointCount, nan);
+
+  feedback_fresh_state_.assign(kExpectedActuatedJointCount, 0.0);
+
+  communication_online_state_.assign(kExpectedActuatedJointCount, 0.0);
+
+  raw_fault_state_.assign(kExpectedActuatedJointCount, nan);
+
   position_state_.assign(
     kExpectedActuatedJointCount,
     nan);
@@ -641,7 +657,48 @@ EncosSystemInterface::on_init(
     kExpectedActuatedJointCount,
     nan);
 
-  core_.reset();
+
+
+  // DASHBOARD_LOGICAL_ENCOS_ADDRESS_STATE
+
+  // Logical CAN number + motor ID only. Linux can/vcan names stay private.
+
+  for (std::size_t ros_index = 0; ros_index < ros_to_driver_index_.size(); ++ros_index)
+
+  {
+
+    const std::size_t driver_index = ros_to_driver_index_[ros_index];
+
+
+    if (driver_index >= driver_config_.joints.size())
+
+    {
+
+      RCLCPP_ERROR(
+
+        logger,
+
+        "Decoded ENCOS address metadata index out of range.");
+
+      return hardware_interface::CallbackReturn::ERROR;
+
+    }
+
+
+    const auto & config = driver_config_.joints[driver_index];
+
+
+    can_number_state_[ros_index] =
+
+      static_cast<double>(config.bus_index);
+
+
+    motor_id_state_[ros_index] =
+
+      static_cast<double>(config.actuator_id);
+
+  }
+core_.reset();
   active_ = false;
 
   RCLCPP_INFO(
@@ -728,6 +785,36 @@ EncosSystemInterface::export_state_interfaces()
       info_.joints[i].name,
       hardware_interface::HW_IF_VELOCITY,
       &velocity_state_[i]);
+    interfaces.emplace_back(
+      info_.joints[i].name,
+      "can_number",
+      &can_number_state_[i]);
+
+    interfaces.emplace_back(
+      info_.joints[i].name,
+      "motor_id",
+      &motor_id_state_[i]);
+
+    interfaces.emplace_back(
+      info_.joints[i].name,
+      "feedback_age",
+      &feedback_age_state_[i]);
+
+    interfaces.emplace_back(
+      info_.joints[i].name,
+      "feedback_fresh",
+      &feedback_fresh_state_[i]);
+
+    interfaces.emplace_back(
+      info_.joints[i].name,
+      "communication_online",
+      &communication_online_state_[i]);
+
+    interfaces.emplace_back(
+      info_.joints[i].name,
+      "raw_fault",
+      &raw_fault_state_[i]);
+
 
     interfaces.emplace_back(
       info_.joints[i].name,
@@ -971,6 +1058,20 @@ EncosSystemInterface::read(
     const auto & state =
       states[driver_index];
 
+    // DASHBOARD_DECODED_ENCOS_RUNTIME_STATE
+    feedback_age_state_[ros_index] =
+      state.feedback_age_s;
+
+    feedback_fresh_state_[ros_index] =
+      state.feedback_fresh ? 1.0 : 0.0;
+
+    communication_online_state_[ros_index] =
+      state.communication_online ? 1.0 : 0.0;
+
+    raw_fault_state_[ros_index] =
+      static_cast<double>(state.raw_fault);
+
+
     if (
       state.feedback_valid &&
       state.feedback_fresh &&
@@ -978,6 +1079,9 @@ EncosSystemInterface::read(
       std::isfinite(state.position_rad) &&
       std::isfinite(state.velocity_rad_s))
     {
+      raw_position_state_[ros_index] = state.raw_position_rad;
+      raw_velocity_state_[ros_index] = state.raw_velocity_rad_s;
+
       position_state_[ros_index] =
         state.position_rad;
       raw_position_[ros_index] = position_state_[ros_index];
@@ -1032,6 +1136,9 @@ EncosSystemInterface::read(
     }
     else
     {
+      raw_position_state_[ros_index] = nan;
+      raw_velocity_state_[ros_index] = nan;
+
       position_state_[ros_index] = nan;
       raw_position_[ros_index] = position_state_[ros_index];
       // Layer 09-10.12 calibrated position: q = direction*q_raw + adjust.

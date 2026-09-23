@@ -28,7 +28,7 @@ joints:
     can_number: 0
     motor_id: 5
     direction: 1
-    adjust_rad: 0.0
+    adjust_rad: -4.897710477578569
     calibrated_limit_min_rad: 0.0
     calibrated_limit_max_rad: 1.5
     calibrated: true

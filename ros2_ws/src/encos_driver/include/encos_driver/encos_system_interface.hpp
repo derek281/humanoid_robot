@@ -56,6 +56,25 @@ private:
 
   std::vector<std::size_t> ros_to_driver_index_;
 
+  // Transport-independent decoded ENCOS calibration state.
+
+  std::vector<double> raw_position_state_;
+
+  std::vector<double> raw_velocity_state_;
+
+  std::vector<double> can_number_state_;
+
+  std::vector<double> motor_id_state_;
+
+  std::vector<double> feedback_age_state_;
+
+  std::vector<double> feedback_fresh_state_;
+
+  std::vector<double> communication_online_state_;
+
+  std::vector<double> raw_fault_state_;
+
+
   std::vector<double> position_state_;
   std::vector<double> velocity_state_;
 

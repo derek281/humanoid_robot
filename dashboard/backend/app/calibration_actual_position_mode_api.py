@@ -33,7 +33,7 @@ from .calibration_direction_live_api import (
     DirectionUpdateRequest,
     set_calibration_direction,
 )
-from .encos_can_observer import encos_can_observer
+from .encos_decoded_ros_state_observer import encos_decoded_state_observer
 from .position_pose_execution_api import (
     POSITION_COMMAND_JOINTS,
     PositionPoseExecuteRequest,
@@ -158,7 +158,7 @@ def _require_mapping(
 
 
 def _fresh_state(can_number: int, motor_id: int) -> dict:
-    state = encos_can_observer.get(can_number, motor_id)
+    state = encos_decoded_state_observer.get(can_number, motor_id)
 
     if not state.get("available"):
         raise HTTPException(
@@ -304,7 +304,7 @@ async def get_actual_calibration_mode(
     can_number: int | None = None,
     motor_id: int | None = None,
 ) -> dict:
-    status = encos_can_observer.status()
+    status = encos_decoded_state_observer.status()
 
     explicit = os.getenv(
         "HUMANOID_RUNTIME_MODE", ""
@@ -323,7 +323,7 @@ async def get_actual_calibration_mode(
     if can_number is not None and motor_id is not None:
         try:
             selected_fresh = bool(
-                encos_can_observer.get(
+                encos_decoded_state_observer.get(
                     int(can_number),
                     int(motor_id),
                 ).get("fresh")
@@ -364,7 +364,7 @@ async def get_actual_motor_state(
     motor_id: int,
 ) -> dict:
     _validate_address(can_number, motor_id)
-    return encos_can_observer.get(can_number, motor_id)
+    return encos_decoded_state_observer.get(can_number, motor_id)
 
 
 async def jog_actual_joint_position(
@@ -424,6 +424,38 @@ async def jog_actual_joint_position(
         request.can_number,
         request.motor_id,
     )
+
+    # The decoded runtime address must resolve to the same ROS joint
+    # that the operator selected. This prevents a calibration database
+    # mapping mismatch from jogging a different physical actuator.
+    runtime_joint = state.get(
+        "joint_name"
+    )
+
+    if runtime_joint != joint_name:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code":
+                    "RUNTIME_ADDRESS_JOINT_MISMATCH",
+
+                "selected_joint":
+                    joint_name,
+
+                "runtime_joint":
+                    runtime_joint,
+
+                "can_number":
+                    request.can_number,
+
+                "motor_id":
+                    request.motor_id,
+
+                "message":
+                    "Selected logical CAN/ID resolves to a different "
+                    "joint in the active ENCOS ros2_control backend.",
+            },
+        )
 
     direction = int(record.get("direction", 1))
     adjust = float(record.get("adjust_rad", 0.0))
@@ -527,6 +559,38 @@ async def set_actual_joint_zero(
         request.can_number,
         request.motor_id,
     )
+
+    # The decoded runtime address must resolve to the same ROS joint
+    # that the operator selected. This prevents a calibration database
+    # mapping mismatch from jogging a different physical actuator.
+    runtime_joint = state.get(
+        "joint_name"
+    )
+
+    if runtime_joint != joint_name:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code":
+                    "RUNTIME_ADDRESS_JOINT_MISMATCH",
+
+                "selected_joint":
+                    joint_name,
+
+                "runtime_joint":
+                    runtime_joint,
+
+                "can_number":
+                    request.can_number,
+
+                "motor_id":
+                    request.motor_id,
+
+                "message":
+                    "Selected logical CAN/ID resolves to a different "
+                    "joint in the active ENCOS ros2_control backend.",
+            },
+        )
 
     raw_position = float(state["raw_position_rad"])
 

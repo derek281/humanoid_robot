@@ -27,7 +27,6 @@ type MotorStateResponse = {
   available: boolean;
   fresh: boolean;
   can_number: number;
-  can_interface?: string | null;
   motor_id: number;
   raw_position_rad?: number | null;
   raw_velocity_rad_s?: number | null;
@@ -219,11 +218,13 @@ function ensureLivePanel(card: HTMLElement): HTMLElement {
       <div class="actual-cal-value"><span>Communication</span><strong data-raw-com>WAITING</strong></div>
       <div class="actual-cal-value"><span>Motor temperature</span><strong data-motor-temp>—</strong></div>
       <div class="actual-cal-value"><span>MOS temperature</span><strong data-mos-temp>—</strong></div>
-      <div class="actual-cal-value"><span>CAN interface</span><strong data-can-if>—</strong></div>
+      <div class="actual-cal-value"><span>State source</span><strong data-state-source>—</strong></div>
       <div class="actual-cal-value"><span>Feedback age</span><strong data-age>—</strong></div>
     </div>
     <div class="actual-cal-note">
-      CAN port + ID identify the motor. Direction belongs to
+      CAN number + Motor ID are logical motor identity only.
+      Dashboard reads decoded ROS state; Linux CAN/VCAN transport is owned
+      by the NanoPC ENCOS backend. Direction belongs to
       02 · Calibrator Adjustment.
     </div>
   `;
@@ -375,7 +376,7 @@ async function updateMotor(controls: MappingControls): Promise<void> {
     setText(panel, '[data-raw-cur]', `${fmt(data.raw_current_a, 3)} A`);
     setText(panel, '[data-motor-temp]', `${fmt(data.motor_temperature_c, 1)} °C`);
     setText(panel, '[data-mos-temp]', `${fmt(data.mos_temperature_c, 1)} °C`);
-    setText(panel, '[data-can-if]', data.can_interface ?? '—');
+    setText(panel, '[data-state-source]', 'ROS decoded');
     setText(
       panel,
       '[data-age]',

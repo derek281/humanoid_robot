@@ -100,6 +100,11 @@ struct MotorState
   bool fault_active{false};
   bool fault_latched{false};
   std::uint8_t raw_fault{0};
+
+  // True decoded ENCOS motor-side state before ROS calibration transform.
+  double raw_position_rad{0.0};
+  double raw_velocity_rad_s{0.0};
+
   double position_rad{0.0};
   double velocity_rad_s{0.0};
   double current_a{0.0};
