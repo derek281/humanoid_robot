@@ -398,7 +398,7 @@ setsid ros2 run \
 setsid ros2 launch \
   humanoid_compute \
   nanopc_t6_compute.launch.py \
-  mode:=real &
+  mode:=actual &
 
 
 # ============================================================

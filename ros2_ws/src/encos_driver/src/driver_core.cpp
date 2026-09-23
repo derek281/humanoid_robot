@@ -746,8 +746,20 @@ void DriverCore::refresh_ages(std::uint64_t now)
   const bool boot_done = now >= started_ns_ + static_cast<std::uint64_t>(config_.boot_delay_ms) * 1000000ULL;
   bool system_fault_stop = false;
   for (auto & m : motors_) {
-    m.state.feedback_age_s = m.last_feedback_ns ? static_cast<double>(now - m.last_feedback_ns) / 1e9 : 1e9;
-    m.state.command_age_s = m.last_command_ns ? static_cast<double>(now - m.last_command_ns) / 1e9 : 1e9;
+    m.state.feedback_age_s =
+      m.last_feedback_ns
+      ? static_cast<double>(
+          now >= m.last_feedback_ns
+          ? now - m.last_feedback_ns
+          : 0ULL) / 1e9
+      : 1e9;
+    m.state.command_age_s =
+      m.last_command_ns
+      ? static_cast<double>(
+          now >= m.last_command_ns
+          ? now - m.last_command_ns
+          : 0ULL) / 1e9
+      : 1e9;
     m.state.feedback_fresh = m.state.feedback_valid && m.state.feedback_age_s <= fb_timeout;
     m.state.command_fresh = m.command.valid && m.state.command_age_s <= cmd_timeout;
     m.state.communication_online = m.last_feedback_ns != 0 && m.state.feedback_age_s <= communication_timeout;
@@ -830,8 +842,31 @@ void DriverCore::bus_loop(std::size_t bi) noexcept
           auto & m = motors_[ji];
           enabled = m.state.enabled;
           cmd = m.command;
-          const bool fresh = m.last_command_ns && now - m.last_command_ns <= static_cast<std::uint64_t>(config_.command_timeout_ms) * 1000000ULL;
-          const bool fb_fresh = m.last_feedback_ns && now - m.last_feedback_ns <= static_cast<std::uint64_t>(config_.feedback_timeout_ms) * 1000000ULL;
+          const auto command_timeout_ns =
+            static_cast<std::uint64_t>(
+              config_.command_timeout_ms) * 1000000ULL;
+
+          const auto feedback_timeout_ns =
+            static_cast<std::uint64_t>(
+              config_.feedback_timeout_ms) * 1000000ULL;
+
+          // A command/feedback timestamp may be updated by another
+          // thread after this bus cycle captured 'now'.  In that case
+          // timestamp > now means NEWER data, not stale data.  Never
+          // subtract unsigned timestamps until their ordering is known.
+          const bool fresh =
+            m.last_command_ns != 0U &&
+            (
+              m.last_command_ns >= now ||
+              now - m.last_command_ns <= command_timeout_ns
+            );
+
+          const bool fb_fresh =
+            m.last_feedback_ns != 0U &&
+            (
+              m.last_feedback_ns >= now ||
+              now - m.last_feedback_ns <= feedback_timeout_ns
+            );
           if (enabled && (!safety_permit_.load() || !power_permit_.load())) {
             enabled = false;
           } else if (enabled && (!fresh || !fb_fresh || m.state.fault_active)) {

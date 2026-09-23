@@ -215,14 +215,14 @@ def make_type1_feedback(
     can_id: int,
 ) -> bytes:
 
-    position_rad = float(can_id)
+    position_rad = 0.0
     velocity_rad_s = 0.0
 
-    temperature_c = float(2 * can_id)
+    temperature_c = 25.0
 
     position_raw = encode_position(position_rad)
     speed_raw = encode_speed(velocity_rad_s)
-    current_a = float(can_id) / 2.0
+    current_a = 0.0
     current_raw = encode_current(current_a)
 
     motor_temp_raw = encode_temperature(temperature_c)
@@ -294,9 +294,9 @@ def print_contract() -> None:
     print("-" * 72)
 
     for motor in MOTORS:
-        position = float(motor.can_id)
-        current = float(motor.can_id) / 2.0
-        temperature = float(2 * motor.can_id)
+        position = 0.0
+        current = 0.0
+        temperature = 25.0
 
         print(
             f"{motor.interface:<8}"
