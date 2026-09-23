@@ -148,8 +148,32 @@ bool DriverCore::validate_command(std::size_t i, const MotorCommand & c, std::st
     error = "non-finite command";
     return false;
   }
-  if ((c.mode == ControlMode::position || c.mode == ControlMode::hybrid) &&
-      (c.position_rad < cfg.position_min_rad || c.position_rad > cfg.position_max_rad)) {
+  // RAW_POSITION_CALIBRATION_VALIDATION
+  //
+  // During direction/zero discovery, position_rad may intentionally be
+  // expressed in motor coordinates. Only POSITION mode may use this.
+  // Normal JTC commands remain calibrated joint coordinates.
+  if (c.position_is_raw && c.mode != ControlMode::position) {
+    error = "raw motor position is valid only in position mode";
+    return false;
+  }
+
+  if (c.mode == ControlMode::position && c.position_is_raw) {
+    constexpr double kRawPositionMinRad = -12.5;
+    constexpr double kRawPositionMaxRad = 12.5;
+
+    if (
+      c.position_rad < kRawPositionMinRad ||
+      c.position_rad > kRawPositionMaxRad)
+    {
+      error = "raw motor position outside ENCOS calibration window";
+      return false;
+    }
+  } else if (
+    (c.mode == ControlMode::position || c.mode == ControlMode::hybrid) &&
+    (c.position_rad < cfg.position_min_rad ||
+     c.position_rad > cfg.position_max_rad))
+  {
     error = "position outside joint software limit";
     return false;
   }
@@ -224,7 +248,36 @@ bool DriverCore::can_enable(std::size_t i, std::string & reason) const
   }
   if (m.state.fault_active || m.state.fault_latched) { reason = "actuator fault active or latched"; return false; }
   const auto & cfg = config_.joints[i];
-  if (m.state.position_rad < cfg.position_min_rad || m.state.position_rad > cfg.position_max_rad) { reason = "measured position outside software limit"; return false; }
+
+  // RAW_POSITION_CALIBRATION_ENABLE
+  //
+  // Raw calibration must not depend on direction/zero that are being
+  // discovered. Existing safety permit, power permit, fresh feedback and
+  // fault checks above remain mandatory.
+  const bool raw_position_calibration =
+    m.command.valid &&
+    m.command.mode == ControlMode::position &&
+    m.command.position_is_raw;
+
+  if (raw_position_calibration) {
+    constexpr double kRawPositionMinRad = -12.5;
+    constexpr double kRawPositionMaxRad = 12.5;
+
+    if (
+      !std::isfinite(m.state.raw_position_rad) ||
+      m.state.raw_position_rad < kRawPositionMinRad ||
+      m.state.raw_position_rad > kRawPositionMaxRad)
+    {
+      reason = "raw motor position unavailable/outside calibration window";
+      return false;
+    }
+  } else if (
+    m.state.position_rad < cfg.position_min_rad ||
+    m.state.position_rad > cfg.position_max_rad)
+  {
+    reason = "measured position outside software limit";
+    return false;
+  }
   return true;
 }
 
@@ -414,7 +467,14 @@ std::uint64_t DriverCore::monotonic_now_ns() const
 protocol::EncodeResult DriverCore::encode_command(std::size_t i, const MotorCommand & c) const
 {
   const auto & j = config_.joints[i];
-  const double motor_pos = static_cast<double>(j.direction) * (c.position_rad - j.position_offset_rad);
+  // RAW_POSITION_CALIBRATION_ENCODING
+  // Normal: q_raw = direction * (q_joint - offset)
+  // Calibration: q_raw is supplied directly.
+  const double motor_pos =
+    (c.mode == ControlMode::position && c.position_is_raw) ?
+    c.position_rad :
+    static_cast<double>(j.direction) *
+    (c.position_rad - j.position_offset_rad);
   const double motor_vel = static_cast<double>(j.direction) * c.velocity_rad_s;
   const double motor_effort = static_cast<double>(j.direction) * c.effort;
   const auto ack = protocol::AckType::type1;

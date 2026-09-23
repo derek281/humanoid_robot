@@ -198,3 +198,61 @@
     width: 100%;
   }
 }
+
+
+/* Calibration compact three-card workflow — 2026-09-23 */
+.selected-cal-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 10px;
+}
+.selected-cal-grid > .actual-cal-mode {
+  grid-column: 1 / -1 !important;
+  width: 100%;
+  min-height: 34px !important;
+  margin: 0 !important;
+  padding: 7px 11px !important;
+}
+.selected-cal-card {
+  min-width: 0;
+  height: 100%;
+  padding: 12px;
+  gap: 9px;
+}
+.selected-cal-card .actual-cal-live,
+.selected-cal-card .actual-cal-adjuster {
+  margin-top: 8px;
+  padding: 9px;
+  gap: 8px;
+}
+.selected-cal-card .actual-cal-grid,
+.selected-cal-card .actual-cal-fields,
+.selected-cal-card .actual-cal-jog,
+.selected-cal-card .actual-cal-command {
+  gap: 6px;
+}
+.selected-cal-card .actual-cal-value,
+.selected-cal-card .actual-cal-command > div {
+  padding: 6px 7px;
+}
+@media (max-width: 1120px) {
+  .selected-cal-grid { grid-template-columns: 1fr; }
+  .selected-cal-grid > .actual-cal-mode { grid-column: 1; }
+}
+
+/* FINAL selected-joint panel matching reference design */
+.calibration-final-workspace .selected-cal-panel { gap:10px; padding:12px; }
+.calibration-final-workspace .selected-cal-header { align-items:center; }
+.calibration-final-workspace .selected-cal-kicker { color:#c8d5df; font-size:12px; letter-spacing:.04em; }
+.calibration-final-workspace .selected-cal-header h3 { color:#42d0ff; font-size:20px; }
+.calibration-final-workspace .selected-cal-header p { display:none; }
+.calibration-final-workspace .selected-cal-summary { grid-template-columns:repeat(3,auto); min-width:0; gap:6px; }
+.calibration-final-workspace .selected-cal-summary span { min-width:88px; padding:7px 9px; border:1px solid rgba(86,199,255,.18); border-radius:8px; background:rgba(8,20,30,.55); }
+.calibration-final-workspace .selected-cal-grid { grid-template-columns:1.12fr 1fr .82fr; gap:10px; }
+.calibration-final-workspace .selected-cal-card { padding:10px; border-color:rgba(45,145,202,.42); background:rgba(6,20,31,.34); }
+.calibration-final-workspace .selected-cal-card h4 { color:#dce8f0; font-size:12px; }
+.calibration-final-workspace .selected-cal-card h4::first-letter { color:#56c7ff; }
+.calibration-final-workspace .selected-cal-card p { font-size:9px; }
+.calibration-final-workspace .selected-cal-footer { display:none; }
+.calibration-final-workspace .actual-cal-mode { grid-column:1 / -1!important; min-height:0!important; padding:6px 9px!important; border-radius:7px!important; font-size:9px!important; }
+@media(max-width:1250px){.calibration-final-workspace .selected-cal-grid{grid-template-columns:1fr}.calibration-final-workspace .selected-cal-summary{grid-template-columns:1fr}}

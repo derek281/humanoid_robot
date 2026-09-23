@@ -710,8 +710,8 @@ core_.reset();
 
   RCLCPP_WARN(
     logger,
-    "ENCOS write path is intentionally command-INHIBITED "
-    "for Layer 09-10.60E.05A.");
+    "ENCOS full-23 POSITION writer installed; output remains unarmed "
+    "until all 23 bumpless references and fresh feedback are available.");
 
 
   const auto calibration_file_it =
@@ -902,6 +902,151 @@ EncosSystemInterface::export_command_interfaces()
 }
 
 
+// FULL23_CONTROLLER_ACTIVATION_GATE_IMPL
+hardware_interface::return_type
+EncosSystemInterface::prepare_command_mode_switch(
+  const std::vector<std::string> & start_interfaces,
+  const std::vector<std::string> & stop_interfaces)
+{
+  const auto logger =
+    rclcpp::get_logger("EncosSystemInterface");
+
+  const auto count_our_position_interfaces =
+    [this](const std::vector<std::string> & interfaces)
+    {
+      std::size_t count = 0U;
+
+      for (const auto & interface_name : interfaces)
+      {
+        for (const auto & joint : info_.joints)
+        {
+          if (
+            interface_name ==
+            joint.name + "/" + hardware_interface::HW_IF_POSITION)
+          {
+            ++count;
+            break;
+          }
+        }
+      }
+
+      return count;
+    };
+
+  const std::size_t start_count =
+    count_our_position_interfaces(start_interfaces);
+
+  const std::size_t stop_count =
+    count_our_position_interfaces(stop_interfaces);
+
+  if (
+    start_count != 0U &&
+    start_count != kExpectedActuatedJointCount)
+  {
+    RCLCPP_ERROR(
+      logger,
+      "Rejecting partial ENCOS POSITION controller start: %zu/%zu interfaces.",
+      start_count,
+      kExpectedActuatedJointCount);
+
+    return hardware_interface::return_type::ERROR;
+  }
+
+  if (
+    stop_count != 0U &&
+    stop_count != kExpectedActuatedJointCount)
+  {
+    RCLCPP_ERROR(
+      logger,
+      "Rejecting partial ENCOS POSITION controller stop: %zu/%zu interfaces.",
+      stop_count,
+      kExpectedActuatedJointCount);
+
+    return hardware_interface::return_type::ERROR;
+  }
+
+  return hardware_interface::return_type::OK;
+}
+
+
+hardware_interface::return_type
+EncosSystemInterface::perform_command_mode_switch(
+  const std::vector<std::string> & start_interfaces,
+  const std::vector<std::string> & stop_interfaces)
+{
+  const auto logger =
+    rclcpp::get_logger("EncosSystemInterface");
+
+  const auto count_our_position_interfaces =
+    [this](const std::vector<std::string> & interfaces)
+    {
+      std::size_t count = 0U;
+
+      for (const auto & interface_name : interfaces)
+      {
+        for (const auto & joint : info_.joints)
+        {
+          if (
+            interface_name ==
+            joint.name + "/" + hardware_interface::HW_IF_POSITION)
+          {
+            ++count;
+            break;
+          }
+        }
+      }
+
+      return count;
+    };
+
+  const std::size_t start_count =
+    count_our_position_interfaces(start_interfaces);
+
+  const std::size_t stop_count =
+    count_our_position_interfaces(stop_interfaces);
+
+  if (stop_count == kExpectedActuatedJointCount)
+  {
+    position_command_mode_active_.store(
+      false,
+      std::memory_order_release);
+
+    position_output_armed_ = false;
+    command_sequence_ = 0U;
+
+    if (core_)
+    {
+      core_->set_safety_permit(false, false);
+      core_->set_power_permit(false);
+      core_->disable_all();
+    }
+
+    RCLCPP_WARN(
+      logger,
+      "ENCOS full-23 POSITION controller released; motor output disabled.");
+  }
+
+  if (start_count == kExpectedActuatedJointCount)
+  {
+    // read() has already initialized q_ref from calibrated q_actual.
+    // write() performs the final all-joint bumpless check before arm.
+    position_output_armed_ = false;
+    command_sequence_ = 0U;
+
+    position_command_mode_active_.store(
+      true,
+      std::memory_order_release);
+
+    RCLCPP_INFO(
+      logger,
+      "ENCOS full-23 POSITION controller owns all 23 command interfaces; "
+      "writer may arm after bumpless validation.");
+  }
+
+  return hardware_interface::return_type::OK;
+}
+
+
 hardware_interface::CallbackReturn
 EncosSystemInterface::on_activate(
   const rclcpp_lifecycle::State &)
@@ -916,6 +1061,45 @@ EncosSystemInterface::on_activate(
     core_->disable_all();
     core_->stop();
     core_.reset();
+  }
+
+  // FULL23_POSITION_CALIBRATION_SNAPSHOT
+  // q_joint = direction*q_raw + adjust, therefore DriverCore's
+  // normal POSITION inverse is q_raw = direction*(q_joint-adjust).
+  if (
+    ros_to_driver_index_.size() != kExpectedActuatedJointCount ||
+    driver_config_.joints.size() != kExpectedActuatedJointCount)
+  {
+    RCLCPP_ERROR(logger, "Cannot activate full-23 POSITION output: mapping/config count mismatch.");
+    return hardware_interface::CallbackReturn::ERROR;
+  }
+
+  for (std::size_t ros_index = 0;
+       ros_index < ros_to_driver_index_.size();
+       ++ros_index)
+  {
+    const std::size_t driver_index = ros_to_driver_index_[ros_index];
+    if (driver_index >= driver_config_.joints.size())
+    {
+      RCLCPP_ERROR(logger, "Cannot activate full-23 POSITION output: invalid driver index.");
+      return hardware_interface::CallbackReturn::ERROR;
+    }
+
+    const int direction = calibration_direction_[ros_index].load(std::memory_order_acquire);
+    const double adjust_rad = calibration_adjust_rad_[ros_index].load(std::memory_order_acquire);
+
+    if ((direction != -1 && direction != 1) || !std::isfinite(adjust_rad))
+    {
+      RCLCPP_ERROR(
+        logger,
+        "Cannot activate full-23 POSITION output: invalid calibration for '%s'.",
+        info_.joints[ros_index].name.c_str());
+      return hardware_interface::CallbackReturn::ERROR;
+    }
+
+    auto & joint_config = driver_config_.joints[driver_index];
+    joint_config.direction = direction;
+    joint_config.position_offset_rad = adjust_rad;
   }
 
   core_ =
@@ -946,6 +1130,11 @@ EncosSystemInterface::on_activate(
   core_->set_power_permit(false);
 
   active_ = true;
+  position_output_armed_ = false;
+  command_sequence_ = 0U;
+  position_command_mode_active_.store(
+    false,
+    std::memory_order_release);
 
   RCLCPP_INFO(
     logger,
@@ -953,7 +1142,7 @@ EncosSystemInterface::on_activate(
 
   RCLCPP_WARN(
     logger,
-    "Motor command transmission remains disabled.");
+    "ENCOS full-23 POSITION writer waiting for a bumpless 23-joint baseline.");
 
     start_calibration_reload_thread();
 
@@ -968,6 +1157,11 @@ EncosSystemInterface::on_deactivate(
   stop_calibration_reload_thread();
 
   active_ = false;
+  position_output_armed_ = false;
+  command_sequence_ = 0U;
+  position_command_mode_active_.store(
+    false,
+    std::memory_order_release);
 
   if (core_)
   {
@@ -1079,25 +1273,33 @@ EncosSystemInterface::read(
       std::isfinite(state.position_rad) &&
       std::isfinite(state.velocity_rad_s))
     {
-      raw_position_state_[ros_index] = state.raw_position_rad;
-      raw_velocity_state_[ros_index] = state.raw_velocity_rad_s;
+      // COORDINATE_OWNERSHIP_DRIVERCORE
+      //
+      // DriverCore already applies the activation-time calibration:
+      //
+      //   q_joint = direction * q_raw + adjust
+      //   v_joint = direction * v_raw
+      //
+      // Therefore SystemInterface must export DriverCore's calibrated
+      // state exactly once while preserving the true raw ENCOS values
+      // on the custom raw interfaces.
+      raw_position_state_[ros_index] =
+        state.raw_position_rad;
+
+      raw_velocity_state_[ros_index] =
+        state.raw_velocity_rad_s;
+
+      raw_position_[ros_index] =
+        state.raw_position_rad;
+
+      raw_velocity_[ros_index] =
+        state.raw_velocity_rad_s;
 
       position_state_[ros_index] =
         state.position_rad;
-      raw_position_[ros_index] = position_state_[ros_index];
-      // Layer 09-10.12 calibrated position: q = direction*q_raw + adjust.
-      position_state_[ros_index] =
-        static_cast<double>(calibration_direction_[ros_index].load(std::memory_order_acquire)) *
-        raw_position_[ros_index] +
-        calibration_adjust_rad_[ros_index].load(std::memory_order_acquire);
 
       velocity_state_[ros_index] =
         state.velocity_rad_s;
-      raw_velocity_[ros_index] = velocity_state_[ros_index];
-      // Layer 09-10.12 calibrated velocity: v = direction*v_raw.
-      velocity_state_[ros_index] =
-        static_cast<double>(calibration_direction_[ros_index].load(std::memory_order_acquire)) *
-        raw_velocity_[ros_index];
 
       current_state_[ros_index] =
         std::isfinite(state.current_a)
@@ -1124,8 +1326,8 @@ EncosSystemInterface::read(
         : nan;
 
       //
-      // Bumpless reference initialization only.
-      // This value is NOT transmitted in Layer 60E.05A.
+      // Bumpless normal-JTC reference initialization.
+      // state.position_rad is already the calibrated joint coordinate.
       //
       if (!std::isfinite(
             position_command_[ros_index]))
@@ -1140,18 +1342,10 @@ EncosSystemInterface::read(
       raw_velocity_state_[ros_index] = nan;
 
       position_state_[ros_index] = nan;
-      raw_position_[ros_index] = position_state_[ros_index];
-      // Layer 09-10.12 calibrated position: q = direction*q_raw + adjust.
-      position_state_[ros_index] =
-        static_cast<double>(calibration_direction_[ros_index].load(std::memory_order_acquire)) *
-        raw_position_[ros_index] +
-        calibration_adjust_rad_[ros_index].load(std::memory_order_acquire);
+      raw_position_[ros_index] = nan;
+
       velocity_state_[ros_index] = nan;
-      raw_velocity_[ros_index] = velocity_state_[ros_index];
-      // Layer 09-10.12 calibrated velocity: v = direction*v_raw.
-      velocity_state_[ros_index] =
-        static_cast<double>(calibration_direction_[ros_index].load(std::memory_order_acquire)) *
-        raw_velocity_[ros_index];
+      raw_velocity_[ros_index] = nan;
       current_state_[ros_index] = nan;
       raw_current_[ros_index] = current_state_[ros_index];
       joint_current_[ros_index] =
@@ -1164,26 +1358,298 @@ EncosSystemInterface::read(
   }
 
   return hardware_interface::return_type::OK;
-}hardware_interface::return_type
+}
+
+hardware_interface::return_type
 EncosSystemInterface::write(
   const rclcpp::Time &,
   const rclcpp::Duration &)
 {
+  // FULL23_POSITION_WRITE_PATH
   //
-  // LAYER 09-10.60E.05A SAFETY BOUNDARY
+  // Normal command owner: JointTrajectoryController.
+  // Normal command semantic: position_is_raw=false.
+  // Software trajectory authorization remains upstream JOINT_LIMIT_ONLY.
   //
-  // The full 23-joint feedback path is enabled.
-  //
-  // Absolutely no motor command is transmitted yet.
-  //
-  // Deliberately absent:
-  //
-  //   core_->set_safety_permit(true, ...)
-  //   core_->set_power_permit(true)
-  //   core_->submit_command(...)
-  //   core_->set_enabled(..., true, ...)
-  //
-  (void)position_command_;
+  // The limits below intentionally reuse the already-qualified Stage-2B
+  // values for the first VCAN qualification. They are not final physical
+  // hardware tuning values.
+  constexpr double kBumplessArmToleranceRad = 0.020;
+  constexpr double kQualificationVelocityLimitRadS = 0.50;
+  constexpr double kQualificationCurrentLimitA = 0.50;
+
+  if (!active_ || !core_ || !core_->running())
+  {
+    return hardware_interface::return_type::OK;
+  }
+
+  const auto logger =
+    rclcpp::get_logger("EncosSystemInterface");
+
+  // FULL23_WAIT_FOR_JTC_OWNERSHIP
+  // ros2_control starts write() before JTC necessarily owns the
+  // command interfaces. Never arm motors in that window.
+  if (
+    !position_command_mode_active_.load(
+      std::memory_order_acquire))
+  {
+    if (position_output_armed_)
+    {
+      core_->set_safety_permit(false, false);
+      core_->set_power_permit(false);
+      core_->disable_all();
+      position_output_armed_ = false;
+    }
+
+    return hardware_interface::return_type::OK;
+  }
+
+  if (
+    ros_to_driver_index_.size() != kExpectedActuatedJointCount ||
+    position_command_.size() != kExpectedActuatedJointCount ||
+    position_state_.size() != kExpectedActuatedJointCount)
+  {
+    core_->set_safety_permit(false, false);
+    core_->set_power_permit(false);
+    core_->disable_all();
+    position_output_armed_ = false;
+    RCLCPP_ERROR(logger, "Full-23 POSITION write contract count mismatch.");
+    return hardware_interface::return_type::ERROR;
+  }
+
+  const auto states =
+    core_->motor_states();
+
+  if (states.size() != driver_config_.joints.size())
+  {
+    core_->set_safety_permit(false, false);
+    core_->set_power_permit(false);
+    core_->disable_all();
+    position_output_armed_ = false;
+    RCLCPP_ERROR(logger, "DriverCore motor-state count mismatch in full-23 write().");
+    return hardware_interface::return_type::ERROR;
+  }
+
+  std::vector<MotorCommand> commands(kExpectedActuatedJointCount);
+
+  for (std::size_t ros_index = 0;
+       ros_index < ros_to_driver_index_.size();
+       ++ros_index)
+  {
+    const std::size_t driver_index =
+      ros_to_driver_index_[ros_index];
+
+    if (
+      driver_index >= states.size() ||
+      driver_index >= driver_config_.joints.size())
+    {
+      core_->set_safety_permit(false, false);
+      core_->set_power_permit(false);
+      core_->disable_all();
+      position_output_armed_ = false;
+      RCLCPP_ERROR(logger, "Invalid driver index in full-23 POSITION write.");
+      return hardware_interface::return_type::ERROR;
+    }
+
+    const auto & state = states[driver_index];
+    const double q_command = position_command_[ros_index];
+    const double q_actual = position_state_[ros_index];
+
+    if (
+      !state.feedback_valid ||
+      !state.feedback_fresh ||
+      !state.communication_online ||
+      !std::isfinite(q_actual) ||
+      !std::isfinite(q_command))
+    {
+      if (position_output_armed_)
+      {
+        core_->set_safety_permit(false, false);
+        core_->set_power_permit(false);
+        core_->disable_all();
+        position_output_armed_ = false;
+        RCLCPP_ERROR(
+          logger,
+          "Full-23 POSITION output inhibited: invalid/stale/offline feedback or command for '%s'.",
+          info_.joints[ros_index].name.c_str());
+        return hardware_interface::return_type::ERROR;
+      }
+
+      // Before initial arm, wait for read() to establish all 23 references.
+      return hardware_interface::return_type::OK;
+    }
+
+    if (state.fault_active || state.fault_latched)
+    {
+      core_->set_safety_permit(false, false);
+      core_->set_power_permit(false);
+      core_->disable_all();
+      position_output_armed_ = false;
+      RCLCPP_ERROR(
+        logger,
+        "Full-23 POSITION output inhibited: ENCOS actuator fault for '%s'.",
+        info_.joints[ros_index].name.c_str());
+      return hardware_interface::return_type::ERROR;
+    }
+
+    if (
+      !position_output_armed_ &&
+      std::abs(q_command - q_actual) > kBumplessArmToleranceRad)
+    {
+      // Never arm from a discontinuous reference.
+      return hardware_interface::return_type::OK;
+    }
+
+    MotorCommand command;
+    command.mode = ControlMode::position;
+    command.position_rad = q_command;
+    command.position_is_raw = false;
+    command.velocity_rad_s = 0.0;
+    command.effort = 0.0;
+    command.kp = 0.0;
+    command.kd = 0.0;
+    command.velocity_limit_rad_s = std::min(
+      kQualificationVelocityLimitRadS,
+      driver_config_.joints[driver_index].velocity_max_rad_s);
+    command.current_limit_a = std::min(
+      kQualificationCurrentLimitA,
+      driver_config_.joints[driver_index].current_max_a);
+    command.sequence = ++command_sequence_;
+    command.stamp_ns = core_->monotonic_now_ns();
+    command.valid = true;
+
+    std::string error;
+    if (!core_->validate_command(driver_index, command, error))
+    {
+      core_->set_safety_permit(false, false);
+      core_->set_power_permit(false);
+      core_->disable_all();
+      position_output_armed_ = false;
+      RCLCPP_ERROR(
+        logger,
+        "Full-23 POSITION validation failed for '%s': %s",
+        info_.joints[ros_index].name.c_str(),
+        error.c_str());
+      return hardware_interface::return_type::ERROR;
+    }
+
+    commands[ros_index] = command;
+  }
+
+  if (!position_output_armed_)
+  {
+    // DriverCore::can_enable() requires these internal permit bits.
+    // They are not sourced from E-stop, fall, thermal, or dashboard state.
+    core_->set_safety_permit(true, false);
+    core_->set_power_permit(true);
+
+    // Submit all 23 validated bumpless commands before enabling any joint.
+    for (std::size_t ros_index = 0;
+         ros_index < ros_to_driver_index_.size();
+         ++ros_index)
+    {
+      const std::size_t driver_index = ros_to_driver_index_[ros_index];
+      std::string error;
+      if (!core_->submit_command(driver_index, commands[ros_index], error))
+      {
+        core_->set_safety_permit(false, false);
+        core_->set_power_permit(false);
+        core_->disable_all();
+        position_output_armed_ = false;
+        RCLCPP_ERROR(
+          logger,
+          "Initial full-23 POSITION submit failed for '%s': %s",
+          info_.joints[ros_index].name.c_str(),
+          error.c_str());
+        return hardware_interface::return_type::ERROR;
+      }
+    }
+
+    for (std::size_t ros_index = 0;
+         ros_index < ros_to_driver_index_.size();
+         ++ros_index)
+    {
+      const std::size_t driver_index = ros_to_driver_index_[ros_index];
+      std::string error;
+      if (!core_->set_enabled(
+            driver_index,
+            true,
+            ControlMode::position,
+            error))
+      {
+        core_->set_safety_permit(false, false);
+        core_->set_power_permit(false);
+        core_->disable_all();
+        position_output_armed_ = false;
+
+        // FULL23_BOOT_DELAY_TRANSIENT
+        // Startup boot delay is an expected wait condition. Returning
+        // hardware ERROR here makes ros2_control mark every interface
+        // unavailable before the controllers can activate.
+        if (error == "ENCOS boot delay not complete")
+        {
+          return hardware_interface::return_type::OK;
+        }
+
+        RCLCPP_ERROR(
+          logger,
+          "Full-23 POSITION enable failed for '%s': %s",
+          info_.joints[ros_index].name.c_str(),
+          error.c_str());
+
+        return hardware_interface::return_type::ERROR;
+      }
+    }
+
+    position_output_armed_ = true;
+
+    RCLCPP_WARN(
+      logger,
+      "ENCOS FULL-23 POSITION OUTPUT ARMED after bumpless 23-joint baseline. "
+      "Qualification caps: velocity <= %.3f rad/s, current <= %.3f A.",
+      kQualificationVelocityLimitRadS,
+      kQualificationCurrentLimitA);
+
+    return hardware_interface::return_type::OK;
+  }
+
+  // Normal steady-state JTC forwarding.
+  for (std::size_t ros_index = 0;
+       ros_index < ros_to_driver_index_.size();
+       ++ros_index)
+  {
+    const std::size_t driver_index = ros_to_driver_index_[ros_index];
+
+    if (
+      !states[driver_index].enabled ||
+      states[driver_index].control_mode != ControlMode::position)
+    {
+      core_->set_safety_permit(false, false);
+      core_->set_power_permit(false);
+      core_->disable_all();
+      position_output_armed_ = false;
+      RCLCPP_ERROR(
+        logger,
+        "ENCOS actuator unexpectedly left POSITION mode: '%s'.",
+        info_.joints[ros_index].name.c_str());
+      return hardware_interface::return_type::ERROR;
+    }
+
+    std::string error;
+    if (!core_->submit_command(driver_index, commands[ros_index], error))
+    {
+      core_->set_safety_permit(false, false);
+      core_->set_power_permit(false);
+      core_->disable_all();
+      position_output_armed_ = false;
+      RCLCPP_ERROR(
+        logger,
+        "Full-23 POSITION submit failed for '%s': %s",
+        info_.joints[ros_index].name.c_str(),
+        error.c_str());
+      return hardware_interface::return_type::ERROR;
+    }
+  }
 
   return hardware_interface::return_type::OK;
 }

@@ -511,7 +511,7 @@
 
 .motor-encos-table th:nth-child(2),
 .motor-encos-table td:nth-child(2) {
-  width: 190px;
+  width: 180px;
 }
 
 .motor-encos-table th:nth-child(3),
@@ -543,8 +543,8 @@
 .motor-encos-table td:nth-child(8),
 .motor-encos-table th:nth-child(9),
 .motor-encos-table td:nth-child(9) {
-  width: 104px;
-  text-align: right;
+  width: 95px;
+  text-align: center;
 }
 
 .motor-encos-table th:nth-child(10),

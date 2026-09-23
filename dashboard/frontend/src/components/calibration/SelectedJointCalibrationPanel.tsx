@@ -231,7 +231,7 @@ export function SelectedJointCalibrationPanel({
 
       <div className="selected-cal-grid">
         <article className="selected-cal-card">
-          <h4>01 · CAN / Motor Mapping</h4>
+          <h4>01 · CAN / MOTOR MAPPING</h4>
 
           <label>
             <span>CAN number</span>
@@ -335,7 +335,7 @@ export function SelectedJointCalibrationPanel({
         </article>
 
         <article className="selected-cal-card accent">
-          <h4>02 · CALIBRATE Adjustment</h4>
+          <h4>02 · CALIBRATE ADJUSTMENT</h4>
 
           <label>
             <span>Raw ENCOS position [rad]</span>
@@ -390,7 +390,7 @@ export function SelectedJointCalibrationPanel({
         </article>
 
         <article className="selected-cal-card">
-          <h4>03 · Calibrated Limits</h4>
+          <h4>03 · CALIBRATED LIMITS</h4>
 
           <div className="selected-cal-spec">
             Original:

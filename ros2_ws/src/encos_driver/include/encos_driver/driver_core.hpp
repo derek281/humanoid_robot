@@ -74,6 +74,9 @@ struct MotorCommand
 {
   ControlMode mode{ControlMode::disabled};
   double position_rad{0.0};
+  // Calibration-only: position_rad is already the ENCOS motor target.
+  // Normal JTC commands keep this false.
+  bool position_is_raw{false};
   double velocity_rad_s{0.0};
   double effort{0.0};
   double kp{0.0};
