@@ -1,0 +1,233 @@
+# ASIMOV v1 synchronized raw-state aggregation contract.
+#
+# This file freezes the architectural behavior of Layer 03-01.
+# The future runtime parameter file and node implementation must agree with
+# this contract. A runtime parameter must not silently change these semantics.
+#
+# The aggregator is a state-processing node only. It must never publish
+# actuator commands or participate directly in effort, position, or velocity
+# control.
+
+contract_version: 1
+robot_model: asimov_v1
+layer: "03-01"
+
+node_identity:
+  package: humanoid_state_processing
+  executable: humanoid_state_aggregator
+  node_name: humanoid_state_aggregator
+  node_namespace: "/"
+  lifecycle_node: false
+  state_only: true
+
+# All topic names are absolute to prevent namespace-dependent behavior.
+#
+# Layer 03-01 consumes only the canonical joint-state and pelvis-IMU streams.
+# It must not subscribe to force, torque, wrench, CoP, contact-truth, COM,
+# support-polygon, stability, standing-reference, or command topics.
+topics:
+  joint_state_input: /joint_states
+  pelvis_imu_input: /pelvis_imu_broadcaster/imu
+  synchronized_state_output: /humanoid/state/synchronized
+  diagnostics_output: /diagnostics
+
+# The raw pelvis IMU message must identify pelvis_link.
+# The synchronized output is also expressed relative to pelvis_link.
+#
+# Layer 03-01 validates the frame name but does not perform a TF transform.
+frames:
+  required_imu_frame_id: pelvis_link
+  output_frame_id: pelvis_link
+  allow_empty_imu_frame_id: false
+  transform_imu_between_frames: false
+
+# The canonical order is loaded from the separately frozen joint-order file.
+# Incoming JointState records must be mapped by name and reordered.
+#
+# No incoming array position may be treated as a canonical joint index.
+joint_contract:
+  package: humanoid_control_msgs
+  relative_path: config/asimov_v1_joint_order.yaml
+  expected_joint_count: 25
+  expected_actuated_joint_count: 23
+  expected_state_only_joint_count: 2
+  mapping_policy: map_by_name_never_source_index
+
+# Aggregation runs on a fixed ROS-time timer.
+#
+# The startup grace period is intentionally relaxed. It gives the simulation
+# clock, controller manager, state broadcaster, and IMU broadcaster time to
+# initialize without creating a falsely strict near-zero startup requirement.
+publication:
+  use_sim_time_default: true
+  trigger_policy: fixed_rate_timer
+  publish_rate_hz: 20.0
+  publish_period_sec: 0.05
+  startup_grace_period_sec: 2.0
+  publish_during_startup: true
+  publish_invalid_snapshots: true
+
+# Source ages are calculated at each publication decision using the ROS clock.
+#
+# These limits are bounded but intentionally tolerant of startup and WSL
+# scheduling jitter. They are not near-zero stationary-state requirements.
+#
+# A source outside these limits is marked invalid. Its last sample must not
+# be presented to downstream controllers as synchronized feedback.
+timing_limits:
+  max_joint_age_sec: 0.25
+  max_imu_age_sec: 0.25
+  max_source_skew_sec: 0.05
+  future_stamp_tolerance_sec: 0.01
+  require_nonzero_joint_stamp: true
+  require_nonzero_imu_stamp: true
+  reject_negative_age_beyond_tolerance: true
+
+# The node uses the newest validated sample from each input.
+#
+# No interpolation or extrapolation is permitted in Layer 03-01.
+# synchronized becomes true only when both source records are individually
+# valid, sufficiently fresh, and within the configured timestamp-skew limit.
+synchronization:
+  method: latest_validated_sample_snapshot
+  interpolation: none
+  extrapolation: none
+  output_stamp_policy: latest_source_stamp
+  source_skew_policy: absolute_difference
+  synchronized_requires_joint_state_valid: true
+  synchronized_requires_imu_valid: true
+  synchronized_requires_fresh_sources: true
+  synchronized_requires_skew_within_limit: true
+
+# A valid joint snapshot must provide the complete canonical 25-joint state.
+#
+# Position and velocity are mandatory. Effort is optional because some
+# actuator families or simulation adapters may not provide it.
+joint_validation:
+  reject_duplicate_names: true
+  reject_missing_canonical_names: true
+  reject_unknown_names: true
+  reject_empty_names: true
+  require_exact_joint_count: true
+  require_position_for_every_joint: true
+  require_velocity_for_every_joint: true
+  require_finite_positions: true
+  require_finite_velocities: true
+  reject_partial_position_array: true
+  reject_partial_velocity_array: true
+
+# Effort follows an all-valid-or-unavailable policy.
+#
+# An empty effort input is allowed. In that case, the synchronized output
+# contains 25 NaN values and effort_valid is false.
+#
+# A complete finite 25-element effort vector is accepted and effort_valid is
+# true. Partial or non-finite effort input is rejected as invalid effort.
+effort_policy:
+  input_policy: all_valid_or_unavailable
+  allow_empty_input: true
+  require_exact_count_when_present: true
+  require_finite_values_when_present: true
+  unavailable_output_value: nan
+  partial_input_result: invalid
+
+# The aggregator validates raw IMU structure only.
+#
+# It does not perform attitude estimation, sensor fusion, bias estimation,
+# gravity removal, frame transformation, or contact-assisted correction.
+imu_validation:
+  require_expected_frame_id: true
+  require_finite_quaternion: true
+  require_nonzero_quaternion_norm: true
+  quaternion_norm_tolerance: 0.01
+  normalize_accepted_quaternion: true
+  require_finite_angular_velocity: true
+  require_finite_linear_acceleration: true
+
+# Invalid snapshots remain structurally complete.
+#
+# joint_names always contains the canonical 25-joint order.
+# Invalid or unavailable numeric entries use NaN rather than zero.
+# Zero could be mistaken for a valid physical measurement.
+invalid_output:
+  preserve_canonical_joint_names: true
+  invalid_numeric_value: nan
+  joint_state_valid_default: false
+  imu_valid_default: false
+  synchronized_default: false
+  continue_sequence_increment: true
+
+# sequence is process-monotonic and increments once per published output.
+# It restarts from zero only when the aggregator process restarts.
+#
+# Simulation time can move backwards during a MuJoCo reset. When detected,
+# cached samples are cleared and output remains invalid until new post-reset
+# source messages arrive.
+sequence_and_time_reset:
+  initial_sequence: 0
+  increment_per_publication: 1
+  sequence_scope: node_process_lifetime
+  detect_backward_ros_time_jump: true
+  backward_jump_reset_threshold_sec: 0.05
+  clear_cached_sources_after_backward_jump: true
+  require_new_sources_after_backward_jump: true
+
+# Sensor-style input QoS prevents the aggregator from blocking publishers.
+# A best-effort subscriber remains compatible with reliable publishers.
+#
+# The synchronized output uses reliable delivery because downstream state
+# estimators and controllers should receive every available state snapshot.
+qos:
+  joint_state_input:
+    reliability: best_effort
+    durability: volatile
+    history: keep_last
+    depth: 10
+
+  pelvis_imu_input:
+    reliability: best_effort
+    durability: volatile
+    history: keep_last
+    depth: 10
+
+  synchronized_state_output:
+    reliability: reliable
+    durability: volatile
+    history: keep_last
+    depth: 10
+
+  diagnostics_output:
+    reliability: reliable
+    durability: volatile
+    history: keep_last
+    depth: 10
+
+# Diagnostics are rate-limited independently of the 100 Hz state output.
+# Repeated malformed or stale input must not flood the terminal or ROS graph.
+diagnostics:
+  publish_rate_hz: 1.0
+  log_throttle_sec: 2.0
+  report_missing_sources: true
+  report_stale_sources: true
+  report_source_skew: true
+  report_malformed_joint_state: true
+  report_invalid_imu: true
+  report_time_reset: true
+
+# These data classes are forbidden as mandatory Layer 03-01 inputs.
+# They may not influence joint validity, IMU validity, synchronization, source
+# timestamps, state arrays, or any output field.
+forbidden_dependencies:
+  - foot_force_torque
+  - wrench
+  - force_z
+  - center_of_pressure
+  - cop
+  - simulator_contact_truth
+  - contact_state
+  - center_of_mass
+  - support_polygon
+  - dynamic_stability
+  - standing_reference
+  - balance_command
+  - actuator_command

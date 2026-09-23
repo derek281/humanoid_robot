@@ -37,11 +37,7 @@ ros2 control switch_controllers \
   --strict
 
 ```bash
-  cd ~/robot_project/humanoid_robot/ros2_ws
-  source ~/robot_project/humanoid_robot/.venv_mujoco/bin/activate
-  source /opt/ros/humble/setup.bash
-  source install/setup.bash
-  python3 src/humanoid_mujoco/tools/simulation_startup_posture_hold.py
+
 ```
 
 ```bash

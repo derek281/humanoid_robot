@@ -1,0 +1,9 @@
+string session_id
+string joint_name
+bool confirm_reset
+---
+bool success
+string previous_state
+string current_state
+encos_calibration_msgs/CalibrationJointRecord joint_record
+string message

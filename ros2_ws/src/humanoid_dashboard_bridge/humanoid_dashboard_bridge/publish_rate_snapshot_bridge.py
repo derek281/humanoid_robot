@@ -9,6 +9,29 @@ from pathlib import Path
 import time
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
+
+
+def _safe_rclpy_spin(*args, **kwargs):
+    """
+    Spin until normal ROS shutdown.
+
+    Ctrl+C may invalidate the rclpy context before spin()
+    returns.  That is a normal shutdown condition and must
+    not be printed as a traceback.
+    """
+    try:
+        return rclpy.spin(
+            *args,
+            **kwargs,
+        )
+
+    except (
+        KeyboardInterrupt,
+        ExternalShutdownException,
+    ):
+        return None
+
 
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
@@ -375,7 +398,7 @@ def main(args=None):
 
     try:
 
-        rclpy.spin(
+        _safe_rclpy_spin(
             node
         )
 
@@ -387,7 +410,8 @@ def main(args=None):
 
         node.destroy_node()
 
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == "__main__":
