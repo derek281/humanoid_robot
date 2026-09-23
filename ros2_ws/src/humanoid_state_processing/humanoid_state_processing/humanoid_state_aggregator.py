@@ -28,6 +28,7 @@ from ament_index_python.packages import get_package_share_directory
 from diagnostic_msgs.msg import DiagnosticArray
 from humanoid_control_msgs.msg import HumanoidState
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.context import Context
 from rclpy.node import Node
@@ -918,6 +919,8 @@ def main(args: Optional[list[str]] = None) -> None:
     try:
         node = HumanoidStateAggregator()
         rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
     finally:
         if node is not None:
             node.destroy_node()
