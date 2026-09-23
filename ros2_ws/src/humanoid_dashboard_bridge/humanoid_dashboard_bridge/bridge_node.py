@@ -15,6 +15,29 @@ from __future__ import annotations
 import platform
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
+
+
+def _safe_rclpy_spin(*args, **kwargs):
+    """
+    Spin until normal ROS shutdown.
+
+    Ctrl+C may invalidate the rclpy context before spin()
+    returns.  That is a normal shutdown condition and must
+    not be printed as a traceback.
+    """
+    try:
+        return rclpy.spin(
+            *args,
+            **kwargs,
+        )
+
+    except (
+        KeyboardInterrupt,
+        ExternalShutdownException,
+    ):
+        return None
+
 
 from rclpy.node import Node
 
@@ -577,7 +600,7 @@ def main(
 
         node=DashboardBridgeNode()
 
-        rclpy.spin(
+        _safe_rclpy_spin(
             node
         )
 

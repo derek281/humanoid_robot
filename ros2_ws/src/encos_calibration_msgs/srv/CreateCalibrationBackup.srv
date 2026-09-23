@@ -1,0 +1,7 @@
+string session_id
+string label
+---
+bool success
+string backup_path
+string sha256
+string message
