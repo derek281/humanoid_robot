@@ -12,6 +12,7 @@ from pathlib import Path
 import yaml
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 
 from rclpy.action import ActionClient
 from rclpy.node import Node
@@ -1277,10 +1278,12 @@ def main(args=None):
 
     try:
 
-        rclpy.spin(
+        try:
+            rclpy.spin(
             node
-        )
-
+            )
+        except (KeyboardInterrupt, ExternalShutdownException):
+            pass
     except KeyboardInterrupt:
 
         pass

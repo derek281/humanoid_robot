@@ -13,6 +13,7 @@ import rclpy
 from ament_index_python.packages import get_package_share_directory
 from humanoid_control_msgs.msg import HumanoidState
 from rclpy.node import Node
+from rclpy.executors import ExternalShutdownException
 from sensor_msgs.msg import JointState
 
 
@@ -359,7 +360,7 @@ def main(args: list[str] | None = None) -> None:
 
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         node.destroy_node()

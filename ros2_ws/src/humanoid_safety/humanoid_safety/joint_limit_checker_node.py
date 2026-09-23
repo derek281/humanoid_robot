@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from ament_index_python.packages import get_package_share_directory
 from diagnostic_msgs.msg import (
     DiagnosticArray,
@@ -1201,7 +1202,7 @@ def main(
     try:
         rclpy.spin(node)
 
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
 
     finally:
