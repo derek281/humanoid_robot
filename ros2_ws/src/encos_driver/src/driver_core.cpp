@@ -148,8 +148,32 @@ bool DriverCore::validate_command(std::size_t i, const MotorCommand & c, std::st
     error = "non-finite command";
     return false;
   }
-  if ((c.mode == ControlMode::position || c.mode == ControlMode::hybrid) &&
-      (c.position_rad < cfg.position_min_rad || c.position_rad > cfg.position_max_rad)) {
+  // RAW_POSITION_CALIBRATION_VALIDATION
+  //
+  // During direction/zero discovery, position_rad may intentionally be
+  // expressed in motor coordinates. Only POSITION mode may use this.
+  // Normal JTC commands remain calibrated joint coordinates.
+  if (c.position_is_raw && c.mode != ControlMode::position) {
+    error = "raw motor position is valid only in position mode";
+    return false;
+  }
+
+  if (c.mode == ControlMode::position && c.position_is_raw) {
+    constexpr double kRawPositionMinRad = -12.5;
+    constexpr double kRawPositionMaxRad = 12.5;
+
+    if (
+      c.position_rad < kRawPositionMinRad ||
+      c.position_rad > kRawPositionMaxRad)
+    {
+      error = "raw motor position outside ENCOS calibration window";
+      return false;
+    }
+  } else if (
+    (c.mode == ControlMode::position || c.mode == ControlMode::hybrid) &&
+    (c.position_rad < cfg.position_min_rad ||
+     c.position_rad > cfg.position_max_rad))
+  {
     error = "position outside joint software limit";
     return false;
   }
@@ -224,7 +248,36 @@ bool DriverCore::can_enable(std::size_t i, std::string & reason) const
   }
   if (m.state.fault_active || m.state.fault_latched) { reason = "actuator fault active or latched"; return false; }
   const auto & cfg = config_.joints[i];
-  if (m.state.position_rad < cfg.position_min_rad || m.state.position_rad > cfg.position_max_rad) { reason = "measured position outside software limit"; return false; }
+
+  // RAW_POSITION_CALIBRATION_ENABLE
+  //
+  // Raw calibration must not depend on direction/zero that are being
+  // discovered. Existing safety permit, power permit, fresh feedback and
+  // fault checks above remain mandatory.
+  const bool raw_position_calibration =
+    m.command.valid &&
+    m.command.mode == ControlMode::position &&
+    m.command.position_is_raw;
+
+  if (raw_position_calibration) {
+    constexpr double kRawPositionMinRad = -12.5;
+    constexpr double kRawPositionMaxRad = 12.5;
+
+    if (
+      !std::isfinite(m.state.raw_position_rad) ||
+      m.state.raw_position_rad < kRawPositionMinRad ||
+      m.state.raw_position_rad > kRawPositionMaxRad)
+    {
+      reason = "raw motor position unavailable/outside calibration window";
+      return false;
+    }
+  } else if (
+    m.state.position_rad < cfg.position_min_rad ||
+    m.state.position_rad > cfg.position_max_rad)
+  {
+    reason = "measured position outside software limit";
+    return false;
+  }
   return true;
 }
 
@@ -414,7 +467,14 @@ std::uint64_t DriverCore::monotonic_now_ns() const
 protocol::EncodeResult DriverCore::encode_command(std::size_t i, const MotorCommand & c) const
 {
   const auto & j = config_.joints[i];
-  const double motor_pos = static_cast<double>(j.direction) * (c.position_rad - j.position_offset_rad);
+  // RAW_POSITION_CALIBRATION_ENCODING
+  // Normal: q_raw = direction * (q_joint - offset)
+  // Calibration: q_raw is supplied directly.
+  const double motor_pos =
+    (c.mode == ControlMode::position && c.position_is_raw) ?
+    c.position_rad :
+    static_cast<double>(j.direction) *
+    (c.position_rad - j.position_offset_rad);
   const double motor_vel = static_cast<double>(j.direction) * c.velocity_rad_s;
   const double motor_effort = static_cast<double>(j.direction) * c.effort;
   const auto ack = protocol::AckType::type1;
@@ -587,6 +647,11 @@ void DriverCore::update_feedback(std::size_t i, const protocol::DecodedFeedback 
   m.state.rx_count++;
   if (f.message_type == protocol::MessageType::type1) {
     const auto & x = std::get<protocol::Type1Feedback>(f.payload);
+    // Preserve true motor-side feedback for hardware calibration.
+    // ROS position/velocity remain calibrated control coordinates.
+    m.state.raw_position_rad = x.position_rad;
+    m.state.raw_velocity_rad_s = x.velocity_rad_s;
+
     m.state.position_rad = static_cast<double>(cfg.direction) * x.position_rad + cfg.position_offset_rad;
     m.state.velocity_rad_s = static_cast<double>(cfg.direction) * x.velocity_rad_s;
     m.state.current_a = x.phase_current_a;
@@ -653,6 +718,7 @@ void DriverCore::update_feedback(std::size_t i, const protocol::DecodedFeedback 
         const auto calibrated_raw = static_cast<std::int16_t>(raw_u16);
         const double calibrated_deg = static_cast<double>(calibrated_raw) / 100.0;
         const double motor_pos_rad = calibrated_deg * kPi / 180.0;
+        m.state.raw_position_rad = motor_pos_rad;
         m.state.position_rad = static_cast<double>(cfg.direction) * motor_pos_rad + cfg.position_offset_rad;
         m.have_position_feedback = true;
         m.last_position_feedback_ns = now;
@@ -680,8 +746,20 @@ void DriverCore::refresh_ages(std::uint64_t now)
   const bool boot_done = now >= started_ns_ + static_cast<std::uint64_t>(config_.boot_delay_ms) * 1000000ULL;
   bool system_fault_stop = false;
   for (auto & m : motors_) {
-    m.state.feedback_age_s = m.last_feedback_ns ? static_cast<double>(now - m.last_feedback_ns) / 1e9 : 1e9;
-    m.state.command_age_s = m.last_command_ns ? static_cast<double>(now - m.last_command_ns) / 1e9 : 1e9;
+    m.state.feedback_age_s =
+      m.last_feedback_ns
+      ? static_cast<double>(
+          now >= m.last_feedback_ns
+          ? now - m.last_feedback_ns
+          : 0ULL) / 1e9
+      : 1e9;
+    m.state.command_age_s =
+      m.last_command_ns
+      ? static_cast<double>(
+          now >= m.last_command_ns
+          ? now - m.last_command_ns
+          : 0ULL) / 1e9
+      : 1e9;
     m.state.feedback_fresh = m.state.feedback_valid && m.state.feedback_age_s <= fb_timeout;
     m.state.command_fresh = m.command.valid && m.state.command_age_s <= cmd_timeout;
     m.state.communication_online = m.last_feedback_ns != 0 && m.state.feedback_age_s <= communication_timeout;
@@ -764,8 +842,31 @@ void DriverCore::bus_loop(std::size_t bi) noexcept
           auto & m = motors_[ji];
           enabled = m.state.enabled;
           cmd = m.command;
-          const bool fresh = m.last_command_ns && now - m.last_command_ns <= static_cast<std::uint64_t>(config_.command_timeout_ms) * 1000000ULL;
-          const bool fb_fresh = m.last_feedback_ns && now - m.last_feedback_ns <= static_cast<std::uint64_t>(config_.feedback_timeout_ms) * 1000000ULL;
+          const auto command_timeout_ns =
+            static_cast<std::uint64_t>(
+              config_.command_timeout_ms) * 1000000ULL;
+
+          const auto feedback_timeout_ns =
+            static_cast<std::uint64_t>(
+              config_.feedback_timeout_ms) * 1000000ULL;
+
+          // A command/feedback timestamp may be updated by another
+          // thread after this bus cycle captured 'now'.  In that case
+          // timestamp > now means NEWER data, not stale data.  Never
+          // subtract unsigned timestamps until their ordering is known.
+          const bool fresh =
+            m.last_command_ns != 0U &&
+            (
+              m.last_command_ns >= now ||
+              now - m.last_command_ns <= command_timeout_ns
+            );
+
+          const bool fb_fresh =
+            m.last_feedback_ns != 0U &&
+            (
+              m.last_feedback_ns >= now ||
+              now - m.last_feedback_ns <= feedback_timeout_ns
+            );
           if (enabled && (!safety_permit_.load() || !power_permit_.load())) {
             enabled = false;
           } else if (enabled && (!fresh || !fb_fresh || m.state.fault_active)) {

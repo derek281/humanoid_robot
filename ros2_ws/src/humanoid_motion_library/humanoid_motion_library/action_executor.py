@@ -12,6 +12,7 @@ from pathlib import Path
 import yaml
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 
 from rclpy.action import ActionClient
 from rclpy.node import Node
@@ -345,6 +346,27 @@ class ActionExecutor(Node):
                     f"action {action_id} not found"
                 )
 
+            initial_rows = db.execute(
+                """
+                SELECT
+                    id,
+                    name,
+                    transition_duration_sec,
+                    joint_names_json,
+                    positions_json
+                FROM poses
+                WHERE is_initial = 1
+                """
+            ).fetchall()
+
+            if len(initial_rows) != 1:
+                raise ValueError(
+                    "motion library must contain exactly "
+                    f"one initial pose; found {len(initial_rows)}"
+                )
+
+            initial_row = initial_rows[0]
+
             steps = db.execute(
                 """
                 SELECT
@@ -375,6 +397,53 @@ class ActionExecutor(Node):
             )
 
         result_steps = []
+
+        initial_names = json.loads(
+            initial_row["joint_names_json"]
+        )
+
+        initial_positions = json.loads(
+            initial_row["positions_json"]
+        )
+
+        if initial_names != COMMAND_JOINTS:
+            raise ValueError(
+                "canonical initial pose does not match "
+                "23-joint command order"
+            )
+
+        if len(initial_positions) != 23:
+            raise ValueError(
+                "canonical initial pose does not contain "
+                "23 positions"
+            )
+
+        initial_duration = float(
+            initial_row["transition_duration_sec"]
+        )
+
+        if initial_duration <= 0.0:
+            raise ValueError(
+                "canonical initial pose has invalid duration"
+            )
+
+        result_steps.append(
+            {
+                "sequence": 0,
+                "pose_id": int(
+                    initial_row["id"]
+                ),
+                "pose_name": str(
+                    initial_row["name"]
+                ),
+                "positions": [
+                    float(v)
+                    for v in initial_positions
+                ],
+                "duration": initial_duration,
+                "implicit_initial_pose": True,
+            }
+        )
 
         for row in steps:
 
@@ -429,6 +498,9 @@ class ActionExecutor(Node):
 
                     "duration":
                         duration,
+
+                    "implicit_initial_pose":
+                        False,
                 }
             )
 
@@ -1206,10 +1278,12 @@ def main(args=None):
 
     try:
 
-        rclpy.spin(
+        try:
+            rclpy.spin(
             node
-        )
-
+            )
+        except (KeyboardInterrupt, ExternalShutdownException):
+            pass
     except KeyboardInterrupt:
 
         pass

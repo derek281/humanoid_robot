@@ -1,0 +1,126 @@
+schema_version: 1
+
+name: encos_selected_joint_trajectory_builder
+
+layer: 09-10.25
+
+mode: software_only
+
+dependencies:
+  safety_layer: 09-10.23
+  bumpless_initialization_layer: 09-10.24
+  software_authorization_policy: JOINT_LIMIT_ONLY
+
+input:
+  command_reference_source: Layer_09_10_24
+  command_joint_count: 23
+  selected_joint_name_required: true
+  selected_target_position_required: true
+  selected_target_unit: rad
+  transition_duration_required: true
+  transition_duration_unit: s
+
+command_joint_order:
+  - left_hip_pitch_joint
+  - left_hip_roll_joint
+  - left_hip_yaw_joint
+  - left_knee_joint
+  - left_ankle_pitch_joint
+  - left_ankle_roll_joint
+  - right_hip_pitch_joint
+  - right_hip_roll_joint
+  - right_hip_yaw_joint
+  - right_knee_joint
+  - right_ankle_pitch_joint
+  - right_ankle_roll_joint
+  - waist_yaw_joint
+  - neck_yaw_joint
+  - neck_pitch_joint
+  - right_shoulder_pitch_joint
+  - right_shoulder_roll_joint
+  - right_shoulder_yaw_joint
+  - right_elbow_joint
+  - left_shoulder_pitch_joint
+  - left_shoulder_roll_joint
+  - left_shoulder_yaw_joint
+  - left_elbow_joint
+
+state_only_joints:
+  - left_wrist_yaw_joint
+  - right_wrist_yaw_joint
+
+builder:
+  trajectory_point_count: 2
+
+  point_0:
+    time_from_start_sec: 0.0
+    position_source: bumpless_q_ref
+    velocity: zero
+    acceleration: zero
+
+  point_1:
+    time_from_start_source: transition_duration_sec
+    base_position_source: bumpless_q_ref
+    selected_joint_position_source: selected_target_position_rad
+    velocity: zero
+    acceleration: zero
+
+selected_joint_policy:
+  exactly_one_selected_joint: true
+  selected_joint_must_be_command_joint: true
+  state_only_wrist_selection_allowed: false
+  selected_joint_target_must_be_finite: true
+  selected_joint_may_hold_same_position: true
+
+non_selected_joint_policy:
+  position_must_equal_bumpless_reference_exactly: true
+  velocity_must_remain_zero: true
+  acceleration_must_remain_zero: true
+
+duration_policy:
+  finite_required: true
+  strictly_positive_required: true
+
+reference_validation:
+  accepted_reference_required: true
+  exact_command_joint_count_required: 23
+  exact_canonical_order_required: true
+  all_positions_finite_required: true
+  all_velocity_references_finite_required: true
+  all_acceleration_references_finite_required: true
+
+limit_policy:
+  implicit_position_clamping: false
+  operating_limit_clamping: false
+  mechanical_limit_clamping: false
+  rationale: pure_builder_does_not_hide_invalid_targets
+  runtime_limit_authorization_layer: 09-10.23
+
+trajectory_transport:
+  ros_joint_trajectory_constructed_in_this_layer: false
+  follow_joint_trajectory_goal_sent_in_this_layer: false
+  jtc_integration_layer: 09-10.26
+  controller: position_trajectory_controller
+
+handoff:
+  jtc_integration_layer: 09-10.26
+  runtime_node_layer: 09-10.27
+
+mutation_policy:
+  input_bumpless_reference_mutation: false
+  CalibrationRecord_mutation: false
+  persistent_database_mutation: false
+  session_state_mutation: false
+  DriverConfig_mutation: false
+
+control_policy:
+  direct_motor_command: false
+  direct_encos_command: false
+  motor_enable: false
+  send_joint_trajectory: false
+  modify_system_interface: false
+
+real_hardware:
+  required: false
+  hardware_verified: false
+  hardware_verification_claimed: false

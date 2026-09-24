@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>encos_calibration_control</name>
+  <version>0.1.0</version>
+  <description>
+    ENCOS calibration FollowJointTrajectory integration.
+  </description>
+
+  <maintainer email="member1@example.com">member1</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>rclcpp</depend>
+  <depend>rclcpp_action</depend>
+  <depend>control_msgs</depend>
+  <depend>trajectory_msgs</depend>
+  <depend>builtin_interfaces</depend>
+  <depend>encos_driver</depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

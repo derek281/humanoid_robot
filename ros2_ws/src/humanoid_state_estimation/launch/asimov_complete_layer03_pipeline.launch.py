@@ -53,6 +53,7 @@ def _create_aggregator_group(
                     "state_aggregator.yaml",
                 ]
             ),
+            "use_sim_time": use_sim_time,
         }.items(),
     )
 
@@ -129,7 +130,7 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "use_sim_time",
-                default_value="true",
+                default_value="false",
                 description="Use the ROS simulation clock.",
             ),
             DeclareLaunchArgument(

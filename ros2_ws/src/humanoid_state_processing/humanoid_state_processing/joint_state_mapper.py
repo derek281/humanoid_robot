@@ -433,6 +433,41 @@ class JointStateMapper:
                 f"expected {self._expected_joint_count} or zero",
             )
 
+        # ------------------------------------------------------------
+        # ros2_control JointStateBroadcaster compatibility
+        # ------------------------------------------------------------
+        #
+        # Some ros2_control backends expose only position/velocity state
+        # interfaces. JointStateBroadcaster may represent the unavailable
+        # effort channel as a full-length vector of NaN values rather than
+        # an empty vector.
+        #
+        # Under the configured policy:
+        #
+        #     effort_input_policy = all_valid_or_unavailable
+        #
+        # an all-NaN effort vector means "effort unavailable", not
+        # "25 invalid effort measurements".
+        #
+        # Mixed finite/non-finite effort remains invalid and is still
+        # rejected below.
+        #
+        if (
+            source_effort
+            and self._allow_empty_effort
+            and all(
+                not math.isfinite(float(value))
+                for value in source_effort
+            )
+        ):
+            return (
+                tuple(
+                    math.nan
+                    for _ in range(self._expected_joint_count)
+                ),
+                False,
+            )
+
         canonical_effort = []
 
         for joint_name in self._canonical_joint_order:

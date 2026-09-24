@@ -156,14 +156,12 @@ export function MicrophoneArrayCard() {
 
   return (
     <section
-      className={
-        hasTelemetry
+      className={`${hasTelemetry
           ?
           "dashboard-card microphone-card"
           :
-          "dashboard-card microphone-card microphone-no-data"
-      }
-    >
+          "dashboard-card microphone-card microphone-no-data"} premium-sensor-suite-card`}
+     >
 
       <header
         className="microphone-card-header"

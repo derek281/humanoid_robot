@@ -5,7 +5,7 @@
 .overview-four-layout {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--ui-space-12px);
 
   width: 100%;
   min-width: 0;
@@ -17,7 +17,7 @@
 .overview-four-row {
   display: grid;
 
-  gap: 12px;
+  gap: var(--ui-space-12px);
 
   width: 100%;
   min-width: 0;
@@ -182,7 +182,7 @@
   border:
     1px solid rgba(116, 169, 216, .20);
 
-  border-radius: 7px;
+  border-radius: var(--ui-radius-7px);
 
   background: #050b12;
 }
@@ -249,7 +249,7 @@
 .overview-media-top > div {
   display: grid;
 
-  gap: 3px;
+  gap: var(--ui-space-3px);
 }
 
 
@@ -310,7 +310,7 @@
   border:
     1px solid rgba(116, 169, 216, .18);
 
-  border-radius: 7px;
+  border-radius: var(--ui-radius-7px);
 
   background:
     linear-gradient(
@@ -330,7 +330,7 @@
 
   justify-content: space-between;
 
-  gap: 10px;
+  gap: var(--ui-space-10px);
 
   box-sizing: border-box;
 
@@ -357,7 +357,7 @@
 
   padding: 0 8px;
 
-  border-radius: 5px;
+  border-radius: var(--ui-radius-5px);
 
   font-size: 10px;
 
@@ -401,7 +401,7 @@
 
   align-items: center;
 
-  gap: 12px;
+  gap: var(--ui-space-12px);
 
   box-sizing: border-box;
 
@@ -468,7 +468,7 @@
     125px
     minmax(0,1fr);
 
-  gap: 12px;
+  gap: var(--ui-space-12px);
 
   box-sizing: border-box;
 
@@ -483,9 +483,9 @@
 
   overflow: hidden;
 
-  border-radius: 5px;
+  border-radius: var(--ui-radius-5px);
 
-  background: #ffffff;
+  background: var(--ui-color-ffffff);
 }
 
 
@@ -517,7 +517,7 @@
 
   justify-content: space-between;
 
-  gap: 12px;
+  gap: var(--ui-space-12px);
 
   color: #8da5b8;
 
@@ -581,7 +581,7 @@
   min-width: 0;
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--ui-space-8px);
 }
 
 .overview-bms-title > strong {
@@ -600,9 +600,9 @@
   min-height: 24px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--ui-space-6px);
   padding: 0 9px;
-  border-radius: 5px;
+  border-radius: var(--ui-radius-5px);
   font-size: 10px;
   font-weight: 700;
   white-space: nowrap;
@@ -644,7 +644,7 @@
     minmax(120px, 1.2fr)
     minmax(120px, 0.8fr);
   align-items: stretch;
-  gap: 12px;
+  gap: var(--ui-space-12px);
   padding: 13px 14px 14px;
   box-sizing: border-box;
 }
@@ -655,7 +655,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--ui-space-8px);
 }
 
 .overview-bms-gauge {
@@ -687,7 +687,7 @@
 }
 
 .overview-bms-gauge-center > strong {
-  color: #ffffff;
+  color: var(--ui-color-ffffff);
   font-size: 22px;
   line-height: 1;
   font-weight: 750;
@@ -728,7 +728,7 @@
     minmax(0, 1fr)
     minmax(72px, auto);
   align-items: center;
-  gap: 12px;
+  gap: var(--ui-space-12px);
   border-bottom: 1px solid rgba(116, 169, 216, .075);
 }
 
@@ -759,7 +759,7 @@
     grid-template-columns:
       minmax(108px, .88fr)
       minmax(140px, 1.12fr);
-    gap: 10px;
+    gap: var(--ui-space-10px);
     padding: 11px 12px 12px;
   }
 
@@ -859,7 +859,7 @@
 
 /* Reduce unused vertical whitespace */
 .overview-row-3 .lidar-card div {
-  row-gap: 4px;
+  row-gap: var(--ui-space-4px);
 }
 
 /* Compact tables / telemetry rows */
@@ -1225,7 +1225,7 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.025);
 
   border-radius:
-    13px !important;
+    var(--ui-radius-13px) !important;
 
   backdrop-filter:
     blur(12px)
@@ -1377,7 +1377,7 @@ input {
   background:
     rgba(60, 184, 229, 0.30);
 
-  border-radius: 999px;
+  border-radius: var(--ui-radius-999px);
 }
 
 @media (min-width: 1200px) {
@@ -1536,7 +1536,7 @@ input {
 /* top status tiles */
 .operations-shell.overview-active .ops-network-chip {
   min-height: 36px;
-  border-radius: 9px !important;
+  border-radius: var(--ui-radius-9px) !important;
 
   background:
     linear-gradient(
@@ -1570,7 +1570,7 @@ input {
 
 .operations-shell.overview-active .ops-stop-button {
   min-height: 38px;
-  border-radius: 9px !important;
+  border-radius: var(--ui-radius-9px) !important;
   font-weight: 800 !important;
   letter-spacing: 0.055em;
 
@@ -1632,7 +1632,7 @@ input {
 
 .operations-shell.overview-active .ops-nav button {
   min-height: 38px;
-  border-radius: 9px !important;
+  border-radius: var(--ui-radius-9px) !important;
   font-weight: 620;
   letter-spacing: 0.01em;
 }
@@ -1652,7 +1652,7 @@ input {
   right: 10px;
   width: 5px;
   height: 5px;
-  border-radius: 999px;
+  border-radius: var(--ui-radius-999px);
 
   background: var(--p2-cyan);
   box-shadow:
@@ -1681,7 +1681,7 @@ input {
     var(--p2-border) !important;
 
   border-radius:
-    14px !important;
+    var(--ui-radius-14px) !important;
 
   background:
     linear-gradient(
@@ -1825,7 +1825,7 @@ input {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--ui-space-6px);
 
   min-height: 22px;
 
@@ -1833,7 +1833,7 @@ input {
     2px 9px !important;
 
   border-radius:
-    999px !important;
+    var(--ui-radius-999px) !important;
 
   font-size:
     9px !important;
@@ -1993,7 +1993,7 @@ input {
     4px 8px;
 
   border-radius:
-    999px;
+    var(--ui-radius-999px);
 
   font-size:
     9px !important;
@@ -2133,7 +2133,7 @@ input {
     ) !important;
 
   border-radius:
-    9px !important;
+    var(--ui-radius-9px) !important;
 
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,0.024);
@@ -2166,7 +2166,7 @@ input {
     inset 0 1px 4px rgba(0,0,0,0.26);
 
   border-radius:
-    999px !important;
+    var(--ui-radius-999px) !important;
 }
 
 .operations-shell.overview-active
@@ -2271,7 +2271,7 @@ input {
     ) !important;
 
   border-radius:
-    10px;
+    var(--ui-radius-10px);
 
   box-shadow:
     inset 0 0 28px rgba(20, 148, 189, 0.055);
@@ -2337,7 +2337,7 @@ input {
     relative;
 
   border-radius:
-    10px;
+    var(--ui-radius-10px);
 
   background:
     radial-gradient(
@@ -2535,11 +2535,11 @@ a {
 }
 
 .operations-shell.overview-active .overview-four-layout {
-  gap: 10px !important;
+  gap: var(--ui-space-10px) !important;
 }
 
 .operations-shell.overview-active .overview-four-row {
-  gap: 10px !important;
+  gap: var(--ui-space-10px) !important;
 }
 
 .operations-shell.overview-active
@@ -2619,7 +2619,7 @@ a {
   .imu-content-grid,
   .microphone-main-grid
 ) {
-  gap: 10px !important;
+  gap: var(--ui-space-10px) !important;
 }
 
 
@@ -2672,22 +2672,6 @@ a {
 
 /* Fill the increased stream space cleanly. */
 
-.operations-shell.overview-active
-.overview-row-1
-.overview-media-image {
-  width:
-    100% !important;
-
-  height:
-    100% !important;
-
-  object-fit:
-    cover !important;
-
-  object-position:
-    center center !important;
-}
-
 
 /* ==========================================================
    BMS
@@ -2716,7 +2700,7 @@ a {
     space-between !important;
 
   gap:
-    8px !important;
+    var(--ui-space-8px) !important;
 
   min-width:
     0 !important;
@@ -2777,7 +2761,7 @@ a {
     center !important;
 
   gap:
-    10px !important;
+    var(--ui-space-10px) !important;
 
   min-width:
     0 !important;
@@ -2835,7 +2819,7 @@ a {
     center !important;
 
   gap:
-    8px !important;
+    var(--ui-space-8px) !important;
 
   padding:
     4px 0 !important;
@@ -2920,7 +2904,7 @@ a {
     repeat(3, minmax(0, 1fr)) !important;
 
   gap:
-    6px !important;
+    var(--ui-space-6px) !important;
 
   margin-bottom:
     7px !important;
@@ -2938,13 +2922,13 @@ a {
     5px 6px !important;
 
   gap:
-    2px !important;
+    var(--ui-space-2px) !important;
 
   justify-content:
     center !important;
 
   border-radius:
-    7px !important;
+    var(--ui-radius-7px) !important;
 }
 
 
@@ -2958,7 +2942,7 @@ a {
     repeat(4, minmax(0, 1fr)) !important;
 
   gap:
-    6px !important;
+    var(--ui-space-6px) !important;
 
   margin-bottom:
     0 !important;
@@ -2974,13 +2958,13 @@ a {
     5px 6px !important;
 
   gap:
-    2px !important;
+    var(--ui-space-2px) !important;
 
   justify-content:
     center !important;
 
   border-radius:
-    7px !important;
+    var(--ui-radius-7px) !important;
 }
 
 
@@ -3048,7 +3032,7 @@ a {
     minmax(0, 1.28fr) !important;
 
   gap:
-    8px !important;
+    var(--ui-space-8px) !important;
 
   margin-bottom:
     0 !important;
@@ -3096,7 +3080,7 @@ a {
 .overview-row-3
 .imu-value-grid {
   gap:
-    5px !important;
+    var(--ui-space-5px) !important;
 }
 
 
@@ -3207,24 +3191,13 @@ a {
 
 .operations-shell.overview-active
 .overview-row-4
-.microphone-card-header {
-  margin-bottom:
-    5px !important;
-
-  padding-bottom:
-    5px !important;
-}
-
-
-.operations-shell.overview-active
-.overview-row-4
 .microphone-main-grid {
   grid-template-columns:
     minmax(132px, .70fr)
     minmax(0, 1.30fr) !important;
 
   gap:
-    8px !important;
+    var(--ui-space-8px) !important;
 }
 
 
@@ -3268,25 +3241,9 @@ a {
 
 .operations-shell.overview-active
 .overview-row-4
-.microphone-vad-row {
-  padding:
-    4px 6px !important;
-}
-
-
-.operations-shell.overview-active
-.overview-row-4
-.microphone-levels {
-  gap:
-    4px !important;
-}
-
-
-.operations-shell.overview-active
-.overview-row-4
 .microphone-level-row {
   gap:
-    6px !important;
+    var(--ui-space-6px) !important;
 }
 
 
@@ -3459,7 +3416,7 @@ a {
     minmax(138px, 1.14fr) !important;
 
   gap:
-    12px !important;
+    var(--ui-space-12px) !important;
 }
 
 
@@ -3566,7 +3523,7 @@ a {
 .operations-shell.overview-active
 .distributed-health-flow {
   gap:
-    6px !important;
+    var(--ui-space-6px) !important;
 
   margin-bottom:
     7px !important;
@@ -3597,7 +3554,7 @@ a {
 .operations-shell.overview-active
 .distributed-health-metrics {
   gap:
-    6px !important;
+    var(--ui-space-6px) !important;
 
   margin-bottom:
     6px !important;
@@ -3617,7 +3574,7 @@ a {
     4px 7px !important;
 
   gap:
-    1px !important;
+    var(--ui-space-1px) !important;
 
   justify-content:
     center !important;
@@ -3749,14 +3706,6 @@ a {
 
 .operations-shell.overview-active
 .overview-row-3
-.imu-subtitle {
-  display:
-    none !important;
-}
-
-
-.operations-shell.overview-active
-.overview-row-3
 .imu-card-header {
   margin-bottom:
     6px !important;
@@ -3774,7 +3723,7 @@ a {
     minmax(0, 1fr) !important;
 
   gap:
-    8px !important;
+    var(--ui-space-8px) !important;
 
   margin-bottom:
     0 !important;
@@ -3834,7 +3783,7 @@ a {
 .overview-row-3
 .imu-value-grid {
   gap:
-    6px !important;
+    var(--ui-space-6px) !important;
 }
 
 
@@ -4016,7 +3965,7 @@ svg {
     minmax(0, 1fr) !important;
 
   gap:
-    8px !important;
+    var(--ui-space-8px) !important;
 
   align-items:
     start !important;
@@ -4063,7 +4012,7 @@ svg {
 .overview-row-4
 .microphone-level-panel {
   gap:
-    6px !important;
+    var(--ui-space-6px) !important;
 }
 
 
@@ -4071,7 +4020,7 @@ svg {
 .overview-row-4
 .microphone-levels {
   gap:
-    4px !important;
+    var(--ui-space-4px) !important;
 }
 
 
@@ -4254,14 +4203,6 @@ svg {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
 }
 
-.operations-shell.overview-active .overview-row-2 > *,
-.operations-shell.overview-active .overview-row-2 .overview-reused-card,
-.operations-shell.overview-active .overview-row-2 .overview-reused-card > * {
-  height: 232px !important;
-  min-height: 232px !important;
-  max-height: 232px !important;
-}
-
 .operations-shell.overview-active
 :is(.distributed-health-card, .nanopc-compute-card, .jetson-compute-card) {
   display: flex !important;
@@ -4271,7 +4212,7 @@ svg {
 
 .operations-shell.overview-active .distributed-health-flow {
   flex: 0 0 auto !important;
-  gap: 6px !important;
+  gap: var(--ui-space-6px) !important;
   margin-bottom: 7px !important;
 }
 
@@ -4290,7 +4231,7 @@ svg {
   display: grid !important;
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
   align-items: stretch !important;
-  gap: 6px !important;
+  gap: var(--ui-space-6px) !important;
   margin-bottom: 6px !important;
 }
 
@@ -4326,17 +4267,6 @@ svg {
   max-height: 280px !important;
 }
 
-.operations-shell.overview-active .overview-row-3 .imu-card {
-  display: flex !important;
-  flex-direction: column !important;
-  padding: 10px !important;
-  overflow: hidden !important;
-}
-
-.operations-shell.overview-active .overview-row-3 .imu-subtitle {
-  display: none !important;
-}
-
 .operations-shell.overview-active .overview-row-3 .imu-main-grid {
   flex: 1 1 auto !important;
   min-height: 0 !important;
@@ -4344,7 +4274,7 @@ svg {
   grid-template-columns:
     minmax(138px, .72fr)
     minmax(0, 1.28fr) !important;
-  gap: 8px !important;
+  gap: var(--ui-space-8px) !important;
   align-items: stretch !important;
   margin-bottom: 6px !important;
 }
@@ -4378,14 +4308,14 @@ svg {
   min-height: 78px !important;
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 8px !important;
+  gap: var(--ui-space-8px) !important;
 }
 
 .operations-shell.overview-active .imu-overview-motion-block {
   min-width: 0 !important;
   padding: 6px 8px !important;
   border: 1px solid rgba(77,185,224,.14) !important;
-  border-radius: 7px !important;
+  border-radius: var(--ui-radius-7px) !important;
   background: rgba(2,12,20,.34) !important;
   display: flex !important;
   flex-direction: column !important;
@@ -4396,20 +4326,13 @@ svg {
 .imu-overview-motion-block
 .imu-vector-grid {
   margin-top: 4px !important;
-  gap: 6px !important;
+  gap: var(--ui-space-6px) !important;
 }
 
 .operations-shell.overview-active
 .imu-overview-motion-block
 .imu-unit {
   margin-top: 2px !important;
-}
-
-.operations-shell.overview-active .overview-row-3 .lidar-card {
-  display: flex !important;
-  flex-direction: column !important;
-  padding: 10px !important;
-  overflow: hidden !important;
 }
 
 .operations-shell.overview-active .overview-row-3 .lidar-visualization {
@@ -4458,7 +4381,7 @@ svg {
   grid-template-columns:
     minmax(118px, .72fr)
     minmax(0, 1.28fr) !important;
-  gap: 8px !important;
+  gap: var(--ui-space-8px) !important;
   align-items: stretch !important;
 }
 
@@ -4534,7 +4457,7 @@ svg {
   display: grid !important;
   width: 100% !important;
   min-width: 0 !important;
-  gap: 12px !important;
+  gap: var(--ui-space-12px) !important;
   align-items: stretch !important;
 }
 
@@ -4662,7 +4585,7 @@ svg {
 .overview-row-2
 .distributed-health-flow {
   flex: 0 0 auto !important;
-  gap: 6px !important;
+  gap: var(--ui-space-6px) !important;
   margin-bottom: 7px !important;
 }
 
@@ -4683,7 +4606,7 @@ svg {
   min-height: 0 !important;
   display: grid !important;
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 6px !important;
+  gap: var(--ui-space-6px) !important;
   align-items: stretch !important;
   margin-bottom: 6px !important;
 }
@@ -4749,7 +4672,7 @@ svg {
   grid-template-columns:
     minmax(82px, 0.75fr)
     minmax(0, 1.25fr) !important;
-  gap: 8px !important;
+  gap: var(--ui-space-8px) !important;
   padding: 8px 10px 10px !important;
   align-items: center !important;
 }
@@ -4786,7 +4709,7 @@ svg {
 .overview-row-2
 .overview-bms-metric-row {
   min-width: 0 !important;
-  gap: 6px !important;
+  gap: var(--ui-space-6px) !important;
   padding: 1px 0 !important;
 }
 
@@ -4856,7 +4779,7 @@ svg {
   grid-template-columns:
     minmax(180px, 0.88fr)
     minmax(0, 1.12fr) !important;
-  gap: 10px !important;
+  gap: var(--ui-space-10px) !important;
   align-items: stretch !important;
   margin-bottom: 6px !important;
 }
@@ -4909,7 +4832,7 @@ svg {
   min-height: 72px !important;
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 8px !important;
+  gap: var(--ui-space-8px) !important;
 }
 
 .operations-shell.overview-active
@@ -4992,7 +4915,7 @@ svg {
   grid-template-columns:
     minmax(105px, 0.72fr)
     minmax(0, 1.28fr) !important;
-  gap: 8px !important;
+  gap: var(--ui-space-8px) !important;
   align-items: stretch !important;
 }
 
@@ -5130,8 +5053,8 @@ svg {
     78px
     minmax(0, 1fr) !important;
 
-  column-gap: 10px !important;
-  row-gap: 8px !important;
+  column-gap: var(--ui-space-10px) !important;
+  row-gap: var(--ui-space-8px) !important;
 
   padding: 10px !important;
   overflow: hidden !important;
@@ -5153,12 +5076,6 @@ svg {
  * Let the attitude and numeric children participate directly
  * in the parent card's grid.
  */
-.operations-shell.overview-active
-.overview-row-3
-.imu-card-compact
-.imu-main-grid {
-  display: contents !important;
-}
 
 
 /* Large attitude instrument */
@@ -5230,7 +5147,7 @@ svg {
   grid-template-rows:
     1fr !important;
 
-  gap: 7px !important;
+  gap: var(--ui-space-7px) !important;
   align-items: stretch !important;
 
   padding: 0 !important;
@@ -5238,13 +5155,6 @@ svg {
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
-}
-
-.operations-shell.overview-active
-.overview-row-3
-.imu-card-compact
-.imu-value-grid {
-  display: contents !important;
 }
 
 .operations-shell.overview-active
@@ -5266,7 +5176,7 @@ svg {
   border:
     1px solid rgba(80, 178, 220, .16) !important;
 
-  border-radius: 9px !important;
+  border-radius: var(--ui-radius-9px) !important;
 
   background:
     linear-gradient(
@@ -5278,27 +5188,6 @@ svg {
 
 
 /* Acceleration telemetry on right side */
-.operations-shell.overview-active
-.overview-row-3
-.imu-card-compact
-.imu-overview-motion-grid {
-  grid-column: 2 !important;
-  grid-row: 3 !important;
-
-  min-width: 0 !important;
-  min-height: 0 !important;
-  height: 100% !important;
-
-  display: grid !important;
-
-  grid-template-columns:
-    1fr !important;
-
-  grid-template-rows:
-    repeat(2, minmax(0, 1fr)) !important;
-
-  gap: 7px !important;
-}
 
 .operations-shell.overview-active
 .overview-row-3
@@ -5312,7 +5201,7 @@ svg {
   border:
     1px solid rgba(76, 184, 226, .16) !important;
 
-  border-radius: 9px !important;
+  border-radius: var(--ui-radius-9px) !important;
 
   background:
     linear-gradient(
@@ -5347,7 +5236,7 @@ svg {
   grid-template-columns:
     repeat(3, minmax(0, 1fr)) !important;
 
-  gap: 8px !important;
+  gap: var(--ui-space-8px) !important;
   margin-top: 5px !important;
 }
 
@@ -5365,7 +5254,7 @@ svg {
     auto minmax(0, 1fr) !important;
 
   align-items: baseline !important;
-  gap: 5px !important;
+  gap: var(--ui-space-5px) !important;
 }
 
 .operations-shell.overview-active
@@ -5392,16 +5281,6 @@ strong {
 
 
 /* Hide old detailed sections only in compact Overview. */
-.operations-shell.overview-active
-.overview-row-3
-.imu-card-compact
-.imu-data-section,
-.operations-shell.overview-active
-.overview-row-3
-.imu-card-compact
-.imu-quaternion-section {
-  display: none !important;
-}
 
 
 /* LiDAR — enlarge radar modestly. */
@@ -5435,7 +5314,7 @@ strong {
     minmax(138px, .78fr)
     minmax(0, 1.22fr) !important;
 
-  gap: 9px !important;
+  gap: var(--ui-space-9px) !important;
 }
 
 .operations-shell.overview-active
@@ -5509,8 +5388,8 @@ strong {
     76px
     minmax(0, 1fr) !important;
 
-  column-gap: 10px !important;
-  row-gap: 8px !important;
+  column-gap: var(--ui-space-10px) !important;
+  row-gap: var(--ui-space-8px) !important;
 
   padding: 10px !important;
   overflow: hidden !important;
@@ -5604,7 +5483,7 @@ strong {
   grid-template-rows:
     1fr !important;
 
-  gap: 7px !important;
+  gap: var(--ui-space-7px) !important;
   align-items: stretch !important;
 
   padding: 0 !important;
@@ -5640,7 +5519,7 @@ strong {
   border:
     1px solid rgba(80, 178, 220, .16) !important;
 
-  border-radius: 9px !important;
+  border-radius: var(--ui-radius-9px) !important;
 
   background:
     linear-gradient(
@@ -5671,7 +5550,7 @@ strong {
   grid-template-rows:
     repeat(2, minmax(0, 1fr)) !important;
 
-  gap: 7px !important;
+  gap: var(--ui-space-7px) !important;
 }
 
 .operations-shell.overview-active
@@ -5690,7 +5569,7 @@ strong {
   border:
     1px solid rgba(76, 184, 226, .16) !important;
 
-  border-radius: 9px !important;
+  border-radius: var(--ui-radius-9px) !important;
 
   background:
     linear-gradient(
@@ -5721,7 +5600,7 @@ strong {
   grid-template-columns:
     repeat(3, minmax(0, 1fr)) !important;
 
-  gap: 7px !important;
+  gap: var(--ui-space-7px) !important;
   margin-top: 4px !important;
 }
 
@@ -5735,7 +5614,7 @@ strong {
 
   display: flex !important;
   flex-direction: column !important;
-  gap: 2px !important;
+  gap: var(--ui-space-2px) !important;
 }
 
 .operations-shell.overview-active
@@ -5859,7 +5738,7 @@ strong {
 
   overflow: hidden !important;
 
-  border-radius: 10px !important;
+  border-radius: var(--ui-radius-10px) !important;
 
   box-sizing: border-box !important;
 }
@@ -5968,7 +5847,7 @@ svg {
     minmax(142px, 0.82fr)
     minmax(0, 1.18fr) !important;
 
-  gap: 10px !important;
+  gap: var(--ui-space-10px) !important;
 
   align-items: stretch !important;
 }
@@ -6079,7 +5958,7 @@ svg {
     auto
     minmax(0, 1fr) !important;
 
-  gap: 8px !important;
+  gap: var(--ui-space-8px) !important;
 
   padding: 9px !important;
 
@@ -6101,7 +5980,7 @@ svg {
   align-items: center !important;
   justify-content: space-between !important;
 
-  border-radius: 8px !important;
+  border-radius: var(--ui-radius-8px) !important;
 
   box-sizing: border-box !important;
 }
@@ -6126,7 +6005,7 @@ svg {
   grid-template-rows:
     repeat(4, minmax(0, 1fr)) !important;
 
-  gap: 5px !important;
+  gap: var(--ui-space-5px) !important;
 
   align-items: stretch !important;
 }
@@ -6143,7 +6022,7 @@ svg {
     minmax(0, 1fr)
     34px !important;
 
-  gap: 8px !important;
+  gap: var(--ui-space-8px) !important;
 
   align-items: center !important;
 
@@ -6177,7 +6056,7 @@ svg {
 
   min-width: 0 !important;
 
-  border-radius: 999px !important;
+  border-radius: var(--ui-radius-999px) !important;
 }
 
 .operations-shell.overview-active
@@ -6277,7 +6156,7 @@ svg {
 
   overflow: hidden !important;
 
-  border-radius: 12px !important;
+  border-radius: var(--ui-radius-12px) !important;
 
   background:
     radial-gradient(
@@ -6318,7 +6197,7 @@ svg {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 12px !important;
+  gap: var(--ui-space-12px) !important;
 
   font-size: 10px !important;
   line-height: 1 !important;
@@ -6352,7 +6231,7 @@ svg {
     minmax(144px, 0.84fr)
     minmax(0, 1.16fr) !important;
 
-  gap: 10px !important;
+  gap: var(--ui-space-10px) !important;
 }
 
 .operations-shell.overview-active
@@ -6630,7 +6509,7 @@ svg {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 14px !important;
+  gap: var(--ui-space-14px) !important;
 
   color: #9bb8c9 !important;
   font-size: 10px !important;
@@ -6638,13 +6517,6 @@ svg {
   letter-spacing: 0.015em !important;
 
   opacity: 0.95 !important;
-}
-
-.operations-shell.overview-active
-.overview-row-3
-.lidar-legend
-> * {
-  white-space: nowrap !important;
 }
 
 .operations-shell.overview-active
@@ -6725,7 +6597,7 @@ svg {
     auto
     auto !important;
 
-  row-gap: 4px !important;
+  row-gap: var(--ui-space-4px) !important;
 
   min-height: 0 !important;
 
@@ -6850,7 +6722,7 @@ svg {
   margin: 0 6px !important;
   padding: 2px 0 0 !important;
 
-  gap: 12px !important;
+  gap: var(--ui-space-12px) !important;
 
   overflow: visible !important;
 
@@ -6899,7 +6771,7 @@ svg {
   .operations-shell.overview-active
   .overview-row-3
   .lidar-legend {
-    gap: 9px !important;
+    gap: var(--ui-space-9px) !important;
     font-size: 9px !important;
   }
 
@@ -6936,7 +6808,7 @@ svg {
     minmax(150px, 0.88fr)
     minmax(0, 1.12fr) !important;
 
-  gap: 10px !important;
+  gap: var(--ui-space-10px) !important;
 
   align-items: stretch !important;
 }
@@ -6955,7 +6827,7 @@ svg {
   border:
     1px solid rgba(79, 166, 211, 0.12) !important;
 
-  border-radius: 10px !important;
+  border-radius: var(--ui-radius-10px) !important;
 
   background:
     radial-gradient(
@@ -7064,7 +6936,7 @@ svg {
   transform-origin:
     50% 0% !important;
 
-  border-radius: 999px !important;
+  border-radius: var(--ui-radius-999px) !important;
 
   background:
     linear-gradient(
@@ -7141,7 +7013,7 @@ svg {
     auto
     minmax(0, 1fr) !important;
 
-  gap: 9px !important;
+  gap: var(--ui-space-9px) !important;
 
   padding: 10px !important;
 
@@ -7160,7 +7032,7 @@ svg {
   border:
     1px solid rgba(76, 157, 199, 0.10) !important;
 
-  border-radius: 8px !important;
+  border-radius: var(--ui-radius-8px) !important;
 
   background:
     linear-gradient(
@@ -7198,7 +7070,7 @@ svg {
   grid-template-rows:
     repeat(4, minmax(0, 1fr)) !important;
 
-  gap: 4px !important;
+  gap: var(--ui-space-4px) !important;
 
   min-height: 0 !important;
 }
@@ -7213,7 +7085,7 @@ svg {
     minmax(0, 1fr)
     34px !important;
 
-  gap: 8px !important;
+  gap: var(--ui-space-8px) !important;
 
   align-items: center !important;
 
@@ -7258,7 +7130,7 @@ svg {
   border:
     1px solid rgba(63, 145, 185, 0.12) !important;
 
-  border-radius: 999px !important;
+  border-radius: var(--ui-radius-999px) !important;
 
   background:
     linear-gradient(
@@ -7354,7 +7226,7 @@ svg {
   transform-origin:
     50% 0% !important;
 
-  border-radius: 999px !important;
+  border-radius: var(--ui-radius-999px) !important;
 
   background:
     linear-gradient(
@@ -7493,7 +7365,7 @@ svg {
   align-items: flex-start !important;
   justify-content: space-between !important;
 
-  gap: 8px !important;
+  gap: var(--ui-space-8px) !important;
 
   padding-bottom: 8px !important;
 
@@ -7527,7 +7399,7 @@ svg {
 
   padding: 5px 10px !important;
 
-  border-radius: 999px !important;
+  border-radius: var(--ui-radius-999px) !important;
 
   font-size: 9px !important;
   font-weight: 800 !important;
@@ -7545,7 +7417,7 @@ svg {
     minmax(86px, 0.82fr)
     minmax(0, 1.18fr) !important;
 
-  gap: 10px !important;
+  gap: var(--ui-space-10px) !important;
 
   align-items: stretch !important;
 
@@ -7618,7 +7490,7 @@ svg {
 
   display: flex !important;
 
-  gap: 7px !important;
+  gap: var(--ui-space-7px) !important;
 
   transform:
     translateX(-50%) !important;
@@ -7632,7 +7504,7 @@ svg {
   display: grid !important;
   place-items: center !important;
 
-  border-radius: 6px !important;
+  border-radius: var(--ui-radius-6px) !important;
 
   font-size: 8px !important;
   font-weight: 800 !important;
@@ -7689,7 +7561,7 @@ svg {
     minmax(0, 1fr)
     auto !important;
 
-  gap: 7px !important;
+  gap: var(--ui-space-7px) !important;
 
   align-items: center !important;
 
@@ -7934,7 +7806,7 @@ svg {
   isolation: isolate;
   overflow: hidden;
 
-  border-radius: 18px !important;
+  border-radius: var(--ui-radius-18px) !important;
 
   border:
     1px solid rgba(77, 176, 229, 0.30) !important;
@@ -7997,7 +7869,7 @@ svg {
 
 /* Row 1 - hero cards */
 .overview-premium-final .overview-row-1 {
-  gap: 12px;
+  gap: var(--ui-space-12px);
 }
 
 .overview-premium-final .overview-row-1 > :nth-child(1) {
@@ -8064,7 +7936,7 @@ svg {
   grid-template-columns: 1.5fr 1fr 1fr 1fr;
   height: 232px;
   min-height: 232px;
-  gap: 12px;
+  gap: var(--ui-space-12px);
   align-items: stretch;
 }
 
@@ -8153,7 +8025,7 @@ svg {
 .overview-premium-final .overview-card-nanopc [class*="stat"],
 .overview-premium-final .overview-card-jetson [class*="metric"],
 .overview-premium-final .overview-card-jetson [class*="stat"] {
-  border-radius: 10px;
+  border-radius: var(--ui-radius-10px);
 
   border-color:
     rgba(82, 170, 222, 0.20) !important;
@@ -8175,7 +8047,7 @@ svg {
   grid-template-columns: 1.4fr 1fr 1fr;
   height: 300px;
   min-height: 300px;
-  gap: 12px;
+  gap: var(--ui-space-12px);
 }
 
 .overview-premium-final .overview-row-3 > :nth-child(1) {
@@ -8262,7 +8134,7 @@ svg {
 .overview-premium-final [class*="pill"],
 .overview-premium-final .state-good,
 .overview-premium-final .state-wait {
-  border-radius: 999px;
+  border-radius: var(--ui-radius-999px);
 
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.035);
@@ -8285,7 +8157,7 @@ svg {
 /* Gauges / progress / visual instruments */
 .overview-premium-final [class*="progress"],
 .overview-premium-final [class*="bar"] {
-  border-radius: 999px;
+  border-radius: var(--ui-radius-999px);
 
   box-shadow:
     inset 0 0 10px rgba(0, 0, 0, 0.28);
@@ -8377,7 +8249,7 @@ svg {
     minmax(0, 1fr)
     auto;
 
-  gap: 9px;
+  gap: var(--ui-space-9px);
 
   width: 100%;
   height: 100%;
@@ -8399,7 +8271,7 @@ svg {
   align-items: center;
   justify-content: space-between;
 
-  gap: 8px;
+  gap: var(--ui-space-8px);
 
   min-width: 0;
 
@@ -8417,7 +8289,7 @@ svg {
   display: flex;
   align-items: center;
 
-  gap: 8px;
+  gap: var(--ui-space-8px);
 
   min-width: 0;
 }
@@ -8435,7 +8307,7 @@ svg {
     1px solid rgba(78, 194, 255, 0.40);
 
   border-radius:
-    8px;
+    var(--ui-radius-8px);
 
   color:
     #8edcff;
@@ -8487,7 +8359,7 @@ svg {
 
   flex: 0 0 auto;
 
-  gap: 5px;
+  gap: var(--ui-space-5px);
 
   padding:
     5px 8px;
@@ -8496,7 +8368,7 @@ svg {
     1px solid currentColor;
 
   border-radius:
-    999px;
+    var(--ui-radius-999px);
 
   font-size: 7px;
   font-weight: 850;
@@ -8554,7 +8426,7 @@ svg {
       minmax(0, 1fr)
     );
 
-  gap: 7px;
+  gap: var(--ui-space-7px);
 
   min-height: 0;
 }
@@ -8566,7 +8438,7 @@ svg {
 
   align-content: center;
 
-  gap: 7px;
+  gap: var(--ui-space-7px);
 
   min-width: 0;
   min-height: 0;
@@ -8580,7 +8452,7 @@ svg {
     1px solid rgba(77, 162, 211, 0.16);
 
   border-radius:
-    9px;
+    var(--ui-radius-9px);
 
   background:
     linear-gradient(
@@ -8637,7 +8509,7 @@ svg {
   align-items: baseline;
   justify-content: space-between;
 
-  gap: 6px;
+  gap: var(--ui-space-6px);
 }
 
 .nanopc-premium-metric-top span {
@@ -8677,7 +8549,7 @@ svg {
     1px solid rgba(57, 119, 153, 0.10);
 
   border-radius:
-    999px;
+    var(--ui-radius-999px);
 
   background:
     rgba(1, 11, 20, 0.82);
@@ -8710,7 +8582,7 @@ svg {
   grid-template-columns:
     1fr 1fr 1fr;
 
-  gap: 5px;
+  gap: var(--ui-space-5px);
 
   padding-top: 7px;
 
@@ -8721,7 +8593,7 @@ svg {
 .nanopc-premium-footer-item {
   display: grid;
 
-  gap: 2px;
+  gap: var(--ui-space-2px);
 
   min-width: 0;
 
@@ -8732,7 +8604,7 @@ svg {
     1px solid rgba(76, 154, 196, 0.10);
 
   border-radius:
-    6px;
+    var(--ui-radius-6px);
 
   background:
     rgba(5, 21, 34, 0.50);
@@ -8809,14 +8681,14 @@ svg {
   grid-template-rows: auto auto;
   align-content: center;
 
-  gap: 8px;
+  gap: var(--ui-space-8px);
 
   padding: 8px 9px;
 
   border:
     1px solid rgba(73, 153, 198, 0.15);
 
-  border-radius: 8px;
+  border-radius: var(--ui-radius-8px);
 
   background:
     rgba(7, 23, 37, 0.70);
@@ -8835,7 +8707,7 @@ svg {
   align-items: center;
   justify-content: space-between;
 
-  gap: 8px;
+  gap: var(--ui-space-8px);
 }
 
 .nanopc-premium-metric-top span {
@@ -8868,7 +8740,7 @@ svg {
   border:
     1px solid rgba(83, 138, 171, 0.15);
 
-  border-radius: 4px;
+  border-radius: var(--ui-radius-4px);
 
   background:
     #07131f;

@@ -1,0 +1,55 @@
+schema_version: 1
+
+backend_name: virtual_dual_can_backend
+backend_type: in_memory_can
+
+simulation_only: true
+
+real_can_required: false
+real_usb_can_required: false
+socketcan_required: false
+hardware_verified: false
+
+bus_count: 2
+
+buses:
+  - name: virtual_can0
+    motor_count: 12
+    initial_online: true
+
+  - name: virtual_can1
+    motor_count: 11
+    initial_online: true
+
+frame:
+  type: standard_can
+  max_can_id: 2047
+  max_dlc: 8
+
+queues:
+  default_tx_capacity: 256
+  default_rx_capacity: 256
+  overflow_policy: reject_new_frame
+
+faults:
+  - NONE
+  - BUS_OFF
+  - DROP_TX
+  - DROP_RX
+
+routing:
+  identity:
+    - bus_name
+    - motor_id
+
+  registered_motor_count: 23
+
+  duplicate_address_allowed: false
+  unknown_bus_allowed: false
+  unknown_motor_allowed: false
+  same_motor_id_on_different_buses_allowed: true
+
+layer_scope:
+  interpret_real_encos_protocol: false
+  modify_motor_state_directly: false
+  encoder_transport_allowed: true

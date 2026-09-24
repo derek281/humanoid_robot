@@ -4,6 +4,7 @@ from typing import Optional
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.executors import ExternalShutdownException
 from sensor_msgs.msg import BatteryState
 
 from .backend import BmsBackend, I2cBmsBackend, VirtualBmsBackend
@@ -234,7 +235,7 @@ def main(args=None) -> None:
     try:
         node = BmsDriverNode()
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         if node is not None:

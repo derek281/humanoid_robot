@@ -21,6 +21,29 @@ import time
 import zlib
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
+
+
+def _safe_rclpy_spin(*args, **kwargs):
+    """
+    Spin until normal ROS shutdown.
+
+    Ctrl+C may invalidate the rclpy context before spin()
+    returns.  That is a normal shutdown condition and must
+    not be printed as a traceback.
+    """
+    try:
+        return rclpy.spin(
+            *args,
+            **kwargs,
+        )
+
+    except (
+        KeyboardInterrupt,
+        ExternalShutdownException,
+    ):
+        return None
+
 
 from rclpy.node import Node
 
@@ -458,7 +481,7 @@ def main(
 
     try:
 
-        rclpy.spin(
+        _safe_rclpy_spin(
             node
         )
 
@@ -466,7 +489,8 @@ def main(
 
         node.destroy_node()
 
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__=="__main__":

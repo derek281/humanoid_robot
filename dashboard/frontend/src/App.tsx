@@ -1,3 +1,4 @@
+import SensorSubTabs from "./components/SensorSubTabs";
 import "./styles/pages/motionsPremium.css";
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -15,12 +16,7 @@ import { NanoPcComputeCard } from "./components/NanoPcComputeCard";
 import { JetsonComputeCard } from "./components/JetsonComputeCard";
 import { DistributedHealthCard } from "./components/DistributedHealthCard";
 import { FaultHistoryPanel, CommandHistoryPanel, RuntimeConfigPanel, BackendConnectionPanel } from "./components/OperationsPanels";
-import { CalibrationJointGraph } from "./components/CalibrationJointGraph";
-import { CalibrationWorkspaceShell } from "./components/calibration/CalibrationWorkspaceShell";
 
-import {
-  JointCalibrationPrototype,
-} from "./components/calibration/JointCalibrationPrototype";
 import { OverviewPerceptionPanel } from "./components/OverviewPerceptionPanel";
 import { MotionsTab } from './tabs/MotionsTab';
 import RobotFigure from './components/robot/RobotFigure';
@@ -28,6 +24,10 @@ import { OverviewPage } from "./pages/OverviewPage";
 
 import { SpeakerControlBox } from "./tabs/SettingsTab";
 import { JointsTab } from './tabs/JointsTab';
+import "./styles/pages/sensors.css";
+import { SafetyTabErrorBoundary } from "./components/SafetyTabErrorBoundary";
+import SensorLidarWorkspace from "./components/SensorLidarWorkspace";
+import { CalibrationTablePage } from "./components/calibration/CalibrationTablePage";
 const joints = [
   'left_hip_yaw',
   'left_hip_roll',
@@ -64,7 +64,7 @@ const emptyTelemetry: Telemetry = {
   connected:false,timestamp:0,robot_mode:'STANDING',command_source:'JOYSTICK',command:{vx:0,vy:0,wz:0},base:{position:[0,0,.92],quaternion:[1,0,0,0]},
   battery:{percentage:78,voltage:47.6,current:8.2,temperature:34,state:'DISCHARGING',bms_ok:true},safety:{safe:true,estop_ok:true,watchdog_ok:true,fall_detector_ok:true},
   sensors:{imu_hz:249.9,lidar_hz:10,rgb_fps:30,depth_fps:30},compute:{nanopc_cpu:38,nanopc_ram:42,nanopc_temp:57,jetson_cpu:44,jetson_gpu:71,jetson_temp:62},
-  joints:joints.map((name,i)=>({name,q:0,q_des:0,dq:0,dq_des:0,kp:i%6===3?180:100,kd:4,tau_ff:0,tau_cmd:0,temperature:39+i%5})),action_player:{state:'IDLE',action_name:null,step_index:0,step_count:0,progress:0},
+  joints:joints.map((name,i)=>({name,q:0,q_des:0,dq:0,dq_des:0,kp:i%6===3?180:100,kd:4,tau_ff:0,tau_cmd:0,temperature:0,current_a:null,estimated_torque_nm:null,estimated_torque_raw_nm:null,torque_verified:false,motor_temperature_c:null,mos_temperature_c:null,joint_aux_fresh:false})),action_player:{state:'IDLE',action_name:null,step_index:0,step_count:0,progress:0},
 };
 
 type Tab =
@@ -261,30 +261,55 @@ export default function App(){
             <JointsTab t={telemetry} />
           )}
 
-          {tab === 'Calibration' && (
-            <CalibrationWorkspaceShell>
-              <JointCalibrationPrototype telemetry={telemetry}>
-
-            <div className="calibration-page-stack">
-              <Calibration t={telemetry} log={log} />
-              <CalibrationJointGraph telemetry={telemetry} />
-
-              <details className="ops-advanced">
-                <summary>Raw joint monitor / state</summary>
-                <div className="ops-advanced-content">
-                  <State t={telemetry} />
-                </div>
-              </details>
-            </div>
-
-              </JointCalibrationPrototype>
-            </CalibrationWorkspaceShell>
-          )}
+          {tab==='Calibration'&&<CalibrationTablePage />}
 
           {tab === 'Sensors' && (
-            <div className="sensors-page-stack">
-              <div className="sensors-visual-grid">
-                <LidarScanCard />
+            <div className="sensors-page-stack sensor-mission-control">
+
+
+          {/* LAYER 09-SENSOR.UI.04 DEVICE RAIL */}
+          <div className="sensor-device-rail">
+            <div className="sensor-device-rail-item sensor-device-lidar">
+              <span className="sensor-device-index">01</span>
+              <div>
+                <strong>SLAMTEC LPX-T1M4</strong>
+                <small>360° spatial ranging</small>
+              </div>
+              <em>LiDAR</em>
+            </div>
+
+            <div className="sensor-device-rail-item sensor-device-imu">
+              <span className="sensor-device-index">02</span>
+              <div>
+                <strong>MicroStrain GX5-25</strong>
+                <small>6-axis inertial state</small>
+              </div>
+              <em>IMU</em>
+            </div>
+
+            <div className="sensor-device-rail-item sensor-device-rgbd">
+              <span className="sensor-device-index">03</span>
+              <div>
+                <strong>Intel RealSense D435i</strong>
+                <small>RGB + depth perception</small>
+              </div>
+              <em>RGB-D</em>
+            </div>
+
+            <div className="sensor-device-rail-item sensor-device-audio">
+              <span className="sensor-device-index">04</span>
+              <div>
+                <strong>XVF3800 4-MIC</strong>
+                <small>DOA + voice activity</small>
+              </div>
+              <em>AUDIO</em>
+            </div>
+          </div>
+
+<SensorSubTabs />
+
+<div className="sensors-visual-grid">
+                <SensorLidarWorkspace />
                 <ImuOrientationCard />
               </div>
 
@@ -310,13 +335,38 @@ export default function App(){
                 </div>
               </section>
 
-              <MicrophoneArrayCard />
+                        {/* LAYER 09-SENSOR.UI.04 ARCHITECTURE RAIL */}
+          <div className="sensor-architecture-rail">
+            <span>SENSOR PIPELINE</span>
+            <strong>Device → ROS 2 → Dashboard Bridge → Visualization</strong>
+            <small>Monitoring workspace</small>
+          </div>
+
+<MicrophoneArrayCard />
             </div>
           )}
 
           {tab === 'Safety' && (
             <div className="safety-page-stack">
-              <Safety t={telemetry} />
+              <div className="safety-command-header">
+            <div className="safety-command-header-copy">
+              <span>SAFETY SYSTEM</span>
+              <h2>Safety Monitoring Console</h2>
+              <p>
+                Canonical software and physical safety state ·
+                diagnostic observation only
+              </p>
+            </div>
+
+            <div className="safety-command-header-status">
+              <span>READ ONLY</span>
+              <strong>MONITOR</strong>
+            </div>
+          </div>
+
+          <SafetyTabErrorBoundary>
+            <Safety t={telemetry} />
+          </SafetyTabErrorBoundary>
               <FaultHistoryPanel />
             </div>
           )}
@@ -1074,102 +1124,6 @@ function JointMonitor({t}:{t:Telemetry}) {
   );
 }
 
-function Calibration({t,log}:{t:Telemetry;log:(s:string)=>void}){const [backendState,setBackendState]=useState<Awaited<ReturnType<typeof api.calibrationStatus>>|null>(null);const [calibrationBusy,setCalibrationBusy]=useState(false);const [joint,setJoint]=useState(t.joints[0]?.name??'left_knee');const current=t.joints.find(j=>j.name===joint);const [q,setQ]=useState(0);const [kp,setKp]=useState(10);const [kd,setKd]=useState(1);const [ff,setFf]=useState(0);
-
-const refreshCalibrationState=async()=>{
-  const state=await api.calibrationStatus();
-  setBackendState(state);
-  return state;
-};
-
-useEffect(()=>{
-  void refreshCalibrationState().catch(()=>{
-    log('Calibration status failed');
-  });
-},[]);
-
-const enabled=
-  backendState?.state==='CALIBRATING'
-  && backendState.selected_joint===joint
-  && backendState.command_allowed===true;
-return <><Card title="Joint Calibration"><div className="actions"><button
-  className="button primary"
-  disabled={calibrationBusy}
-  onClick={async()=>{
-    setCalibrationBusy(true);
-
-    try{
-      const state=await api.calibrationStatus();
-
-      if(state.state==='DISABLED'){
-        await api.calibrationEnter();
-        await api.calibrationSelect(joint);
-
-        log(`Calibration backend enabled ${joint}`);
-      }else{
-        await api.calibrationExit();
-
-        log('Calibration backend disabled');
-      }
-
-      await refreshCalibrationState();
-    }catch{
-      log('Calibration state transition failed');
-
-      try{
-        await refreshCalibrationState();
-      }catch{
-        // Status refresh failure is already represented
-        // by the UI remaining non-commandable.
-      }
-    }finally{
-      setCalibrationBusy(false);
-    }
-  }}
->
-  {backendState?.state==='CALIBRATING'
-    ?'EXIT CALIBRATION'
-    :'ENTER CALIBRATION'}
-</button><span className="hint">Starter backend is simulation-only. Physical mode must be gated by Layer 04.</span></div></Card><div className="grid2"><Card title="Selected joint"><label>Joint<select
-  value={joint}
-  disabled={
-    calibrationBusy
-    || (
-      backendState!==null
-      && backendState.state!=='DISABLED'
-    )
-  }
-  onChange={e=>setJoint(e.target.value)}
->{t.joints.map(j=><option key={j.name}>{j.name}</option>)}</select></label><p>Current q: <b>{current?.q.toFixed(3)??'—'} rad</b></p><p>Temperature: <b>{current?.temperature.toFixed(1)??'—'}°C</b></p></Card><Card title="Reduced test command"><div className="form2"><label>q_des<input type="number" step=".01" value={q} onChange={e=>setQ(+e.target.value)}/></label><label>Kp<input type="number" value={kp} onChange={e=>setKp(+e.target.value)}/></label><label>Kd<input type="number" value={kd} onChange={e=>setKd(+e.target.value)}/></label><label>tau_ff<input type="number" value={ff} onChange={e=>setFf(+e.target.value)}/></label></div><button
-  disabled={!enabled || calibrationBusy}
-  className="button"
-  onClick={async()=>{
-    try{
-      await api.calibrationCommand({
-        joint,
-        q_des:q,
-        kp,
-        kd,
-        tau_ff:ff,
-      });
-
-      log(`Calibration command ${joint}`);
-
-      await refreshCalibrationState();
-    }catch{
-      log('Calibration command failed');
-
-      try{
-        await refreshCalibrationState();
-      }catch{
-        // Keep Move disabled if backend state
-        // cannot be confirmed.
-      }
-    }
-  }}
->
-  Move
-</button></Card></div></>}
 
 function Walking({t,actions,log}:{t:Telemetry;actions:MotionAction[];log:(s:string)=>void}){const walking=actions.filter(a=>a.category.toLowerCase().includes('walk'));return <><div className="summary-grid"><Metric label="Player" value={t.action_player.state}/><Metric label="Action" value={t.action_player.action_name??'—'}/><Metric label="Step" value={`${t.action_player.step_index}/${t.action_player.step_count}`}/><Metric label="Progress" value={`${Math.round(t.action_player.progress*100)}%`}/></div><Card title="Walking actions"><div className="action-grid">{walking.map(a=><button key={a.id} onClick={async()=>{try{const r=await api.runAction(a.id);log(r.message)}catch{log('Action run failed')}}}><b>{a.name}</b><span>{a.steps.length} poses · {a.loopable?'loopable':'one shot'}</span></button>)}</div></Card></>}
 function State({t}:{t:Telemetry}){return <div className="grid3"><Card><Metric label="Base position" value={t.base.position.map(x=>x.toFixed(2)).join(' / ')}/></Card><Card><Metric label="Command vx" value={`${t.command.vx.toFixed(2)} m/s`}/></Card><Card><Metric label="Joint count" value={`${t.joints.length}`}/></Card></div>}
@@ -1184,7 +1138,26 @@ function Safety(_props:{t:Telemetry}){
       try{
         const next=await api.safetyStatus();
 
-        if(active){
+        // SAFETY_RUNTIME_SHAPE_GUARD
+        const candidate: any = next;
+
+        const canonicalShapeOk = Boolean(
+          candidate
+          && typeof candidate === "object"
+          && candidate.summary
+          && candidate.software
+          && candidate.software.fault
+          && candidate.physical
+          && candidate.dashboard_authority
+        );
+
+        if (!canonicalShapeOk) {
+          throw new Error(
+            "Safety API returned incomplete canonical status",
+          );
+        }
+
+if(active){
           setStatus(next);
           setError(null);
         }
@@ -1211,7 +1184,6 @@ function Safety(_props:{t:Telemetry}){
     };
   },[]);
 
-
   const stateText=(value:boolean|null)=>{
     if(value===null){
       return 'UNKNOWN';
@@ -1220,7 +1192,6 @@ function Safety(_props:{t:Telemetry}){
     return value ? 'YES' : 'NO';
   };
 
-
   const safetyText=(value:boolean|null)=>{
     if(value===null){
       return 'UNKNOWN';
@@ -1228,7 +1199,6 @@ function Safety(_props:{t:Telemetry}){
 
     return value ? 'SAFE' : 'UNSAFE';
   };
-
 
   if(!status){
     return (
@@ -1245,10 +1215,9 @@ function Safety(_props:{t:Telemetry}){
     );
   }
 
-
   return (
     <>
-      <div className="summary-grid">
+      <div className="summary-grid safety-summary-grid">
         <Metric
           label="Overall safety"
           value={safetyText(status.summary.overall_safe)}
@@ -1274,8 +1243,7 @@ function Safety(_props:{t:Telemetry}){
         />
       </div>
 
-
-      <div className="grid2">
+      <div className="grid2 safety-primary-grid">
 
         <Card title="Software Safety">
           <p>
@@ -1334,7 +1302,6 @@ function Safety(_props:{t:Telemetry}){
             </b>
           </p>
         </Card>
-
 
         <Card title="Physical Safety — NOT VALIDATED">
           <p>
@@ -1410,8 +1377,7 @@ function Safety(_props:{t:Telemetry}){
 
       </div>
 
-
-      <div className="grid2">
+      <div className="grid2 safety-secondary-grid">
 
         <SafetySupervisorPanel />
         <Card title="Safety Interpretation">
@@ -1454,7 +1420,6 @@ function Safety(_props:{t:Telemetry}){
           </p>
         </Card>
 
-
         <Card title="Dashboard Safety Authority">
           <p>
             Clear physical E-stop:
@@ -1491,7 +1456,6 @@ function Safety(_props:{t:Telemetry}){
 
       </div>
 
-
       <Card title="Safety Warning">
         <p>
           <b>
@@ -1507,7 +1471,6 @@ function Safety(_props:{t:Telemetry}){
     </>
   );
 }
-
 
 function Compute({t}:{t:Telemetry}){return <div className="grid3"><Card title="NanoPC T6"><p>CPU {t.compute.nanopc_cpu.toFixed(0)}%</p><p>RAM {t.compute.nanopc_ram.toFixed(0)}%</p><p>{t.compute.nanopc_temp.toFixed(0)}°C</p></Card><Card title="Jetson Orin NX"><p>CPU {t.compute.jetson_cpu.toFixed(0)}%</p><p>GPU {t.compute.jetson_gpu.toFixed(0)}%</p><p>{t.compute.jetson_temp.toFixed(0)}°C</p></Card><Card title="Battery / BMS"><p>{Math.round(t.battery.percentage)}% · {t.battery.voltage.toFixed(1)} V</p><p>{t.battery.current.toFixed(1)} A · {t.battery.temperature.toFixed(1)}°C</p><p>{t.battery.state}</p></Card></div>}
 function Ros(){return <Card title="ROS 2 Integration"><p>The ROS package <code>humanoid_dashboard_bridge</code> aggregates selected state onto <code>/humanoid/dashboard/telemetry_json</code>.</p><p className="hint">The starter FastAPI runtime remains simulated. Connect it to a ROS-side IPC/service/action gateway only after Layer 04/05 contracts are finalized.</p></Card>}

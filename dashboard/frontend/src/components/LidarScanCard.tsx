@@ -17,7 +17,7 @@ const DISPLAY_RANGE_M = 40.0;
 
 const VIEW_SIZE = 600;
 
-const VIEW_RADIUS = 296;
+const VIEW_RADIUS = 168;
 
 
 interface PlotPoint {
@@ -296,7 +296,7 @@ export function LidarScanCard() {
 
   return (
     <section
-      className="dashboard-card lidar-card"
+      className="dashboard-card lidar-card premium-sensor-suite-card"
     >
 
       <header
@@ -359,6 +359,7 @@ export function LidarScanCard() {
       >
 
         <svg
+          preserveAspectRatio="xMidYMid meet"
           viewBox={
             `${-VIEW_SIZE / 2} `
             +
@@ -485,7 +486,7 @@ export function LidarScanCard() {
       {error && (
 
         <div
-          className="dashboard-status-warning"
+          className="dashboard-status-warning lidar-scan-runtime-status"
           style={{
             marginTop: "8px",
             fontSize: "11px",

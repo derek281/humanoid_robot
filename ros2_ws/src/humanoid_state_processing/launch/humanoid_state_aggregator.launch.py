@@ -52,6 +52,8 @@ def installed_runtime_config_path() -> Path:
 
 
 def generate_launch_description() -> LaunchDescription:
+    use_sim_time = LaunchConfiguration("use_sim_time")
+
     """Create the production Layer 03-01 launch description."""
 
     default_config_file = str(
@@ -85,7 +87,12 @@ def generate_launch_description() -> LaunchDescription:
         namespace="/",
         output="screen",
         emulate_tty=True,
-        parameters=[config_file],
+        parameters=[
+            config_file,
+            {
+                "use_sim_time": use_sim_time,
+            },
+        ],
         arguments=[
             "--ros-args",
             "--log-level",
@@ -96,7 +103,13 @@ def generate_launch_description() -> LaunchDescription:
 
     return LaunchDescription(
         [
-            declare_config_file,
+            
+            DeclareLaunchArgument(
+                "use_sim_time",
+                default_value="false",
+                description="Use ROS simulation time.",
+            ),
+declare_config_file,
             declare_log_level,
             aggregator_node,
         ]

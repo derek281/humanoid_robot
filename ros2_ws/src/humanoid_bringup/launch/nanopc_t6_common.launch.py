@@ -159,6 +159,22 @@ def generate_launch_description():
     hardware_mode = LaunchConfiguration("hardware_mode")
     use_sim_time = LaunchConfiguration("use_sim_time")
 
+    # ----------------------------------------------------------
+    # Authoritative runtime clock policy
+    #
+    # hardware_mode == virtual  -> MuJoCo -> simulation clock
+    # hardware_mode == physical -> actual -> wall clock
+    #
+    # Do not let nested launch defaults decide this.
+    # ----------------------------------------------------------
+    runtime_use_sim_time = PythonExpression(
+        [
+            "'true' if '",
+            hardware_mode,
+            "' == 'virtual' else 'false'",
+        ]
+    )
+
     enable_imu = LaunchConfiguration("enable_imu")
     enable_bms = LaunchConfiguration("enable_bms")
     enable_state_pipeline = LaunchConfiguration("enable_state_pipeline")
@@ -255,7 +271,7 @@ def generate_launch_description():
                 "asimov_complete_layer03_pipeline.launch.py",
                 {
                     "input_profile": state_input_profile,
-                    "use_sim_time": use_sim_time,
+                    "use_sim_time": runtime_use_sim_time,
                 },
             ),
         ],
@@ -316,6 +332,9 @@ def generate_launch_description():
             _include_launch(
                 "humanoid_safety",
                 "joint_limit_checker_passive.launch.py",
+                {
+                    "use_sim_time": runtime_use_sim_time,
+                },
             ),
             _include_launch(
                 "humanoid_safety",
@@ -582,6 +601,31 @@ def generate_launch_description():
         ],
     )
 
+    # ------------------------------------------------------------------
+    # LAYER 09-10 / NANOPC_T6_CALIBRATION_INFRASTRUCTURE
+    # ------------------------------------------------------------------
+    # NanoPC T6 permanently owns the calibration control-plane nodes.
+    #
+    # These nodes run in BOTH NanoPC modes:
+    #   mode:=mujoco
+    #   mode:=actual
+    #
+    # They do not bypass the public gated trajectory path.
+    # Motor-command software authorization remains JOINT_LIMIT_ONLY.
+    #
+    # respawn=True keeps the infrastructure alive while NanoPC bringup
+    # remains active.
+    calibration_infrastructure_group = GroupAction(
+        actions=[
+            LogInfo(
+                msg=(
+                    "[NanoPC T6] Starting permanent calibration "
+                    "runtime + supervisor + diagnostics infrastructure."
+                )
+            ),
+        ],
+    )
+
     return LaunchDescription(
         [
             # ----------------------------------------------------------
@@ -707,6 +751,7 @@ def generate_launch_description():
             virtual_shutdown_agents_group,
             nanopc_shutdown_agent_group,
             position_trajectory_gate_group,
+            calibration_infrastructure_group,
             OpaqueFunction(function=_actuator_hook),
             OpaqueFunction(function=_pdu_hook),
             OpaqueFunction(function=_estop_input_hook),

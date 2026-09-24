@@ -11,9 +11,11 @@
 
 humanoid_state_aggregator:
   ros__parameters:
-    # Use ROS simulation time by default because the initial Layer 03-01
-    # integration target is the canonical MuJoCo ASIMOV v1 backend.
     use_sim_time: true
+    # Validated baseline/default only.
+    # Effective runtime ownership belongs to launch:
+    #   MuJoCo       -> true
+    #   actual/ENCOS -> false
 
     # Locate shared contracts through the ament package index.
     contract_package: humanoid_control_msgs

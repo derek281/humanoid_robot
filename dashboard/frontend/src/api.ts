@@ -1,29 +1,7 @@
 import type { MotionAction, Pose, Telemetry } from './types';
 
 
-export type CalibrationBackendStatus = {
-  mode: string;
-  physical_output: boolean;
-  state: 'DISABLED' | 'READY' | 'CALIBRATING';
-  selected_joint: string | null;
-  command_allowed: boolean;
-  transition_count: number;
-  warning?: string;
-};
 
-export type CalibrationTransition = {
-  accepted: boolean;
-  previous_state: string;
-  state: 'DISABLED' | 'READY' | 'CALIBRATING';
-  selected_joint: string | null;
-  previous_joint?: string | null;
-  reason: string;
-  physical_output: boolean;
-  reset?: {
-    accepted: boolean;
-    reason: string;
-  } | null;
-};
 
 
 export type SafetyStatus = {
@@ -298,30 +276,6 @@ export const api = {
 
   velocity: (vx: number, vy: number, wz: number, source: string) => request('/api/commands/velocity', { method: 'POST', body: JSON.stringify({ vx, vy, wz, source }) }),
   stop: () => request('/api/commands/stop', { method: 'POST' }),
-  calibrationStatus: () =>
-    request<CalibrationBackendStatus>(
-      '/api/calibration/status',
-    ),
-
-  calibrationEnter: () =>
-    request<CalibrationTransition>(
-      '/api/calibration/enter',
-      { method: 'POST' },
-    ),
-
-  calibrationSelect: (joint: string) =>
-    request<CalibrationTransition>(
-      `/api/calibration/select/${encodeURIComponent(joint)}`,
-      { method: 'POST' },
-    ),
-
-  calibrationExit: () =>
-    request<CalibrationTransition>(
-      '/api/calibration/exit',
-      { method: 'POST' },
-    ),
-
-  calibrationCommand: (command: { joint: string; q_des: number; kp: number; kd: number; tau_ff: number }) => request('/api/calibration/command', { method: 'POST', body: JSON.stringify(command) }),
 };
 
 export function telemetryWebSocket(onMessage: (t: Telemetry) => void): WebSocket {
