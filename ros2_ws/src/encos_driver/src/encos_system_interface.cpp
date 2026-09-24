@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <exception>
+#include <functional>
 #include <cstdint>
 #include <limits>
 #include <string>
@@ -14,6 +16,8 @@
 #include "hardware_interface/types/hardware_interface_type_values.hpp"
 #include "pluginlib/class_list_macros.hpp"
 #include "rclcpp/rclcpp.hpp"
+#include "rclcpp/executors/single_threaded_executor.hpp"
+#include "std_msgs/msg/float64_multi_array.hpp"
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
@@ -59,8 +63,516 @@ bool valid_transport_pair(
 }  // namespace
 
 
+
+// RAW_CALIBRATION_BRIDGE_IMPLEMENTATION
+namespace
+{
+
+constexpr const char * kRawCalibrationCommandTopic =
+  "/humanoid/calibration/encos/raw_position_command";
+
+constexpr double kRawCalibrationMaximumStepRad =
+  0.020000001;
+
+constexpr double kRawCalibrationPositionMinRad =
+  -12.5;
+
+constexpr double kRawCalibrationPositionMaxRad =
+  12.5;
+
+}  // namespace
+
+
+bool
+EncosSystemInterface::
+start_raw_calibration_command_bridge()
+{
+  if (raw_calibration_node_)
+  {
+    return true;
+  }
+
+  const auto logger =
+    rclcpp::get_logger(
+      "EncosSystemInterface");
+
+  try
+  {
+    raw_calibration_node_ =
+      std::make_shared<rclcpp::Node>(
+        "encos_raw_calibration_command_bridge");
+
+    raw_calibration_subscription_ =
+      raw_calibration_node_->create_subscription<
+        std_msgs::msg::Float64MultiArray>(
+        kRawCalibrationCommandTopic,
+        rclcpp::QoS(10),
+        std::bind(
+          &EncosSystemInterface::
+            on_raw_calibration_command,
+          this,
+          std::placeholders::_1));
+
+    raw_calibration_executor_ =
+      std::make_shared<
+        rclcpp::executors::
+          SingleThreadedExecutor>();
+
+    raw_calibration_executor_->add_node(
+      raw_calibration_node_);
+
+    raw_calibration_thread_ =
+      std::thread(
+        [this]()
+        {
+          raw_calibration_executor_->spin();
+        });
+
+    RCLCPP_INFO(
+      logger,
+      "Raw ENCOS calibration POSITION bridge ready on %s.",
+      kRawCalibrationCommandTopic);
+
+    return true;
+  }
+  catch (const std::exception & exc)
+  {
+    RCLCPP_ERROR(
+      logger,
+      "Failed to start raw calibration command bridge: %s",
+      exc.what());
+
+    stop_raw_calibration_command_bridge();
+
+    return false;
+  }
+}
+
+
+void
+EncosSystemInterface::
+stop_raw_calibration_command_bridge() noexcept
+{
+  try
+  {
+    if (raw_calibration_executor_)
+    {
+      raw_calibration_executor_->cancel();
+    }
+
+    if (raw_calibration_thread_.joinable())
+    {
+      raw_calibration_thread_.join();
+    }
+
+    if (
+      raw_calibration_executor_ &&
+      raw_calibration_node_)
+    {
+      raw_calibration_executor_->remove_node(
+        raw_calibration_node_);
+    }
+  }
+  catch (...)
+  {
+  }
+
+  raw_calibration_subscription_.reset();
+  raw_calibration_executor_.reset();
+  raw_calibration_node_.reset();
+
+  std::scoped_lock lock(
+    raw_calibration_mutex_);
+
+  raw_calibration_command_ =
+    RawCalibrationCommand{};
+
+  raw_calibration_latched_ =
+    false;
+}
+
+
+void
+EncosSystemInterface::
+on_raw_calibration_command(
+  const std_msgs::msg::
+    Float64MultiArray::SharedPtr msg)
+{
+  const auto logger =
+    rclcpp::get_logger(
+      "EncosSystemInterface");
+
+  if (
+    !msg ||
+    msg->data.size() != 4U)
+  {
+    RCLCPP_ERROR(
+      logger,
+      "Rejected raw calibration command: "
+      "expected [1, can_number, motor_id, raw_target_rad].");
+
+    return;
+  }
+
+  const double action =
+    msg->data[0];
+
+  const double can_value =
+    msg->data[1];
+
+  const double motor_value =
+    msg->data[2];
+
+  const double raw_target =
+    msg->data[3];
+
+  if (
+    !std::isfinite(action) ||
+    !std::isfinite(can_value) ||
+    !std::isfinite(motor_value) ||
+    !std::isfinite(raw_target))
+  {
+    RCLCPP_ERROR(
+      logger,
+      "Rejected non-finite raw calibration command.");
+
+    return;
+  }
+
+  if (
+    std::abs(
+      action - 1.0) > 1e-9)
+  {
+    RCLCPP_ERROR(
+      logger,
+      "Rejected raw calibration command: action must be 1.");
+
+    return;
+  }
+
+  const auto can_number =
+    static_cast<long long>(
+      std::llround(
+        can_value));
+
+  const auto motor_id =
+    static_cast<long long>(
+      std::llround(
+        motor_value));
+
+  if (
+    std::abs(
+      can_value -
+      static_cast<double>(
+        can_number)) > 1e-9 ||
+    (
+      can_number != 0LL &&
+      can_number != 1LL))
+  {
+    RCLCPP_ERROR(
+      logger,
+      "Rejected raw calibration command: "
+      "CAN number must be 0 or 1.");
+
+    return;
+  }
+
+  if (
+    std::abs(
+      motor_value -
+      static_cast<double>(
+        motor_id)) > 1e-9 ||
+    motor_id <= 0LL ||
+    motor_id >=
+      static_cast<long long>(
+        protocol::kSpecialCanId))
+  {
+    RCLCPP_ERROR(
+      logger,
+      "Rejected raw calibration command: "
+      "invalid ENCOS motor ID.");
+
+    return;
+  }
+
+  if (
+    raw_target <
+      kRawCalibrationPositionMinRad ||
+    raw_target >
+      kRawCalibrationPositionMaxRad)
+  {
+    RCLCPP_ERROR(
+      logger,
+      "Rejected raw calibration target %.6f rad: "
+      "outside [%.3f, %.3f] rad.",
+      raw_target,
+      kRawCalibrationPositionMinRad,
+      kRawCalibrationPositionMaxRad);
+
+    return;
+  }
+
+  {
+    std::scoped_lock lock(
+      raw_calibration_mutex_);
+
+    raw_calibration_command_.valid =
+      true;
+
+    raw_calibration_command_.can_number =
+      static_cast<std::size_t>(
+        can_number);
+
+    raw_calibration_command_.motor_id =
+      static_cast<std::uint16_t>(
+        motor_id);
+
+    raw_calibration_command_.raw_target_rad =
+      raw_target;
+
+    raw_calibration_command_.request_sequence =
+      ++raw_calibration_request_sequence_;
+
+    raw_calibration_latched_ =
+      true;
+  }
+
+  RCLCPP_WARN(
+    logger,
+    "RAW CALIBRATION POSITION request accepted: "
+    "logical CAN %lld / motor ID %lld / "
+    "target %.6f rad. "
+    "JTC output bypassed until restart.",
+    can_number,
+    motor_id,
+    raw_target);
+}
+
+
+bool
+EncosSystemInterface::
+raw_calibration_mode_requested() const
+{
+  std::scoped_lock lock(
+    raw_calibration_mutex_);
+
+  return (
+    raw_calibration_latched_ &&
+    raw_calibration_command_.valid);
+}
+
+
+hardware_interface::return_type
+EncosSystemInterface::
+write_raw_calibration_position()
+{
+  if (
+    !active_ ||
+    !core_ ||
+    !core_->running())
+  {
+    return hardware_interface::return_type::OK;
+  }
+
+  RawCalibrationCommand request;
+
+  {
+    std::scoped_lock lock(
+      raw_calibration_mutex_);
+
+    request =
+      raw_calibration_command_;
+  }
+
+  if (!request.valid)
+  {
+    return hardware_interface::return_type::OK;
+  }
+
+  std::size_t driver_index =
+    driver_config_.joints.size();
+
+  for (
+    std::size_t i = 0;
+    i < driver_config_.joints.size();
+    ++i)
+  {
+    const auto & cfg =
+      driver_config_.joints[i];
+
+    if (
+      cfg.bus_index ==
+        request.can_number &&
+      cfg.actuator_id ==
+        request.motor_id)
+    {
+      driver_index = i;
+      break;
+    }
+  }
+
+  const auto logger =
+    rclcpp::get_logger(
+      "EncosSystemInterface");
+
+  if (
+    driver_index >=
+      driver_config_.joints.size())
+  {
+    RCLCPP_ERROR(
+      logger,
+      "Raw calibration address not found: "
+      "logical CAN %zu / motor ID %u.",
+      request.can_number,
+      static_cast<unsigned>(
+        request.motor_id));
+
+    return hardware_interface::return_type::OK;
+  }
+
+  const auto states =
+    core_->motor_states();
+
+  if (
+    driver_index >=
+      states.size())
+  {
+    RCLCPP_ERROR(
+      logger,
+      "Raw calibration DriverCore state index mismatch.");
+
+    return hardware_interface::return_type::ERROR;
+  }
+
+  const auto & state =
+    states[driver_index];
+
+  if (
+    !state.feedback_valid ||
+    !state.feedback_fresh ||
+    !state.communication_online ||
+    state.fault_active ||
+    state.fault_latched ||
+    !std::isfinite(
+      state.raw_position_rad))
+  {
+    RCLCPP_ERROR(
+      logger,
+      "Raw calibration command blocked: "
+      "fresh fault-free raw feedback required.");
+
+    return hardware_interface::return_type::OK;
+  }
+
+  const double raw_delta =
+    request.raw_target_rad -
+    state.raw_position_rad;
+
+  if (
+    !std::isfinite(
+      raw_delta) ||
+    std::abs(
+      raw_delta) >
+      kRawCalibrationMaximumStepRad)
+  {
+    RCLCPP_ERROR(
+      logger,
+      "Raw calibration command blocked: "
+      "target-current raw step %.6f rad "
+      "exceeds %.6f rad.",
+      raw_delta,
+      kRawCalibrationMaximumStepRad);
+
+    return hardware_interface::return_type::OK;
+  }
+
+  const auto & cfg =
+    driver_config_.joints[
+      driver_index];
+
+  MotorCommand command;
+
+  command.mode =
+    ControlMode::position;
+
+  command.position_rad =
+    request.raw_target_rad;
+
+  command.position_is_raw =
+    true;
+
+  command.velocity_rad_s =
+    0.0;
+
+  command.effort =
+    0.0;
+
+  command.kp =
+    0.0;
+
+  command.kd =
+    0.0;
+
+  command.velocity_limit_rad_s =
+    cfg.velocity_max_rad_s;
+
+  command.current_limit_a =
+    cfg.current_max_a;
+
+  command.sequence =
+    ++raw_calibration_driver_sequence_;
+
+  command.stamp_ns =
+    core_->monotonic_now_ns();
+
+  command.valid =
+    true;
+
+  std::string error;
+
+  if (
+    !core_->submit_command(
+      driver_index,
+      command,
+      error))
+  {
+    RCLCPP_ERROR(
+      logger,
+      "Raw calibration submit_command rejected: %s",
+      error.c_str());
+
+    return hardware_interface::return_type::OK;
+  }
+
+  if (
+    !state.enabled ||
+    state.control_mode !=
+      ControlMode::position)
+  {
+    if (
+      !core_->set_enabled(
+        driver_index,
+        true,
+        ControlMode::position,
+        error))
+    {
+      RCLCPP_ERROR(
+        logger,
+        "Raw calibration motor enable rejected: %s",
+        error.c_str());
+
+      return hardware_interface::return_type::OK;
+    }
+  }
+
+  return hardware_interface::return_type::OK;
+}
+
+
 EncosSystemInterface::~EncosSystemInterface()
 {
+  stop_raw_calibration_command_bridge();
+
   stop_calibration_reload_thread();
   if (core_)
   {
@@ -1146,6 +1658,25 @@ EncosSystemInterface::on_activate(
 
     start_calibration_reload_thread();
 
+
+  // RAW_CALIBRATION_ACTIVATE_BRIDGE
+  {
+    std::scoped_lock lock(
+      raw_calibration_mutex_);
+
+    raw_calibration_command_ =
+      RawCalibrationCommand{};
+
+    raw_calibration_latched_ =
+      false;
+  }
+
+  if (!start_raw_calibration_command_bridge())
+  {
+    return hardware_interface::
+      CallbackReturn::ERROR;
+  }
+
 return hardware_interface::CallbackReturn::SUCCESS;
 }
 
@@ -1154,6 +1685,10 @@ hardware_interface::CallbackReturn
 EncosSystemInterface::on_deactivate(
   const rclcpp_lifecycle::State &)
 {
+  // RAW_CALIBRATION_DEACTIVATE_BRIDGE
+  stop_raw_calibration_command_bridge();
+
+
   stop_calibration_reload_thread();
 
   active_ = false;
@@ -1365,6 +1900,17 @@ EncosSystemInterface::write(
   const rclcpp::Time &,
   const rclcpp::Duration &)
 {
+  // RAW_CALIBRATION_WRITE_OVERRIDE
+  //
+  // Once a raw calibration request is accepted, calibration
+  // owns ENCOS output until hardware deactivation/restart.
+  // JTC remains active in ROS but is not forwarded here.
+  if (raw_calibration_mode_requested())
+  {
+    return write_raw_calibration_position();
+  }
+
+
   // FULL23_POSITION_WRITE_PATH
   //
   // Normal command owner: JointTrajectoryController.

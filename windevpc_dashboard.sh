@@ -34,14 +34,14 @@ sleep 2
 # FRONTEND
 # ============================================================
 
-cd /home/member1/robot_project/humanoid_robot/dashboard/frontend
+# cd /home/member1/robot_project/humanoid_robot/dashboard/frontend
 
-npm run dev -- \
-  --host 0.0.0.0 \
-  --port 4173 \
-  --strictPort &
+# npm run dev -- \
+#   --host 0.0.0.0 \
+#   --port 4173 \
+#   --strictPort &
 
-sleep 2
+# sleep 2
 
 # ============================================================
 # ROS 2 DASHBOARD BRIDGE

@@ -4,11 +4,17 @@
 #include <cstdint>
 #include <memory>
 #include <vector>
+#include <cstdint>
+#include <mutex>
+#include <thread>
 
 #include "hardware_interface/system_interface.hpp"
 #include "hardware_interface/types/hardware_interface_return_values.hpp"
 #include "rclcpp_lifecycle/state.hpp"
 #include "rclcpp/macros.hpp"
+#include "rclcpp/executors/single_threaded_executor.hpp"
+#include "rclcpp/node.hpp"
+#include "std_msgs/msg/float64_multi_array.hpp"
 
 #include "encos_driver/driver_core.hpp"
 #include <array>
@@ -106,6 +112,57 @@ private:
 
   // FULL23_CONTROLLER_ACTIVATION_GATE_STATE
   std::atomic<bool> position_command_mode_active_{false};
+
+
+  // RAW_MOTOR_CALIBRATION_COMMAND_BRIDGE
+  //
+  // Calibration-only raw POSITION path.
+  // Dashboard publishes logical CAN number + motor ID + raw target.
+  // EncosSystemInterface remains the only CAN/VCAN owner.
+  struct RawCalibrationCommand
+  {
+    bool valid{false};
+    std::size_t can_number{0U};
+    std::uint16_t motor_id{0U};
+    double raw_target_rad{0.0};
+    std::uint64_t request_sequence{0U};
+  };
+
+  bool start_raw_calibration_command_bridge();
+
+  void stop_raw_calibration_command_bridge() noexcept;
+
+  void on_raw_calibration_command(
+    const std_msgs::msg::Float64MultiArray::SharedPtr msg);
+
+  bool raw_calibration_mode_requested() const;
+
+  hardware_interface::return_type
+  write_raw_calibration_position();
+
+  mutable std::mutex raw_calibration_mutex_;
+  RawCalibrationCommand raw_calibration_command_{};
+
+  bool raw_calibration_latched_{false};
+
+  std::uint64_t
+    raw_calibration_request_sequence_{0U};
+
+  std::uint64_t
+    raw_calibration_driver_sequence_{0U};
+
+  std::shared_ptr<rclcpp::Node>
+    raw_calibration_node_;
+
+  rclcpp::Subscription<
+    std_msgs::msg::Float64MultiArray>::SharedPtr
+    raw_calibration_subscription_;
+
+  std::shared_ptr<
+    rclcpp::executors::SingleThreadedExecutor>
+    raw_calibration_executor_;
+
+  std::thread raw_calibration_thread_;
 
   bool active_{false};
 

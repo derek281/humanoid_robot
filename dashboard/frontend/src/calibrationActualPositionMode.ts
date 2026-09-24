@@ -86,20 +86,69 @@ function smallestCard(phrase: string): HTMLElement | null {
 }
 
 function selectedJoint(): string {
-  const nodes = Array.from(
-    document.querySelectorAll<HTMLElement>('h1, h2, h3, strong, code'),
+  /*
+   * Prefer an explicit selected-joint value from the currently
+   * rendered calibration workspace.
+   *
+   * Do not depend only on h1/h2/h3/strong/code markup because
+   * the Calibration UI structure may change while the selected
+   * joint remains visible elsewhere in the card.
+   */
+
+  const allNodes = Array.from(
+    document.querySelectorAll<HTMLElement>(
+      '[data-selected-joint], [data-joint-name], h1, h2, h3, h4, span, div, strong, code',
+    ),
   );
 
-  for (const node of nodes) {
-    const value = text(node);
-    if (/^[a-z][a-z0-9_]*_joint$/.test(value)) {
-      const holder = node.closest('section, article, div');
-      if (
-        holder &&
-        text(holder).toUpperCase().includes('SELECTED-JOINT CALIBRATION')
-      ) {
+  // 1. Explicit data attributes are authoritative when present.
+  for (const node of allNodes) {
+    const explicit =
+      node.dataset.selectedJoint
+      ??
+      node.dataset.jointName
+      ??
+      '';
+
+    if (/^[a-z][a-z0-9_]*_joint$/.test(explicit)) {
+      return explicit;
+    }
+  }
+
+  // 2. Search the Selected-Joint Calibration region broadly.
+  const holders = Array.from(
+    document.querySelectorAll<HTMLElement>(
+      'section, article, div',
+    ),
+  ).filter(
+    (node) =>
+      text(node)
+        .toUpperCase()
+        .includes('SELECTED-JOINT CALIBRATION'),
+  );
+
+  for (const holder of holders) {
+    const candidates = Array.from(
+      holder.querySelectorAll<HTMLElement>(
+        'h1, h2, h3, h4, span, div, strong, code',
+      ),
+    );
+
+    for (const node of candidates) {
+      const value = text(node);
+
+      if (/^[a-z][a-z0-9_]*_joint$/.test(value)) {
         return value;
       }
+    }
+
+    // 3. Last fallback: extract a *_joint token from visible text.
+    const match = text(holder).match(
+      /\b[a-z][a-z0-9_]*_joint\b/,
+    );
+
+    if (match) {
+      return match[0];
     }
   }
 
@@ -462,6 +511,12 @@ async function jog(
   controls: MappingControls,
   panel: HTMLElement,
 ): Promise<void> {
+  status(
+    panel,
+    'warn',
+    `JOG FUNCTION ENTERED: ${sign < 0 ? 'DECREASE' : 'INCREASE'}`,
+  );
+
   if (requestBusy) return;
 
   if (runtimeMode !== 'actual') {
@@ -478,7 +533,17 @@ async function jog(
   );
 
   if (!joint || can === null || id === null || !Number.isFinite(step)) {
-    status(panel, 'error', 'Select joint, CAN port and motor ID first.');
+    status(
+      panel,
+      'error',
+      [
+        'Jog blocked before POST.',
+        `joint=${joint || '<EMPTY>'}`,
+        `can=${can === null ? '<NULL>' : can}`,
+        `motor_id=${id === null ? '<NULL>' : id}`,
+        `step=${Number.isFinite(step) ? step : '<INVALID>'}`,
+      ].join(' '),
+    );
     return;
   }
 
@@ -492,6 +557,18 @@ async function jog(
   );
 
   try {
+    status(
+      panel,
+      'warn',
+      [
+        'JOG POST STARTING',
+        `joint=${joint}`,
+        `can=${can}`,
+        `motor_id=${id}`,
+        `delta=${delta}`,
+      ].join(' '),
+    );
+
     const result = await requestJson<JogResponse>(
       `/api/calibration/actual/joints/${encodeURIComponent(joint)}/jog`,
       {
@@ -514,7 +591,7 @@ async function jog(
     status(
       panel,
       'ok',
-      `${sign > 0 ? 'INCREASE' : 'DECREASE'} POSITION submitted through JTC POSITION mode. Observe the physical joint.`,
+      `${sign > 0 ? 'INCREASE' : 'DECREASE'} RAW MOTOR POSITION submitted through EncosSystemInterface/DriverCore.`,
     );
   } catch (error) {
     status(
@@ -610,8 +687,19 @@ function install(controls: MappingControls): void {
 
   if (dec && dec.dataset.handler !== 'true') {
     dec.dataset.handler = 'true';
+
     dec.addEventListener('click', () => {
-      void jog(-1, controls, panel);
+      status(
+        panel,
+        'warn',
+        'DECREASE BUTTON CLICK RECEIVED',
+      );
+
+      void jog(
+        -1,
+        controls,
+        panel,
+      );
     });
   }
 
