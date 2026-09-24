@@ -13,6 +13,7 @@ All other joints hold latest measured position.
 """
 
 from __future__ import annotations
+import time
 
 import asyncio
 import json
@@ -52,6 +53,11 @@ MIN_JOG_RAD = 0.0001
 MAX_JOG_RAD = 0.020
 DEFAULT_DURATION_SEC = 0.35
 
+
+
+from .encos_raw_calibration_commander import (
+    encos_raw_calibration_commander,
+)
 
 class PositionJogRequest(BaseModel):
     can_number: int
@@ -304,60 +310,118 @@ async def get_actual_calibration_mode(
     can_number: int | None = None,
     motor_id: int | None = None,
 ) -> dict:
-    status = encos_decoded_state_observer.status()
+    """
+    Transport-independent ENCOS calibration readiness.
 
-    explicit = os.getenv(
-        "HUMANOID_RUNTIME_MODE", ""
-    ).strip().lower()
+    WinDevPC does not decide simulation/virtual/physical calibration mode.
 
-    health_mode = ""
+    Calibration readiness comes only from decoded ENCOS ROS feedback
+    produced by the active NanoPC ENCOS ros2_control backend.
+    """
+    status = (
+        encos_decoded_state_observer.status()
+    )
 
-    try:
-        health = await _http("GET", "/api/health")
-        health_mode = str(health.get("mode", "")).lower()
-    except HTTPException:
-        pass
+    fresh_count = int(
+        status.get(
+            "fresh_sample_count",
+            0,
+        )
+        or 0
+    )
 
-    selected_fresh = False
+    selected_motor_fresh = False
+    selected_joint = None
 
-    if can_number is not None and motor_id is not None:
+    if (
+        can_number is not None
+        and motor_id is not None
+    ):
         try:
-            selected_fresh = bool(
+            selected = (
                 encos_decoded_state_observer.get(
                     int(can_number),
                     int(motor_id),
-                ).get("fresh")
+                )
             )
+
+            selected_motor_fresh = bool(
+                selected.get("fresh")
+            )
+
+            selected_joint = (
+                selected.get("joint_name")
+            )
+
         except Exception:
-            selected_fresh = False
+            selected_motor_fresh = False
+            selected_joint = None
 
-    fresh_count = int(status.get("fresh_sample_count", 0) or 0)
-
-    if explicit in {"mujoco", "simulation", "sim"}:
-        mode = "mujoco"
-    elif explicit in {"actual", "hardware", "physical"}:
-        mode = "actual"
-    elif selected_fresh or fresh_count > 0:
-        mode = "actual"
-    elif health_mode in {"mujoco", "simulation", "sim"}:
-        mode = "mujoco"
+    if (
+        can_number is not None
+        and motor_id is not None
+    ):
+        encos_ready = selected_motor_fresh
     else:
-        mode = "unknown"
+        encos_ready = fresh_count > 0
 
     return {
         "ok": True,
-        "mode": mode,
-        "health_mode": health_mode or None,
-        "explicit_mode": explicit or None,
-        "encos_fresh_sample_count": fresh_count,
-        "selected_motor_fresh": selected_fresh,
-        "calibration_required": mode == "actual",
-        "position_jog_enabled": mode == "actual",
-        "command_mode": "POSITION",
-        "controller": "position_trajectory_controller",
-        "simulation_calibration_required": False,
-    }
 
+        # Compatibility field retained for existing frontend.
+        # Here "actual" means a live ENCOS ros2_control calibration
+        # runtime is observed; it does NOT mean WinDevPC owns physical
+        # output and it does NOT distinguish CAN from VCAN.
+        "mode":
+            "actual"
+            if encos_ready
+            else "unavailable",
+
+        "runtime_source":
+            "ENCOS_ROS_DECODED_STATE",
+
+        "runtime_connected":
+            encos_ready,
+
+        "encos_ready":
+            encos_ready,
+
+        "encos_fresh_sample_count":
+            fresh_count,
+
+        "selected_motor_fresh":
+            selected_motor_fresh,
+
+        "selected_joint":
+            selected_joint,
+
+        "calibration_required":
+            encos_ready,
+
+        "position_jog_enabled":
+            encos_ready,
+
+        "command_mode":
+            "POSITION",
+
+        "command_space":
+            "RAW_MOTOR",
+
+        "dashboard_socketcan":
+            False,
+
+        "runtime_transport_authority":
+            "EncosSystemInterface/DriverCore",
+
+        "windevpc_runtime_mode_gate":
+            False,
+
+        "health_mode_gate":
+            False,
+
+        "simulation_virtual_gate":
+            False,
+    }
 
 async def get_actual_motor_state(
     can_number: int,
@@ -371,10 +435,20 @@ async def jog_actual_joint_position(
     joint_name: str,
     request: PositionJogRequest,
 ) -> dict:
-    _validate_address(request.can_number, request.motor_id)
+    """Calibration-only RAW MOTOR ENCOS POSITION jog."""
 
-    delta = float(request.delta_raw_rad)
-    duration = float(request.transition_duration_sec)
+    _validate_address(
+        request.can_number,
+        request.motor_id,
+    )
+
+    delta = float(
+        request.delta_raw_rad
+    )
+
+    duration = float(
+        request.transition_duration_sec
+    )
 
     if (
         not math.isfinite(delta)
@@ -384,9 +458,12 @@ async def jog_actual_joint_position(
         raise HTTPException(
             status_code=422,
             detail={
-                "code": "JOG_STEP_OUT_OF_RANGE",
-                "min_abs_rad": MIN_JOG_RAD,
-                "max_abs_rad": MAX_JOG_RAD,
+                "code":
+                    "JOG_STEP_OUT_OF_RANGE",
+                "min_abs_rad":
+                    MIN_JOG_RAD,
+                "max_abs_rad":
+                    MAX_JOG_RAD,
             },
         )
 
@@ -397,24 +474,37 @@ async def jog_actual_joint_position(
     ):
         raise HTTPException(
             status_code=422,
-            detail="JOG_DURATION_OUT_OF_RANGE",
+            detail=
+                "JOG_DURATION_OUT_OF_RANGE",
         )
 
-    mode = await get_actual_calibration_mode(
-        request.can_number,
-        request.motor_id,
+    runtime = (
+        await get_actual_calibration_mode(
+            request.can_number,
+            request.motor_id,
+        )
     )
 
-    if mode["mode"] != "actual":
+    if not runtime["encos_ready"]:
         raise HTTPException(
             status_code=409,
             detail={
-                "code": "CALIBRATION_JOG_ACTUAL_MODE_ONLY",
-                "runtime_mode": mode["mode"],
+                "code":
+                    "ENCOS_CALIBRATION_RUNTIME_UNAVAILABLE",
+                "encos_fresh_sample_count":
+                    runtime.get(
+                        "encos_fresh_sample_count",
+                        0,
+                    ),
+                "selected_motor_fresh":
+                    runtime.get(
+                        "selected_motor_fresh",
+                        False,
+                    ),
             },
         )
 
-    record = _require_mapping(
+    _require_mapping(
         joint_name,
         request.can_number,
         request.motor_id,
@@ -425,11 +515,10 @@ async def jog_actual_joint_position(
         request.motor_id,
     )
 
-    # The decoded runtime address must resolve to the same ROS joint
-    # that the operator selected. This prevents a calibration database
-    # mapping mismatch from jogging a different physical actuator.
-    runtime_joint = state.get(
-        "joint_name"
+    runtime_joint = (
+        state.get(
+            "joint_name"
+        )
     )
 
     if runtime_joint != joint_name:
@@ -438,88 +527,212 @@ async def jog_actual_joint_position(
             detail={
                 "code":
                     "RUNTIME_ADDRESS_JOINT_MISMATCH",
-
                 "selected_joint":
                     joint_name,
-
                 "runtime_joint":
                     runtime_joint,
-
                 "can_number":
                     request.can_number,
-
                 "motor_id":
                     request.motor_id,
-
-                "message":
-                    "Selected logical CAN/ID resolves to a different "
-                    "joint in the active ENCOS ros2_control backend.",
             },
         )
 
-    direction = int(record.get("direction", 1))
-    adjust = float(record.get("adjust_rad", 0.0))
+    raw_before = float(
+        state[
+            "raw_position_rad"
+        ]
+    )
 
-    if direction not in (-1, 1) or not math.isfinite(adjust):
+    # Exact raw-motor jog calculation.
+    #
+    # Increase:
+    #   raw_target = raw_before + positive step
+    #
+    # Decrease:
+    #   raw_target = raw_before + negative step
+    #
+    # NO direction transform.
+    # NO adjust/zero transform.
+    # NO JTC.
+    raw_target = (
+        raw_before
+        + delta
+    )
+
+    if not math.isfinite(
+        raw_target
+    ):
         raise HTTPException(
-            status_code=409,
-            detail="PERSISTED_CALIBRATION_TRANSFORM_INVALID",
+            status_code=422,
+            detail=
+                "RAW_TARGET_NOT_FINITE",
         )
 
-    raw_before = float(state["raw_position_rad"])
-    raw_target = raw_before + delta
-
-    # POSITION MODE:
-    # convert the desired raw motor target back into the current ROS joint
-    # coordinate expected by ros2_control.  The UI-staged direction is NOT
-    # used here; jogging remains raw-motor-space while direction is discovered.
-    joint_target = direction * raw_target + adjust
-
-    positions = await _current_positions()
-
     try:
-        index = list(POSITION_COMMAND_JOINTS).index(joint_name)
-    except ValueError as exc:
+        command = (
+            encos_raw_calibration_commander
+            .publish_position(
+                can_number=
+                    request.can_number,
+                motor_id=
+                    request.motor_id,
+                raw_target_rad=
+                    raw_target,
+            )
+        )
+
+    except Exception as exc:
         raise HTTPException(
-            status_code=404,
-            detail="UNKNOWN_POSITION_COMMAND_JOINT",
+            status_code=503,
+            detail={
+                "code":
+                    "RAW_POSITION_COMMAND_PUBLISH_FAILED",
+                "message":
+                    str(exc),
+            },
         ) from exc
 
-    joint_before = float(positions[index])
-    positions[index] = float(joint_target)
+    actual = raw_before
+    feedback = state
 
-    pose = PositionPoseExecuteRequest(
-        request_id=None,
-        pose_id=None,
-        pose_name=f"actual-calibration-jog-{joint_name}",
-        joint_names=list(POSITION_COMMAND_JOINTS),
-        positions=positions,
-        transition_duration_sec=duration,
+    deadline = (
+        time.monotonic()
+        + duration
+        + 0.75
     )
 
-    execution = await execute_position_pose(
-        pose,
+    tolerance = max(
+        0.0005,
+        abs(delta) * 0.20,
     )
+
+    while (
+        time.monotonic()
+        < deadline
+    ):
+        await asyncio.sleep(
+            0.05
+        )
+
+        candidate = (
+            encos_decoded_state_observer
+            .get(
+                request.can_number,
+                request.motor_id,
+            )
+        )
+
+        value = candidate.get(
+            "raw_position_rad"
+        )
+
+        if (
+            candidate.get("fresh")
+            and
+            isinstance(
+                value,
+                (int, float),
+            )
+            and
+            math.isfinite(
+                float(value)
+            )
+        ):
+            feedback = candidate
+
+            actual = float(
+                value
+            )
+
+            if (
+                abs(
+                    raw_target
+                    - actual
+                )
+                <= tolerance
+            ):
+                break
 
     return {
-        "ok": True,
-        "submitted": True,
-        "command_mode": "POSITION",
-        "controller": "position_trajectory_controller",
-        "joint_name": joint_name,
-        "can_number": request.can_number,
-        "motor_id": request.motor_id,
-        "raw_position_before_rad": raw_before,
-        "delta_raw_rad": delta,
-        "raw_position_target_rad": raw_target,
-        "joint_position_before_rad": joint_before,
-        "joint_position_target_rad": joint_target,
-        "persisted_direction_used": direction,
-        "persisted_adjust_rad_used": adjust,
-        "other_joint_policy": "HOLD_LATEST_MEASURED_POSITION",
-        "trajectory_joint_count": len(positions),
-        "direct_can_command": False,
-        "execution": execution,
+        "ok":
+            True,
+
+        "submitted":
+            True,
+
+        "command_mode":
+            "POSITION",
+
+        "coordinate_space":
+            "RAW_MOTOR",
+
+        "controller":
+            "ENCOS_DRIVER_RAW_POSITION",
+
+        "jtc_used":
+            False,
+
+        "joint_name":
+            joint_name,
+
+        "can_number":
+            request.can_number,
+
+        "motor_id":
+            request.motor_id,
+
+        "raw_position_before_rad":
+            raw_before,
+
+        "delta_raw_rad":
+            delta,
+
+        "raw_position_target_rad":
+            raw_target,
+
+        "raw_position_actual_rad":
+            actual,
+
+        "raw_position_error_rad":
+            (
+                raw_target
+                - actual
+            ),
+
+        "direction_applied":
+            False,
+
+        "zero_offset_applied":
+            False,
+
+        "persisted_direction_used":
+            False,
+
+        "persisted_adjust_used":
+            False,
+
+        "dashboard_socketcan":
+            False,
+
+        "single_can_owner":
+            "EncosSystemInterface/DriverCore",
+
+        "raw_calibration_latched_until_restart":
+            True,
+
+        "feedback_source":
+            feedback.get(
+                "source"
+            ),
+
+        "feedback_topic":
+            feedback.get(
+                "source_topic"
+            ),
+
+        "execution":
+            command,
     }
 
 
@@ -535,17 +748,36 @@ async def set_actual_joint_zero(
             detail="DIRECTION_MUST_BE_PLUS_OR_MINUS_ONE",
         )
 
-    mode = await get_actual_calibration_mode(
+    runtime = await get_actual_calibration_mode(
         request.can_number,
         request.motor_id,
     )
 
-    if mode["mode"] != "actual":
+    if not runtime["encos_ready"]:
         raise HTTPException(
             status_code=409,
             detail={
-                "code": "SET_ZERO_ACTUAL_MODE_ONLY",
-                "runtime_mode": mode["mode"],
+                "code":
+                    "ENCOS_CALIBRATION_RUNTIME_UNAVAILABLE",
+
+                "runtime_source":
+                    runtime.get("runtime_source"),
+
+                "encos_fresh_sample_count":
+                    runtime.get(
+                        "encos_fresh_sample_count",
+                        0,
+                    ),
+
+                "selected_motor_fresh":
+                    runtime.get(
+                        "selected_motor_fresh",
+                        False,
+                    ),
+
+                "message":
+                    "Fresh decoded ENCOS ROS state is required "
+                    "before Set Zero is accepted.",
             },
         )
 

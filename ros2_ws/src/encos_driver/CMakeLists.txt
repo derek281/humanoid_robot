@@ -113,11 +113,13 @@ target_link_libraries(encos_system_interface
   encos_core
 )
 
-ament_target_dependencies(encos_system_interface
+ament_target_dependencies(
+  encos_system_interface
   rclcpp
   rclcpp_lifecycle
   hardware_interface
   pluginlib
+  std_msgs
 )
 
 pluginlib_export_plugin_description_file(
