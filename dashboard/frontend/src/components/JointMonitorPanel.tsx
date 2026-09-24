@@ -12,7 +12,6 @@ import {
 export type JointTelemetryRow = {
   name: string;
   q: number;
-  q_des: number;
   dq: number;
   dq_des?: number;
   kp: number;
@@ -23,13 +22,19 @@ export type JointTelemetryRow = {
   error?: number;
   temperature?: number;
   temp?: number;
+  current_a?: number | null;
+  estimated_torque_nm?: number | null;
+  estimated_torque_raw_nm?: number | null;
+  torque_verified?: boolean;
+  motor_temperature_c?: number | null;
+  mos_temperature_c?: number | null;
+  joint_aux_fresh?: boolean;
   commandable?: boolean;
 };
 
 type JointHistoryPoint = {
   t: number;
   q: number;
-  q_des: number;
 };
 
 type JointMonitorPanelProps = {
@@ -102,7 +107,9 @@ function JointChart(props: {
   const width = 700;
   const height = 300;
 
-  const values = samples.flatMap((sample) => [sample.q, sample.q_des]);
+  const values = samples.map(
+    (sample) => sample.q
+  );
   const range = clampRange(
     Math.min(...values),
     Math.max(...values),
@@ -115,16 +122,7 @@ function JointChart(props: {
     range.min,
     range.max,
   );
-
-  const qDesPath = buildPath(
-    samples.map((sample) => sample.q_des),
-    width,
-    height,
-    range.min,
-    range.max,
-  );
-
-  const thermalVisual =
+const thermalVisual =
     thermalVisualForSeverity(
       thermalSeverity,
     );
@@ -159,7 +157,6 @@ function JointChart(props: {
         </div>
         <div style={{ display: "flex", gap: 16, fontSize: 12 }}>
           <span>q = solid</span>
-          <span>q_des = dashed</span>
           <span>
             range [{range.min.toFixed(3)}, {range.max.toFixed(3)}]
           </span>
@@ -239,14 +236,6 @@ function JointChart(props: {
             fill="none"
             stroke="#4fc3f7"
             strokeWidth="2"
-          />
-
-          <path
-            d={qDesPath}
-            fill="none"
-            stroke="#ffb74d"
-            strokeWidth="2"
-            strokeDasharray="7 5"
           />
         </svg>
       )}
@@ -333,8 +322,7 @@ export default function JointMonitorPanel(
         arr.push({
           t: now,
           q: joint.q,
-          q_des: joint.q_des,
-        });
+});
 
         next[joint.name] = arr.slice(-240);
       }
@@ -464,24 +452,38 @@ export default function JointMonitorPanel(
                 Joint
               </th>
               <th style={{ textAlign: "right", padding: 10 }}>q</th>
-              <th style={{ textAlign: "right", padding: 10 }}>q_des</th>
-              <th style={{ textAlign: "right", padding: 10 }}>error</th>
               <th style={{ textAlign: "right", padding: 10 }}>dq</th>
               <th style={{ textAlign: "right", padding: 10 }}>Kp</th>
               <th style={{ textAlign: "right", padding: 10 }}>Kd</th>
               <th style={{ textAlign: "right", padding: 10 }}>tau_ff</th>
               <th style={{ textAlign: "right", padding: 10 }}>tau_cmd</th>
-              <th style={{ textAlign: "right", padding: 10 }}>Temp</th>
+              <th style={{ textAlign: "right", padding: 10 }}>Current (A)</th>
+              <th style={{ textAlign: "right", padding: 10 }}>Moment (N·m)</th>
+              <th style={{ textAlign: "right", padding: 10 }}>Motor Temp</th>
+              <th style={{ textAlign: "right", padding: 10 }}>MOS Temp</th>
             </tr>
           </thead>
 
           <tbody>
             {joints.map((joint, index) => {
-              const error =
-                joint.error ?? (joint.q_des - joint.q);
 
               const temp =
                 joint.temperature ?? joint.temp ?? 0;
+
+              const currentA =
+                joint.current_a ?? null;
+
+              const momentNm =
+                joint.torque_verified
+                  ? (joint.estimated_torque_nm ?? null)
+                  : null;
+
+              const motorTempC =
+                joint.motor_temperature_c
+                ?? temp;
+
+              const mosTempC =
+                joint.mos_temperature_c ?? null;
 
               const thermalSeverity =
                 jointThermalSeverity(
@@ -551,14 +553,6 @@ export default function JointMonitorPanel(
                   </td>
 
                   <td style={{ textAlign: "right", padding: 10 }}>
-                    {joint.q_des.toFixed(3)}
-                  </td>
-
-                  <td style={{ textAlign: "right", padding: 10 }}>
-                    {error.toFixed(3)}
-                  </td>
-
-                  <td style={{ textAlign: "right", padding: 10 }}>
                     {joint.dq.toFixed(3)}
                   </td>
 
@@ -578,7 +572,26 @@ export default function JointMonitorPanel(
                     {joint.tau_cmd.toFixed(2)}
                   </td>
 
-                  <td
+                  <td style={{ textAlign: "right", padding: 10 }}>
+                    {currentA == null
+                      ? "—"
+                      : `${currentA.toFixed(3)} A`}
+                  </td>
+
+<td
+                    style={{ textAlign: "right", padding: 10 }}
+                    title={
+                      joint.torque_verified
+                        ? "Verified estimated joint moment"
+                        : "Torque constant not verified"
+                    }
+                  >
+                    {momentNm == null
+                      ? "N/A"
+                      : `${momentNm.toFixed(3)} N·m`}
+                  </td>
+
+<td
                     style={{
                       textAlign: "right",
                       padding: 10,
@@ -590,7 +603,15 @@ export default function JointMonitorPanel(
                           : 800,
                     }}
                   >
-                    {temp.toFixed(1)}°C
+                    {motorTempC == null
+                      ? "—"
+                      : `${motorTempC.toFixed(1)}°C`}
+                  </td>
+
+<td style={{ textAlign: "right", padding: 10 }}>
+                    {mosTempC == null
+                      ? "—"
+                      : `${mosTempC.toFixed(1)}°C`}
                   </td>
                 </tr>
               );

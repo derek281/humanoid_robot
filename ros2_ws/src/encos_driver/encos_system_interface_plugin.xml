@@ -9,4 +9,14 @@
       Stage 1 validates the ros2_control contract with physical output disabled.
     </description>
   </class>
+
+  <class
+    name="encos_driver/VirtualEncosSystemInterface"
+    type="encos_driver::VirtualEncosSystemInterface"
+    base_class_type="hardware_interface::SystemInterface">
+    <description>
+      Full 23-joint virtual ENCOS ros2_control position interface.
+      No physical ENCOS motors or SocketCAN devices are required.
+    </description>
+  </class>
 </library>

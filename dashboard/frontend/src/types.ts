@@ -49,6 +49,13 @@ export type JointState = {
   tau_cmd: number;
   tau_measured?: number;
   temperature: number;
+  current_a?: number | null;
+  estimated_torque_nm?: number | null;
+  estimated_torque_raw_nm?: number | null;
+  torque_verified?: boolean;
+  motor_temperature_c?: number | null;
+  mos_temperature_c?: number | null;
+  joint_aux_fresh?: boolean;
 };
 
 export type BaseState = {

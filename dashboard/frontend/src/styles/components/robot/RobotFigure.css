@@ -1,0 +1,50 @@
+.robot-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+
+  overflow: hidden;
+
+  border-radius: var(--ui-radius-6px);
+
+  background: var(--ui-color-ffffff);
+}
+
+.robot-figure img {
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: contain;
+}
+
+.robot-figure-small {
+  height: 145px;
+}
+
+.robot-figure-medium {
+  height: 185px;
+}
+
+.robot-figure-large {
+  min-height: 520px;
+}
+
+.robot-figure-label {
+  width: 100%;
+
+  padding: 5px 8px;
+
+  box-sizing: border-box;
+
+  background: #0d1b29;
+
+  color: #a8c7dc;
+
+  font-size: 9px;
+  text-align: center;
+}

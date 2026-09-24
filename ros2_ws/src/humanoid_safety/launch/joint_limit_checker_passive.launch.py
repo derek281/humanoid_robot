@@ -10,6 +10,8 @@ from launch_ros.actions import Node
 
 
 def generate_launch_description() -> LaunchDescription:
+    use_sim_time = LaunchConfiguration("use_sim_time")
+
     package_share = Path(
         get_package_share_directory(
             "humanoid_safety"
@@ -30,7 +32,7 @@ def generate_launch_description() -> LaunchDescription:
         [
             DeclareLaunchArgument(
                 "use_sim_time",
-                default_value="true",
+                default_value="false",
                 description=(
                     "Use the ROS simulation clock."
                 ),

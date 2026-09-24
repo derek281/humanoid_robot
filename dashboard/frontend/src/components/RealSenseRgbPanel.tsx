@@ -137,8 +137,8 @@ export function RealSenseRgbPanel() {
     <section
       style={{
         position: "relative",
-        
-        
+
+
         width: "100%",
         maxWidth: "100%",
         padding: "12px",
@@ -147,13 +147,13 @@ export function RealSenseRgbPanel() {
         border:
           "1px solid rgba(255,255,255,0.18)",
         borderRadius: "10px",
-        
+
         boxShadow: "none",
         color: "#f4f4f4",
         fontFamily:
           "system-ui, sans-serif",
       }}
-    >
+     className="premium-sensor-suite-card">
       <div
         style={{
           display: "flex",

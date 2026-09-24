@@ -6,9 +6,6 @@ import type {
 export type SafetyCommandKind =
   | "STOP"
   | "VELOCITY"
-  | "CALIBRATION_ENTER"
-  | "CALIBRATION_COMMAND"
-  | "CALIBRATION_EXIT"
   | "ACTION_RUN";
 
 
@@ -144,80 +141,10 @@ export function decideSafetyCommand(
   }
 
 
-  if (
-    command === "CALIBRATION_ENTER"
-  ) {
-
-    return decision(
-      command,
-      (
-        readiness.state === "READY"
-        &&
-        mode === "IDLE"
-        &&
-        ownership.active_count === 0
-      ),
-      (
-        readiness.state === "READY"
-        &&
-        mode === "IDLE"
-        &&
-        ownership.active_count === 0
-      )
-        ? "READY/IDLE permits calibration entry"
-        : "calibration entry requires READY + IDLE + no owner",
-    );
-  }
 
 
-  if (
-    command === "CALIBRATION_COMMAND"
-  ) {
-
-    const allowed = (
-      readiness.state === "BUSY"
-      &&
-      mode === "CALIBRATION"
-      &&
-      ownership.active_count === 1
-      &&
-      ownership.active_owners.length === 1
-      &&
-      ownership.active_owners[0] === "CALIBRATION"
-    );
 
 
-    return decision(
-      command,
-      allowed,
-      allowed
-        ? "current CALIBRATION owner may command selected joint"
-        : "calibration command requires CALIBRATION ownership",
-    );
-  }
-
-
-  if (
-    command === "CALIBRATION_EXIT"
-  ) {
-
-    const allowed = (
-      mode === "CALIBRATION"
-      ||
-      ownership.active_owners.includes(
-        "CALIBRATION",
-      )
-    );
-
-
-    return decision(
-      command,
-      allowed,
-      allowed
-        ? "calibration exit remains available to release ownership"
-        : "there is no active calibration ownership to exit",
-    );
-  }
 
 
   if (
@@ -269,24 +196,6 @@ export function buildSafetyCommandAdmission(
       decideSafetyCommand(
         snapshot,
         "VELOCITY",
-      ),
-
-    CALIBRATION_ENTER:
-      decideSafetyCommand(
-        snapshot,
-        "CALIBRATION_ENTER",
-      ),
-
-    CALIBRATION_COMMAND:
-      decideSafetyCommand(
-        snapshot,
-        "CALIBRATION_COMMAND",
-      ),
-
-    CALIBRATION_EXIT:
-      decideSafetyCommand(
-        snapshot,
-        "CALIBRATION_EXIT",
       ),
 
     ACTION_RUN:

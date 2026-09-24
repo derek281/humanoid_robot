@@ -28,6 +28,7 @@ from ament_index_python.packages import get_package_share_directory
 from diagnostic_msgs.msg import DiagnosticArray
 from humanoid_control_msgs.msg import HumanoidState
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.context import Context
 from rclpy.node import Node
@@ -122,32 +123,28 @@ class HumanoidStateAggregator(Node):
                 "or None"
             )
 
-        use_sim_time = bool(
-            accepted_configuration.parameters["use_sim_time"]
-        )
-
-        # use_sim_time is supplied during base-node construction because ROS 2
-        # attaches its TimeSource while the Node object is being initialized.
+        # use_sim_time is intentionally not forced from the frozen
+        # aggregator configuration.  It is a ROS runtime clock selector:
+        #
+        #   MuJoCo       -> true
+        #   actual/ENCOS -> false
+        #
+        # Launch/CLI parameter overrides therefore own its effective value.
         super().__init__(
             accepted_configuration.node_name,
             namespace="/",
             context=context,
             allow_undeclared_parameters=False,
             automatically_declare_parameters_from_overrides=False,
-            parameter_overrides=[
-                Parameter(
-                    "use_sim_time",
-                    value=use_sim_time,
-                )
-            ],
             enable_rosout=True,
             start_parameter_services=True,
         )
 
         self._configuration = accepted_configuration
 
-        # Declare every contract parameter and reject any runtime override that
-        # differs from the already validated architectural configuration.
+        # Declare the validated application parameters.  All application
+        # parameters remain frozen except use_sim_time, whose effective value
+        # is selected by the runtime environment.
         self._declare_and_validate_parameters()
 
         # Process-lifetime sequence ownership belongs to the ROS node rather
@@ -350,6 +347,27 @@ class HumanoidStateAggregator(Node):
         for name, expected in (
             self._configuration.parameters.items()
         ):
+            # use_sim_time is a ROS environment/runtime selector rather than
+            # an immutable aggregator algorithm parameter.  Keep the YAML
+            # value as the validated baseline/default, but allow launch/CLI
+            # to select the effective runtime clock.
+            if name == "use_sim_time":
+                if not self.has_parameter(name):
+                    self.declare_parameter(
+                        name,
+                        expected,
+                    )
+
+                actual = self.get_parameter(name).value
+
+                if not isinstance(actual, bool):
+                    failures.append(
+                        f"{name}: runtime value must be bool; "
+                        f"received {actual!r}"
+                    )
+
+                continue
+
             if not self.has_parameter(name):
                 self.declare_parameter(name, expected)
 
@@ -901,6 +919,8 @@ def main(args: Optional[list[str]] = None) -> None:
     try:
         node = HumanoidStateAggregator()
         rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
     finally:
         if node is not None:
             node.destroy_node()

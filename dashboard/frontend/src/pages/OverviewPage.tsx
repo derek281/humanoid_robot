@@ -26,7 +26,7 @@ export function OverviewPage({ t,
 }: { t: Telemetry;
   logs?: string[];
 }) { return (
-    <div className="overview-four-layout overview-premium-final">
+    <div className="overview-four-layout overview-premium-final premium-sensor-suite-page">
 
       {/* ROW 1 */}
       <div className="overview-four-row overview-row-1">
@@ -55,7 +55,7 @@ export function OverviewPage({ t,
           <BatteryOverviewCard t={t} />
         </div>
 
-        
+
       </div>
 
       {/* ROW 3 */}

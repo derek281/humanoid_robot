@@ -69,15 +69,13 @@ function RateChip(
 
   return (
     <div
-      className={
-        item.online
+      className={`${item.online
           ?
           "publish-rate-chip publish-rate-online"
           :
-          "publish-rate-chip publish-rate-offline"
-      }
+          "publish-rate-chip publish-rate-offline"} premium-sensor-suite-card`}
       title={item.topic}
-    >
+     >
 
       <span
         className="publish-rate-label"

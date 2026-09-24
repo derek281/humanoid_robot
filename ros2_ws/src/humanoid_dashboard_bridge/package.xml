@@ -77,4 +77,6 @@
 
   <exec_depend>humanoid_audio_msgs</exec_depend>
   <exec_depend>humanoid_control_msgs</exec_depend>
+  <exec_depend>diagnostic_msgs</exec_depend>
+  <exec_depend>rosidl_runtime_py</exec_depend>
 </package>

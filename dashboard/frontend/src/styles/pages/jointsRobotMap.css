@@ -41,7 +41,7 @@
       0.16
     );
 
-  border-radius: 12px;
+  border-radius: var(--ui-radius-12px);
 
   background:
     radial-gradient(
@@ -140,7 +140,7 @@
       )
     );
 
-  gap: 5px;
+  gap: var(--ui-space-5px);
 
   pointer-events: none;
 }
@@ -176,7 +176,7 @@
       0.23
     );
 
-  border-radius: 8px;
+  border-radius: var(--ui-radius-8px);
 
   background:
     rgba(
@@ -249,13 +249,13 @@
   pointer-events: none;
 }
 
-
+/*
 .joint-center-card {
   position: absolute;
 
   top: 0.7%;
 
-  width: 16%;
+  width: 25%;
 
   height:
     calc(
@@ -288,7 +288,7 @@
       0.68
     );
 
-  border-radius: 8px;
+  border-radius: var(--ui-radius-8px);
 
   background:
     rgba(
@@ -312,7 +312,7 @@
 
   pointer-events: auto;
 }
-
+*/
 
 /* =========================================================
    HEADER
@@ -324,7 +324,7 @@
 
   min-width: 0;
 
-  gap: 6px;
+  gap: var(--ui-space-6px);
 
   margin-bottom: 4px;
 }
@@ -357,7 +357,7 @@
     2px
     5px;
 
-  border-radius: 999px;
+  border-radius: var(--ui-radius-999px);
 
   font-size: 9px;
   font-weight: 850;
@@ -458,7 +458,7 @@
   align-items: baseline;
   justify-content: space-between;
 
-  gap: 4px;
+  gap: var(--ui-space-4px);
 }
 
 
@@ -686,3 +686,269 @@
 .joint-center-card.status-offline .joint-rail-title {
   color: #b3c1c9;
 }
+
+/* PASS11_CENTER_CARDS_BEGIN */
+
+.joint-center-rail {
+  position: absolute;
+  z-index: 6;
+  inset: 0 0 auto 0;
+  height: 11.5%;
+  pointer-events: none;
+}
+
+.joint-center-card {
+  position: absolute;
+  top: 0.55%;
+  width: 24%;
+  height: calc(100% - 7px);
+  overflow: hidden;
+  padding: 8px 11px;
+
+  border: 1px solid rgba(198, 77, 191, 0.38);
+  border-top: 2px solid rgba(224, 91, 210, 0.72);
+  border-radius: var(--ui-radius-10px);
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(8, 24, 40, 0.985),
+      rgba(4, 14, 25, 0.985)
+    );
+
+  box-shadow:
+    0 5px 20px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.025);
+
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+
+  font-variant-numeric: tabular-nums;
+  pointer-events: auto;
+}
+
+.joint-center-card .joint-rail-header {
+  min-height: 22px;
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(92, 135, 160, 0.16);
+}
+
+.joint-center-card .joint-rail-title {
+  color: #f3f8fb;
+  font-size: 15px;
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.joint-center-card .joint-rail-status {
+  padding: 3px 7px;
+  font-size: 9.5px;
+  font-weight: 860;
+  line-height: 1;
+  letter-spacing: 0.045em;
+}
+
+.joint-center-card .joint-rail-values {
+  grid-template-columns:
+    repeat(
+      3,
+      minmax(0, 1fr)
+    );
+  gap: 6px 12px;
+}
+
+.joint-center-card .joint-rail-values > span {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--ui-space-6px);
+  padding: 1px 0;
+}
+
+.joint-center-card .joint-rail-values b {
+  color: #7d9bad;
+  font-size: 9.5px;
+  font-weight: 760;
+  line-height: 1.1;
+  letter-spacing: 0.025em;
+}
+
+.joint-center-card .joint-rail-values strong {
+  justify-self: end;
+  color: #edf6fb;
+  font-size: 11.5px;
+  font-weight: 820;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.joint-center-card.status-stale {
+  border-color: rgba(226, 179, 75, 0.42);
+  border-top-color: rgba(226, 179, 75, 0.72);
+}
+
+.joint-center-card.status-offline {
+  border-color: rgba(102, 127, 143, 0.30);
+  border-top-color: rgba(102, 127, 143, 0.46);
+}
+
+.joint-map-v2-robot {
+  top: 11.8%;
+  height: 86.8%;
+}
+
+.joint-side-rail {
+  top: 11.6%;
+  bottom: 2%;
+}
+
+.joint-map-v2-line.is-center {
+  stroke: rgba(215, 89, 196, 0.56);
+  stroke-width: 0.16;
+}
+
+.joint-map-v2-anchor.is-center {
+  stroke: rgba(232, 105, 211, 0.92);
+}
+
+@media (min-width: 1680px) {
+  .joint-center-card .joint-rail-title {
+    font-size: 16px;
+  }
+
+  .joint-center-card .joint-rail-values b {
+    font-size: 10px;
+  }
+
+  .joint-center-card .joint-rail-values strong {
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 1350px) {
+  .joint-center-card {
+    width: 22%;
+    padding: 7px 9px;
+  }
+
+  .joint-center-card .joint-rail-title {
+    font-size: 13.5px;
+  }
+
+  .joint-center-card .joint-rail-values {
+    gap: 4px 7px;
+  }
+
+  .joint-center-card .joint-rail-values b {
+    font-size: 8.5px;
+  }
+
+  .joint-center-card .joint-rail-values strong {
+    font-size: 10.5px;
+  }
+}
+
+/* PASS11_CENTER_CARDS_END */
+
+/* PASS12B_V2_MATH_BEGIN */
+
+/*
+ * Exact mathematical notation:
+ *
+ *   q                    [rad]
+ *   q_d                  [rad]
+ *   e_q = q_d - q        [rad]
+ *   q̇                    [rad/s]
+ *   τ                    [N·m]
+ *   T                    [°C]
+ */
+
+.joint-math-label {
+  min-width: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--ui-space-3px);
+  color: #7f9eb0;
+  white-space: nowrap;
+  padding-left: 10px;
+}
+
+.joint-math-symbol {
+  color: #91aec0;
+  font-family:
+    "Cambria Math",
+    "STIX Two Math",
+    "Times New Roman",
+    serif;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.joint-math-symbol sub {
+  position: relative;
+  bottom: -0.10em;
+  font-size: 0.66em;
+  line-height: 0;
+}
+
+.joint-math-definition {
+  margin-left: 2px;
+  color: rgba(122, 153, 171, 0.84);
+  font-size: 0.76em;
+  font-weight: 600;
+}
+
+.joint-math-label em {
+  color: rgba(104, 137, 156, 0.74);
+  font-family:
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Monaco,
+    Consolas,
+    monospace;
+  font-size: 6.8px;
+  font-style: normal;
+  font-weight: 620;
+}
+
+.joint-math-error-label {
+  letter-spacing: -0.01em;
+}
+
+.joint-center-card .joint-math-symbol {
+  font-size: 12px;
+}
+
+.joint-center-card .joint-math-label em {
+  font-size: 7.2px;
+}
+
+.joint-center-card .joint-math-definition {
+  font-size: 0.80em;
+}
+
+@media (min-width: 1680px) {
+  .joint-math-symbol {
+    font-size: 11.5px;
+  }
+
+  .joint-math-label em {
+    font-size: 7.2px;
+  }
+
+  .joint-center-card .joint-math-symbol {
+    font-size: 12.8px;
+  }
+
+  .joint-center-card .joint-math-label em {
+    font-size: 7.6px;
+  }
+}
+
+/* PASS12B_V2_MATH_END */

@@ -95,6 +95,7 @@ ament_target_dependencies(encos_driver_node
 # write() is hard-blocked and on_init() refuses physical canX interfaces.
 add_library(encos_system_interface SHARED
   src/encos_system_interface.cpp
+  src/virtual_encos_system_interface.cpp
 )
 
 target_include_directories(encos_system_interface PUBLIC
@@ -112,11 +113,13 @@ target_link_libraries(encos_system_interface
   encos_core
 )
 
-ament_target_dependencies(encos_system_interface
+ament_target_dependencies(
+  encos_system_interface
   rclcpp
   rclcpp_lifecycle
   hardware_interface
   pluginlib
+  std_msgs
 )
 
 pluginlib_export_plugin_description_file(
@@ -186,4 +189,18 @@ ament_export_dependencies(
   pluginlib
 )
 
+
+install(
+  PROGRAMS
+    tools/encos_vcan_23_sim.py
+    tools/encos_vcan_23_safe_pose_sim.py
+  DESTINATION lib/${PROJECT_NAME}
+)
+
 ament_package()
+
+# NanoPC T6 actual-mode / virtual ENCOS runtime files.
+install(
+  DIRECTORY launch config
+  DESTINATION share/${PROJECT_NAME}
+)
