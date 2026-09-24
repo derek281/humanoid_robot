@@ -47,6 +47,24 @@ export function CalibrationTablePage() {
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => {
+    const onCalibrationUpdated = () => {
+      void refresh();
+    };
+
+    window.addEventListener(
+      'humanoid-calibration-updated',
+      onCalibrationUpdated,
+    );
+
+    return () => {
+      window.removeEventListener(
+        'humanoid-calibration-updated',
+        onCalibrationUpdated,
+      );
+    };
+  }, [refresh]);
   const rows = table?.joints ?? [];
   const selectedRow = rows.find((r) => r.joint_name === selectedJoint) ?? null;
 

@@ -833,18 +833,26 @@ async def set_actual_joint_zero(
         DirectionUpdateRequest(direction=int(request.direction)),
     )
 
-    # Reuse the qualified calibrate endpoint:
-    # adjust_rad = q_initial - direction * q_raw
+    # Reuse the qualified CALIBRATE implementation directly.
     #
-    # If this second stage fails, calibrated remains false.
-    calibrate_result = await _http(
-        "POST",
-        (
-            "/api/calibration/joints/"
-            + urllib.parse.quote(joint_name, safe="")
-            + "/calibrate"
+    # Do NOT call the local FastAPI server through HTTP here.
+    # SET ZERO already executes inside the Dashboard backend process.
+    #
+    # Qualified equation:
+    #   adjust_rad = q_initial - direction * q_raw
+    #
+    # Direction has just been persisted above, therefore the direct
+    # calibrate call reads that authoritative direction from the YAML.
+    from .calibration_calibrate_api import (
+        CalibrateAdjustmentRequest,
+        calibrate_joint_adjustment,
+    )
+
+    calibrate_result = calibrate_joint_adjustment(
+        joint_name,
+        CalibrateAdjustmentRequest(
+            raw_position_rad=raw_position,
         ),
-        {"raw_position_rad": raw_position},
     )
 
     return {
