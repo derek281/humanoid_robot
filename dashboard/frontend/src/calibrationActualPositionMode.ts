@@ -658,6 +658,19 @@ async function setZero(
     );
 
     lastRawTarget = null;
+
+    window.dispatchEvent(
+      new CustomEvent(
+        'humanoid-calibration-updated',
+        {
+          detail: {
+            joint_name: result.joint_name,
+            reason: 'set-zero',
+          },
+        },
+      ),
+    );
+
     status(
       panel,
       'ok',
