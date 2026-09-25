@@ -489,7 +489,19 @@ class JointStateMapper:
 
             canonical_effort.append(value)
 
-        return tuple(canonical_effort), True
+        # Effort availability is independent of articulated
+        # position/velocity validity.
+        #
+        # Position-control operation permits non-finite effort
+        # telemetry because ENCOS torque/current is observational
+        # only.  Preserve those NaN values, but never advertise
+        # them as valid effort.
+        effort_valid = all(
+            math.isfinite(value)
+            for value in canonical_effort
+        )
+
+        return tuple(canonical_effort), effort_valid
 
 
 __all__ = [

@@ -11,7 +11,7 @@
 
 humanoid_state_aggregator:
   ros__parameters:
-    use_sim_time: true
+    use_sim_time: false
     # Validated baseline/default only.
     # Effective runtime ownership belongs to launch:
     #   MuJoCo       -> true
@@ -86,7 +86,7 @@ humanoid_state_aggregator:
     effort_input_policy: all_valid_or_unavailable
     allow_empty_effort_input: true
     require_exact_effort_count_when_present: true
-    require_finite_effort_when_present: true
+    require_finite_effort_when_present: false
     invalid_effort_output_policy: "nan"
 
     # The quaternion must be finite, nonzero, and close to unit length.
