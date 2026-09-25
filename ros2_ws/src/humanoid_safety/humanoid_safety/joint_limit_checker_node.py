@@ -59,8 +59,8 @@ STATUS_MEANINGS = {
         "beyond the approved observation tolerance."
     ),
     "4": (
-        "INVALID: the contract or state is missing, stale, "
-        "malformed, unsynchronized, or nonfinite."
+        "INVALID: the joint contract/state is missing, stale, "
+        "malformed, or nonfinite."
     ),
 }
 
@@ -774,10 +774,15 @@ class JointLimitCheckerNode(Node):
                 "JOINT_STATE_INVALID"
             )
 
-        if not state.synchronized:
-            reasons.append(
-                "STATE_NOT_SYNCHRONIZED"
-            )
+        # Layer 09-23E policy:
+        # Joint-limit authorization depends only on the joint
+        # portion of HumanoidState and the canonical joint contract.
+        #
+        # IMU validity, IMU freshness, joint/IMU source skew, and
+        # state.synchronized MUST NOT invalidate joint-limit status.
+        #
+        # state.synchronized remains available in the published
+        # status strictly for diagnostics.
 
         if len(names) != self._joint_count:
             reasons.append(

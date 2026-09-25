@@ -59,7 +59,7 @@ joint_contract:
 # clock, controller manager, state broadcaster, and IMU broadcaster time to
 # initialize without creating a falsely strict near-zero startup requirement.
 publication:
-  use_sim_time_default: true
+  use_sim_time_default: false
   trigger_policy: fixed_rate_timer
   publish_rate_hz: 20.0
   publish_period_sec: 0.05
@@ -121,13 +121,14 @@ joint_validation:
 # An empty effort input is allowed. In that case, the synchronized output
 # contains 25 NaN values and effort_valid is false.
 #
-# A complete finite 25-element effort vector is accepted and effort_valid is
-# true. Partial or non-finite effort input is rejected as invalid effort.
+# Effort is observation-only in Position Command mode.
+# A complete finite effort vector may be reported, but non-finite effort
+# values do not invalidate otherwise valid joint position/velocity state.
 effort_policy:
   input_policy: all_valid_or_unavailable
   allow_empty_input: true
   require_exact_count_when_present: true
-  require_finite_values_when_present: true
+  require_finite_values_when_present: false
   unavailable_output_value: nan
   partial_input_result: invalid
 

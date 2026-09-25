@@ -326,7 +326,7 @@ class FallStateDetectorNode(Node):
         # until both sides satisfy the existing maximum-input-skew contract.
         #
         # This prevents a normal callback-ordering sequence such as
-        #   accepted: floating=100.000, contact=100.000
+        #   accepted: floating=20, contact=20
         #   new contact arrives at 100.054
         #   matching floating arrives moments later at 100.054
         # from exposing the temporary 54 ms "new/old" mismatch to the
@@ -426,9 +426,9 @@ class FallStateDetectorNode(Node):
                 'odom',
 
             'evaluation_rate_hz':
-                100.0,
+                20.0,
             'diagnostic_rate_hz':
-                10.0,
+               20.0,
 
             'floating_base_stale_timeout_sec':
                 0.15,

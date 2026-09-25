@@ -1,0 +1,1084 @@
+#!/usr/bin/env bash
+# ============================================================
+# NanoPC T6 — UNIFIED ACTUAL CONTROL + VCAN — NO BRINGUP
+# Revision: Layer 09-26 full Layer-03 + JOINT_LIMIT_ONLY + motion-package preflight
+#
+# No MuJoCo.
+# No humanoid_bringup package.
+# No nanopc_t6.launch.py.
+# No retired ENCOS calibration runtime nodes.
+#
+# ENCOS control architecture:
+#
+#   encos_vcan_23_sim
+#          ↓
+#     vcan0 + vcan1
+#          ↓
+#   EncosSystemInterface
+#          ↓
+#   ros2_control / controller_manager
+#          ↓
+#   joint_state_broadcaster
+#   position_trajectory_controller
+#          ↓
+#   /joint_states
+#          ↓
+#   COMPLETE LAYER-03 PIPELINE
+#     humanoid_state_aggregator
+#     humanoid_state_input_router
+#     humanoid_floating_base_estimator
+#     humanoid_odometry_publisher
+#     humanoid_odom_tf_publisher
+#     humanoid_pelvis_tf_publisher
+#     humanoid_state_to_joint_state
+#     robot_state_publisher
+#
+#   Observation/state-estimation:
+#     contact_state_builder_node
+#     fall_state_detector_node
+#     power_monitor_node
+#     thermal_safety_node
+#
+#   Command authorization:
+#     joint_limit_checker_node
+#          ↓
+#     position_trajectory_safety_gate_node
+#          ↓
+#     motion_action_executor
+#
+# Authorization policy:
+#   JOINT_LIMIT_ONLY
+#
+# IMU policy:
+#   IMU validity/synchronization is diagnostic only for the
+#   joint-limit checker. imu_valid=false and synchronized=false
+#   MUST NOT inhibit position-trajectory authorization when the
+#   joint state itself is valid, fresh, finite, and in limits.
+#
+# WinDevPC remains dashboard/client only.
+#
+# This file currently uses VCAN for ENCOS qualification.
+# Physical ENCOS motors are NOT connected in this profile.
+#
+# Press Ctrl+C once to stop all processes started below.
+# ============================================================
+# ============================================================
+# CLEAN SHUTDOWN — ONLY JOBS STARTED BY THIS SCRIPT
+# ============================================================
+trap '
+echo
+echo "============================================================"
+echo " STOPPING NANOPC ACTUAL + VCAN NODES"
+echo "============================================================"
+jobs -pr | sed "s/^/-/" | xargs -r kill -INT -- 2>/dev/null || true
+sleep 3
+jobs -pr | sed "s/^/-/" | xargs -r kill -TERM -- 2>/dev/null || true
+sleep 1
+jobs -pr | sed "s/^/-/" | xargs -r kill -KILL -- 2>/dev/null || true
+wait 2>/dev/null || true
+echo
+echo "All processes started by nanopc_actual.sh are stopped."
+exit 0
+' INT TERM
+# ============================================================
+# COMMON ROS ENVIRONMENT
+# ============================================================
+cd /home/member1/robot_project/humanoid_robot/ros2_ws
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=20
+export ROS_LOCALHOST_ONLY=0
+# ============================================================
+# 00. DUPLICATE RUNTIME PREFLIGHT
+#
+# Do not start a second ownership stack on top of an existing
+# controller/safety/motion runtime.
+# ============================================================
+echo
+echo "============================================================"
+echo " 00. DUPLICATE RUNTIME PREFLIGHT"
+echo "============================================================"
+DUPLICATE_RUNTIME=0
+for NODE in \
+  /controller_manager \
+  /humanoid_state_aggregator \
+  /humanoid_state_input_router \
+  /humanoid_floating_base_estimator \
+  /humanoid_odometry_publisher \
+  /humanoid_odom_tf_publisher \
+  /humanoid_pelvis_tf_publisher \
+  /humanoid_pipeline_watchdog \
+  /humanoid_state_to_joint_state \
+  /asimov_robot_state_publisher \
+  /contact_state_builder_node \
+  /power_monitor_node \
+  /fall_state_detector_node \
+  /joint_limit_checker_node \
+  /thermal_safety_node \
+  /position_trajectory_safety_gate_node \
+  /motion_action_executor
+do
+  if ros2 node list 2>/dev/null | grep -qx "$NODE"; then
+    echo "[FAIL] already running: $NODE"
+    DUPLICATE_RUNTIME=1
+  else
+    echo "[PASS] not running: $NODE"
+  fi
+done
+if [ "$DUPLICATE_RUNTIME" = "1" ]; then
+  echo
+  echo "============================================================"
+  echo " RUNTIME START BLOCKED"
+  echo " Existing control/safety ownership was detected."
+  echo " Stop the existing owning runtime first, then run this file."
+  echo " No new motion authority was started."
+  echo "============================================================"
+  exit 1
+fi
+# ============================================================
+# 01. ENCOS ACTUAL ROS2_CONTROL RUNTIME OVER VCAN
+# ============================================================
+echo
+echo "============================================================"
+echo " 01. ENCOS ACTUAL CONTROL RUNTIME + VCAN"
+echo "============================================================"
+# ------------------------------------------------------------
+# 01A. CREATE VCAN0 / VCAN1
+# ------------------------------------------------------------
+sudo modprobe vcan
+if ! ip link show vcan0 >/dev/null 2>&1; then
+  sudo ip link add dev vcan0 type vcan
+fi
+if ! ip link show vcan1 >/dev/null 2>&1; then
+  sudo ip link add dev vcan1 type vcan
+fi
+sudo ip link set vcan0 up
+sudo ip link set vcan1 up
+echo
+echo "VCAN interfaces:"
+ip -details link show vcan0
+ip -details link show vcan1
+# ------------------------------------------------------------
+# 01B. START 23-JOINT ENCOS VCAN MOTOR SIMULATOR
+# ------------------------------------------------------------
+echo
+echo "Starting ENCOS 23-joint VCAN simulator..."
+setsid ros2 launch \
+  encos_driver \
+  encos_vcan_23_sim.launch.py &
+sleep 3
+# ------------------------------------------------------------
+# 01C. START ENCOS ROS2_CONTROL
+# ------------------------------------------------------------
+echo
+echo "Starting ENCOS ros2_control runtime..."
+setsid ros2 launch \
+  encos_driver \
+  encos_nanopc_full23.launch.py \
+  can0_interface:=vcan0 \
+  can1_interface:=vcan1 &
+# ------------------------------------------------------------
+# 01D. WAIT FOR CONTROLLER MANAGER
+# ------------------------------------------------------------
+echo
+echo "Waiting for ENCOS controller_manager..."
+CONTROLLER_MANAGER_READY=0
+for _ in $(seq 1 60); do
+  if ros2 service list 2>/dev/null | \
+    grep -qx '/controller_manager/list_controllers'
+  then
+    CONTROLLER_MANAGER_READY=1
+    break
+  fi
+  sleep 0.5
+done
+if [ "$CONTROLLER_MANAGER_READY" = "1" ]; then
+  echo "[PASS] ENCOS controller_manager detected"
+else
+  echo "[FAIL] ENCOS controller_manager unavailable"
+fi
+sleep 2
+# ------------------------------------------------------------
+# 01E. WAIT FOR ENCOS HARDWARE + CONTROLLERS TO STABILIZE
+#
+# IMPORTANT:
+# The ENCOS launch activates the hardware and controller spawners
+# asynchronously. Do NOT force an inactive -> active transition
+# while those spawners are still configuring/claiming interfaces.
+# ------------------------------------------------------------
+echo
+echo "===== ENCOS / CONTROLLER STARTUP READINESS ====="
+# Runtime readiness is intentionally determined from the interfaces/topics/actions
+# that the controller stack actually exposes.  On this host, repeated
+# list_hardware_components/list_controllers service calls can time out during
+# startup even when the controller stack is healthy.
+#
+# ENCOS_ACTIVE=1 means all 23 position command interfaces are available+claimed.
+# JSB_ACTIVE=1 means /joint_states is actually published by joint_state_broadcaster.
+# JTC_ACTIVE=1 means the JTC FollowJointTrajectory action server is present.
+ENCOS_ACTIVE=0
+JSB_ACTIVE=0
+JTC_ACTIVE=0
+CLAIMED_POSITION_INTERFACES=0
+INTERFACE_STATE=""
+JOINT_STATE_INFO=""
+ACTION_STATE=""
+for ATTEMPT in $(seq 1 30); do
+  INTERFACE_STATE="$(
+    timeout 10 ros2 control list_hardware_interfaces 2>/dev/null || true
+  )"
+  CLAIMED_POSITION_INTERFACES="$(
+    printf '%s\n' "$INTERFACE_STATE" | \
+      grep -c '/position \\[available\\] \\[claimed\\]' || true
+  )"
+  if [ "$CLAIMED_POSITION_INTERFACES" = "23" ]; then
+    ENCOS_ACTIVE=1
+  else
+    ENCOS_ACTIVE=0
+  fi
+  JOINT_STATE_INFO="$(
+    timeout 5 ros2 topic info /joint_states --verbose 2>/dev/null || true
+  )"
+  if printf '%s\n' "$JOINT_STATE_INFO" | \
+    grep -Eq 'Node name: /?joint_state_broadcaster$'
+  then
+    JSB_ACTIVE=1
+  else
+    JSB_ACTIVE=0
+  fi
+  ACTION_STATE="$(
+    timeout 5 ros2 action list 2>/dev/null || true
+  )"
+  if printf '%s\n' "$ACTION_STATE" | \
+    grep -qx '/position_trajectory_controller/follow_joint_trajectory'
+  then
+    JTC_ACTIVE=1
+  else
+    JTC_ACTIVE=0
+  fi
+  printf '\rstartup_check %02d/30  ENCOS=%s JSB=%s JTC=%s CLAIMED=%s' \
+    "$ATTEMPT" \
+    "$ENCOS_ACTIVE" \
+    "$JSB_ACTIVE" \
+    "$JTC_ACTIVE" \
+    "$CLAIMED_POSITION_INTERFACES"
+  if [ "$ENCOS_ACTIVE" = "1" ] && \
+     [ "$JSB_ACTIVE" = "1" ] && \
+     [ "$JTC_ACTIVE" = "1" ] && \
+     [ "$CLAIMED_POSITION_INTERFACES" = "23" ]
+  then
+    echo
+    echo "[PASS] stable ENCOS/controller readiness acquired"
+    break
+  fi
+  sleep 1
+done
+echo
+echo "===== POSITION COMMAND INTERFACES ====="
+printf '%s\n' "$INTERFACE_STATE" | \
+  grep -E 'command interfaces|/position \\[available\\] \\[claimed\\]' || true
+echo
+echo "===== JOINT STATE PUBLISHER ====="
+printf '%s\n' "$JOINT_STATE_INFO" | \
+  grep -E 'Publisher count:|Node name:|Topic type:' || true
+echo
+echo "===== JTC ACTION SERVER ====="
+printf '%s\n' "$ACTION_STATE" | \
+  grep -x '/position_trajectory_controller/follow_joint_trajectory' || true
+echo
+echo "===== CORE CONTROL RESULT ====="
+echo "encos_system_active=$ENCOS_ACTIVE"
+echo "joint_state_broadcaster_active=$JSB_ACTIVE"
+echo "position_trajectory_controller_active=$JTC_ACTIVE"
+echo "claimed_position_interfaces=$CLAIMED_POSITION_INTERFACES"
+if [ "$ENCOS_ACTIVE" = "1" ]; then
+  echo "[PASS] ENCOS command ownership ready"
+else
+  echo "[FAIL] ENCOS command ownership not ready"
+fi
+if [ "$JSB_ACTIVE" = "1" ]; then
+  echo "[PASS] joint_state_broadcaster publishing /joint_states"
+else
+  echo "[FAIL] joint_state_broadcaster not publishing /joint_states"
+fi
+if [ "$JTC_ACTIVE" = "1" ]; then
+  echo "[PASS] position_trajectory_controller action server available"
+else
+  echo "[FAIL] position_trajectory_controller action server unavailable"
+fi
+if [ "$CLAIMED_POSITION_INTERFACES" = "23" ]; then
+  echo "[PASS] all 23 position interfaces available + claimed"
+else
+  echo "[FAIL] expected 23 claimed position interfaces"
+fi
+CORE_CONTROL_READY=0
+if [ "$ENCOS_ACTIVE" = "1" ] && \
+   [ "$JSB_ACTIVE" = "1" ] && \
+   [ "$JTC_ACTIVE" = "1" ] && \
+   [ "$CLAIMED_POSITION_INTERFACES" = "23" ]
+then
+  CORE_CONTROL_READY=1
+fi
+if [ "$CORE_CONTROL_READY" != "1" ]; then
+  echo
+  echo "[FAIL] CORE CONTROL READINESS FAILED"
+  echo "Layer 03, contact estimation, fall detection, and motion runtime will NOT be started."
+  echo "No trajectory was sent."
+  echo "Press Ctrl+C to stop the ENCOS qualification runtime."
+  wait
+fi
+# ============================================================
+# 02. VIRTUAL BMS — QUALIFICATION PROVIDER
+#
+# Replace with physical BMS launch for the real hardware profile.
+# ============================================================
+setsid ros2 launch \
+  humanoid_bms \
+  layer02_11_bms_virtual.launch.py &
+# ============================================================
+
+# ============================================================
+# 02A. VIRTUAL PELVIS IMU
+# ============================================================
+
+echo
+echo "============================================================"
+echo " 02A. VIRTUAL PELVIS IMU"
+echo "============================================================"
+
+
+setsid ros2 launch \
+  humanoid_imu \
+  virtual_validation.launch.py &
+
+
+sleep 3
+
+
+echo "===== IMU CHECK ====="
+
+ros2 node list | \
+grep -E \
+"pelvis_imu"
+
+
+timeout 5 ros2 topic echo \
+/pelvis_imu_broadcaster/imu \
+sensor_msgs/msg/Imu \
+--once || true
+
+
+# 03. COMPLETE HUMANOID STATE / FLOATING-BASE / TF PIPELINE
+#
+# Provides the complete Layer-03 runtime, including:
+#   /humanoid_state_aggregator
+#   /humanoid_state_input_router
+#   /humanoid_floating_base_estimator
+#   /humanoid_odometry_publisher
+#   /humanoid_odom_tf_publisher
+#   /humanoid_pelvis_tf_publisher
+#   /humanoid_pipeline_watchdog
+#   /humanoid_state_to_joint_state
+#   /asimov_robot_state_publisher
+#
+# Real profile:
+#   /humanoid/state/synchronized/real
+#       -> input router
+#       -> /humanoid/state/synchronized
+#
+# IMPORTANT:
+#   imu_valid=false is allowed for position-control authorization.
+#   synchronized=false is allowed for position-control authorization.
+#   Neither condition may inhibit JOINT_LIMIT_ONLY authorization.
+# ============================================================
+setsid ros2 launch \
+  humanoid_state_estimation \
+  asimov_complete_layer03_pipeline.launch.py \
+  input_profile:=real \
+  use_sim_time:=false &
+# ============================================================
+# 04. CONTACT STATE
+# ============================================================
+setsid ros2 launch \
+  humanoid_contact_estimation \
+  contact_state_builder.launch.py \
+  use_sim_time:=false &
+# ============================================================
+# 04A. COMPLETE LAYER-03 NODE READINESS
+#
+# Node existence is checked separately from trajectory authorization.
+# IMU validity/synchronization remains diagnostic and does NOT become
+# a JOINT_LIMIT_ONLY authorization condition.
+# ============================================================
+LAYER03_READY=0
+for _ in $(seq 1 80); do
+  LAYER03_READY=1
+  for NODE in \
+    /humanoid_state_aggregator \
+    /humanoid_state_input_router \
+    /humanoid_floating_base_estimator \
+    /humanoid_odometry_publisher \
+    /humanoid_odom_tf_publisher \
+    /humanoid_pelvis_tf_publisher \
+    /humanoid_pipeline_watchdog \
+    /humanoid_state_to_joint_state \
+    /asimov_robot_state_publisher
+  do
+    if ! ros2 node list 2>/dev/null | grep -qx "$NODE"; then
+      LAYER03_READY=0
+      break
+    fi
+  done
+  if [ "$LAYER03_READY" = "1" ]; then
+    break
+  fi
+  sleep 0.5
+done
+echo
+echo "===== COMPLETE LAYER-03 PIPELINE ====="
+for NODE in \
+  /humanoid_state_aggregator \
+  /humanoid_state_input_router \
+  /humanoid_floating_base_estimator \
+  /humanoid_odometry_publisher \
+  /humanoid_odom_tf_publisher \
+  /humanoid_pelvis_tf_publisher \
+  /humanoid_pipeline_watchdog \
+  /humanoid_state_to_joint_state \
+  /asimov_robot_state_publisher
+do
+  if ros2 node list 2>/dev/null | grep -qx "$NODE"; then
+    echo "[PASS] $NODE"
+  else
+    echo "[FAIL] $NODE"
+  fi
+done
+# ============================================================
+# 05. POWER MONITOR
+# ============================================================
+setsid ros2 launch \
+  humanoid_power_monitor \
+  power_monitor.launch.py \
+  use_sim_time:=false &
+# ============================================================
+# 06. FALL DETECTOR — OBSERVATION ONLY
+# ============================================================
+setsid ros2 launch \
+  humanoid_fall_detection \
+  fall_state_detector.launch.py \
+  use_sim_time:=false &
+# ============================================================
+# 07. JOINT-LIMIT CHECKER
+#
+# ONLY dynamic software authorization input for trajectory gate.
+# ============================================================
+setsid ros2 launch \
+  humanoid_safety \
+  joint_limit_checker_passive.launch.py \
+  use_sim_time:=false &
+# ============================================================
+# 08. THERMAL OBSERVER — DASHBOARD/OBSERVATION ONLY
+# ============================================================
+setsid ros2 launch \
+  humanoid_safety \
+  thermal_safety_passive.launch.py \
+  safety_profile:=production &
+# ============================================================
+# 09. POSITION TRAJECTORY SAFETY GATE
+#
+# Public:     /humanoid/control/follow_joint_trajectory
+# Downstream: /position_trajectory_controller/follow_joint_trajectory
+# Policy:     JOINT_LIMIT_ONLY
+# ============================================================
+setsid ros2 launch \
+  humanoid_safety \
+  position_trajectory_safety_gate.launch.py \
+  safety_profile:=production &
+# ============================================================
+# 09A. CONTACT / FALL / OBSERVATION NODE READINESS
+#
+# These nodes do NOT authorize trajectory commands.
+# They are required for the complete humanoid runtime and are
+# explicitly qualified before motion execution is enabled.
+# ============================================================
+OBSERVATION_NODES_READY=0
+for _ in $(seq 1 80); do
+  OBSERVATION_NODES_READY=1
+  for NODE in \
+    /contact_state_builder_node \
+    /power_monitor_node \
+    /fall_state_detector_node \
+    /joint_limit_checker_node \
+    /thermal_safety_node \
+    /position_trajectory_safety_gate_node
+  do
+    if ! ros2 node list 2>/dev/null | grep -qx "$NODE"; then
+      OBSERVATION_NODES_READY=0
+      break
+    fi
+  done
+  if [ "$OBSERVATION_NODES_READY" = "1" ]; then
+    break
+  fi
+  sleep 0.5
+done
+echo
+echo "===== CONTACT / FALL / SAFETY NODES ====="
+for NODE in \
+  /contact_state_builder_node \
+  /power_monitor_node \
+  /fall_state_detector_node \
+  /joint_limit_checker_node \
+  /thermal_safety_node \
+  /position_trajectory_safety_gate_node
+do
+  if ros2 node list 2>/dev/null | grep -qx "$NODE"; then
+    echo "[PASS] $NODE"
+  else
+    echo "[FAIL] $NODE"
+  fi
+done
+# ============================================================
+# 09B. CONTACT / FLOATING-BASE / FALL / POWER TOPIC READINESS
+#
+# Publisher existence is qualified here. Message validity remains
+# visible in each message/status and is not used as a trajectory
+# authorization condition except joint-limit status itself.
+# ============================================================
+CONTACT_TOPIC_READY=0
+FLOATING_BASE_TOPIC_READY=0
+FALL_TOPIC_READY=0
+POWER_TOPIC_READY=0
+for _ in $(seq 1 80); do
+  CONTACT_PUBLISHERS="$(
+    ros2 topic info /humanoid/state/contact 2>/dev/null |
+      awk '/Publisher count:/ {print $3; exit}'
+  )"
+  FLOATING_BASE_PUBLISHERS="$(
+    ros2 topic info /humanoid/state/floating_base 2>/dev/null |
+      awk '/Publisher count:/ {print $3; exit}'
+  )"
+  FALL_PUBLISHERS="$(
+    ros2 topic info /humanoid/state/fall 2>/dev/null |
+      awk '/Publisher count:/ {print $3; exit}'
+  )"
+  POWER_PUBLISHERS="$(
+    ros2 topic info /humanoid/state/power 2>/dev/null |
+      awk '/Publisher count:/ {print $3; exit}'
+  )"
+  [ -z "$CONTACT_PUBLISHERS" ] && CONTACT_PUBLISHERS=0
+  [ -z "$FLOATING_BASE_PUBLISHERS" ] && FLOATING_BASE_PUBLISHERS=0
+  [ -z "$FALL_PUBLISHERS" ] && FALL_PUBLISHERS=0
+  [ -z "$POWER_PUBLISHERS" ] && POWER_PUBLISHERS=0
+  [ "$CONTACT_PUBLISHERS" -ge 1 ] 2>/dev/null && CONTACT_TOPIC_READY=1 || CONTACT_TOPIC_READY=0
+  [ "$FLOATING_BASE_PUBLISHERS" -ge 1 ] 2>/dev/null && FLOATING_BASE_TOPIC_READY=1 || FLOATING_BASE_TOPIC_READY=0
+  [ "$FALL_PUBLISHERS" -ge 1 ] 2>/dev/null && FALL_TOPIC_READY=1 || FALL_TOPIC_READY=0
+  [ "$POWER_PUBLISHERS" -ge 1 ] 2>/dev/null && POWER_TOPIC_READY=1 || POWER_TOPIC_READY=0
+  if [ "$CONTACT_TOPIC_READY" = "1" ] && \
+     [ "$FLOATING_BASE_TOPIC_READY" = "1" ] && \
+     [ "$FALL_TOPIC_READY" = "1" ] && \
+     [ "$POWER_TOPIC_READY" = "1" ]
+  then
+    break
+  fi
+  sleep 0.5
+done
+echo
+echo "===== STATE / OBSERVATION TOPICS ====="
+echo "contact_publishers=$CONTACT_PUBLISHERS"
+echo "floating_base_publishers=$FLOATING_BASE_PUBLISHERS"
+echo "fall_publishers=$FALL_PUBLISHERS"
+echo "power_publishers=$POWER_PUBLISHERS"
+[ "$CONTACT_TOPIC_READY" = "1" ] && echo "[PASS] /humanoid/state/contact has publisher" || echo "[FAIL] /humanoid/state/contact has no publisher"
+[ "$FLOATING_BASE_TOPIC_READY" = "1" ] && echo "[PASS] /humanoid/state/floating_base has publisher" || echo "[FAIL] /humanoid/state/floating_base has no publisher"
+[ "$FALL_TOPIC_READY" = "1" ] && echo "[PASS] /humanoid/state/fall has publisher" || echo "[FAIL] /humanoid/state/fall has no publisher"
+[ "$POWER_TOPIC_READY" = "1" ] && echo "[PASS] /humanoid/state/power has publisher" || echo "[FAIL] /humanoid/state/power has no publisher"
+# ============================================================
+# 10. NANOPC COMPUTE MONITOR
+# ============================================================
+setsid ros2 launch \
+  humanoid_compute \
+  nanopc_t6_compute.launch.py \
+  mode:=actual &
+# ============================================================
+# 11. DISTRIBUTED HEALTH
+# ============================================================
+setsid ros2 run \
+  humanoid_dashboard_bridge \
+  dashboard_distributed_health_aggregator \
+  --ros-args \
+  -r __node:=distributed_health_aggregator &
+# ============================================================
+# 12. CORE STATE / SAFETY READINESS
+# ============================================================
+echo
+echo "============================================================"
+echo " 12. CORE STATE / SAFETY READINESS"
+echo "============================================================"
+sleep 3
+# ------------------------------------------------------------
+# 12A. JOINT STATES PRESENT + FINITE
+# ------------------------------------------------------------
+JOINT_STATE_OK=0
+python3 - <<'PY'
+import math
+import sys
+import time
+import rclpy
+from sensor_msgs.msg import JointState
+rclpy.init()
+node = rclpy.create_node("nanopc_actual_joint_state_preflight")
+messages = []
+def cb(msg):
+    messages.append(msg)
+sub = node.create_subscription(
+    JointState,
+    "/joint_states",
+    cb,
+    10,
+)
+deadline = time.monotonic() + 5.0
+while rclpy.ok() and time.monotonic() < deadline and not messages:
+    rclpy.spin_once(node, timeout_sec=0.1)
+ok = False
+if messages:
+    msg = messages[-1]
+    ok = (
+        len(msg.name) == 25
+        and len(msg.position) == 25
+        and all(math.isfinite(float(x)) for x in msg.position)
+    )
+print("joint_state_preflight=PASS" if ok else "joint_state_preflight=FAIL")
+node.destroy_node()
+rclpy.shutdown()
+sys.exit(0 if ok else 1)
+PY
+if [ "$?" = "0" ]; then
+  JOINT_STATE_OK=1
+fi
+# ------------------------------------------------------------
+# 12B. WAIT FOR JOINT LIMIT = OK
+# ------------------------------------------------------------
+JOINT_LIMIT_OK=0
+for _ in $(seq 1 60); do
+  LIMIT_JSON="$(
+    timeout 1 ros2 topic echo \
+      /humanoid/safety/joint_limit_status \
+      std_msgs/msg/String \
+      --once \
+      --field data \
+      2>/dev/null | head -n1
+  )"
+  if printf '%s' "$LIMIT_JSON" | \
+    grep -q '"limit_status_name":"OK"'
+  then
+    JOINT_LIMIT_OK=1
+    break
+  fi
+  sleep 0.5
+done
+if [ "$JOINT_LIMIT_OK" = "1" ]; then
+  echo "[PASS] joint-limit status = OK"
+else
+  echo "[FAIL] joint-limit status is not OK"
+fi
+# ------------------------------------------------------------
+# 12C. WAIT FOR PUBLIC SAFETY ACTION + AUTHORIZATION
+# ------------------------------------------------------------
+SAFETY_ACTION_READY=0
+GATE_AUTHORIZED=0
+GATE_POLICY_OK=0
+for _ in $(seq 1 60); do
+  if ros2 action list 2>/dev/null | \
+    grep -qx '/humanoid/control/follow_joint_trajectory'
+  then
+    SAFETY_ACTION_READY=1
+  fi
+  GATE_JSON="$(
+    timeout 1 ros2 topic echo \
+      /humanoid/safety/position_trajectory_gate_status \
+      std_msgs/msg/String \
+      --once \
+      --field data \
+      2>/dev/null | head -n1
+  )"
+  if printf '%s' "$GATE_JSON" | \
+    grep -q '"authorization_policy":"JOINT_LIMIT_ONLY"'
+  then
+    GATE_POLICY_OK=1
+  fi
+  if printf '%s' "$GATE_JSON" | \
+    grep -q '"effective_authorization":true'
+  then
+    GATE_AUTHORIZED=1
+  fi
+  if [ "$SAFETY_ACTION_READY" = "1" ] && \
+     [ "$GATE_POLICY_OK" = "1" ] && \
+     [ "$GATE_AUTHORIZED" = "1" ]
+  then
+    break
+  fi
+  sleep 0.5
+done
+if [ "$SAFETY_ACTION_READY" = "1" ]; then
+  echo "[PASS] public trajectory safety action exists"
+else
+  echo "[FAIL] public trajectory safety action missing"
+fi
+if [ "$GATE_POLICY_OK" = "1" ]; then
+  echo "[PASS] gate policy = JOINT_LIMIT_ONLY"
+else
+  echo "[FAIL] gate policy is not JOINT_LIMIT_ONLY"
+fi
+if [ "$GATE_AUTHORIZED" = "1" ]; then
+  echo "[PASS] effective_authorization = true"
+else
+  echo "[FAIL] effective_authorization != true"
+fi
+# ------------------------------------------------------------
+# 12D. RAW CALIBRATION COMMAND PATH MUST BE IDLE
+# ------------------------------------------------------------
+RAW_PUBLISHERS="$(
+  ros2 topic info \
+    /humanoid/calibration/encos/raw_position_command \
+    2>/dev/null | \
+  awk '/Publisher count:/ {print $3; exit}'
+)"
+if [ -z "$RAW_PUBLISHERS" ]; then
+  RAW_PUBLISHERS=0
+fi
+echo "raw_calibration_publishers=$RAW_PUBLISHERS"
+RAW_CALIBRATION_IDLE=0
+if [ "$RAW_PUBLISHERS" = "0" ]; then
+  RAW_CALIBRATION_IDLE=1
+  echo "[PASS] no raw-calibration command publisher"
+else
+  echo "[FAIL] raw-calibration command publisher detected"
+fi
+# ------------------------------------------------------------
+# 12E. MOTION EXECUTOR PACKAGE / EXECUTABLE PREFLIGHT
+#
+# Deployment/runtime prerequisite only.
+# This is NOT a trajectory authorization input.
+# JOINT_LIMIT_ONLY remains the software authorization policy.
+# ------------------------------------------------------------
+MOTION_PACKAGE_READY=0
+echo
+echo "===== MOTION EXECUTOR PACKAGE ====="
+MOTION_PACKAGE_PREFIX="$(
+  ros2 pkg prefix humanoid_motion_library 2>/dev/null || true
+)"
+if [ -n "$MOTION_PACKAGE_PREFIX" ]; then
+  echo "[PASS] humanoid_motion_library visible: $MOTION_PACKAGE_PREFIX"
+else
+  echo "[FAIL] humanoid_motion_library not visible in sourced ROS overlay"
+fi
+MOTION_EXECUTABLES="$(
+  ros2 pkg executables humanoid_motion_library 2>/dev/null || true
+)"
+if printf '%s\n' "$MOTION_EXECUTABLES" | \
+  awk '{print $2}' | \
+  grep -qx 'motion_action_executor'
+then
+  MOTION_PACKAGE_READY=1
+  echo "[PASS] motion_action_executor executable registered"
+else
+  echo "[FAIL] motion_action_executor executable not registered"
+fi
+# ------------------------------------------------------------
+# 12F. FINAL MOTION-READINESS DECISION
+# ------------------------------------------------------------
+# Full humanoid state/observation qualification is reported separately.
+# It MUST NOT become a trajectory authorization condition.
+FULL_RUNTIME_READY=0
+if [ "$LAYER03_READY" = "1" ] && \
+   [ "$OBSERVATION_NODES_READY" = "1" ] && \
+   [ "$CONTACT_TOPIC_READY" = "1" ] && \
+   [ "$FLOATING_BASE_TOPIC_READY" = "1" ] && \
+   [ "$FALL_TOPIC_READY" = "1" ] && \
+   [ "$POWER_TOPIC_READY" = "1" ]
+then
+  FULL_RUNTIME_READY=1
+fi
+MOTION_READY=0
+# IMPORTANT:
+# Position-control motion readiness follows the frozen JOINT_LIMIT_ONLY
+# authorization architecture. Contact, fall, power, thermal, IMU validity,
+# synchronized-state validity, floating-base validity and TF health are NOT
+# software trajectory authorization/interlock conditions.
+if [ "$CONTROLLER_MANAGER_READY" = "1" ] && \
+   [ "$ENCOS_ACTIVE" = "1" ] && \
+   [ "$JSB_ACTIVE" = "1" ] && \
+   [ "$JTC_ACTIVE" = "1" ] && \
+   [ "$CLAIMED_POSITION_INTERFACES" = "23" ] && \
+   [ "$JOINT_STATE_OK" = "1" ] && \
+   [ "$JOINT_LIMIT_OK" = "1" ] && \
+   [ "$SAFETY_ACTION_READY" = "1" ] && \
+   [ "$GATE_POLICY_OK" = "1" ] && \
+   [ "$GATE_AUTHORIZED" = "1" ] && \
+   [ "$MOTION_PACKAGE_READY" = "1" ] && \
+   [ "$RAW_CALIBRATION_IDLE" = "1" ]
+then
+  MOTION_READY=1
+fi
+# ============================================================
+
+
+# ============================================================
+# FINAL AUTHORIZATION POLICY
+#
+# Position control authorization:
+#   JOINT_LIMIT_ONLY
+#
+# NOT authorization inputs:
+#   IMU
+#   TF
+#   floating base
+#   fall state
+#   thermal
+#
+# ============================================================
+
+# 13. MOTION ACTION EXECUTOR — START LAST
+#
+# This node is only started after every normal position-control
+# readiness condition above passes.
+# ============================================================
+if [ "$MOTION_READY" = "1" ]; then
+  echo
+  echo "============================================================"
+  echo " 13. START MOTION ACTION EXECUTOR"
+  echo "============================================================"
+  setsid ros2 run \
+    humanoid_motion_library \
+    motion_action_executor \
+    --ros-args \
+    -r __node:=motion_action_executor \
+    -p database_path:=/home/member1/robot_project/humanoid_robot/data/motion_library.db \
+    -p public_action:=/humanoid/control/follow_joint_trajectory \
+    -p use_sim_time:=false &
+  MOTION_EXECUTOR_RUNNING=0
+  for _ in $(seq 1 20); do
+    if ros2 node list 2>/dev/null | \
+      grep -qx '/motion_action_executor'
+    then
+      MOTION_EXECUTOR_RUNNING=1
+      break
+    fi
+    sleep 0.5
+  done
+  if [ "$MOTION_EXECUTOR_RUNNING" = "1" ]; then
+    echo "[PASS] motion_action_executor running"
+  else
+    echo "[FAIL] motion_action_executor did not appear"
+    MOTION_READY=0
+  fi
+else
+  echo
+  echo "============================================================"
+  echo " MOTION EXECUTOR NOT STARTED"
+  echo " One or more readiness checks failed."
+  echo " Control/observation stack remains available for diagnosis."
+  echo " NO trajectory authority was added by motion_action_executor."
+  echo "============================================================"
+fi
+# ============================================================
+# 14. FINAL STARTUP STATUS
+# ============================================================
+echo
+echo "============================================================"
+echo " NANOPC ACTUAL + VCAN STARTUP STATUS"
+echo "============================================================"
+echo
+echo "Core control:"
+echo "  ENCOS VCAN simulator"
+echo "  vcan0 + vcan1"
+echo "  EncosSystemInterface"
+echo "  controller_manager"
+echo "  joint_state_broadcaster"
+echo "  position_trajectory_controller"
+echo "  complete Layer-03 state / floating-base / TF pipeline"
+echo "  contact_state_builder_node"
+echo "  power_monitor_node"
+echo "  fall_state_detector_node"
+echo "  joint_limit_checker_node"
+echo "  thermal_safety_node"
+echo "  position_trajectory_safety_gate_node"
+echo
+echo "Authorization policy:"
+echo "  JOINT_LIMIT_ONLY"
+echo
+echo "IMU relationship:"
+echo "  diagnostic/state-estimation only"
+echo "  NOT a joint-limit authorization condition"
+echo
+echo "Full state/observation runtime:"
+if [ "$FULL_RUNTIME_READY" = "1" ]; then
+  echo "  READY"
+else
+  echo "  DEGRADED / INCOMPLETE"
+  echo "  NOTE: this does NOT change JOINT_LIMIT_ONLY trajectory authorization"
+fi
+echo
+echo "Motion executor:"
+if [ "$MOTION_READY" = "1" ]; then
+  echo "  ENABLED"
+  echo "  /motion_action_executor"
+else
+  echo "  DISABLED — readiness check failed"
+fi
+echo
+echo "Qualification providers:"
+echo "  ENCOS transport = VCAN"
+echo "  BMS = virtual"
+echo
+echo "humanoid_bringup:"
+echo "  NOT USED"
+echo
+echo "MuJoCo:"
+echo "  NOT USED"
+echo
+echo "Retired calibration runtime:"
+echo "  NOT USED"
+# ============================================================
+# 15. LIVE STATUS SNAPSHOT
+# ============================================================
+echo
+echo "===== HARDWARE COMPONENT ====="
+ros2 control list_hardware_components || true
+echo
+echo "===== CONTROLLERS ====="
+ros2 control list_controllers || true
+echo
+echo "===== COMMAND INTERFACES ====="
+ros2 control list_hardware_interfaces 2>/dev/null | \
+  grep -E 'command interfaces|/position \\[' || true
+echo
+echo "===== CONTACT STATE ====="
+timeout 5 ros2 topic echo \
+  /humanoid/state/contact \
+  humanoid_control_msgs/msg/ContactState \
+  --once \
+  2>/dev/null || true
+echo
+echo "===== FLOATING BASE ====="
+timeout 5 ros2 topic echo \
+  /humanoid/state/floating_base \
+  humanoid_control_msgs/msg/FloatingBaseState \
+  --once \
+  2>/dev/null || true
+echo
+echo "===== FALL STATE ====="
+timeout 5 ros2 topic echo \
+  /humanoid/state/fall \
+  humanoid_control_msgs/msg/FallState \
+  --once \
+  2>/dev/null || true
+echo
+echo "===== POWER STATE ====="
+timeout 5 ros2 topic echo \
+  /humanoid/state/power \
+  humanoid_control_msgs/msg/PowerState \
+  --once \
+  2>/dev/null || true
+echo
+echo "===== JOINT LIMIT ====="
+timeout 5 ros2 topic echo \
+  /humanoid/safety/joint_limit_status \
+  std_msgs/msg/String \
+  --once \
+  --field data \
+  2>/dev/null || true
+echo
+echo "===== TRAJECTORY GATE ====="
+timeout 5 ros2 topic echo \
+  /humanoid/safety/position_trajectory_gate_status \
+  std_msgs/msg/String \
+  --once \
+  --field data \
+  2>/dev/null || true
+echo
+echo "===== HUMANOID STATE ====="
+timeout 5 ros2 topic echo \
+  /humanoid/state/synchronized \
+  humanoid_control_msgs/msg/HumanoidState \
+  --once \
+  2>/dev/null | tail -n 12 || true
+echo
+echo "===== PUBLIC ACTION ====="
+ros2 action info \
+  /humanoid/control/follow_joint_trajectory \
+  2>/dev/null || true
+echo
+echo "===== INTERNAL JTC ACTION ====="
+ros2 action info \
+  /position_trajectory_controller/follow_joint_trajectory \
+  2>/dev/null || true
+# ============================================================
+# 16. RETIRED CALIBRATION NODE CHECK
+# ============================================================
+echo
+echo "===== RETIRED CALIBRATION NODE CHECK ====="
+CALIBRATION_NODES="$(
+  ros2 node list 2>/dev/null | \
+  grep -E \
+    '/encos_calibration_(control|runtime|supervisor|diagnostics)' \
+  || true
+)"
+if [ -z "$CALIBRATION_NODES" ]; then
+  echo "[PASS] no retired calibration runtime nodes"
+else
+  echo "[FAIL] retired calibration nodes detected:"
+  echo "$CALIBRATION_NODES"
+fi
+# ============================================================
+# 17. FINAL ACCEPTANCE SUMMARY
+# ============================================================
+echo
+echo "============================================================"
+echo " FINAL ACCEPTANCE SUMMARY"
+echo "============================================================"
+echo "controller_manager_ready=$CONTROLLER_MANAGER_READY"
+echo "encos_active=$ENCOS_ACTIVE"
+echo "joint_state_broadcaster_active=$JSB_ACTIVE"
+echo "position_trajectory_controller_active=$JTC_ACTIVE"
+echo "claimed_position_interfaces=$CLAIMED_POSITION_INTERFACES"
+echo "layer03_ready=$LAYER03_READY"
+echo "observation_nodes_ready=$OBSERVATION_NODES_READY"
+echo "contact_topic_ready=$CONTACT_TOPIC_READY"
+echo "floating_base_topic_ready=$FLOATING_BASE_TOPIC_READY"
+echo "fall_topic_ready=$FALL_TOPIC_READY"
+echo "power_topic_ready=$POWER_TOPIC_READY"
+echo "full_runtime_ready=$FULL_RUNTIME_READY"
+echo "joint_state_ok=$JOINT_STATE_OK"
+echo "joint_limit_ok=$JOINT_LIMIT_OK"
+echo "safety_action_ready=$SAFETY_ACTION_READY"
+echo "gate_policy_joint_limit_only=$GATE_POLICY_OK"
+echo "gate_effective_authorization=$GATE_AUTHORIZED"
+echo "motion_package_ready=$MOTION_PACKAGE_READY"
+echo "raw_calibration_idle=$RAW_CALIBRATION_IDLE"
+echo "motion_ready=$MOTION_READY"
+if [ "$MOTION_READY" = "1" ]; then
+  echo
+  echo "[PASS] NANOPC ACTUAL CONTROL RUNTIME READY"
+else
+  echo
+  echo "[FAIL] NANOPC CONTROL STACK NOT READY FOR MOTION"
+fi
+echo
+echo "IMPORTANT:"
+echo "  IMU validity does NOT authorize/block Position Control."
+echo "  E-stop is physical power-cut authority, not software gate input."
+echo "  Fall state is observation only."
+echo "  Thermal state is observation only."
+echo "  Joint-limit status is the ONLY software trajectory authorization input."
+echo "  Motion package availability is a deployment prerequisite, not an authorization input."
+echo "  Layer-03/contact/fall/power/thermal readiness is reported but does NOT gate trajectory authorization."
+echo
+echo "Press Ctrl+C once to stop everything started by this file."
+echo "============================================================"
+echo
+# ============================================================
+# KEEP TOP-LEVEL SCRIPT ALIVE
+# ============================================================
+wait
