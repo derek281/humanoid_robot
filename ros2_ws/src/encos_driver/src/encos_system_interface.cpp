@@ -1628,14 +1628,48 @@ EncosSystemInterface::on_activate(
 
   if (!core_->start(error))
   {
-    RCLCPP_ERROR(
+    RCLCPP_WARN(
       logger,
       "DriverCore start failed: %s",
       error.c_str());
 
+    RCLCPP_WARN(
+      logger,
+      "ENCOS CAN backend unavailable. "
+      "Entering DEGRADED/OFFLINE ros2_control mode.");
+
+    //
+    // Layer 09-13.08J:
+    //
+    // Missing/invalid physical CAN must not terminate controller_manager.
+    // Keep the ros2_control hardware component ACTIVE while the physical
+    // DriverCore is absent.
+    //
+    // read() already publishes NaN state when core_ is null/not running.
+    // write() already returns OK without transmission when core_ is
+    // null/not running.
+    //
+    // Therefore this mode provides controller/JTC infrastructure only.
+    // It provides NO motor command authority.
+    //
     core_.reset();
 
-    return hardware_interface::CallbackReturn::ERROR;
+    active_ = true;
+    position_output_armed_ = false;
+    command_sequence_ = 0U;
+
+    position_command_mode_active_.store(
+      false,
+      std::memory_order_release);
+
+    start_calibration_reload_thread();
+
+    RCLCPP_WARN(
+      logger,
+      "ENCOS OFFLINE mode ACTIVE: "
+      "state feedback is invalid/NaN and motor output is inhibited.");
+
+    return hardware_interface::CallbackReturn::SUCCESS;
   }
 
   core_->set_safety_permit(false, false);

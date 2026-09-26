@@ -1,4 +1,4 @@
-microstrain_inertial_driver:
+/microstrain/microstrain_inertial_driver:
   ros__parameters:
 
     # ============================================================
@@ -25,7 +25,7 @@ microstrain_inertial_driver:
     # Wait for the physical IMU to appear.
     poll_port: true
     poll_rate_hz: 1.0
-    poll_max_tries: 60
+    poll_max_tries: 86400
 
     # Configure device when driver starts.
     device_setup: true
