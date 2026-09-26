@@ -55,23 +55,110 @@ export ROS_LOCALHOST_ONLY=0
 echo
 echo "===== 01. CREATE VCAN ====="
 
-sudo modprobe vcan
+# Background-safe and idempotent vCAN preparation.
+#
+# Normal development shutdown intentionally leaves vcan0/vcan1
+# available, so the common restart path requires no sudo at all.
+#
+# If an interface is missing, use sudo -n.  This deliberately fails
+# instead of attempting to read a password from a background terminal
+# and suspending nanopc_actual.sh.
 
-sudo ip link add vcan0 type vcan 2>/dev/null || true
-sudo ip link add vcan1 type vcan 2>/dev/null || true
+VCAN_NEEDS_PRIVILEGE=false
 
-sudo ip link set vcan0 up
-sudo ip link set vcan1 up
+if ! ip link show vcan0 >/dev/null 2>&1
+then
+    VCAN_NEEDS_PRIVILEGE=true
+fi
+
+if ! ip link show vcan1 >/dev/null 2>&1
+then
+    VCAN_NEEDS_PRIVILEGE=true
+fi
+
+
+if [ "$VCAN_NEEDS_PRIVILEGE" = "true" ]
+then
+
+    echo "vCAN interface creation required."
+
+    if ! sudo -n true 2>/dev/null
+    then
+
+        echo "ERROR:"
+        echo "  vcan0/vcan1 are not fully available"
+        echo "  and passwordless/cached noninteractive sudo"
+        echo "  is unavailable."
+        echo
+        echo "Run vCAN preparation interactively first."
+        echo "Runtime startup aborted before any ROS node starts."
+
+        exit 1
+
+    fi
+
+
+    sudo -n modprobe vcan
+
+    if ! ip link show vcan0 >/dev/null 2>&1
+    then
+        sudo -n ip link add vcan0 type vcan
+    fi
+
+    if ! ip link show vcan1 >/dev/null 2>&1
+    then
+        sudo -n ip link add vcan1 type vcan
+    fi
+
+fi
+
+
+if ! ip link show up vcan0 >/dev/null 2>&1
+then
+
+    if ! sudo -n true 2>/dev/null
+    then
+        echo "ERROR: vcan0 exists but is DOWN and sudo -n is unavailable."
+        exit 1
+    fi
+
+    sudo -n ip link set vcan0 up
+
+fi
+
+
+if ! ip link show up vcan1 >/dev/null 2>&1
+then
+
+    if ! sudo -n true 2>/dev/null
+    then
+        echo "ERROR: vcan1 exists but is DOWN and sudo -n is unavailable."
+        exit 1
+    fi
+
+    sudo -n ip link set vcan1 up
+
+fi
+
+
+echo "vcan0_ready=True"
+echo "vcan1_ready=True"
 
 
 
 echo
-echo "===== 02. START ENCOS VCAN FEEDBACK SIMULATOR ====="
+echo "===== 02. START ENCOS VCAN COMMAND-FOLLOWING SIMULATOR ====="
 
 cd ~/robot_project/humanoid_robot/ros2_ws
 
 python3 \
-src/encos_driver/tools/encos_vcan_23_safe_pose_sim.py &
+src/encos_driver/tools/encos_vcan_23_command_following_sim.py \
+--rate 100 \
+--max-velocity 0.50 \
+--position-gain 5.0 \
+--print-every 500 \
+> /tmp/encos_vcan_23_command_following_sim.log \
+2>&1 &
 
 PIDS+=($!)
 
@@ -177,6 +264,40 @@ position_trajectory_safety_gate.launch.py &
 PIDS+=($!)
 
 sleep 3
+
+
+echo
+echo "===== 11. START MOTION LIBRARY SERVER ====="
+
+DB="$HOME/robot_project/humanoid_robot/data/motion_library.db"
+
+ros2 run \
+humanoid_motion_library \
+motion_library_server \
+--ros-args \
+-p database_path:="$DB" \
+> /tmp/humanoid_motion_library_server.log \
+2>&1 &
+
+PIDS+=($!)
+
+sleep 2
+
+
+echo
+echo "===== 12. START MOTION ACTION EXECUTOR ====="
+
+ros2 run \
+humanoid_motion_library \
+motion_action_executor \
+--ros-args \
+-p database_path:="$DB" \
+> /tmp/humanoid_motion_action_executor.log \
+2>&1 &
+
+PIDS+=($!)
+
+sleep 2
 
 
 
