@@ -43,7 +43,9 @@ setup(
     tests_require=["pytest"],
     entry_points={
         "console_scripts": [
-            'debug_image_saver_node = humanoid_perception.debug_image_saver_node:main',
+            
+            'perception_fusion_node = humanoid_perception.perception_fusion_node:main',
+'debug_image_saver_node = humanoid_perception.debug_image_saver_node:main',
             "fake_camera_node = humanoid_perception.fake_camera_node:main",
             'object_detection_node = humanoid_perception.object_detection_node:main',
             'objects_json_saver_node = humanoid_perception.objects_json_saver_node:main',

@@ -95,3 +95,325 @@
 
   width: 100%;
 }
+
+
+/* ==========================================================
+   UNIFIED PERCEPTION
+   ========================================================== */
+
+.unified-perception-page {
+  display: grid;
+  gap: 18px;
+}
+
+.unified-perception-function-card,
+.unified-perception-result-card,
+.unified-perception-image-card,
+.unified-speech-card {
+  padding: 18px;
+}
+
+.unified-perception-section-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.unified-perception-function-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.perception-function-toggle {
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 10px;
+  padding: 9px 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  background: rgba(15, 23, 42, 0.25);
+  color: inherit;
+  font: inherit;
+  transition:
+    border-color 120ms ease,
+    transform 120ms ease,
+    background 120ms ease;
+}
+
+.perception-function-toggle:hover {
+  transform: translateY(-1px);
+}
+
+.perception-function-toggle.active {
+  border-color: currentColor;
+  background: rgba(148, 163, 184, 0.13);
+}
+
+.perception-function-check {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  font-size: 12px;
+}
+
+.unified-perception-result-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: flex-start;
+}
+
+.unified-perception-eyebrow {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+}
+
+.unified-perception-active-list {
+  margin-top: 6px;
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+.unified-perception-result-text {
+  margin-top: 18px;
+  font-size: clamp(18px, 2vw, 26px);
+  line-height: 1.45;
+  font-weight: 650;
+}
+
+.unified-perception-result-meta {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+.unified-perception-image-wrap {
+  margin-top: 16px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.36);
+}
+
+.unified-perception-image {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: contain;
+}
+
+.unified-perception-image-footer {
+  margin-top: 10px;
+  font-family: monospace;
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.unified-speech-grid {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: minmax(160px, 0.35fr) 1fr;
+  gap: 16px;
+}
+
+.unified-speech-field {
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.unified-speech-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.65;
+}
+
+.unified-speech-transcript {
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  .unified-speech-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .unified-perception-result-head {
+    flex-direction: column;
+  }
+}
+
+
+/* ==========================================================
+   UNIFIED PERCEPTION
+   ========================================================== */
+
+.unified-perception-page {
+  display: grid;
+  gap: 18px;
+}
+
+.unified-perception-function-card,
+.unified-perception-result-card,
+.unified-perception-image-card,
+.unified-speech-card {
+  padding: 18px;
+}
+
+.unified-perception-section-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.unified-perception-function-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.perception-function-toggle {
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 10px;
+  padding: 9px 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  background: rgba(15, 23, 42, 0.25);
+  color: inherit;
+  font: inherit;
+  transition:
+    border-color 120ms ease,
+    transform 120ms ease,
+    background 120ms ease;
+}
+
+.perception-function-toggle:hover {
+  transform: translateY(-1px);
+}
+
+.perception-function-toggle.active {
+  border-color: currentColor;
+  background: rgba(148, 163, 184, 0.13);
+}
+
+.perception-function-check {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  font-size: 12px;
+}
+
+.unified-perception-result-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: flex-start;
+}
+
+.unified-perception-eyebrow {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+}
+
+.unified-perception-active-list {
+  margin-top: 6px;
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+.unified-perception-result-text {
+  margin-top: 18px;
+  font-size: clamp(18px, 2vw, 26px);
+  line-height: 1.45;
+  font-weight: 650;
+}
+
+.unified-perception-result-meta {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+.unified-perception-image-wrap {
+  margin-top: 16px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.36);
+}
+
+.unified-perception-image {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: contain;
+}
+
+.unified-perception-image-footer {
+  margin-top: 10px;
+  font-family: monospace;
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.unified-speech-grid {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: minmax(160px, 0.35fr) 1fr;
+  gap: 16px;
+}
+
+.unified-speech-field {
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.unified-speech-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.65;
+}
+
+.unified-speech-transcript {
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  .unified-speech-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .unified-perception-result-head {
+    flex-direction: column;
+  }
+}

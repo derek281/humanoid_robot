@@ -1,40 +1,85 @@
-"""Real ROS 2 YOLO perception snapshot provider."""
+"""
+Dashboard perception API.
+
+Consumes only the unified Jetson perception contract:
+
+    perception_fused_result.json
+    perception_fused.jpg
+    perception_fused_image.json
+"""
 
 from __future__ import annotations
 
 import json
-from datetime import (
-    datetime,
-    timezone,
-)
-from pathlib import Path
 import time
+from pathlib import Path
 
+from fastapi import HTTPException
 
-SNAPSHOT_PATH = Path(
-    "/tmp/humanoid_dashboard/"
-    "perception_objects.json"
+from fastapi.responses import (
+    FileResponse,
 )
+
+
+RESULT_PATH = Path(
+    "/tmp/humanoid_dashboard/"
+    "perception_fused_result.json"
+)
+
+IMAGE_PATH = Path(
+    "/tmp/humanoid_dashboard/"
+    "perception_fused.jpg"
+)
+
+IMAGE_META_PATH = Path(
+    "/tmp/humanoid_dashboard/"
+    "perception_fused_image.json"
+)
+
 
 STALE_TIMEOUT_SEC = 3.0
 
 
+def _read_json(
+    path: Path,
+):
+
+    if not path.exists():
+        return None
+
+
+    try:
+
+        return json.loads(
+            path.read_text()
+        )
+
+    except Exception:
+        return None
+
+
 def perception_status():
 
-    if not SNAPSHOT_PATH.exists():
+    snapshot = _read_json(
+        RESULT_PATH
+    )
+
+
+    if snapshot is None:
 
         return {
             "schema_version":
-                "humanoid.dashboard.perception.v1",
+                "humanoid.dashboard."
+                "perception-fused.v1",
 
             "mode":
                 "ros2",
 
             "source":
-                "ROS2_YOLO",
+                "JETSON_PERCEPTION_FUSION",
 
             "source_topic":
-                "/perception/objects",
+                "/perception/fused/result",
 
             "target_computer":
                 "JETSON_ORIN_NX",
@@ -45,6 +90,15 @@ def perception_status():
             "overall_state":
                 "NO_DATA",
 
+            "active_functions":
+                [],
+
+            "overall_result":
+                (
+                    "No perception result "
+                    "is currently available."
+                ),
+
             "detection_count":
                 0,
 
@@ -57,99 +111,26 @@ def perception_status():
             "object_detections":
                 [],
 
-            "subsystems":
-                {
-                    "vision": {
-                        "sequence":
-                            0,
-
-                        "fresh":
-                            False,
-
-                        "available":
-                            False,
-
-                        "last_update":
-                            None,
-
-                        "payload":
-                            None,
-
-                        "virtual":
-                            False,
-                    }
-                },
-
-            "physical_jetson_present":
-                False,
-
-            "physical_output":
-                False,
+            "single_visual_stream":
+                True,
 
             "warning":
-                "YOLO snapshot not available",
-        }
-
-
-    try:
-
-        snapshot = json.loads(
-            SNAPSHOT_PATH.read_text()
-        )
-
-    except Exception:
-
-        return {
-            "schema_version":
-                "humanoid.dashboard.perception.v1",
-
-            "mode":
-                "ros2",
-
-            "source":
-                "ROS2_YOLO",
-
-            "source_topic":
-                "/perception/objects",
-
-            "target_computer":
-                "JETSON_ORIN_NX",
-
-            "online":
-                False,
-
-            "overall_state":
-                "INVALID_SNAPSHOT",
-
-            "detection_count":
-                0,
-
-            "detections":
-                [],
-
-            "objects":
-                [],
-
-            "object_detections":
-                [],
-
-            "subsystems":
-                {},
-
-            "physical_jetson_present":
-                False,
-
-            "physical_output":
-                False,
+                "Fused perception result not available",
         }
 
 
     timestamp = float(
         snapshot.get(
             "timestamp_unix",
-            0.0,
+            snapshot.get(
+                "dashboard_received_timestamp_unix",
+                0.0,
+            ),
         )
+        or
+        0.0
     )
+
 
     age = max(
         0.0,
@@ -158,80 +139,49 @@ def perception_status():
         timestamp,
     )
 
+
     online = (
         age
         <
         STALE_TIMEOUT_SEC
     )
 
-    detections = (
-        snapshot.get(
-            "detections",
-            []
-        )
+
+    objects = snapshot.get(
+        "objects",
+        []
     )
 
+
     if not isinstance(
-        detections,
+        objects,
         list,
     ):
 
-        detections = []
+        objects = []
 
 
-    last_update = None
-
-    if timestamp > 0.0:
-
-        last_update = (
-            datetime
-            .fromtimestamp(
-                timestamp,
-                tz=timezone.utc,
-            )
-            .isoformat()
-        )
-
-
-    vision_payload = {
-        "inference_available":
-            online,
-
-        "object_detection":
-            True,
-
-        "detection_count":
-            len(
-                detections
-            ),
-
-        "detections":
-            detections,
-
-        "image_width":
-            snapshot.get(
-                "image_width"
-            ),
-
-        "image_height":
-            snapshot.get(
-                "image_height"
-            ),
-    }
-
-
+    #
+    # Compatibility aliases are intentionally kept because
+    # the current frontend already understands them.
+    #
     return {
+        **snapshot,
+
         "schema_version":
-            "humanoid.dashboard.perception.v1",
+            snapshot.get(
+                "schema_version",
+                "humanoid.perception.fused.v1",
+            ),
 
         "mode":
             "ros2",
 
         "source":
-            "ROS2_YOLO",
+            "JETSON_PERCEPTION_FUSION",
 
         "source_topic":
-            "/perception/objects",
+            "/perception/fused/result",
 
         "target_computer":
             "JETSON_ORIN_NX",
@@ -250,148 +200,88 @@ def perception_status():
         "age_sec":
             age,
 
-        "sequence":
+        "active_functions":
             snapshot.get(
-                "sequence",
-                0,
+                "active_functions",
+                [],
             ),
 
-        "frame_id":
+        "overall_result":
             snapshot.get(
-                "frame_id"
-            ),
-
-        "image_width":
-            snapshot.get(
-                "image_width"
-            ),
-
-        "image_height":
-            snapshot.get(
-                "image_height"
+                "overall_result",
+                (
+                    "No perception result "
+                    "is currently available."
+                ),
             ),
 
         "detection_count":
             len(
-                detections
+                objects
             ),
 
-        #
-        # Keep all three aliases because the existing frontend
-        # normalization code already accepts these shapes.
-        #
         "detections":
-            detections,
+            objects,
 
         "objects":
-            detections,
+            objects,
 
         "object_detections":
-            detections,
+            objects,
 
-        "subsystems":
-            {
-                "vision": {
-                    "sequence":
-                        snapshot.get(
-                            "sequence",
-                            0,
-                        ),
-
-                    "fresh":
-                        online,
-
-                    "available":
-                        online,
-
-                    "last_update":
-                        last_update,
-
-                    "payload":
-                        vision_payload,
-
-                    "virtual":
-                        False,
-                }
-            },
-
-        "physical_jetson_present":
-            False,
-
-        "ethernet_validated":
-            False,
-
-        "ros2_dds_validated":
-            False,
-
-        "physical_output":
-            False,
-
-        "virtual_fixture":
-            False,
+        "single_visual_stream":
+            True,
 
         "warning":
             (
                 None
                 if online
                 else
-                "YOLO perception data stale"
+                "Fused perception data stale"
             ),
     }
 
 
-
-PERCEPTION_DEBUG_PNG_PATH = Path(
-    "/tmp/humanoid_dashboard/"
-    "perception_debug.png"
-)
-
-PERCEPTION_DEBUG_META_PATH = Path(
-    "/tmp/humanoid_dashboard/"
-    "perception_debug.json"
-)
-
-
 def perception_debug_status():
 
-    if not PERCEPTION_DEBUG_META_PATH.exists():
+    metadata = _read_json(
+        IMAGE_META_PATH
+    )
+
+
+    if (
+        metadata is None
+        or
+        not IMAGE_PATH.exists()
+    ):
 
         return {
-            "ok": False,
-            "online": False,
-            "source_topic":
-                "/perception/debug_image",
-            "reason":
-                "PERCEPTION_DEBUG_IMAGE_NOT_AVAILABLE",
-            "virtual_fixture":
+            "ok":
                 False,
+
+            "online":
+                False,
+
+            "source_topic":
+                "/perception/fused/image/compressed",
+
+            "reason":
+                "PERCEPTION_FUSED_IMAGE_NOT_AVAILABLE",
+
+            "single_visual_stream":
+                True,
         }
 
-    try:
-
-        metadata = json.loads(
-            PERCEPTION_DEBUG_META_PATH.read_text()
-        )
-
-    except Exception:
-
-        return {
-            "ok": False,
-            "online": False,
-            "source_topic":
-                "/perception/debug_image",
-            "reason":
-                "INVALID_PERCEPTION_DEBUG_METADATA",
-            "virtual_fixture":
-                False,
-        }
 
     timestamp = float(
         metadata.get(
             "timestamp_unix",
             0.0,
         )
+        or
+        0.0
     )
+
 
     age = max(
         0.0,
@@ -400,12 +290,15 @@ def perception_debug_status():
         timestamp,
     )
 
+
     return {
         "ok":
             True,
 
         "online":
-            age < 3.0,
+            age
+            <
+            STALE_TIMEOUT_SEC,
 
         "age_sec":
             age,
@@ -415,19 +308,13 @@ def perception_debug_status():
                 "frame_count"
             ),
 
-        "width":
-            metadata.get(
-                "width"
-            ),
-
-        "height":
-            metadata.get(
-                "height"
-            ),
-
         "encoding":
+            "jpeg",
+
+        "format":
             metadata.get(
-                "encoding"
+                "format",
+                "jpeg",
             ),
 
         "frame_id":
@@ -435,35 +322,47 @@ def perception_debug_status():
                 "frame_id"
             ),
 
+        "jpeg_bytes":
+            metadata.get(
+                "jpeg_bytes"
+            ),
+
         "source_topic":
-            "/perception/debug_image",
+            "/perception/fused/image/compressed",
 
         "frame_endpoint":
             "/api/perception/debug/frame",
 
-        "virtual_fixture":
-            False,
+        "single_visual_stream":
+            True,
+
+        "fused_overlay":
+            True,
     }
 
 
 def perception_debug_frame():
 
-    from fastapi import HTTPException
-    from fastapi.responses import FileResponse
-
-    if not PERCEPTION_DEBUG_PNG_PATH.exists():
+    if not IMAGE_PATH.exists():
 
         raise HTTPException(
             status_code=503,
             detail=(
-                "PERCEPTION_DEBUG_IMAGE_NOT_AVAILABLE"
+                "PERCEPTION_FUSED_IMAGE_NOT_AVAILABLE"
             ),
         )
 
+
     return FileResponse(
-        path=PERCEPTION_DEBUG_PNG_PATH,
-        media_type="image/png",
-        filename=None,
+        path=
+            IMAGE_PATH,
+
+        media_type=
+            "image/jpeg",
+
+        filename=
+            None,
+
         headers={
             "Cache-Control":
                 "no-store, no-cache, must-revalidate",
@@ -472,9 +371,9 @@ def perception_debug_frame():
                 "no-cache",
 
             "X-Humanoid-Source-Topic":
-                "/perception/debug_image",
+                "/perception/fused/image/compressed",
 
-            "X-Humanoid-Virtual-Fixture":
-                "false",
+            "X-Humanoid-Single-Visual-Stream":
+                "true",
         },
     )

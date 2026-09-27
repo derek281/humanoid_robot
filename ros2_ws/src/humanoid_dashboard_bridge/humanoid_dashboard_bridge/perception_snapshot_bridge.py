@@ -1,42 +1,39 @@
 #!/usr/bin/env python3
 
+"""
+Existing Humanoid Dashboard perception snapshot bridge.
+
+Unified perception contract:
+
+Input:
+    /perception/fused/result
+    std_msgs/msg/String
+
+Output file:
+    /tmp/humanoid_dashboard/perception_fused_result.json
+
+This component does not perform perception.
+It only snapshots the already-fused Jetson result for FastAPI.
+"""
+
 from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 import time
+from pathlib import Path
 
 import rclpy
-from rclpy.executors import ExternalShutdownException
-
-
-def _safe_rclpy_spin(*args, **kwargs):
-    """
-    Spin until normal ROS shutdown.
-
-    Ctrl+C may invalidate the rclpy context before spin()
-    returns.  That is a normal shutdown condition and must
-    not be printed as a traceback.
-    """
-    try:
-        return rclpy.spin(
-            *args,
-            **kwargs,
-        )
-
-    except (
-        KeyboardInterrupt,
-        ExternalShutdownException,
-    ):
-        return None
-
 
 from rclpy.node import Node
+from rclpy.qos import QoSProfile
+
 from std_msgs.msg import String
 
 
-OBJECTS_TOPIC = "/perception/objects"
+SOURCE_TOPIC = (
+    "/perception/fused/result"
+)
 
 OUTPUT_DIR = Path(
     "/tmp/humanoid_dashboard"
@@ -45,21 +42,40 @@ OUTPUT_DIR = Path(
 SNAPSHOT_PATH = (
     OUTPUT_DIR
     /
-    "perception_objects.json"
+    "perception_fused_result.json"
 )
 
 
-def clamp01(value: float) -> float:
-    return max(
-        0.0,
-        min(
-            1.0,
-            float(value),
-        ),
+def atomic_write_text(
+    path: Path,
+    text: str,
+):
+
+    temporary = path.with_suffix(
+        path.suffix
+        +
+        ".tmp."
+        +
+        str(
+            os.getpid()
+        )
     )
 
 
-class PerceptionSnapshotBridge(Node):
+    temporary.write_text(
+        text
+    )
+
+
+    os.replace(
+        temporary,
+        path,
+    )
+
+
+class PerceptionSnapshotBridge(
+    Node
+):
 
     def __init__(self):
 
@@ -67,325 +83,189 @@ class PerceptionSnapshotBridge(Node):
             "dashboard_perception_snapshot_bridge"
         )
 
+
         OUTPUT_DIR.mkdir(
             parents=True,
             exist_ok=True,
         )
 
-        self.sequence = 0
 
-        self.subscription = (
+        self._frame_count = 0
+
+
+        qos = QoSProfile(
+            depth=5
+        )
+
+
+        self._subscription = (
             self.create_subscription(
                 String,
-                OBJECTS_TOPIC,
-                self.objects_callback,
-                10,
+                SOURCE_TOPIC,
+                self._on_result,
+                qos,
             )
         )
 
+
         self.get_logger().info(
-            "Dashboard perception snapshot bridge started"
+            "Dashboard unified perception "
+            "result snapshot bridge started"
         )
 
         self.get_logger().info(
-            f"input={OBJECTS_TOPIC}"
+            "source_topic="
+            +
+            SOURCE_TOPIC
         )
 
         self.get_logger().info(
-            f"snapshot={SNAPSHOT_PATH}"
+            "snapshot="
+            +
+            str(
+                SNAPSHOT_PATH
+            )
         )
 
 
-    def objects_callback(
+    def _on_result(
         self,
         message: String,
     ):
 
         try:
 
-            source = json.loads(
+            payload = json.loads(
                 message.data
             )
 
-            image_width = int(
-                source.get(
-                    "image_width",
-                    0,
-                )
+        except Exception as exc:
+
+            self.get_logger().warning(
+                "Rejected fused perception JSON: "
+                +
+                str(exc)
             )
 
-            image_height = int(
-                source.get(
-                    "image_height",
-                    0,
-                )
+            return
+
+
+        if not isinstance(
+            payload,
+            dict,
+        ):
+
+            self.get_logger().warning(
+                "Rejected fused perception result: "
+                "root must be JSON object"
             )
 
-            if (
-                image_width <= 0
-                or image_height <= 0
-            ):
+            return
 
-                raise ValueError(
-                    "invalid image dimensions"
-                )
 
-            source_detections = (
-                source.get(
-                    "detections",
-                    []
-                )
-            )
+        self._frame_count += 1
 
-            if not isinstance(
-                source_detections,
-                list,
-            ):
 
-                raise ValueError(
-                    "detections is not a list"
-                )
+        #
+        # Preserve the Jetson-produced payload.
+        # Add dashboard transport metadata only.
+        #
+        snapshot = dict(
+            payload
+        )
 
-            detections = []
 
-            for detection in source_detections:
+        snapshot[
+            "dashboard_received_timestamp_unix"
+        ] = time.time()
 
-                bbox = (
-                    detection.get(
-                        "bbox_xyxy",
-                        {}
-                    )
-                )
 
-                x1 = float(
-                    bbox.get(
-                        "x1",
-                        0.0,
-                    )
-                )
+        snapshot[
+            "dashboard_frame_count"
+        ] = self._frame_count
 
-                y1 = float(
-                    bbox.get(
-                        "y1",
-                        0.0,
-                    )
-                )
 
-                x2 = float(
-                    bbox.get(
-                        "x2",
-                        x1,
-                    )
-                )
+        snapshot[
+            "dashboard_source_topic"
+        ] = SOURCE_TOPIC
 
-                y2 = float(
-                    bbox.get(
-                        "y2",
-                        y1,
-                    )
-                )
 
-                #
-                # Dashboard receives normalized coordinates.
-                #
-                # This avoids assuming 1280x720 in the browser
-                # and works with the current 810x1080 test image
-                # as well as future D435i resolutions.
-                #
+        snapshot[
+            "single_visual_stream"
+        ] = True
 
-                x = clamp01(
-                    x1
-                    /
-                    image_width
-                )
 
-                y = clamp01(
-                    y1
-                    /
-                    image_height
-                )
+        try:
 
-                width = clamp01(
-                    (
-                        x2
-                        -
-                        x1
-                    )
-                    /
-                    image_width
-                )
-
-                height = clamp01(
-                    (
-                        y2
-                        -
-                        y1
-                    )
-                    /
-                    image_height
-                )
-
-                detections.append(
-                    {
-                        "label":
-                            str(
-                                detection.get(
-                                    "class_name",
-                                    "unknown",
-                                )
-                            ),
-
-                        "class_id":
-                            int(
-                                detection.get(
-                                    "class_id",
-                                    -1,
-                                )
-                            ),
-
-                        "confidence":
-                            float(
-                                detection.get(
-                                    "confidence",
-                                    0.0,
-                                )
-                            ),
-
-                        "x":
-                            x,
-
-                        "y":
-                            y,
-
-                        "width":
-                            width,
-
-                        "height":
-                            height,
-
-                        "bbox_xyxy":
-                            {
-                                "x1": x1,
-                                "y1": y1,
-                                "x2": x2,
-                                "y2": y2,
-                            },
-                    }
-                )
-
-            self.sequence += 1
-
-            snapshot = {
-                "schema_version":
-                    "humanoid.dashboard.perception-snapshot.v1",
-
-                "timestamp_unix":
-                    time.time(),
-
-                "sequence":
-                    self.sequence,
-
-                "online":
-                    True,
-
-                "source":
-                    "ROS2_YOLO",
-
-                "source_topic":
-                    OBJECTS_TOPIC,
-
-                "frame_id":
-                    source.get(
-                        "frame_id",
-                        "",
-                    ),
-
-                "image_width":
-                    image_width,
-
-                "image_height":
-                    image_height,
-
-                "detection_count":
-                    len(
-                        detections
-                    ),
-
-                "detections":
-                    detections,
-
-                "virtual_fixture":
-                    False,
-            }
-
-            temporary_path = (
-                Path(
-                    str(
-                        SNAPSHOT_PATH
-                    )
-                    +
-                    ".tmp"
-                )
-            )
-
-            temporary_path.write_text(
+            atomic_write_text(
+                SNAPSHOT_PATH,
                 json.dumps(
                     snapshot,
-                    separators=(
-                        ",",
-                        ":",
-                    ),
+                    indent=2,
+                    ensure_ascii=False,
+                ),
+            )
+
+        except Exception as exc:
+
+            self.get_logger().warning(
+                "Fused perception snapshot "
+                "write failed: "
+                +
+                str(exc)
+            )
+
+            return
+
+
+        if (
+            self._frame_count == 1
+            or
+            self._frame_count % 25 == 0
+        ):
+
+            self.get_logger().info(
+                "fused perception result active: "
+                f"frames={self._frame_count}, "
+                "active_functions="
+                +
+                str(
+                    snapshot.get(
+                        "active_functions",
+                        [],
+                    )
                 )
             )
 
-            os.replace(
-                temporary_path,
-                SNAPSHOT_PATH,
-            )
 
-            if (
-                self.sequence == 1
-                or
-                self.sequence % 30 == 0
-            ):
-
-                self.get_logger().info(
-                    "YOLO snapshot active: "
-                    f"sequence={self.sequence}, "
-                    f"detections={len(detections)}, "
-                    f"image={image_width}x{image_height}"
-                )
-
-        except Exception as error:
-
-            self.get_logger().error(
-                "Perception snapshot rejected: "
-                f"{error}"
-            )
-
-
-def main(args=None):
+def main(
+    args=None,
+):
 
     rclpy.init(
         args=args
     )
 
+
     node = (
         PerceptionSnapshotBridge()
     )
 
+
     try:
 
-        _safe_rclpy_spin(
+        rclpy.spin(
             node
         )
+
+    except KeyboardInterrupt:
+        pass
 
     finally:
 
         node.destroy_node()
 
-        if rclpy.ok():
-            rclpy.shutdown()
+        rclpy.shutdown()
 
 
 if __name__ == "__main__":
