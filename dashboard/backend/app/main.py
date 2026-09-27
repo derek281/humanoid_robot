@@ -56,6 +56,12 @@ from .distributed_system_contract import distributed_system_contract
 from .distributed_ros2_contract import distributed_ros2_contract
 from .distributed_health import distributed_health
 from .virtual_jetson_perception import virtual_jetson_perception
+
+from .perception_function_api import (
+    PerceptionFunctionsRequest,
+    get_perception_functions,
+    set_perception_functions,
+)
 from .perception_api import perception_status
 from .perception_api import perception_debug_frame, perception_debug_status
 from .distributed_data_policy import distributed_data_policy
@@ -806,6 +812,21 @@ app.add_api_route(
     set_actual_joint_zero,
     methods=["POST"],
 )
+
+
+
+@app.get("/api/perception/functions")
+def dashboard_perception_functions():
+    return get_perception_functions()
+
+
+@app.post("/api/perception/functions")
+def dashboard_set_perception_functions(
+    request: PerceptionFunctionsRequest,
+):
+    return set_perception_functions(
+        request
+    )
 
 if FRONTEND.exists():
     app.mount(
