@@ -18,7 +18,7 @@ Optional future semantic inputs:
     /perception/action/result
     /perception/ocr/result
     /perception/apriltag/result
-    /perception/segmentation/result
+    /perception/segmentation/result_json
 
 Unified Dashboard-facing outputs:
     /perception/fused/image/compressed
@@ -38,6 +38,7 @@ import time
 from typing import Any
 
 import cv2
+import numpy as np
 
 import rclpy
 
@@ -186,6 +187,16 @@ class PerceptionFusionNode(Node):
 
         self._frame_sequence = 0
 
+        #
+        # Latest segmentation mask is held locally and composed
+        # into the single fused image.
+        #
+        self._latest_segmentation_mask = None
+
+        self._latest_segmentation_mask_timestamp = (
+            0.0
+        )
+
 
         qos = QoSProfile(
             depth=5
@@ -210,6 +221,16 @@ class PerceptionFusionNode(Node):
                 String,
                 self._object_input_topic,
                 self._on_objects,
+                qos,
+            )
+        )
+
+
+        self._segmentation_mask_subscription = (
+            self.create_subscription(
+                Image,
+                "/perception/segmentation/mask_image",
+                self._on_segmentation_mask,
                 qos,
             )
         )
@@ -250,7 +271,7 @@ class PerceptionFusionNode(Node):
         )
 
         self._create_json_subscription(
-            "/perception/segmentation/result",
+            "/perception/segmentation/result_json",
             "segmentation",
             qos,
         )
@@ -348,6 +369,47 @@ class PerceptionFusionNode(Node):
             callback,
             qos,
         )
+
+
+    # ========================================================
+    # Segmentation mask
+    # ========================================================
+
+    def _on_segmentation_mask(
+        self,
+        message: Image,
+    ):
+
+        try:
+
+            mask = (
+                self._bridge
+                .imgmsg_to_cv2(
+                    message,
+                    desired_encoding="mono8",
+                )
+            )
+
+        except Exception as exc:
+
+            self.get_logger().warning(
+                "Segmentation mask conversion failed: "
+                +
+                str(exc)
+            )
+
+            return
+
+
+        with self._lock:
+
+            self._latest_segmentation_mask = (
+                mask.copy()
+            )
+
+            self._latest_segmentation_mask_timestamp = (
+                time.monotonic()
+            )
 
 
     # ========================================================
@@ -925,6 +987,104 @@ class PerceptionFusionNode(Node):
         active_functions = (
             self._active_functions()
         )
+
+
+        # ----------------------------------------------------
+        # Add segmentation mask to the SAME fused image.
+        #
+        # Do not create another Dashboard image stream.
+        # ----------------------------------------------------
+
+        if (
+            "segmentation"
+            in
+            active_functions
+        ):
+
+            with self._lock:
+
+                segmentation_mask = (
+                    None
+                    if
+                    self._latest_segmentation_mask
+                    is
+                    None
+                    else
+                    self._latest_segmentation_mask.copy()
+                )
+
+                segmentation_age = (
+                    time.monotonic()
+                    -
+                    self._latest_segmentation_mask_timestamp
+                )
+
+
+            #
+            # Segmentation is intentionally lower-rate than the
+            # camera.  Keep a recent mask for up to 2 seconds.
+            #
+            if (
+                segmentation_mask
+                is not None
+                and
+                segmentation_age
+                <=
+                2.0
+            ):
+
+                if (
+                    segmentation_mask.shape[:2]
+                    !=
+                    image.shape[:2]
+                ):
+
+                    segmentation_mask = (
+                        cv2.resize(
+                            segmentation_mask,
+                            (
+                                image.shape[1],
+                                image.shape[0],
+                            ),
+                            interpolation=
+                                cv2.INTER_NEAREST,
+                        )
+                    )
+
+
+                mask_active = (
+                    segmentation_mask
+                    >
+                    0
+                )
+
+
+                #
+                # Green-tinted translucent overlay.
+                #
+                overlay = (
+                    image.copy()
+                )
+
+
+                overlay[
+                    mask_active
+                ] = (
+                    0,
+                    255,
+                    0,
+                )
+
+
+                image = (
+                    cv2.addWeighted(
+                        image,
+                        0.72,
+                        overlay,
+                        0.28,
+                        0.0,
+                    )
+                )
 
 
         overall_result = (

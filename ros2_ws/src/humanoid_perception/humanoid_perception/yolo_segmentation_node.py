@@ -29,7 +29,7 @@ class YoloSegmentationNode(Node):
 
         self.declare_parameter(
             "model_path",
-            "/root/robot_project/02_OFFLINE_PACKAGE_LIBRARY/05_MODEL_FILES/HUMANOID_PERCEPTION/yolov8n-seg.pt"
+            "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_perception/offline_pkg/05_MODELS/yolov8n-seg.pt"
         )
 
         self.declare_parameter("confidence_threshold", 0.40)
