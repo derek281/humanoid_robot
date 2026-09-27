@@ -1,0 +1,97 @@
+
+
+/* ==========================================================
+   PERCEPTION RESULT — SELECTED PERCEPTION SUMMARY
+   ========================================================== */
+
+.perception-result-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  width: 100%;
+
+  padding: 18px 20px;
+
+  border:
+    1px solid
+    rgba(79, 207, 255, 0.24);
+
+  background:
+    linear-gradient(
+      135deg,
+      rgba(13, 26, 38, 0.98),
+      rgba(9, 17, 27, 0.98)
+    );
+}
+
+
+.perception-result-banner-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+
+.perception-result-eyebrow {
+  margin-bottom: 4px;
+
+  font-size: 10px;
+  font-weight: 700;
+
+  letter-spacing: 0.16em;
+
+  color: #6f8fa7;
+}
+
+
+.perception-result-mode {
+  font-size: 14px;
+  font-weight: 700;
+
+  color: #d7e8f4;
+}
+
+
+.perception-result-sentence {
+  font-size: 24px;
+  font-weight: 600;
+
+  line-height: 1.35;
+
+  color: #eef8ff;
+}
+
+
+.perception-result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+
+  font-size: 11px;
+
+  color: #7890a3;
+}
+
+
+.perception-result-meta strong {
+  color: #a8dff5;
+}
+
+
+@media (max-width: 900px) {
+
+  .perception-result-sentence {
+    font-size: 19px;
+  }
+
+}
+
+.perception-object-detection-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  width: 100%;
+}

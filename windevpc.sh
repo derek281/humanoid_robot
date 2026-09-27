@@ -3,21 +3,28 @@
 # ============================================================
 # HUMANOID ROBOT — WINDEVPC DASHBOARD
 #
-# Architecture:
+# Uses the EXISTING humanoid_dashboard_bridge package.
 #
-#   Browser
-#      ↓
-#   FastAPI :8000
-#      ├── React dashboard
-#      ├── REST API
-#      ├── WebSocket
-#      ├── ENCOS calibration API
-#      ├── Motion edit/save API
-#      └── Motion action run API
+# Runtime:
 #
-# No port 4173
-# No snapshot nodes
-# No separate telemetry receiver shell processes
+#   Gazebo / physical ROS topics
+#           │
+#           ├── dashboard_realsense_rgb_snapshot
+#           ├── dashboard_realsense_depth_snapshot
+#           └── dashboard_lidar_snapshot_bridge
+#                       │
+#                       ▼
+#             /tmp/humanoid_dashboard
+#                       │
+#                       ▼
+#                 FastAPI :8000
+#                       │
+#                       ▼
+#                 React Dashboard
+#
+# No new sensor bridge implementation.
+# No Vite runtime.
+# Port 8000 only.
 # ============================================================
 
 
@@ -30,148 +37,308 @@ BACKEND="$DASHBOARD/backend"
 RUNTIME="$DASHBOARD/runtime"
 LOG_DIR="$DASHBOARD/logs"
 
-PID_FILE="$RUNTIME/windevpc_dashboard.pid"
-LOG_FILE="$LOG_DIR/windevpc_dashboard.log"
-
 PORT=8000
 
 
 # ============================================================
-# 01. CREATE RUNTIME DIRECTORIES
+# PID FILES
 # ============================================================
+
+FASTAPI_PID_FILE="$RUNTIME/windevpc_dashboard.pid"
+
+RGB_PID_FILE="$RUNTIME/dashboard_realsense_rgb_snapshot.pid"
+DEPTH_PID_FILE="$RUNTIME/dashboard_realsense_depth_snapshot.pid"
+LIDAR_PID_FILE="$RUNTIME/dashboard_lidar_snapshot_bridge.pid"
+
+
+# ============================================================
+# LOG FILES
+# ============================================================
+
+FASTAPI_LOG="$LOG_DIR/windevpc_dashboard.log"
+
+RGB_LOG="$LOG_DIR/dashboard_realsense_rgb_snapshot.log"
+DEPTH_LOG="$LOG_DIR/dashboard_realsense_depth_snapshot.log"
+LIDAR_LOG="$LOG_DIR/dashboard_lidar_snapshot_bridge.log"
+
 
 mkdir -p "$RUNTIME"
 mkdir -p "$LOG_DIR"
+mkdir -p /tmp/humanoid_dashboard
 
 
 echo
 echo "============================================================"
 echo " HUMANOID ROBOT — WINDEVPC"
 echo "============================================================"
-echo
 
 
 # ============================================================
-# 02. ROS 2 ENVIRONMENT
+# 01. ROS ENVIRONMENT
 # ============================================================
 
-if [ ! -f /opt/ros/humble/setup.bash ]; then
-    echo "[ERROR] ROS 2 Humble not found:"
-    echo "        /opt/ros/humble/setup.bash"
-    exit 1
+ROS_READY=1
+
+if [ -f /opt/ros/humble/setup.bash ]; then
+
+    source /opt/ros/humble/setup.bash
+
+    echo "[OK] ROS 2 Humble sourced"
+
+else
+
+    echo "[FAIL] /opt/ros/humble/setup.bash missing"
+
+    ROS_READY=0
+
 fi
-
-source /opt/ros/humble/setup.bash
 
 
 if [ -f "$ROS_WS/install/setup.bash" ]; then
+
     source "$ROS_WS/install/setup.bash"
-    echo "[OK] ROS 2 workspace sourced"
+
+    echo "[OK] workspace sourced"
+
 else
-    echo "[WARN] Workspace install/setup.bash not found"
+
+    echo "[WARN] workspace setup not found:"
     echo "       $ROS_WS/install/setup.bash"
+
+    ROS_READY=0
+
 fi
 
 
 export ROS_DOMAIN_ID=20
 export ROS_LOCALHOST_ONLY=0
 
-
 echo "[OK] ROS_DOMAIN_ID=$ROS_DOMAIN_ID"
 echo "[OK] ROS_LOCALHOST_ONLY=$ROS_LOCALHOST_ONLY"
 
 
 # ============================================================
-# 03. CHECK BACKEND
+# 02. HELPER — START EXISTING ROS EXECUTABLE
 # ============================================================
 
-if [ ! -d "$BACKEND" ]; then
+start_ros_component()
+{
+    NAME="$1"
+    EXECUTABLE="$2"
+    PID_FILE="$3"
+    LOG_FILE="$4"
+
     echo
-    echo "[ERROR] Dashboard backend directory not found:"
-    echo "        $BACKEND"
-    exit 1
+    echo "[CHECK] $NAME"
+
+    if [ -f "$PID_FILE" ]; then
+
+        OLD_PID="$(cat "$PID_FILE" 2>/dev/null)"
+
+        if [ -n "$OLD_PID" ] && \
+           kill -0 "$OLD_PID" 2>/dev/null
+        then
+
+            echo "[OK] already running"
+            echo "     PID=$OLD_PID"
+
+            return
+        fi
+
+        rm -f "$PID_FILE"
+
+    fi
+
+
+    if [ "$ROS_READY" -ne 1 ]; then
+
+        echo "[WARN] ROS environment unavailable"
+        echo "       $NAME not started"
+
+        return
+    fi
+
+
+    ros2 pkg executables humanoid_dashboard_bridge \
+        | awk '{print $2}' \
+        | grep -Fxq "$EXECUTABLE"
+
+    if [ "$?" -ne 0 ]; then
+
+        echo "[FAIL] executable not installed:"
+        echo "       $EXECUTABLE"
+
+        return
+    fi
+
+
+    echo "[START] $NAME"
+
+    nohup ros2 run \
+        humanoid_dashboard_bridge \
+        "$EXECUTABLE" \
+        >> "$LOG_FILE" 2>&1 &
+
+    PID=$!
+
+    echo "$PID" > "$PID_FILE"
+
+    sleep 1
+
+
+    if kill -0 "$PID" 2>/dev/null; then
+
+        echo "[OK] $NAME"
+        echo "     PID=$PID"
+
+    else
+
+        echo "[FAIL] $NAME did not remain running"
+        echo "       log=$LOG_FILE"
+
+        rm -f "$PID_FILE"
+
+    fi
+}
+
+
+# ============================================================
+# 03. START EXISTING SENSOR BRIDGE COMPONENTS
+# ============================================================
+
+echo
+echo "============================================================"
+echo " EXISTING HUMANOID DASHBOARD SENSOR BRIDGES"
+echo "============================================================"
+
+
+start_ros_component \
+    "RealSense RGB snapshot bridge" \
+    "dashboard_realsense_rgb_snapshot" \
+    "$RGB_PID_FILE" \
+    "$RGB_LOG"
+
+
+start_ros_component \
+    "RealSense depth snapshot bridge" \
+    "dashboard_realsense_depth_snapshot" \
+    "$DEPTH_PID_FILE" \
+    "$DEPTH_LOG"
+
+
+start_ros_component \
+    "LiDAR snapshot bridge" \
+    "dashboard_lidar_snapshot_bridge" \
+    "$LIDAR_PID_FILE" \
+    "$LIDAR_LOG"
+
+
+# ============================================================
+# 04. CHECK BACKEND
+# ============================================================
+
+BACKEND_READY=1
+
+if [ ! -d "$BACKEND" ]; then
+
+    echo
+    echo "[FAIL] backend directory missing:"
+    echo "       $BACKEND"
+
+    BACKEND_READY=0
+
 fi
 
 
 if [ ! -f "$BACKEND/app/main.py" ]; then
+
     echo
-    echo "[ERROR] FastAPI entry point not found:"
-    echo "        $BACKEND/app/main.py"
-    exit 1
+    echo "[FAIL] FastAPI entry point missing:"
+    echo "       $BACKEND/app/main.py"
+
+    BACKEND_READY=0
+
 fi
 
 
 # ============================================================
-# 04. CHECK EXISTING DASHBOARD PID
+# 05. CHECK EXISTING FASTAPI
 # ============================================================
 
-if [ -f "$PID_FILE" ]; then
+FASTAPI_ALREADY_RUNNING=0
 
-    OLD_PID="$(cat "$PID_FILE" 2>/dev/null)"
+if [ -f "$FASTAPI_PID_FILE" ]; then
 
-    if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then
+    OLD_PID="$(
+        cat "$FASTAPI_PID_FILE" 2>/dev/null
+    )"
+
+    if [ -n "$OLD_PID" ] && \
+       kill -0 "$OLD_PID" 2>/dev/null
+    then
+
+        FASTAPI_ALREADY_RUNNING=1
+
         echo
-        echo "============================================================"
-        echo " WINDEVPC DASHBOARD ALREADY RUNNING"
-        echo "============================================================"
-        echo
-        echo "PID:"
-        echo "  $OLD_PID"
-        echo
-        echo "Dashboard:"
-        echo "  http://localhost:$PORT"
-        echo
-        exit 0
+        echo "[OK] FastAPI already running"
+        echo "     PID=$OLD_PID"
+
+    else
+
+        rm -f "$FASTAPI_PID_FILE"
+
     fi
 
-    echo "[INFO] Removing stale PID file"
-    rm -f "$PID_FILE"
 fi
 
 
 # ============================================================
-# 05. CHECK PORT 8000
+# 06. START FASTAPI WHEN NEEDED
 # ============================================================
 
-if ss -lnt 2>/dev/null | grep -q ":${PORT} "; then
-    echo
-    echo "============================================================"
-    echo " PORT $PORT IS ALREADY IN USE"
-    echo "============================================================"
-    echo
-    echo "Check:"
-    echo
-    echo "  ss -lntp | grep ':${PORT}'"
-    echo
-    echo "No process was killed automatically."
-    echo
-    exit 1
+if [ "$FASTAPI_ALREADY_RUNNING" -eq 0 ] && \
+   [ "$BACKEND_READY" -eq 1 ]
+then
+
+    PORT_BUSY=0
+
+    if ss -lnt 2>/dev/null | grep -q ":${PORT} "; then
+
+        PORT_BUSY=1
+
+        echo
+        echo "[WARN] port $PORT already occupied"
+        echo "       FastAPI was not started"
+
+        ss -lntp \
+            | grep ":${PORT}" \
+            || true
+
+    fi
+
+
+    if [ "$PORT_BUSY" -eq 0 ]; then
+
+        echo
+        echo "[START] FastAPI dashboard"
+
+        cd "$BACKEND"
+
+        nohup python3 -m uvicorn \
+            app.main:app \
+            --host 0.0.0.0 \
+            --port "$PORT" \
+            >> "$FASTAPI_LOG" 2>&1 &
+
+        FASTAPI_PID=$!
+
+        echo "$FASTAPI_PID" > "$FASTAPI_PID_FILE"
+
+        echo "[INFO] FastAPI PID=$FASTAPI_PID"
+
+    fi
+
 fi
-
-
-# ============================================================
-# 06. START FASTAPI
-# ============================================================
-
-echo
-echo "[START] FastAPI dashboard"
-
-cd "$BACKEND" || exit 1
-
-
-nohup python3 -m uvicorn \
-    app.main:app \
-    --host 0.0.0.0 \
-    --port "$PORT" \
-    >> "$LOG_FILE" 2>&1 &
-
-
-DASHBOARD_PID=$!
-
-echo "$DASHBOARD_PID" > "$PID_FILE"
-
-
-echo "[INFO] Dashboard PID: $DASHBOARD_PID"
 
 
 # ============================================================
@@ -182,117 +349,71 @@ READY=0
 
 for i in 1 2 3 4 5 6 7 8 9 10
 do
+
     if curl -fsS \
         --max-time 1 \
         "http://127.0.0.1:${PORT}/" \
         >/dev/null 2>&1
     then
+
         READY=1
         break
-    fi
 
-    if ! kill -0 "$DASHBOARD_PID" 2>/dev/null; then
-        break
     fi
 
     sleep 1
+
 done
 
 
-# ============================================================
-# 08. START RESULT
-# ============================================================
-
-if [ "$READY" -ne 1 ]; then
+if [ "$READY" -eq 1 ]; then
 
     echo
-    echo "============================================================"
-    echo " WINDEVPC DASHBOARD START FAILED"
-    echo "============================================================"
-    echo
-    echo "Log:"
-    echo
-    echo "  $LOG_FILE"
-    echo
-    echo "Check with:"
-    echo
-    echo "  tail -n 100 $LOG_FILE"
-    echo
+    echo "[OK] FastAPI online"
 
-    if kill -0 "$DASHBOARD_PID" 2>/dev/null; then
-        kill "$DASHBOARD_PID" 2>/dev/null
-    fi
+else
 
-    rm -f "$PID_FILE"
+    echo
+    echo "[WARN] FastAPI is not responding"
 
-    exit 1
 fi
 
 
 # ============================================================
-# 09. BASIC API VALIDATION
-# ============================================================
-
-ROOT_HTTP="$(curl -s \
-    -o /dev/null \
-    -w '%{http_code}' \
-    "http://127.0.0.1:${PORT}/")"
-
-TELEMETRY_HTTP="$(curl -s \
-    -o /dev/null \
-    -w '%{http_code}' \
-    "http://127.0.0.1:${PORT}/api/telemetry")"
-
-
-# ============================================================
-# 10. DISPLAY STATUS
+# 08. DASHBOARD STATUS
 # ============================================================
 
 echo
 echo "============================================================"
-echo " WINDEVPC DASHBOARD STARTED"
+echo " WINDEVPC STATUS"
 echo "============================================================"
+
 echo
-echo "PID:"
-echo "  $DASHBOARD_PID"
+echo "Dashboard:"
+echo "  http://localhost:$PORT"
+
 echo
 echo "ROS:"
 echo "  ROS_DOMAIN_ID=$ROS_DOMAIN_ID"
 echo "  ROS_LOCALHOST_ONLY=$ROS_LOCALHOST_ONLY"
+
 echo
-echo "Dashboard:"
-echo "  http://localhost:${PORT}"
+echo "Existing bridge components:"
+echo "  dashboard_realsense_rgb_snapshot"
+echo "  dashboard_realsense_depth_snapshot"
+echo "  dashboard_lidar_snapshot_bridge"
+
 echo
-echo "HTTP status:"
-echo "  /              : $ROOT_HTTP"
-echo "  /api/telemetry : $TELEMETRY_HTTP"
-echo
-echo "Runtime:"
-echo "  PID file : $PID_FILE"
-echo "  Log file : $LOG_FILE"
+echo "Snapshot directory:"
+echo "  /tmp/humanoid_dashboard"
+
 echo
 echo "Architecture:"
-echo "  FastAPI + React + REST + WebSocket"
+echo "  Existing humanoid_dashboard_bridge package"
+echo "  FastAPI + React"
 echo "  Port 8000 only"
 echo "  No port 4173"
-echo "  No snapshot nodes"
-echo
-echo "Browser functions:"
-echo "  - Live robot telemetry"
-echo "  - ENCOS calibration"
-echo "  - Motion action edit"
-echo "  - Motion action save"
-echo "  - Motion action run"
+echo "  No duplicate sensor bridge implementation"
+
 echo
 echo "============================================================"
-echo
-
-
-# ============================================================
-# 11. OPTIONAL FOREGROUND STATUS
-#
-# windevpc.sh exits here.
-# FastAPI keeps running in background.
-# ============================================================
-
-exit 0
