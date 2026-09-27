@@ -386,6 +386,94 @@ def convert_16uc1_to_gray8(
     )
 
 
+
+def convert_32fc1_m_to_16uc1_mm(
+    payload: bytes,
+    *,
+    is_bigendian: bool = False,
+) -> bytes:
+    """
+    Convert ROS sensor_msgs/Image 32FC1 depth data
+    from metres to a normalized 16UC1 millimetre payload.
+
+    This lets Gazebo depth reuse the existing RealSense
+    16UC1 dashboard visualization path.
+
+    Invalid values:
+      NaN
+      +/-Inf
+      <= 0.0 m
+
+    are converted to 0 mm.
+    """
+
+    if len(payload) % 4 != 0:
+        raise ValueError(
+            "32FC1 payload length must be divisible by 4"
+        )
+
+    import math
+
+    byte_order = (
+        ">"
+        if is_bigendian
+        else "<"
+    )
+
+    count = (
+        len(payload)
+        // 4
+    )
+
+    values = struct.unpack(
+        byte_order
+        +
+        ("f" * count),
+        payload,
+    )
+
+    output = bytearray(
+        count * 2
+    )
+
+    offset = 0
+
+    for metres in values:
+
+        if (
+            not math.isfinite(metres)
+            or
+            metres <= 0.0
+        ):
+            millimetres = 0
+
+        else:
+
+            value_mm = (
+                float(metres)
+                * 1000.0
+            )
+
+            if value_mm >= 65535.0:
+                millimetres = 65535
+            else:
+                millimetres = int(
+                    round(value_mm)
+                )
+
+        struct.pack_into(
+            "<H",
+            output,
+            offset,
+            millimetres,
+        )
+
+        offset += 2
+
+    return bytes(
+        output
+    )
+
 def atomic_write(
     path: Path,
     payload: bytes,
@@ -471,7 +559,7 @@ class RealSenseDepthSnapshot(Node):
         )
 
         self.get_logger().info(
-            "source_encoding=16UC1"
+            "supported_source_encodings=16UC1,32FC1"
         )
 
         self.get_logger().info(
@@ -498,10 +586,20 @@ class RealSenseDepthSnapshot(Node):
 
         try:
 
-            if message.encoding != "16UC1":
+            source_encoding=str(
+                message.encoding
+            )
+
+
+            if source_encoding not in (
+                "16UC1",
+                "32FC1",
+            ):
 
                 raise ValueError(
-                    "depth snapshot requires 16UC1"
+                    "depth snapshot requires "
+                    "16UC1 or 32FC1; "
+                    f"received={source_encoding}"
                 )
 
 
@@ -529,12 +627,22 @@ class RealSenseDepthSnapshot(Node):
                 )
 
 
+            source_bytes_per_pixel=(
+                2
+                if source_encoding
+                ==
+                "16UC1"
+                else
+                4
+            )
+
+
             expected=(
                 width
                 *
                 height
                 *
-                2
+                source_bytes_per_pixel
             )
 
 
@@ -549,9 +657,26 @@ class RealSenseDepthSnapshot(Node):
 
                 raise ValueError(
                     "depth payload mismatch: "
+                    f"encoding={source_encoding}, "
                     f"expected={expected}, "
                     f"actual={len(payload)}"
                 )
+
+
+            if source_encoding == "32FC1":
+
+                normalized_payload=(
+                    convert_32fc1_m_to_16uc1_mm(
+                        payload,
+                        is_bigendian=bool(
+                            message.is_bigendian
+                        ),
+                    )
+                )
+
+            else:
+
+                normalized_payload=payload
 
 
             (
@@ -560,7 +685,7 @@ class RealSenseDepthSnapshot(Node):
                 maximum_mm,
                 valid_pixels,
             )=convert_16uc1_to_gray8(
-                payload
+                normalized_payload
             )
 
 
@@ -619,12 +744,28 @@ class RealSenseDepthSnapshot(Node):
                     height,
 
                 "source_encoding":
-                    "16UC1",
+                    source_encoding,
 
                 "browser_encoding":
                     "gray8_png",
 
+                "supported_source_encodings":
+                    [
+                        "16UC1",
+                        "32FC1",
+                    ],
+
                 "depth_unit":
+                    (
+                        "meter"
+                        if source_encoding
+                        ==
+                        "32FC1"
+                        else
+                        "millimeter"
+                    ),
+
+                "normalized_depth_unit":
                     "millimeter",
 
                 "minimum_depth_mm":

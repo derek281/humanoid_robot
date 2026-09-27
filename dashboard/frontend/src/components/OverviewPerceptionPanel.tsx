@@ -5,6 +5,8 @@ import {
   useState,
 } from "react";
 import { getRealSenseRgbFrameUrl } from "../realsenseRgbApi";
+import { PerceptionResultBanner } from "./PerceptionResultBanner";
+import { buildObjectDetectionSentence } from "../perceptionResultText";
 
 const API_BASE =
   import.meta.env.VITE_API_BASE ??
@@ -387,8 +389,30 @@ export function ObjectDetectionView() {
   );
 
 
-  return (
-    <section
+  
+
+  const perceptionResult =
+    buildObjectDetectionSentence(
+      perception.detections
+    );
+
+return (
+    <div
+      className="perception-object-detection-stack"
+    >
+
+      <PerceptionResultBanner
+        mode="object_detection"
+        online={perception.online}
+        sentence={
+          perceptionResult.sentence
+        }
+        confidence={
+          perceptionResult.confidence
+        }
+      />
+
+      <section
       className="
         dashboard-card
         overview-object-detection
@@ -578,6 +602,8 @@ export function ObjectDetectionView() {
       </footer>
 
     </section>
+
+    </div>
   );
 }
 
