@@ -808,14 +808,13 @@ app.add_api_route(
 )
 
 if FRONTEND.exists():
-    app.mount('/assets', StaticFiles(directory=FRONTEND / 'assets'), name='assets')
-
-    @app.get('/{path:path}')
-    def spa(path: str):
-        requested = FRONTEND / path
-        if path and requested.is_file():
-            return FileResponse(requested)
-        return FileResponse(FRONTEND / 'index.html')
+    app.mount(
+        '/assets',
+        StaticFiles(
+            directory=FRONTEND / 'assets'
+        ),
+        name='assets',
+    )
 from .robot_state_api import router as robot_state_router
 app.include_router(robot_state_router)
 from .robot_state_api import router as _robot_state_router_pass16e
@@ -852,3 +851,275 @@ app.add_api_route(
 )
 
 
+
+# ============================================================
+# DASHBOARD_RUNTIME_STATUS_API_V1
+#
+# WinDevPC remains operational even when NanoPC / Jetson
+# runtime systems are not running.
+#
+# Hardware availability is independent from dashboard health.
+# ============================================================
+
+@app.get("/api/dashboard/runtime-status")
+def dashboard_runtime_status():
+
+    import subprocess
+
+
+    def _ros_nodes():
+
+        try:
+
+            result = subprocess.run(
+                [
+                    "ros2",
+                    "node",
+                    "list",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=2.0,
+                check=False,
+            )
+
+            return {
+                line.strip()
+                for line in result.stdout.splitlines()
+                if line.strip()
+            }
+
+        except Exception:
+
+            return set()
+
+
+    nodes = _ros_nodes()
+
+
+    # ========================================================
+    # NanoPC control availability
+    # ========================================================
+
+    controller_manager_online = (
+        "/controller_manager" in nodes
+    )
+
+
+    # ========================================================
+    # Motion executor availability
+    # ========================================================
+
+    motion_executor_online = False
+    motion_start_available = False
+    motion_stop_available = False
+
+
+    try:
+
+        motion_status = (
+            motion_action_service_status()
+        )
+
+
+        if isinstance(
+            motion_status,
+            dict,
+        ):
+
+            motion_start_available = bool(
+                motion_status.get(
+                    "start_available",
+                    False,
+                )
+            )
+
+            motion_stop_available = bool(
+                motion_status.get(
+                    "stop_available",
+                    False,
+                )
+            )
+
+            motion_executor_online = (
+                motion_start_available
+                and
+                motion_stop_available
+            )
+
+    except Exception:
+
+        pass
+
+
+    # ========================================================
+    # ENCOS observer state
+    # ========================================================
+
+    encos_observer_online = (
+        "/dashboard_encos_decoded_state_observer"
+        in nodes
+    )
+
+
+    # ========================================================
+    # Dashboard runtime mode
+    # ========================================================
+
+    if controller_manager_online:
+
+        mode = "ROBOT_CONNECTED"
+
+    else:
+
+        mode = "WINDEVPC_STANDALONE"
+
+
+    # ========================================================
+    # RESULT
+    # ========================================================
+
+    return {
+
+        "ok": True,
+
+        "mode":
+            mode,
+
+        # ----------------------------------------------------
+        # WinDevPC
+        # ----------------------------------------------------
+
+        "dashboard_online":
+            True,
+
+        "backend_online":
+            True,
+
+        "http_port":
+            8000,
+
+
+        # ----------------------------------------------------
+        # ROS environment
+        # ----------------------------------------------------
+
+        "ros_domain_id":
+            20,
+
+        "ros_localhost_only":
+            False,
+
+
+        # ----------------------------------------------------
+        # NanoPC
+        # ----------------------------------------------------
+
+        "nanopc_online":
+            controller_manager_online,
+
+        "controller_manager_online":
+            controller_manager_online,
+
+
+        # ----------------------------------------------------
+        # Motion executor
+        # ----------------------------------------------------
+
+        "motion_executor_online":
+            motion_executor_online,
+
+        "motion_start_available":
+            motion_start_available,
+
+        "motion_stop_available":
+            motion_stop_available,
+
+
+        # ----------------------------------------------------
+        # ENCOS observation
+        # ----------------------------------------------------
+
+        "encos_observer_online":
+            encos_observer_online,
+
+
+        # ----------------------------------------------------
+        # Offline editing functions
+        #
+        # These remain available even when NanoPC is OFF.
+        # ----------------------------------------------------
+
+        "motion_edit_enabled":
+            True,
+
+        "motion_save_enabled":
+            True,
+
+        "motion_delete_enabled":
+            True,
+
+        "motion_validate_enabled":
+            True,
+
+        "calibration_edit_enabled":
+            True,
+
+
+        # ----------------------------------------------------
+        # Hardware dependent functions
+        # ----------------------------------------------------
+
+        "motion_run_enabled":
+            motion_executor_online,
+
+        "calibration_live_enabled":
+            controller_manager_online,
+
+        "encos_jog_enabled":
+            controller_manager_online,
+
+        "encos_set_zero_enabled":
+            controller_manager_online,
+
+
+        # ----------------------------------------------------
+        # Simplified architecture contract
+        # ----------------------------------------------------
+
+        "snapshot_nodes_required":
+            False,
+
+        "vite_runtime_required":
+            False,
+
+        "frontend_port":
+            8000,
+
+        "hardware_offline_is_dashboard_fault":
+            False,
+    }
+
+
+# ============================================================
+# REACT SPA FALLBACK
+#
+# IMPORTANT:
+# This route MUST remain LAST.
+#
+# All /api/* and /ws/* routes must be registered before this.
+# ============================================================
+
+if FRONTEND.exists():
+
+    @app.get('/{path:path}')
+    def spa(path: str):
+
+        requested = FRONTEND / path
+
+        if path and requested.is_file():
+            return FileResponse(requested)
+
+        return FileResponse(
+            FRONTEND / 'index.html'
+        )

@@ -48,7 +48,7 @@ def generate_launch_description():
     world_file = os.path.join(
         humanoid_gazebo_share,
         "worlds",
-        "humanoid_slam_test.world",
+        "humanoid_slam_test1.world",
     )
 
     xacro_file = os.path.join(

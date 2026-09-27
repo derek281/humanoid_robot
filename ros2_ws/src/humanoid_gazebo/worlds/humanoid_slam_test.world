@@ -1,4 +1,4 @@
-<?xml version="1.0"?>
+<?xml version='1.0' encoding='utf-8'?>
 <sdf version="1.6">
   <world name="humanoid_slam_test">
 
@@ -44,9 +44,9 @@
       <direction>-0.5 0.1 -0.9</direction>
     </light>
 
-    <!-- ========================================================== -->
-    <!-- Ground                                                     -->
-    <!-- ========================================================== -->
+    
+    
+    
 
     <model name="ground_plane">
       <static>true</static>
@@ -107,9 +107,9 @@
       </link>
     </model>
 
-    <!-- ========================================================== -->
-    <!-- Outer boundary walls                                       -->
-    <!-- ========================================================== -->
+    
+    
+    
 
     <model name="boundary_walls">
       <static>true</static>
@@ -138,7 +138,7 @@
             <specular>0.05 0.05 0.05 1</specular>
           </material>
         </visual>
-      </link>
+      <visual name="apriltag_0"><pose>-3.0 -0.106 0.15 0 0 0</pose><geometry><box><size>0.36 0.012 0.36</size></box></geometry><material><script><uri>file:///home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_gazebo/models/apriltags/materials/scripts</uri><uri>file:///home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_gazebo/models/apriltags/materials/textures</uri><name>AprilTag/Tag0</name></script></material></visual><visual name="apriltag_1"><pose>3.0 -0.106 0.15 0 0 0</pose><geometry><box><size>0.36 0.012 0.36</size></box></geometry><material><script><uri>file:///home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_gazebo/models/apriltags/materials/scripts</uri><uri>file:///home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_gazebo/models/apriltags/materials/textures</uri><name>AprilTag/Tag1</name></script></material></visual></link>
 
       <link name="south_wall_link">
         <pose>0 -9.9 1.25 0 0 0</pose>
@@ -164,7 +164,7 @@
             <specular>0.05 0.05 0.05 1</specular>
           </material>
         </visual>
-      </link>
+      <visual name="apriltag_2"><pose>-3.0 0.106 0.15 0 0 0</pose><geometry><box><size>0.36 0.012 0.36</size></box></geometry><material><script><uri>file:///home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_gazebo/models/apriltags/materials/scripts</uri><uri>file:///home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_gazebo/models/apriltags/materials/textures</uri><name>AprilTag/Tag2</name></script></material></visual><visual name="apriltag_3"><pose>3.0 0.106 0.15 0 0 0</pose><geometry><box><size>0.36 0.012 0.36</size></box></geometry><material><script><uri>file:///home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_gazebo/models/apriltags/materials/scripts</uri><uri>file:///home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_gazebo/models/apriltags/materials/textures</uri><name>AprilTag/Tag3</name></script></material></visual></link>
 
       <link name="east_wall_link">
         <pose>9.9 0 1.25 0 0 0</pose>
@@ -220,9 +220,9 @@
 
     </model>
 
-    <!-- ========================================================== -->
-    <!-- Static obstacles                                           -->
-    <!-- ========================================================== -->
+    
+    
+    
 
     <model name="static_obstacles">
       <static>true</static>
@@ -335,9 +335,9 @@
 
     </model>
 
-    <!-- ========================================================== -->
-    <!-- Narrow corridor                                            -->
-    <!-- ========================================================== -->
+    
+    
+    
 
     <model name="narrow_corridor">
       <static>true</static>
@@ -366,7 +366,7 @@
             <specular>0.04 0.04 0.04 1</specular>
           </material>
         </visual>
-      </link>
+      <visual name="apriltag_4"><pose>0.106 0.0 0.15 0 0 0</pose><geometry><box><size>0.012 0.36 0.36</size></box></geometry><material><script><uri>file:///home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_gazebo/models/apriltags/materials/scripts</uri><uri>file:///home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_gazebo/models/apriltags/materials/textures</uri><name>AprilTag/Tag4</name></script></material></visual></link>
 
       <link name="corridor_east_wall_link">
         <pose>7.4 0.0 1.25 0 0 0</pose>
@@ -396,9 +396,9 @@
 
     </model>
 
-    <!-- ========================================================== -->
-    <!-- Loop-closure test island                                   -->
-    <!-- ========================================================== -->
+    
+    
+    
 
     <model name="loop_closure_island">
       <static>true</static>
@@ -431,15 +431,15 @@
 
     </model>
 
-    <!-- ========================================================== -->
-    <!-- Visual-only landmarks for RGB and RGB-D SLAM               -->
-    <!-- No collision geometry: 2D LiDAR map remains unchanged      -->
-    <!-- ========================================================== -->
+    
+    
+    
+    
 
     <model name="visual_landmarks">
       <static>true</static>
 
-      <!-- Tall red panel on the inner face of the north wall -->
+      
       <link name="landmark_north_red_link">
         <pose>-5.5 9.77 1.45 0 0 0</pose>
 
@@ -460,7 +460,7 @@
         </visual>
       </link>
 
-      <!-- Wide blue panel on the inner face of the south wall -->
+      
       <link name="landmark_south_blue_link">
         <pose>4.5 -9.77 1.15 0 0 0</pose>
 
@@ -481,7 +481,7 @@
         </visual>
       </link>
 
-      <!-- Green square panel on the inner face of the west wall -->
+      
       <link name="landmark_west_green_link">
         <pose>-9.77 4.8 1.30 0 0 0</pose>
 
@@ -502,7 +502,7 @@
         </visual>
       </link>
 
-      <!-- Tall yellow panel on the inner face of the east wall -->
+      
       <link name="landmark_east_yellow_link">
         <pose>9.77 -5.0 1.40 0 0 0</pose>
 
@@ -523,7 +523,7 @@
         </visual>
       </link>
 
-      <!-- Magenta sphere above the loop-closure island -->
+      
       <link name="landmark_island_sphere_link">
         <pose>-2.5 0.0 2.20 0 0 0</pose>
 
@@ -546,5 +546,12 @@
 
     </model>
 
-  </world>
+  
+    
+
+    
+    
+    
+
+    <model name="real_person_billboard_1"><static>true</static><pose>2.5 2.0 0 0 0 -2.466</pose><link name="person_link"><visual name="person_photo"><pose>0 0 0.875 0 0 0</pose><geometry><box><size>0.025 0.70 1.75</size></box></geometry><material><script><uri>file:///home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_gazebo/models/people/materials/scripts</uri><uri>file:///home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_gazebo/models/people/materials/textures</uri><name>HumanoidPeople/Person1</name></script></material></visual></link></model><model name="real_person_billboard_2"><static>true</static><pose>4.0 -2.0 0 0 0 2.678</pose><link name="person_link"><visual name="person_photo"><pose>0 0 0.875 0 0 0</pose><geometry><box><size>0.025 0.70 1.75</size></box></geometry><material><script><uri>file:///home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_gazebo/models/people/materials/scripts</uri><uri>file:///home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_gazebo/models/people/materials/textures</uri><name>HumanoidPeople/Person2</name></script></material></visual></link></model></world>
 </sdf>

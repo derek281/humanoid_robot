@@ -32,6 +32,13 @@ META_PATH=Path(
 )
 
 
+
+
+OFFLINE_FRAME_PATH = (
+    Path(__file__).parent
+    / "static"
+    / "realsense_rgb_offline.png"
+)
 @router.get(
     "/status"
 )
@@ -164,9 +171,26 @@ def rgb_frame():
 
     if not PNG_PATH.exists():
 
-        raise HTTPException(
-            status_code=503,
-            detail="RGB_SNAPSHOT_NOT_AVAILABLE",
+        return FileResponse(
+            path=OFFLINE_FRAME_PATH,
+            media_type="image/png",
+            filename=None,
+            headers={
+                "Cache-Control":
+                    "no-store, no-cache, must-revalidate",
+
+                "Pragma":
+                    "no-cache",
+
+                "X-Humanoid-Source-State":
+                    "OFFLINE",
+
+                "X-Humanoid-Source":
+                    "REALSENSE_RGB",
+
+                "X-Humanoid-Placeholder":
+                    "true",
+            },
         )
 
 
