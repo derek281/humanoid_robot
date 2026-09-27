@@ -317,10 +317,17 @@ def nanopc_telemetry():
 
     if data is None:
 
-        raise HTTPException(
-            status_code=503,
-            detail="NANOPC_COMPUTE_SNAPSHOT_NOT_AVAILABLE",
-        )
+        return {
+            "ok": True,
+            "available": False,
+            "state": "OFFLINE",
+            "data": None,
+            "reason": "NANOPC_COMPUTE_SNAPSHOT_NOT_AVAILABLE",
+            "source": "NANOPC_COMPUTE",
+            "simulation_only": True,
+            "physical_output": False,
+            "physical_transport": False,
+        }
 
 
     _verify(

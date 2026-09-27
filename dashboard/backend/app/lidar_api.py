@@ -231,10 +231,17 @@ def lidar_scan():
 
     if data is None:
 
-        raise HTTPException(
-            status_code=503,
-            detail="LIDAR_SNAPSHOT_NOT_AVAILABLE",
-        )
+        return {
+            "ok": True,
+            "available": False,
+            "state": "OFFLINE",
+            "data": None,
+            "reason": "LIDAR_SNAPSHOT_NOT_AVAILABLE",
+            "source": "LIDAR",
+            "simulation_only": True,
+            "physical_output": False,
+            "physical_transport": False,
+        }
 
 
     _verify_virtual_contract(

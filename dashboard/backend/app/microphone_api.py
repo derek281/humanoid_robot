@@ -290,10 +290,17 @@ def microphone_telemetry():
 
     if data is None:
 
-        raise HTTPException(
-            status_code=503,
-            detail="MICROPHONE_SNAPSHOT_NOT_AVAILABLE",
-        )
+        return {
+            "ok": True,
+            "available": False,
+            "state": "OFFLINE",
+            "data": None,
+            "reason": "MICROPHONE_SNAPSHOT_NOT_AVAILABLE",
+            "source": "MICROPHONE",
+            "simulation_only": True,
+            "physical_output": False,
+            "physical_transport": False,
+        }
 
 
     _verify(

@@ -1,0 +1,41 @@
+material HumanoidPeople/Person1
+{
+  technique
+  {
+    pass
+    {
+      lighting off
+      scene_blend alpha_blend
+      depth_write on
+      cull_hardware none
+      cull_software none
+
+      texture_unit
+      {
+        texture person_1.png
+        filtering trilinear
+      }
+    }
+  }
+}
+
+material HumanoidPeople/Person2
+{
+  technique
+  {
+    pass
+    {
+      lighting off
+      scene_blend alpha_blend
+      depth_write on
+      cull_hardware none
+      cull_software none
+
+      texture_unit
+      {
+        texture person_2.png
+        filtering trilinear
+      }
+    }
+  }
+}

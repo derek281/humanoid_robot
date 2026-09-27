@@ -242,10 +242,17 @@ def bms_telemetry():
 
     if data is None:
 
-        raise HTTPException(
-            status_code=503,
-            detail="BMS_SNAPSHOT_NOT_AVAILABLE",
-        )
+        return {
+            "ok": True,
+            "available": False,
+            "state": "OFFLINE",
+            "data": None,
+            "reason": "BMS_SNAPSHOT_NOT_AVAILABLE",
+            "source": "BMS",
+            "simulation_only": True,
+            "physical_output": False,
+            "physical_transport": False,
+        }
 
 
     _verify_virtual_contract(

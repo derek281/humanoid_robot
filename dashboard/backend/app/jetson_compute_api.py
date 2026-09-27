@@ -183,10 +183,17 @@ def jetson_telemetry():
 
     if data is None:
 
-        raise HTTPException(
-            status_code=503,
-            detail="JETSON_COMPUTE_SNAPSHOT_NOT_AVAILABLE",
-        )
+        return {
+            "ok": True,
+            "available": False,
+            "state": "OFFLINE",
+            "data": None,
+            "reason": "JETSON_COMPUTE_SNAPSHOT_NOT_AVAILABLE",
+            "source": "JETSON_COMPUTE",
+            "simulation_only": True,
+            "physical_output": False,
+            "physical_transport": False,
+        }
 
 
     _verify(
