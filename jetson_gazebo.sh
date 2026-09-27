@@ -1,30 +1,18 @@
 #!/usr/bin/env bash
 
-# ============================================================
-# HUMANOID ROBOT — VIRTUAL JETSON + GAZEBO
-#
-# Launches:
-#   01. Gazebo humanoid world
-#   02. Object detection
-#   03. RTAB-Map RGB-D SLAM — NO LiDAR
-#   04. Virtual Jetson compute telemetry
-#
-# Gazebo itself publishes simulated sensor data, including LiDAR.
-# RTAB-Map uses RGB-D only.
-#
-# Ctrl+C:
-#   Clean shutdown of ONLY processes started by this script.
-#
-# NO pkill
-# NO killall
-# NO set -e
-# NO broad process kill
-# ============================================================
-
-
 export HOME=/home/member1
 
-WS="/home/member1/robot_project/humanoid_robot/ros2_ws"
+ROOT="/home/member1/robot_project/humanoid_robot"
+WS="$ROOT/ros2_ws"
+
+RUNTIME="$ROOT/dashboard/runtime"
+LOG_DIR="$ROOT/dashboard/logs"
+
+mkdir -p "$RUNTIME"
+mkdir -p "$LOG_DIR"
+
+source /opt/ros/humble/setup.bash
+source "$WS/install/setup.bash"
 
 export ROS_DOMAIN_ID=20
 export ROS_LOCALHOST_ONLY=0
@@ -34,15 +22,10 @@ export HUMANOID_SIMULATION=true
 export HUMANOID_PLATFORM=jetson_virtual
 export HUMANOID_USE_REAL_HARDWARE=false
 
+cd "$WS" || true
 
-# ============================================================
-# ROS ENVIRONMENT
-# ============================================================
-
-source /opt/ros/humble/setup.bash
-source "${WS}/install/setup.bash"
-
-cd "${WS}" || true
+OBJECT_MODEL="$WS/src/humanoid_perception/offline_pkg/05_MODELS/yolov8n.pt"
+SEGMENT_MODEL="$WS/src/humanoid_perception/offline_pkg/05_MODELS/yolov8n-seg.pt"
 
 
 echo
@@ -52,228 +35,142 @@ echo "============================================================"
 
 
 # ============================================================
-# PID VARIABLES
+# Helper
+#
+# A fresh session is created.
+# The child itself records its ACTUAL process group ID.
 # ============================================================
 
-GAZEBO_PID=""
-PERCEPTION_PID=""
-SLAM_PID=""
-JETSON_PID=""
-
-
-# ============================================================
-# CLEAN SHUTDOWN
-# ============================================================
-
-cleanup()
+start_group()
 {
-    echo
-    echo "============================================================"
-    echo " CLEAN SHUTDOWN"
-    echo "============================================================"
+    NAME="$1"
+    PGID_FILE="$2"
+    LOG_FILE="$3"
+    COMMAND="$4"
 
-
-    # --------------------------------------------------------
-    # 01. Stop object detection
-    # --------------------------------------------------------
-
-    if [ -n "${PERCEPTION_PID}" ] && \
-       kill -0 "${PERCEPTION_PID}" 2>/dev/null; then
-
-        echo "[STOP] Object detection PID=${PERCEPTION_PID}"
-        kill -INT "${PERCEPTION_PID}" 2>/dev/null
-    fi
-
-
-    # --------------------------------------------------------
-    # 02. Stop RTAB-Map RGB-D SLAM
-    # --------------------------------------------------------
-
-    if [ -n "${SLAM_PID}" ] && \
-       kill -0 "${SLAM_PID}" 2>/dev/null; then
-
-        echo "[STOP] RTAB-Map RGB-D SLAM PID=${SLAM_PID}"
-        kill -INT "${SLAM_PID}" 2>/dev/null
-    fi
-
-
-    # --------------------------------------------------------
-    # 03. Stop Jetson telemetry
-    # --------------------------------------------------------
-
-    if [ -n "${JETSON_PID}" ] && \
-       kill -0 "${JETSON_PID}" 2>/dev/null; then
-
-        echo "[STOP] Jetson telemetry PID=${JETSON_PID}"
-        kill -INT "${JETSON_PID}" 2>/dev/null
-    fi
-
-
-    # --------------------------------------------------------
-    # 04. Stop Gazebo LAST
-    # --------------------------------------------------------
-
-    if [ -n "${GAZEBO_PID}" ] && \
-       kill -0 "${GAZEBO_PID}" 2>/dev/null; then
-
-        echo "[STOP] Gazebo PID=${GAZEBO_PID}"
-        kill -INT "${GAZEBO_PID}" 2>/dev/null
-    fi
-
-
-    # --------------------------------------------------------
-    # Wait only for processes started by this script
-    # --------------------------------------------------------
-
-    [ -n "${PERCEPTION_PID}" ] && \
-        wait "${PERCEPTION_PID}" 2>/dev/null
-
-    [ -n "${SLAM_PID}" ] && \
-        wait "${SLAM_PID}" 2>/dev/null
-
-    [ -n "${JETSON_PID}" ] && \
-        wait "${JETSON_PID}" 2>/dev/null
-
-    [ -n "${GAZEBO_PID}" ] && \
-        wait "${GAZEBO_PID}" 2>/dev/null
-
+    rm -f "$PGID_FILE"
 
     echo
-    echo "============================================================"
-    echo " CLEAN SHUTDOWN COMPLETE"
-    echo "============================================================"
-    echo
-    echo "[PASS] Object detection stopped."
-    echo "[PASS] RTAB-Map RGB-D SLAM stopped."
-    echo "[PASS] Jetson telemetry stopped."
-    echo "[PASS] Gazebo stopped."
-    echo "[PASS] Terminal remains open."
-    echo
+    echo "[START] $NAME"
+
+    setsid bash -c "
+        echo \"\$(ps -o pgid= -p \$\$ | tr -d ' ')\" > '$PGID_FILE'
+        exec $COMMAND
+    " > "$LOG_FILE" 2>&1 &
+
+    START_PID=$!
+
+    echo "        starter PID=$START_PID"
+
+    for N in $(seq 1 30)
+    do
+        if [ -s "$PGID_FILE" ]; then
+            break
+        fi
+
+        sleep 0.1
+    done
+
+    if [ -s "$PGID_FILE" ]; then
+
+        PGID="$(cat "$PGID_FILE")"
+
+        echo "        actual PGID=$PGID"
+
+    else
+
+        echo "[WARN] PGID not recorded for $NAME"
+
+    fi
 }
 
 
-trap cleanup INT TERM
-
-
 # ============================================================
-# 01. START GAZEBO
+# 01. GAZEBO
 # ============================================================
 
-echo
-echo "============================================================"
-echo " 01. STARTING GAZEBO"
-echo "============================================================"
-
-ros2 launch \
-    humanoid_gazebo \
-    humanoid_mobile_base_world.launch.py &
-
-GAZEBO_PID=$!
-
-echo "[START] Gazebo PID=${GAZEBO_PID}"
+start_group \
+    "Gazebo" \
+    "$RUNTIME/jetson_gazebo.pgid" \
+    "$LOG_DIR/jetson_gazebo.log" \
+    "ros2 launch humanoid_gazebo humanoid_mobile_base_world.launch.py"
 
 
-# ------------------------------------------------------------
-# Wait for Gazebo world, /clock, RGB and depth cameras
-# ------------------------------------------------------------
-
-echo
-echo "[WAIT] Waiting 8 seconds for Gazebo sensors..."
 sleep 8
 
 
 # ============================================================
-# 02. START OBJECT DETECTION
+# 02. OBJECT DETECTION
 # ============================================================
+
+start_group \
+    "Object Detection" \
+    "$RUNTIME/object_detection_node.pgid" \
+    "$LOG_DIR/object_detection_node.log" \
+    "ros2 run humanoid_perception object_detection_node --ros-args -p model_path:=$OBJECT_MODEL"
+
+
+# ============================================================
+# 03. SEGMENTATION
+# ============================================================
+
+start_group \
+    "YOLO Segmentation" \
+    "$RUNTIME/yolo_segmentation_node.pgid" \
+    "$LOG_DIR/yolo_segmentation_node.log" \
+    "ros2 run humanoid_perception yolo_segmentation_node --ros-args -p model_path:=$SEGMENT_MODEL -p device:=cpu -p max_fps:=2.0 -p process_every_n_frames:=5"
+
+
+# ============================================================
+# 04. PERCEPTION FUSION
+# ============================================================
+
+start_group \
+    "Perception Fusion" \
+    "$RUNTIME/perception_fusion_node.pgid" \
+    "$LOG_DIR/perception_fusion_node.log" \
+    "ros2 run humanoid_perception perception_fusion_node --ros-args -p fused_image_period_sec:=5.0 -p active_functions:=\"['object_detection','segmentation']\""
+
+
+# ============================================================
+# 05. RTAB-MAP — DISABLED
+# ============================================================
+
+# start_group \
+#     "RTAB-Map RGB-D" \
+#     "$RUNTIME/rtabmap_rgbd.pgid" \
+#     "$LOG_DIR/rtabmap_rgbd.log" \
+#     "ros2 launch humanoid_slam gazebo_rgbd_slam.launch.py"
+
+
+# ============================================================
+# 06. VIRTUAL JETSON TELEMETRY
+# ============================================================
+
+start_group \
+    "Virtual Jetson Telemetry" \
+    "$RUNTIME/virtual_jetson_compute.pgid" \
+    "$LOG_DIR/virtual_jetson_compute.log" \
+    "ros2 launch humanoid_dashboard_bridge layer02_69_virtual_jetson_compute.launch.py"
+
 
 echo
 echo "============================================================"
-echo " 02. STARTING OBJECT DETECTION"
+echo " VIRTUAL JETSON + GAZEBO STARTED"
 echo "============================================================"
 
-ros2 launch \
-    humanoid_perception \
-    object_detection.launch.py &
-
-PERCEPTION_PID=$!
-
-echo "[START] Object detection PID=${PERCEPTION_PID}"
-
-
-# ============================================================
-# 03. START RTAB-MAP RGB-D SLAM — NO LIDAR
-# ============================================================
-
-# echo
-# echo "============================================================"
-# echo " 03. STARTING RTAB-MAP RGB-D SLAM — NO LIDAR"
-# echo "============================================================"
-
-# ros2 launch \
-#     humanoid_slam \
-#     gazebo_rgbd_slam.launch.py &
-
-# SLAM_PID=$!
-
-# echo "[START] RTAB-Map RGB-D SLAM PID=${SLAM_PID}"
-
-
-# ============================================================
-# 04. START VIRTUAL JETSON TELEMETRY
-# ============================================================
-
 echo
-echo "============================================================"
-echo " 04. STARTING VIRTUAL JETSON TELEMETRY"
+echo "Object Detection : ENABLED"
+echo "Segmentation     : ENABLED"
+echo "Perception Fusion: ENABLED"
+echo "Fused JPEG period: 5 seconds"
+echo
+echo "Startup returns now."
+echo
+echo "Test:"
+echo "  ./jetson_gazebo_test.sh"
+echo
+echo "Stop:"
+echo "  ./jetson_gazebo_cleanup.sh"
 echo "============================================================"
 
-ros2 launch \
-    humanoid_dashboard_bridge \
-    layer02_69_virtual_jetson_compute.launch.py &
-
-JETSON_PID=$!
-
-echo "[START] Jetson telemetry PID=${JETSON_PID}"
-
-
-# ============================================================
-# RUNNING STATUS
-# ============================================================
-
-echo
-echo "============================================================"
-echo " VIRTUAL JETSON + GAZEBO RUNNING"
-echo "============================================================"
-echo
-echo " Gazebo             PID=${GAZEBO_PID}"
-echo " Object detection   PID=${PERCEPTION_PID}"
-echo " RTAB-Map RGB-D     PID=${SLAM_PID}"
-echo " Jetson telemetry   PID=${JETSON_PID}"
-echo
-echo " Gazebo world:"
-echo "   humanoid_slam_test.world"
-echo
-echo " Sensor ownership:"
-echo "   RGB camera       = Gazebo"
-echo "   Depth camera     = Gazebo"
-echo "   LiDAR            = Gazebo"
-echo
-echo " RTAB-Map mode:"
-echo "   RGB-D SLAM"
-echo "   LiDAR input      = DISABLED / NOT USED"
-echo
-echo " Gazebo content:"
-echo "   Humanoid robot"
-echo "   Wall-mounted AprilTags"
-echo "   Real-person billboards"
-echo
-echo " Press Ctrl+C for clean shutdown."
-echo "============================================================"
-echo
-
-
-# ============================================================
-# KEEP SCRIPT RUNNING
-# ============================================================
-
-wait

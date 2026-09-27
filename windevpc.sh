@@ -1,35 +1,50 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # ============================================================
-# HUMANOID ROBOT — WINDEVPC DASHBOARD
+# HUMANOID ROBOT — WINDEVPC
 #
-# Uses the EXISTING humanoid_dashboard_bridge package.
+# STARTUP ONLY
 #
-# Runtime:
+# Role:
 #
-#   Gazebo / physical ROS topics
-#           │
-#           ├── dashboard_realsense_rgb_snapshot
-#           ├── dashboard_realsense_depth_snapshot
-#           └── dashboard_lidar_snapshot_bridge
-#                       │
-#                       ▼
-#             /tmp/humanoid_dashboard
-#                       │
-#                       ▼
-#                 FastAPI :8000
-#                       │
-#                       ▼
-#                 React Dashboard
+#   Dashboard / visualization / ROS integration
 #
-# No new sensor bridge implementation.
+# Starts existing developed components:
+#
+#   01. RealSense RGB snapshot bridge
+#   02. RealSense depth snapshot bridge
+#   03. LiDAR snapshot bridge
+#   04. Perception result snapshot bridge
+#   05. Fused perception image snapshot bridge
+#   06. IMU snapshot bridge
+#   07. Microphone snapshot bridge
+#   08. Speaker snapshot bridge
+#   09. BMS snapshot bridge
+#   10. NanoPC compute snapshot bridge
+#   11. Jetson compute snapshot bridge
+#   12. ENCOS decoded-state observer
+#   13. FastAPI + React dashboard
+#
+# Dashboard:
+#
+#   http://localhost:8000
+#
 # No Vite runtime.
-# Port 8000 only.
+# No port 4173.
+# No duplicate Dashboard bridge implementation.
+#
+# Testing:
+#   separate windevpc_test.sh
+#
+# Cleanup:
+#   separate windevpc_clean.sh
 # ============================================================
 
+
+export HOME=/home/member1
 
 ROOT="/home/member1/robot_project/humanoid_robot"
-ROS_WS="$ROOT/ros2_ws"
+WS="$ROOT/ros2_ws"
 
 DASHBOARD="$ROOT/dashboard"
 BACKEND="$DASHBOARD/backend"
@@ -37,383 +52,370 @@ BACKEND="$DASHBOARD/backend"
 RUNTIME="$DASHBOARD/runtime"
 LOG_DIR="$DASHBOARD/logs"
 
-PORT=8000
-
-
-# ============================================================
-# PID FILES
-# ============================================================
-
-FASTAPI_PID_FILE="$RUNTIME/windevpc_dashboard.pid"
-
-RGB_PID_FILE="$RUNTIME/dashboard_realsense_rgb_snapshot.pid"
-DEPTH_PID_FILE="$RUNTIME/dashboard_realsense_depth_snapshot.pid"
-LIDAR_PID_FILE="$RUNTIME/dashboard_lidar_snapshot_bridge.pid"
-
-
-# ============================================================
-# LOG FILES
-# ============================================================
-
-FASTAPI_LOG="$LOG_DIR/windevpc_dashboard.log"
-
-RGB_LOG="$LOG_DIR/dashboard_realsense_rgb_snapshot.log"
-DEPTH_LOG="$LOG_DIR/dashboard_realsense_depth_snapshot.log"
-LIDAR_LOG="$LOG_DIR/dashboard_lidar_snapshot_bridge.log"
-
-
 mkdir -p "$RUNTIME"
 mkdir -p "$LOG_DIR"
-mkdir -p /tmp/humanoid_dashboard
+
+
+# ============================================================
+# ROS ENVIRONMENT
+# ============================================================
+
+source /opt/ros/humble/setup.bash
+source "$WS/install/setup.bash"
+
+export ROS_DOMAIN_ID=20
+export ROS_LOCALHOST_ONLY=0
+export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 
 
 echo
 echo "============================================================"
-echo " HUMANOID ROBOT — WINDEVPC"
+echo " HUMANOID ROBOT — WINDEVPC STARTUP"
 echo "============================================================"
 
 
 # ============================================================
-# 01. ROS ENVIRONMENT
+# HELPER
+#
+# Each component gets a separate process group.
+#
+# This keeps windevpc.sh simple and allows a future
+# windevpc_clean.sh to stop exact owned groups.
 # ============================================================
 
-ROS_READY=1
-
-if [ -f /opt/ros/humble/setup.bash ]; then
-
-    source /opt/ros/humble/setup.bash
-
-    echo "[OK] ROS 2 Humble sourced"
-
-else
-
-    echo "[FAIL] /opt/ros/humble/setup.bash missing"
-
-    ROS_READY=0
-
-fi
-
-
-if [ -f "$ROS_WS/install/setup.bash" ]; then
-
-    source "$ROS_WS/install/setup.bash"
-
-    echo "[OK] workspace sourced"
-
-else
-
-    echo "[WARN] workspace setup not found:"
-    echo "       $ROS_WS/install/setup.bash"
-
-    ROS_READY=0
-
-fi
-
-
-export ROS_DOMAIN_ID=20
-export ROS_LOCALHOST_ONLY=0
-
-echo "[OK] ROS_DOMAIN_ID=$ROS_DOMAIN_ID"
-echo "[OK] ROS_LOCALHOST_ONLY=$ROS_LOCALHOST_ONLY"
-
-
-# ============================================================
-# 02. HELPER — START EXISTING ROS EXECUTABLE
-# ============================================================
-
-start_ros_component()
+start_ros_group()
 {
     NAME="$1"
     EXECUTABLE="$2"
-    PID_FILE="$3"
+    PGID_FILE="$3"
     LOG_FILE="$4"
 
+    rm -f "$PGID_FILE"
+
     echo
-    echo "[CHECK] $NAME"
-
-    if [ -f "$PID_FILE" ]; then
-
-        OLD_PID="$(cat "$PID_FILE" 2>/dev/null)"
-
-        if [ -n "$OLD_PID" ] && \
-           kill -0 "$OLD_PID" 2>/dev/null
-        then
-
-            echo "[OK] already running"
-            echo "     PID=$OLD_PID"
-
-            return
-        fi
-
-        rm -f "$PID_FILE"
-
-    fi
-
-
-    if [ "$ROS_READY" -ne 1 ]; then
-
-        echo "[WARN] ROS environment unavailable"
-        echo "       $NAME not started"
-
-        return
-    fi
-
-
-    ros2 pkg executables humanoid_dashboard_bridge \
-        | awk '{print $2}' \
-        | grep -Fxq "$EXECUTABLE"
-
-    if [ "$?" -ne 0 ]; then
-
-        echo "[FAIL] executable not installed:"
-        echo "       $EXECUTABLE"
-
-        return
-    fi
-
-
     echo "[START] $NAME"
 
-    nohup ros2 run \
-        humanoid_dashboard_bridge \
-        "$EXECUTABLE" \
-        >> "$LOG_FILE" 2>&1 &
+    setsid bash -c "
+        echo \"\$(ps -o pgid= -p \$\$ | tr -d ' ')\" > '$PGID_FILE'
 
-    PID=$!
+        exec ros2 run \
+            humanoid_dashboard_bridge \
+            '$EXECUTABLE'
+    " \
+        > "$LOG_FILE" \
+        2>&1 &
 
-    echo "$PID" > "$PID_FILE"
+    START_PID=$!
 
-    sleep 1
-
-
-    if kill -0 "$PID" 2>/dev/null; then
-
-        echo "[OK] $NAME"
-        echo "     PID=$PID"
-
-    else
-
-        echo "[FAIL] $NAME did not remain running"
-        echo "       log=$LOG_FILE"
-
-        rm -f "$PID_FILE"
-
-    fi
+    echo "        starter PID=$START_PID"
 }
 
 
 # ============================================================
-# 03. START EXISTING SENSOR BRIDGE COMPONENTS
+# 01. REALSENSE RGB
+# ============================================================
+
+start_ros_group \
+    "RealSense RGB Snapshot" \
+    "dashboard_realsense_rgb_snapshot" \
+    "$RUNTIME/dashboard_realsense_rgb_snapshot.pgid" \
+    "$LOG_DIR/dashboard_realsense_rgb_snapshot.log"
+
+
+# ============================================================
+# 02. REALSENSE DEPTH
+# ============================================================
+
+start_ros_group \
+    "RealSense Depth Snapshot" \
+    "dashboard_realsense_depth_snapshot" \
+    "$RUNTIME/dashboard_realsense_depth_snapshot.pgid" \
+    "$LOG_DIR/dashboard_realsense_depth_snapshot.log"
+
+
+# ============================================================
+# 03. LIDAR
+# ============================================================
+
+start_ros_group \
+    "LiDAR Snapshot" \
+    "dashboard_lidar_snapshot_bridge" \
+    "$RUNTIME/dashboard_lidar_snapshot_bridge.pgid" \
+    "$LOG_DIR/dashboard_lidar_snapshot_bridge.log"
+
+
+# ============================================================
+# 04. PERCEPTION STRUCTURED RESULT
+#
+# Input:
+#   /perception/fused/result
+# ============================================================
+
+start_ros_group \
+    "Perception Result Snapshot" \
+    "dashboard_perception_snapshot_bridge" \
+    "$RUNTIME/dashboard_perception_snapshot_bridge.pgid" \
+    "$LOG_DIR/dashboard_perception_snapshot_bridge.log"
+
+
+# ============================================================
+# 05. PERCEPTION FUSED IMAGE
+#
+# Input:
+#   /perception/fused/image/compressed
+#
+# Dashboard route remains the existing perception image API.
+# ============================================================
+
+start_ros_group \
+    "Perception Fused Image Snapshot" \
+    "dashboard_perception_debug_snapshot_bridge" \
+    "$RUNTIME/dashboard_perception_debug_snapshot_bridge.pgid" \
+    "$LOG_DIR/dashboard_perception_debug_snapshot_bridge.log"
+
+
+# ============================================================
+# 06. IMU
+# ============================================================
+
+start_ros_group \
+    "IMU Snapshot" \
+    "dashboard_imu_snapshot_bridge" \
+    "$RUNTIME/dashboard_imu_snapshot_bridge.pgid" \
+    "$LOG_DIR/dashboard_imu_snapshot_bridge.log"
+
+
+# ============================================================
+# 07. MICROPHONE
+# ============================================================
+
+start_ros_group \
+    "Microphone Snapshot" \
+    "dashboard_microphone_snapshot_bridge" \
+    "$RUNTIME/dashboard_microphone_snapshot_bridge.pgid" \
+    "$LOG_DIR/dashboard_microphone_snapshot_bridge.log"
+
+
+# ============================================================
+# 08. SPEAKER
+# ============================================================
+
+start_ros_group \
+    "Speaker Snapshot" \
+    "dashboard_speaker_snapshot_bridge" \
+    "$RUNTIME/dashboard_speaker_snapshot_bridge.pgid" \
+    "$LOG_DIR/dashboard_speaker_snapshot_bridge.log"
+
+
+# ============================================================
+# 09. BMS
+# ============================================================
+
+start_ros_group \
+    "BMS Snapshot" \
+    "dashboard_bms_snapshot_bridge" \
+    "$RUNTIME/dashboard_bms_snapshot_bridge.pgid" \
+    "$LOG_DIR/dashboard_bms_snapshot_bridge.log"
+
+
+# ============================================================
+# 10. NANOPC COMPUTE
+# ============================================================
+
+start_ros_group \
+    "NanoPC Compute Snapshot" \
+    "dashboard_nanopc_compute_snapshot_bridge" \
+    "$RUNTIME/dashboard_nanopc_compute_snapshot_bridge.pgid" \
+    "$LOG_DIR/dashboard_nanopc_compute_snapshot_bridge.log"
+
+
+# ============================================================
+# 11. JETSON COMPUTE
+# ============================================================
+
+start_ros_group \
+    "Jetson Compute Snapshot" \
+    "dashboard_jetson_compute_snapshot_bridge" \
+    "$RUNTIME/dashboard_jetson_compute_snapshot_bridge.pgid" \
+    "$LOG_DIR/dashboard_jetson_compute_snapshot_bridge.log"
+
+
+# ============================================================
+# 12. ENCOS DECODED STATE OBSERVER
+# ============================================================
+
+start_ros_group \
+    "ENCOS Decoded State Observer" \
+    "dashboard_encos_decoded_state_observer" \
+    "$RUNTIME/dashboard_encos_decoded_state_observer.pgid" \
+    "$LOG_DIR/dashboard_encos_decoded_state_observer.log"
+
+
+# ============================================================
+# Give ROS bridges a moment to initialize
+# ============================================================
+
+sleep 2
+
+
+# ============================================================
+# 13. FASTAPI + REACT
+#
+# React production dist is served through FastAPI.
+#
+# ONE dashboard port:
+#
+#   8000
+#
 # ============================================================
 
 echo
-echo "============================================================"
-echo " EXISTING HUMANOID DASHBOARD SENSOR BRIDGES"
-echo "============================================================"
+echo "[START] FastAPI + React Dashboard"
 
 
-start_ros_component \
-    "RealSense RGB snapshot bridge" \
-    "dashboard_realsense_rgb_snapshot" \
-    "$RGB_PID_FILE" \
-    "$RGB_LOG"
+FASTAPI_PGID_FILE="$RUNTIME/windevpc_dashboard.pgid"
+FASTAPI_LOG="$LOG_DIR/windevpc_dashboard.log"
 
-
-start_ros_component \
-    "RealSense depth snapshot bridge" \
-    "dashboard_realsense_depth_snapshot" \
-    "$DEPTH_PID_FILE" \
-    "$DEPTH_LOG"
-
-
-start_ros_component \
-    "LiDAR snapshot bridge" \
-    "dashboard_lidar_snapshot_bridge" \
-    "$LIDAR_PID_FILE" \
-    "$LIDAR_LOG"
+rm -f "$FASTAPI_PGID_FILE"
 
 
 # ============================================================
-# 04. CHECK BACKEND
+# SELECT BACKEND PYTHON
+#
+# Use the venv only when it actually contains both FastAPI
+# and Uvicorn. Otherwise use the system Python environment.
 # ============================================================
 
-BACKEND_READY=1
+PYTHON=""
 
-if [ ! -d "$BACKEND" ]; then
+if [ -x "$BACKEND/.venv/bin/python" ]; then
 
-    echo
-    echo "[FAIL] backend directory missing:"
-    echo "       $BACKEND"
-
-    BACKEND_READY=0
-
-fi
-
-
-if [ ! -f "$BACKEND/app/main.py" ]; then
-
-    echo
-    echo "[FAIL] FastAPI entry point missing:"
-    echo "       $BACKEND/app/main.py"
-
-    BACKEND_READY=0
-
-fi
-
-
-# ============================================================
-# 05. CHECK EXISTING FASTAPI
-# ============================================================
-
-FASTAPI_ALREADY_RUNNING=0
-
-if [ -f "$FASTAPI_PID_FILE" ]; then
-
-    OLD_PID="$(
-        cat "$FASTAPI_PID_FILE" 2>/dev/null
-    )"
-
-    if [ -n "$OLD_PID" ] && \
-       kill -0 "$OLD_PID" 2>/dev/null
+    if "$BACKEND/.venv/bin/python" -c         'import fastapi, uvicorn'         >/dev/null 2>&1
     then
 
-        FASTAPI_ALREADY_RUNNING=1
-
-        echo
-        echo "[OK] FastAPI already running"
-        echo "     PID=$OLD_PID"
-
-    else
-
-        rm -f "$FASTAPI_PID_FILE"
+        PYTHON="$BACKEND/.venv/bin/python"
 
     fi
 
 fi
 
 
-# ============================================================
-# 06. START FASTAPI WHEN NEEDED
-# ============================================================
+if [ -z "$PYTHON" ]; then
 
-if [ "$FASTAPI_ALREADY_RUNNING" -eq 0 ] && \
-   [ "$BACKEND_READY" -eq 1 ]
-then
-
-    PORT_BUSY=0
-
-    if ss -lnt 2>/dev/null | grep -q ":${PORT} "; then
-
-        PORT_BUSY=1
-
-        echo
-        echo "[WARN] port $PORT already occupied"
-        echo "       FastAPI was not started"
-
-        ss -lntp \
-            | grep ":${PORT}" \
-            || true
-
-    fi
-
-
-    if [ "$PORT_BUSY" -eq 0 ]; then
-
-        echo
-        echo "[START] FastAPI dashboard"
-
-        cd "$BACKEND"
-
-        nohup python3 -m uvicorn \
-            app.main:app \
-            --host 0.0.0.0 \
-            --port "$PORT" \
-            >> "$FASTAPI_LOG" 2>&1 &
-
-        FASTAPI_PID=$!
-
-        echo "$FASTAPI_PID" > "$FASTAPI_PID_FILE"
-
-        echo "[INFO] FastAPI PID=$FASTAPI_PID"
-
-    fi
-
-fi
-
-
-# ============================================================
-# 07. WAIT FOR FASTAPI
-# ============================================================
-
-READY=0
-
-for i in 1 2 3 4 5 6 7 8 9 10
-do
-
-    if curl -fsS \
-        --max-time 1 \
-        "http://127.0.0.1:${PORT}/" \
-        >/dev/null 2>&1
+    if python3 -c         'import fastapi, uvicorn'         >/dev/null 2>&1
     then
 
-        READY=1
-        break
+        PYTHON="$(command -v python3)"
 
     fi
 
-    sleep 1
-
-done
+fi
 
 
-if [ "$READY" -eq 1 ]; then
+if [ -z "$PYTHON" ]; then
 
     echo
-    echo "[OK] FastAPI online"
+    echo "[FAIL] No Python runtime contains FastAPI + Uvicorn."
+    echo
+    echo "Checked:"
+    echo "  $BACKEND/.venv/bin/python"
+    echo "  $(command -v python3)"
+    echo
+    echo "FastAPI dashboard was NOT started."
 
 else
 
     echo
-    echo "[WARN] FastAPI is not responding"
+    echo "[INFO] Dashboard Python:"
+    echo "       $PYTHON"
+
+fi
+
+
+if [ -n "$PYTHON" ]; then
+
+    setsid bash -c "
+        echo \"\$(ps -o pgid= -p \$\$ | tr -d ' ')\" > '$FASTAPI_PGID_FILE'
+
+        cd '$BACKEND'
+
+        exec '$PYTHON' \
+            -m uvicorn \
+            app.main:app \
+            --host 0.0.0.0 \
+            --port 8000
+    " \
+        > "$FASTAPI_LOG" \
+        2>&1 &
+
+
+    FASTAPI_PID=$!
+
+
+    echo "        starter PID=$FASTAPI_PID"
+
+else
+
+    FASTAPI_PID=""
 
 fi
 
 
 # ============================================================
-# 08. DASHBOARD STATUS
+# STATUS
 # ============================================================
 
 echo
 echo "============================================================"
-echo " WINDEVPC STATUS"
+echo " WINDEVPC STARTED"
 echo "============================================================"
 
 echo
 echo "Dashboard:"
-echo "  http://localhost:$PORT"
+echo "  http://localhost:8000"
 
 echo
 echo "ROS:"
-echo "  ROS_DOMAIN_ID=$ROS_DOMAIN_ID"
-echo "  ROS_LOCALHOST_ONLY=$ROS_LOCALHOST_ONLY"
+echo "  ROS_DOMAIN_ID=20"
+echo "  ROS_LOCALHOST_ONLY=0"
 
 echo
-echo "Existing bridge components:"
-echo "  dashboard_realsense_rgb_snapshot"
-echo "  dashboard_realsense_depth_snapshot"
-echo "  dashboard_lidar_snapshot_bridge"
+echo "Sensor bridges:"
+echo "  RGB"
+echo "  Depth"
+echo "  LiDAR"
+echo "  IMU"
+echo "  Microphone"
+echo "  Speaker"
+echo "  BMS"
 
 echo
-echo "Snapshot directory:"
-echo "  /tmp/humanoid_dashboard"
+echo "Perception:"
+echo "  Structured fused result bridge"
+echo "  Single fused image bridge"
 
 echo
-echo "Architecture:"
-echo "  Existing humanoid_dashboard_bridge package"
-echo "  FastAPI + React"
-echo "  Port 8000 only"
-echo "  No port 4173"
-echo "  No duplicate sensor bridge implementation"
+echo "Compute:"
+echo "  NanoPC"
+echo "  Jetson"
 
+echo
+echo "ENCOS:"
+echo "  decoded-state observer"
+
+echo
+echo "Frontend:"
+echo "  React production dist"
+echo "  served by FastAPI"
+
+echo
+echo "Ports:"
+echo "  8000"
+echo "  no 4173"
+
+echo
+echo "This startup script performs NO tests."
+echo "This startup script performs NO cleanup."
 echo
 echo "============================================================"
+
