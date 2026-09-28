@@ -1,0 +1,1678 @@
+/* ============================================================
+   HUMANOID ROBOT DASHBOARD — MODERN CONTROL CENTER THEME
+   Visual-only override layer.
+   ============================================================ */
+
+:root {
+  --modern-bg-0: #020b14;
+  --modern-bg-1: #05121e;
+  --modern-bg-2: #071927;
+
+  --modern-panel: rgba(6, 22, 35, 0.88);
+  --modern-panel-strong: rgba(7, 26, 42, 0.96);
+  --modern-panel-soft: rgba(7, 30, 48, 0.66);
+
+  --modern-line: rgba(64, 196, 255, 0.18);
+  --modern-line-strong: rgba(43, 201, 255, 0.42);
+
+  --modern-cyan: #20d9ff;
+  --modern-cyan-soft: #79eaff;
+  --modern-blue: #3a8cff;
+  --modern-green: #3ef4a3;
+  --modern-yellow: #ffd34d;
+  --modern-red: #ff4166;
+
+  --modern-text: #edf8ff;
+  --modern-muted: #7f9eb2;
+  --modern-muted-2: #5f7f94;
+
+  --modern-radius: 16px;
+  --modern-radius-sm: 10px;
+
+  --modern-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.30),
+    inset 0 1px 0 rgba(255, 255, 255, 0.02);
+
+  --modern-glow:
+    0 0 0 1px rgba(32, 217, 255, 0.05),
+    0 0 28px rgba(32, 217, 255, 0.045);
+}
+
+
+/* ============================================================
+   GLOBAL
+   ============================================================ */
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+
+  color:
+    var(--modern-text);
+
+  background:
+    radial-gradient(
+      circle at 82% 14%,
+      rgba(0, 176, 255, 0.07),
+      transparent 28%
+    ),
+    radial-gradient(
+      circle at 8% 84%,
+      rgba(0, 119, 255, 0.07),
+      transparent 24%
+    ),
+    linear-gradient(
+      145deg,
+      var(--modern-bg-0),
+      var(--modern-bg-1) 48%,
+      #03101a
+    );
+
+  font-family:
+    Inter,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+
+  letter-spacing:
+    0.01em;
+}
+
+body::before {
+  content: "";
+
+  position: fixed;
+  inset: 0;
+
+  pointer-events: none;
+
+  opacity: 0.22;
+
+  background-image:
+    linear-gradient(
+      rgba(50, 190, 255, 0.025) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(50, 190, 255, 0.025) 1px,
+      transparent 1px
+    );
+
+  background-size:
+    32px 32px;
+}
+
+
+/* ============================================================
+   MAIN SHELL
+   ============================================================ */
+
+.app-shell {
+  min-height: 100vh;
+
+  background:
+    transparent !important;
+}
+
+.app-shell main {
+  position: relative;
+
+  padding:
+    18px 20px 26px 20px;
+}
+
+
+/* ============================================================
+   TOP BAR
+   ============================================================ */
+
+.topbar {
+  min-height: 74px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding:
+    10px 18px;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(6, 24, 39, 0.98),
+      rgba(4, 17, 29, 0.96)
+    ) !important;
+
+  border-bottom:
+    1px solid
+    var(--modern-line-strong);
+
+  box-shadow:
+    0 14px 34px
+    rgba(0, 0, 0, 0.22);
+
+  backdrop-filter:
+    blur(18px);
+}
+
+.topbar h1 {
+  margin: 0;
+
+  font-size:
+    20px;
+
+  font-weight:
+    800;
+
+  letter-spacing:
+    -0.02em;
+
+  color:
+    #f5fbff;
+}
+
+.topbar h1::before {
+  content: "H";
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width:
+    42px;
+
+  height:
+    42px;
+
+  margin-right:
+    12px;
+
+  border:
+    1px solid
+    rgba(32, 217, 255, 0.75);
+
+  border-radius:
+    12px;
+
+  color:
+    #bff6ff;
+
+  background:
+    radial-gradient(
+      circle,
+      rgba(22, 211, 255, 0.26),
+      rgba(5, 28, 46, 0.76)
+    );
+
+  box-shadow:
+    0 0 22px
+    rgba(32, 217, 255, 0.24);
+
+  vertical-align:
+    middle;
+}
+
+.header-badges {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap:
+    7px;
+
+  margin-top:
+    8px;
+}
+
+.header-badges .badge,
+.badge {
+  display: inline-flex;
+  align-items: center;
+
+  min-height:
+    28px;
+
+  padding:
+    0 11px;
+
+  border:
+    1px solid
+    rgba(74, 176, 222, 0.25);
+
+  border-radius:
+    9px;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(10, 38, 58, 0.88),
+      rgba(5, 25, 40, 0.88)
+    );
+
+  color:
+    #b9d9e8;
+
+  font-size:
+    10px;
+
+  font-weight:
+    700;
+
+  letter-spacing:
+    0.06em;
+
+  text-transform:
+    uppercase;
+}
+
+.badge.good {
+  color:
+    var(--modern-green);
+
+  border-color:
+    rgba(62, 244, 163, 0.34);
+
+  box-shadow:
+    inset 0 0 18px
+    rgba(62, 244, 163, 0.04);
+}
+
+.badge.warn {
+  color:
+    var(--modern-yellow);
+
+  border-color:
+    rgba(255, 211, 77, 0.32);
+}
+
+
+/* ============================================================
+   STOP BUTTON
+   ============================================================ */
+
+.button.danger {
+  min-height:
+    42px;
+
+  padding:
+    0 18px;
+
+  border:
+    1px solid
+    rgba(255, 65, 102, 0.72) !important;
+
+  border-radius:
+    10px;
+
+  color:
+    #fff !important;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(170, 19, 49, 0.92),
+      rgba(90, 10, 28, 0.92)
+    ) !important;
+
+  box-shadow:
+    0 0 24px
+    rgba(255, 65, 102, 0.17);
+
+  font-size:
+    11px;
+
+  font-weight:
+    800;
+
+  letter-spacing:
+    0.04em;
+}
+
+.button.danger:hover {
+  transform:
+    translateY(-1px);
+
+  box-shadow:
+    0 0 34px
+    rgba(255, 65, 102, 0.28);
+}
+
+
+/* ============================================================
+   LEFT NAVIGATION
+   ============================================================ */
+
+.tabs {
+  position: sticky;
+  top: 0;
+
+  z-index: 20;
+
+  display: flex;
+  gap: 8px;
+
+  padding:
+    10px 14px;
+
+  background:
+    rgba(3, 15, 25, 0.90);
+
+  border-bottom:
+    1px solid
+    var(--modern-line);
+
+  backdrop-filter:
+    blur(16px);
+}
+
+.tabs button {
+  min-height:
+    34px;
+
+  padding:
+    0 13px;
+
+  border:
+    1px solid
+    transparent;
+
+  border-radius:
+    8px;
+
+  color:
+    #88a8bb;
+
+  background:
+    transparent;
+
+  font-size:
+    11px;
+
+  font-weight:
+    650;
+
+  transition:
+    all 160ms ease;
+}
+
+.tabs button:hover {
+  color:
+    #e3f7ff;
+
+  background:
+    rgba(25, 158, 215, 0.08);
+
+  border-color:
+    rgba(39, 199, 255, 0.15);
+}
+
+.tabs button.active {
+  color:
+    #f5fdff;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(18, 105, 150, 0.40),
+      rgba(5, 49, 78, 0.65)
+    );
+
+  border-color:
+    rgba(32, 217, 255, 0.55);
+
+  box-shadow:
+    inset 3px 0 0
+    var(--modern-cyan),
+    0 0 16px
+    rgba(32, 217, 255, 0.08);
+}
+
+
+/* ============================================================
+   GENERIC CARDS
+   ============================================================ */
+
+.card,
+.dashboard-card,
+.sensor-card,
+.compute-card,
+section.card {
+  position: relative;
+
+  overflow: hidden;
+
+  border:
+    1px solid
+    var(--modern-line) !important;
+
+  border-radius:
+    var(--modern-radius) !important;
+
+  background:
+    linear-gradient(
+      160deg,
+      rgba(8, 31, 49, 0.94),
+      rgba(3, 18, 30, 0.94)
+    ) !important;
+
+  box-shadow:
+    var(--modern-shadow),
+    var(--modern-glow);
+
+  backdrop-filter:
+    blur(12px);
+
+  transition:
+    transform 170ms ease,
+    border-color 170ms ease,
+    box-shadow 170ms ease;
+}
+
+.card::before,
+.dashboard-card::before,
+.sensor-card::before,
+.compute-card::before {
+  content: "";
+
+  position: absolute;
+
+  left: 0;
+  right: 0;
+  top: 0;
+
+  height:
+    1px;
+
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      rgba(59, 217, 255, 0.70),
+      transparent
+    );
+
+  opacity:
+    0.65;
+}
+
+.card:hover,
+.dashboard-card:hover,
+.sensor-card:hover,
+.compute-card:hover {
+  border-color:
+    rgba(32, 217, 255, 0.36) !important;
+
+  box-shadow:
+    0 20px 54px
+    rgba(0, 0, 0, 0.34),
+    0 0 25px
+    rgba(32, 217, 255, 0.055);
+}
+
+
+/* ============================================================
+   CARD HEADERS
+   ============================================================ */
+
+.card-header,
+.dashboard-card-header {
+  min-height:
+    46px;
+
+  padding:
+    11px 14px;
+
+  border-bottom:
+    1px solid
+    rgba(52, 142, 185, 0.18);
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(11, 42, 64, 0.35),
+      transparent
+    );
+}
+
+.card-header h3,
+.dashboard-card-title,
+.card-title {
+  color:
+    #edfaff;
+
+  font-size:
+    13px;
+
+  font-weight:
+    750;
+
+  letter-spacing:
+    -0.01em;
+}
+
+.dashboard-muted,
+.card-subtitle,
+small {
+  color:
+    var(--modern-muted);
+}
+
+
+/* ============================================================
+   STATUS PILLS
+   ============================================================ */
+
+.dashboard-status-ok,
+.status-online,
+.status-live,
+.status-good {
+  display:
+    inline-flex;
+
+  align-items:
+    center;
+
+  gap:
+    6px;
+
+  padding:
+    5px 11px;
+
+  border:
+    1px solid
+    rgba(62, 244, 163, 0.45);
+
+  border-radius:
+    999px;
+
+  color:
+    var(--modern-green);
+
+  background:
+    rgba(20, 99, 69, 0.18);
+
+  box-shadow:
+    0 0 15px
+    rgba(62, 244, 163, 0.06);
+
+  font-size:
+    10px;
+
+  font-weight:
+    800;
+
+  letter-spacing:
+    0.04em;
+}
+
+.dashboard-status-warning,
+.status-offline,
+.status-warn {
+  display:
+    inline-flex;
+
+  align-items:
+    center;
+
+  gap:
+    6px;
+
+  padding:
+    5px 11px;
+
+  border:
+    1px solid
+    rgba(255, 211, 77, 0.45);
+
+  border-radius:
+    999px;
+
+  color:
+    var(--modern-yellow);
+
+  background:
+    rgba(125, 92, 16, 0.14);
+
+  font-size:
+    10px;
+
+  font-weight:
+    800;
+}
+
+
+/* ============================================================
+   OVERVIEW GRIDS
+   ============================================================ */
+
+.dashboard-section-grid,
+.compute-platform-grid,
+.sensors-visual-grid,
+.summary-grid {
+  gap:
+    14px !important;
+}
+
+.compute-platform-grid {
+  display:
+    grid;
+
+  grid-template-columns:
+    repeat(
+      2,
+      minmax(0, 1fr)
+    );
+
+  align-items:
+    stretch;
+}
+
+
+/* ============================================================
+   NANOPC / JETSON COMPUTE CARDS
+   ============================================================ */
+
+.nanopc-compute-card,
+.jetson-compute-card {
+  min-height:
+    270px;
+}
+
+.nanopc-metric-grid,
+.jetson-metric-grid {
+  gap:
+    9px !important;
+}
+
+.nanopc-metric-grid > div,
+.jetson-metric-grid > div {
+  border:
+    1px solid
+    rgba(77, 168, 210, 0.18) !important;
+
+  border-radius:
+    10px !important;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(9, 37, 56, 0.72),
+      rgba(4, 25, 39, 0.76)
+    ) !important;
+}
+
+.nanopc-metric-grid span,
+.jetson-metric-grid span {
+  color:
+    #8baec2 !important;
+
+  font-size:
+    10px !important;
+
+  font-weight:
+    600;
+}
+
+.nanopc-metric-grid strong,
+.jetson-metric-grid strong {
+  color:
+    #f3fbff;
+
+  font-size:
+    16px !important;
+
+  font-weight:
+    760;
+}
+
+.nanopc-status-row {
+  margin-top:
+    10px;
+
+  border-top:
+    1px solid
+    rgba(55, 151, 195, 0.18);
+
+  border-bottom:
+    none !important;
+}
+
+
+/* ============================================================
+   PROGRESS BARS
+   ============================================================ */
+
+progress,
+.metric-progress,
+.nanopc-progress,
+.jetson-progress {
+  overflow:
+    hidden;
+
+  border-radius:
+    999px !important;
+
+  background:
+    rgba(0, 0, 0, 0.35) !important;
+}
+
+progress::-webkit-progress-bar {
+  background:
+    rgba(0, 0, 0, 0.32);
+
+  border-radius:
+    999px;
+}
+
+progress::-webkit-progress-value {
+  border-radius:
+    999px;
+
+  background:
+    linear-gradient(
+      90deg,
+      #318cff,
+      #29d9ff
+    );
+}
+
+progress::-moz-progress-bar {
+  border-radius:
+    999px;
+
+  background:
+    linear-gradient(
+      90deg,
+      #318cff,
+      #29d9ff
+    );
+}
+
+
+/* ============================================================
+   CAMERA / IMAGE PANELS
+   ============================================================ */
+
+img,
+canvas {
+  image-rendering:
+    auto;
+}
+
+.realsense-card,
+.realsense-depth-card,
+.overview-camera-card,
+.overview-depth-card {
+  overflow:
+    hidden;
+}
+
+.realsense-image-wrap,
+.realsense-depth-wrap,
+.object-detection-image-wrap {
+  border:
+    1px solid
+    rgba(67, 189, 236, 0.16);
+
+  border-radius:
+    11px;
+
+  background:
+    #02090f;
+}
+
+.realsense-image,
+.realsense-depth-image,
+.object-detection-image {
+  border-radius:
+    10px;
+}
+
+
+/* ============================================================
+   SENSOR PANELS
+   ============================================================ */
+
+.imu-orientation-card,
+.lidar-scan-card,
+.microphone-array-card {
+  background:
+    linear-gradient(
+      165deg,
+      rgba(7, 29, 47, 0.96),
+      rgba(3, 16, 27, 0.96)
+    ) !important;
+}
+
+.imu-main-grid,
+.overview-perception-grid {
+  gap:
+    13px !important;
+}
+
+
+/* ============================================================
+   BATTERY
+   ============================================================ */
+
+.battery-card,
+.battery-status-card {
+  background:
+    radial-gradient(
+      circle at 28% 50%,
+      rgba(30, 218, 225, 0.07),
+      transparent 35%
+    ),
+    linear-gradient(
+      165deg,
+      rgba(6, 31, 47, 0.96),
+      rgba(3, 17, 28, 0.96)
+    ) !important;
+}
+
+
+/* ============================================================
+   TABLES / INPUTS
+   ============================================================ */
+
+input,
+select,
+textarea {
+  color:
+    var(--modern-text);
+
+  background:
+    rgba(2, 16, 27, 0.80) !important;
+
+  border:
+    1px solid
+    rgba(81, 170, 211, 0.24) !important;
+
+  border-radius:
+    8px !important;
+
+  outline:
+    none;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color:
+    rgba(32, 217, 255, 0.72) !important;
+
+  box-shadow:
+    0 0 0 3px
+    rgba(32, 217, 255, 0.07);
+}
+
+table {
+  border-collapse:
+    separate;
+
+  border-spacing:
+    0;
+}
+
+th {
+  color:
+    #8db1c5 !important;
+
+  background:
+    rgba(10, 36, 54, 0.80);
+}
+
+td {
+  border-bottom:
+    1px solid
+    rgba(63, 133, 165, 0.13) !important;
+}
+
+
+/* ============================================================
+   NORMAL BUTTONS
+   ============================================================ */
+
+.button:not(.danger),
+button.button:not(.danger) {
+  border:
+    1px solid
+    rgba(66, 173, 220, 0.28);
+
+  border-radius:
+    9px;
+
+  color:
+    #d9f4ff;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(10, 49, 72, 0.95),
+      rgba(5, 30, 46, 0.95)
+    );
+
+  transition:
+    all 150ms ease;
+}
+
+.button:not(.danger):hover {
+  border-color:
+    rgba(32, 217, 255, 0.58);
+
+  transform:
+    translateY(-1px);
+
+  box-shadow:
+    0 8px 20px
+    rgba(0, 0, 0, 0.18);
+}
+
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+
+footer {
+  min-height:
+    32px;
+
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  padding:
+    0 16px !important;
+
+  border-top:
+    1px solid
+    rgba(52, 178, 222, 0.18) !important;
+
+  color:
+    #6f91a6 !important;
+
+  background:
+    rgba(3, 14, 23, 0.90);
+
+  font-size:
+    10px !important;
+}
+
+
+/* ============================================================
+   SCROLLBARS
+   ============================================================ */
+
+* {
+  scrollbar-width:
+    thin;
+
+  scrollbar-color:
+    rgba(40, 160, 210, 0.35)
+    rgba(0, 0, 0, 0.08);
+}
+
+*::-webkit-scrollbar {
+  width:
+    8px;
+
+  height:
+    8px;
+}
+
+*::-webkit-scrollbar-track {
+  background:
+    rgba(0, 0, 0, 0.08);
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius:
+    999px;
+
+  background:
+    rgba(39, 160, 209, 0.30);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background:
+    rgba(39, 191, 232, 0.46);
+}
+
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+
+@media (
+  max-width: 1200px
+) {
+
+  .compute-platform-grid {
+    grid-template-columns:
+      1fr;
+  }
+
+}
+
+
+@media (
+  max-width: 850px
+) {
+
+  .topbar {
+    align-items:
+      flex-start;
+
+    gap:
+      14px;
+
+    flex-direction:
+      column;
+  }
+
+  .tabs {
+    overflow-x:
+      auto;
+  }
+
+}
+
+
+@media (
+  max-width: 600px
+) {
+
+  .app-shell main {
+    padding:
+      10px;
+  }
+
+  .topbar {
+    padding:
+      10px;
+  }
+
+  .header-badges {
+    gap:
+      5px;
+  }
+
+  .card,
+  .dashboard-card {
+    border-radius:
+      12px !important;
+  }
+
+}
+
+
+/* ============================================================
+   FINAL MODERN OVERVIEW
+   Uses current OverviewPage.tsx classes.
+   ============================================================ */
+
+
+/* ------------------------------------------------------------
+   OVERVIEW PAGE ROOT
+   ------------------------------------------------------------ */
+
+.operations-shell.overview-active
+.overview-four-layout {
+  display: flex !important;
+  flex-direction: column !important;
+
+  width: 100% !important;
+  max-width: none !important;
+
+  gap: 14px !important;
+
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+
+/* Every Overview row uses one consistent rhythm */
+
+.operations-shell.overview-active
+.overview-four-row {
+  display: grid !important;
+
+  width: 100% !important;
+
+  gap: 14px !important;
+
+  margin: 0 !important;
+  padding: 0 !important;
+
+  align-items: stretch !important;
+}
+
+
+/* ============================================================
+   ROW 1
+   COLOR IMAGE | DEPTH | ROBOT STATE
+   ============================================================ */
+
+.operations-shell.overview-active
+.overview-row-1 {
+  grid-template-columns:
+    minmax(0, 5fr)
+    minmax(0, 5fr)
+    minmax(250px, 2fr)
+    !important;
+
+  min-height: 324px;
+}
+
+
+/* Equal top/bottom edges */
+
+.operations-shell.overview-active
+.overview-row-1 > * {
+  height: 324px !important;
+  min-height: 324px !important;
+  max-height: 324px !important;
+
+  min-width: 0 !important;
+
+  margin: 0 !important;
+}
+
+
+/* Camera cards */
+
+.operations-shell.overview-active
+.overview-row-1
+.overview-media-card {
+  height: 100% !important;
+
+  overflow: hidden !important;
+
+  border-radius: 14px !important;
+
+  border:
+    1px solid
+    rgba(45, 177, 229, 0.30)
+    !important;
+
+  background:
+    linear-gradient(
+      155deg,
+      rgba(6, 29, 46, 0.97),
+      rgba(2, 16, 27, 0.98)
+    )
+    !important;
+
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.025)
+    !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-1
+.overview-media-image {
+  width: 100% !important;
+  height: 100% !important;
+
+  object-fit: cover !important;
+}
+
+
+/* Robot state */
+
+.operations-shell.overview-active
+.overview-row-1
+.robot-state-card {
+  height: 100% !important;
+
+  border-radius: 14px !important;
+
+  border:
+    1px solid
+    rgba(45, 177, 229, 0.30)
+    !important;
+
+  background:
+    linear-gradient(
+      160deg,
+      rgba(6, 30, 48, 0.98),
+      rgba(3, 17, 29, 0.98)
+    )
+    !important;
+}
+
+
+/* ============================================================
+   ROW 2
+   NANOPC | JETSON | BATTERY
+   Equal thirds.
+   ============================================================ */
+
+.operations-shell.overview-active
+.overview-row-2 {
+  grid-template-columns:
+    repeat(
+      3,
+      minmax(0, 1fr)
+    )
+    !important;
+
+  min-height: 218px;
+}
+
+
+.operations-shell.overview-active
+.overview-row-2
+> .overview-reused-card {
+  min-width: 0 !important;
+
+  height: 218px !important;
+  min-height: 218px !important;
+  max-height: 218px !important;
+
+  margin: 0 !important;
+}
+
+
+/* Existing named wrappers */
+
+.operations-shell.overview-active
+.overview-card-nanopc,
+
+.operations-shell.overview-active
+.overview-card-jetson,
+
+.operations-shell.overview-active
+.overview-card-battery {
+  width: 100% !important;
+
+  grid-column: auto !important;
+}
+
+
+/* All three actual cards fill the same cell */
+
+.operations-shell.overview-active
+.overview-row-2
+.nanopc-compute-card,
+
+.operations-shell.overview-active
+.overview-row-2
+.jetson-compute-card,
+
+.operations-shell.overview-active
+.overview-row-2
+.overview-bms-harmonic {
+  width: 100% !important;
+
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+
+  margin: 0 !important;
+
+  border-radius: 14px !important;
+
+  border:
+    1px solid
+    rgba(45, 177, 229, 0.27)
+    !important;
+
+  background:
+    linear-gradient(
+      160deg,
+      rgba(6, 29, 46, 0.98),
+      rgba(3, 17, 28, 0.98)
+    )
+    !important;
+
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.20)
+    !important;
+}
+
+
+/* Compute cards were previously a little taller */
+
+.operations-shell.overview-active
+.overview-row-2
+.nanopc-compute-card,
+
+.operations-shell.overview-active
+.overview-row-2
+.jetson-compute-card {
+  min-height: 0 !important;
+}
+
+
+/* ------------------------------------------------------------
+   NanoPC / Jetson resource blocks
+   ------------------------------------------------------------ */
+
+.operations-shell.overview-active
+.overview-row-2
+.nanopc-compute-body,
+
+.operations-shell.overview-active
+.overview-row-2
+.jetson-compute-body {
+  height: calc(100% - 46px) !important;
+
+  padding: 10px 12px !important;
+
+  box-sizing: border-box !important;
+}
+
+
+/* ============================================================
+   ROW 3
+   IMU | LIDAR | MICROPHONE
+   ============================================================ */
+
+.operations-shell.overview-active
+.overview-row-3 {
+  grid-template-columns:
+    minmax(0, 1.40fr)
+    minmax(0, 1.08fr)
+    minmax(280px, 0.92fr)
+    !important;
+
+  min-height: 286px;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+> .overview-reused-card {
+  min-width: 0 !important;
+
+  height: 286px !important;
+  min-height: 286px !important;
+  max-height: 286px !important;
+
+  margin: 0 !important;
+}
+
+
+/* IMU */
+
+.operations-shell.overview-active
+.overview-row-3
+.imu-card {
+  width: 100% !important;
+
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+
+  margin: 0 !important;
+
+  border-radius: 14px !important;
+}
+
+
+/* LiDAR */
+
+.operations-shell.overview-active
+.overview-row-3
+.lidar-card {
+  width: 100% !important;
+
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+
+  margin: 0 !important;
+
+  border-radius: 14px !important;
+}
+
+
+/* XVF3800 */
+
+.operations-shell.overview-active
+.overview-row-3
+.overview-xvf {
+  min-width: 0 !important;
+}
+
+
+.operations-shell.overview-active
+.overview-row-3
+.overview-xvf
+> * {
+  width: 100% !important;
+
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+
+  margin: 0 !important;
+
+  border-radius: 14px !important;
+}
+
+
+/* ============================================================
+   UNIFIED CARD SURFACE
+   ============================================================ */
+
+.operations-shell.overview-active
+.overview-row-2
+.dashboard-card,
+
+.operations-shell.overview-active
+.overview-row-3
+.dashboard-card {
+  overflow: hidden !important;
+
+  border:
+    1px solid
+    rgba(48, 181, 230, 0.27)
+    !important;
+
+  background:
+    linear-gradient(
+      155deg,
+      rgba(7, 30, 47, 0.97),
+      rgba(3, 18, 29, 0.98)
+    )
+    !important;
+
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.02)
+    !important;
+}
+
+
+/* ============================================================
+   CARD HEADER CONSISTENCY
+   ============================================================ */
+
+.operations-shell.overview-active
+.nanopc-compute-header,
+
+.operations-shell.overview-active
+.jetson-compute-header,
+
+.operations-shell.overview-active
+.imu-card-header,
+
+.operations-shell.overview-active
+.lidar-card-header,
+
+.operations-shell.overview-active
+.microphone-card-header,
+
+.operations-shell.overview-active
+.overview-v3-header,
+
+.operations-shell.overview-active
+.robot-state-header {
+  min-height: 44px !important;
+
+  padding:
+    9px 12px !important;
+
+  margin: 0 !important;
+
+  border-bottom:
+    1px solid
+    rgba(55, 158, 198, 0.15)
+    !important;
+
+  box-sizing:
+    border-box !important;
+}
+
+
+/* ============================================================
+   LESS EMPTY SPACE
+   ============================================================ */
+
+.operations-shell.overview-active
+.ops-content {
+  padding:
+    14px 16px 16px !important;
+}
+
+
+.operations-shell.overview-active
+.overview-four-layout {
+  align-content:
+    start !important;
+}
+
+
+/* ============================================================
+   MODERN HOVER — VERY SUBTLE
+   ============================================================ */
+
+.operations-shell.overview-active
+.overview-four-row
+> * {
+  transition:
+    transform 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+
+.operations-shell.overview-active
+.overview-four-row
+> *:hover {
+  transform:
+    translateY(-1px);
+}
+
+
+/* ============================================================
+   RESPONSIVE — LARGE LAPTOP
+   ============================================================ */
+
+@media (
+  max-width: 1400px
+) {
+
+  .operations-shell.overview-active
+  .overview-row-1 {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 1fr)
+      230px
+      !important;
+  }
+
+
+  .operations-shell.overview-active
+  .overview-row-3 {
+    grid-template-columns:
+      minmax(0, 1.35fr)
+      minmax(0, 1fr)
+      minmax(250px, 0.9fr)
+      !important;
+  }
+
+}
+
+
+/* ============================================================
+   RESPONSIVE — TABLET
+   ============================================================ */
+
+@media (
+  max-width: 1050px
+) {
+
+  .operations-shell.overview-active
+  .overview-row-1,
+
+  .operations-shell.overview-active
+  .overview-row-2,
+
+  .operations-shell.overview-active
+  .overview-row-3 {
+    grid-template-columns:
+      repeat(
+        2,
+        minmax(0, 1fr)
+      )
+      !important;
+  }
+
+
+  .operations-shell.overview-active
+  .overview-row-1
+  > *,
+
+  .operations-shell.overview-active
+  .overview-row-2
+  > .overview-reused-card,
+
+  .operations-shell.overview-active
+  .overview-row-3
+  > .overview-reused-card {
+    height:
+      auto !important;
+
+    min-height:
+      240px !important;
+
+    max-height:
+      none !important;
+  }
+
+}
+
+
+/* ============================================================
+   RESPONSIVE — MOBILE
+   ============================================================ */
+
+@media (
+  max-width: 680px
+) {
+
+  .operations-shell.overview-active
+  .overview-row-1,
+
+  .operations-shell.overview-active
+  .overview-row-2,
+
+  .operations-shell.overview-active
+  .overview-row-3 {
+    grid-template-columns:
+      1fr !important;
+  }
+
+}
