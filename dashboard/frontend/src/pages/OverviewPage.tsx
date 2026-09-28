@@ -8,7 +8,6 @@ import { BatteryOverviewCard, } from "../components/overview/BatteryOverviewCard
 
 import { RobotStateOverviewCard } from "../components/overview/RobotStateOverviewCard";
 
-import { DistributedHealthCard, } from "../components/DistributedHealthCard";
 
 import { NanoPcStatusCard, } from "../components/NanoPcStatusCard";
 
@@ -39,9 +38,7 @@ export function OverviewPage({ t,
 
       {/* ROW 2 */}
       <div className="overview-four-row overview-row-2">
-        <div className="overview-reused-card overview-card-distributed">
-          <DistributedHealthCard />
-        </div>
+
 
         <div className="overview-reused-card overview-card-nanopc">
           <NanoPcStatusCard />

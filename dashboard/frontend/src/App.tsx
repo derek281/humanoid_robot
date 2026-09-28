@@ -14,7 +14,6 @@ import { RealSenseDepthCard } from "./components/RealSenseDepthCard";
 import { MicrophoneArrayCard } from "./components/MicrophoneArrayCard";
 import { NanoPcComputeCard } from "./components/NanoPcComputeCard";
 import { JetsonComputeCard } from "./components/JetsonComputeCard";
-import { DistributedHealthCard } from "./components/DistributedHealthCard";
 import { FaultHistoryPanel, CommandHistoryPanel, RuntimeConfigPanel, BackendConnectionPanel } from "./components/OperationsPanels";
 
 import { OverviewPerceptionPanel } from "./components/OverviewPerceptionPanel";
@@ -445,7 +444,6 @@ export default function App(){
                     <NanoPcComputeCard />
                     <JetsonComputeCard />
                   </div>
-                  <DistributedHealthCard />
                   <Ros />
                 </div>
               </details>

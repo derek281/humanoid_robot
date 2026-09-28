@@ -312,7 +312,7 @@ export function NanoPcStatusCard() {
 
           {
             online
-              ? "VIRTUAL ONLINE"
+              ? "ONLINE"
               : "VIRTUAL OFFLINE"
           }
         </span>

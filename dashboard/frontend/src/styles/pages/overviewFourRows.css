@@ -89,7 +89,6 @@
 
 .overview-row-2 {
   grid-template-columns:
-    minmax(0, 1.5fr)
     minmax(0, 1fr)
     minmax(0, 1fr)
     minmax(0, 1fr);
@@ -7940,27 +7939,6 @@ svg {
   align-items: stretch;
 }
 
-.overview-premium-final .overview-card-distributed {
-  border-color:
-    rgba(70, 188, 241, 0.37) !important;
-
-  background-image:
-    linear-gradient(
-      180deg,
-      rgba(255,255,255,0.02),
-      transparent 18%
-    ),
-    radial-gradient(
-      ellipse at 24% -16%,
-      rgba(var(--ov-cyan), 0.12),
-      transparent 57%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(8, 31, 49, 0.95),
-      rgba(4, 16, 28, 0.995)
-    ) !important;
-}
 
 .overview-premium-final .overview-card-nanopc {
   border-color:
@@ -8018,9 +7996,7 @@ svg {
     0 0 29px rgba(var(--ov-green), 0.085);
 }
 
-.overview-premium-final .overview-card-distributed [class*="metric"],
-.overview-premium-final .overview-card-distributed [class*="stat"],
-.overview-premium-final .overview-card-distributed [class*="tile"],
+
 .overview-premium-final .overview-card-nanopc [class*="metric"],
 .overview-premium-final .overview-card-nanopc [class*="stat"],
 .overview-premium-final .overview-card-jetson [class*="metric"],

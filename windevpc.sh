@@ -52,6 +52,9 @@ BACKEND="$DASHBOARD/backend"
 RUNTIME="$DASHBOARD/runtime"
 LOG_DIR="$DASHBOARD/logs"
 
+FASTAPI_PGID_FILE="$RUNTIME/fastapi_dashboard.pgid"
+FASTAPI_LOG="$LOG_DIR/fastapi_dashboard.log"
+
 mkdir -p "$RUNTIME"
 mkdir -p "$LOG_DIR"
 
@@ -304,15 +307,7 @@ setsid ros2 run \
 echo "        starter PID=$!"
 
 
-echo "[START] FastAPI + React Dashboard"
-
-
-FASTAPI_PGID_FILE="$RUNTIME/windevpc_dashboard.pgid"
-FASTAPI_LOG="$LOG_DIR/windevpc_dashboard.log"
-
-rm -f "$FASTAPI_PGID_FILE"
-
-
+echo
 # ============================================================
 # SELECT BACKEND PYTHON
 #
