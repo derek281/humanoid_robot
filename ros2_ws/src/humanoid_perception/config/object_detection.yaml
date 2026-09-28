@@ -15,7 +15,7 @@ object_detection_node:
     # --------------------------------------------------------
     # YOLO inference
     # --------------------------------------------------------
-    confidence_threshold: 0.50
+    confidence_threshold: 0.60
     image_size: 640
     process_every_n_frames: 1
 
