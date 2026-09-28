@@ -231,3 +231,29 @@ echo " Layer 03     : input_profile:=mujoco"
 echo " Startup only."
 echo " Use nanopc_cleanup.sh for shutdown."
 echo "============================================================"
+
+# ============================================================
+# NANOPC COMPUTE MONITOR
+# ============================================================
+
+echo
+echo "===== NANOPC COMPUTE MONITOR ====="
+
+rm -f \
+  /tmp/humanoid_nanopc_compute_monitor.pgid
+
+setsid ros2 launch \
+  humanoid_compute \
+  nanopc_t6_compute.launch.py \
+  > /tmp/humanoid_nanopc_compute_monitor.log \
+  2>&1 &
+
+NANOPC_COMPUTE_PGID=$!
+
+printf '%s\n' \
+  "$NANOPC_COMPUTE_PGID" \
+  > /tmp/humanoid_nanopc_compute_monitor.pgid
+
+echo "NanoPC compute monitor PGID=$NANOPC_COMPUTE_PGID"
+echo "NanoPC compute topic=/humanoid/compute/nanopc"
+

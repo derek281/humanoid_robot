@@ -270,7 +270,7 @@ export function NanoPcComputeCard() {
           {
             data
               ?
-              "VIRTUAL ONLINE"
+              "ONLINE"
               :
               "OFFLINE"
           }

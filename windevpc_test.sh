@@ -566,3 +566,124 @@ echo "This test script started NO runtime nodes."
 echo "This test script stopped NO runtime nodes."
 echo "============================================================"
 
+
+# BEGIN WINDEVPC DDS CONNECTIVITY TEST
+# ============================================================
+# ROS 2 DDS CONNECTIVITY TEST
+# ============================================================
+
+echo
+echo "============================================================"
+echo " ROS 2 DDS CONNECTIVITY TEST"
+echo "============================================================"
+
+source /opt/ros/humble/setup.bash
+source /home/member1/robot_project/humanoid_robot/ros2_ws/install/setup.bash
+
+export ROS_DOMAIN_ID=20
+export ROS_LOCALHOST_ONLY=0
+
+echo
+echo "===== DDS ENVIRONMENT ====="
+
+echo "ROS_DOMAIN_ID=$ROS_DOMAIN_ID"
+echo "ROS_LOCALHOST_ONLY=$ROS_LOCALHOST_ONLY"
+echo "RMW_IMPLEMENTATION=${RMW_IMPLEMENTATION:-DEFAULT}"
+
+
+echo
+echo "===== NANOPC DDS VISIBILITY ====="
+
+NANOPC_PUBLISHERS="$(
+    ros2 topic info \
+      /humanoid/compute/nanopc \
+      2>/dev/null \
+      | awk '/Publisher count:/ {print $3}'
+)"
+
+if [ "${NANOPC_PUBLISHERS:-0}" -gt 0 ] 2>/dev/null
+then
+    echo "[PASS] NanoPC DDS publisher visible"
+    echo "publisher_count=$NANOPC_PUBLISHERS"
+
+    timeout 3 ros2 topic echo \
+      /humanoid/compute/nanopc \
+      --once \
+      || true
+else
+    echo "[INFO] NanoPC DDS publisher not visible"
+    echo "publisher_count=${NANOPC_PUBLISHERS:-0}"
+fi
+
+
+echo
+echo "===== JETSON DDS VISIBILITY ====="
+
+JETSON_PUBLISHERS="$(
+    ros2 topic info \
+      /humanoid/compute/jetson \
+      2>/dev/null \
+      | awk '/Publisher count:/ {print $3}'
+)"
+
+if [ "${JETSON_PUBLISHERS:-0}" -gt 0 ] 2>/dev/null
+then
+    echo "[PASS] Jetson DDS publisher visible"
+    echo "publisher_count=$JETSON_PUBLISHERS"
+
+    timeout 3 ros2 topic echo \
+      /humanoid/compute/jetson \
+      --once \
+      || true
+else
+    echo "[INFO] Jetson DDS publisher not visible"
+    echo "publisher_count=${JETSON_PUBLISHERS:-0}"
+fi
+
+
+echo
+echo "===== ROS GRAPH ====="
+
+echo
+echo "--- compute nodes ---"
+
+ros2 node list \
+  | grep -E \
+  '/nanopc_compute_monitor|/jetson_compute_monitor' \
+  || true
+
+echo
+echo "--- compute topics ---"
+
+ros2 topic list -t \
+  | grep -E \
+  '/humanoid/compute/nanopc|/humanoid/compute/jetson' \
+  || true
+
+
+echo
+echo "===== DDS RESULT ====="
+
+if [ "${NANOPC_PUBLISHERS:-0}" -gt 0 ] 2>/dev/null && \
+   [ "${JETSON_PUBLISHERS:-0}" -gt 0 ] 2>/dev/null
+then
+    echo "DDS_STATUS=BOTH_DEVICES_VISIBLE"
+
+elif [ "${NANOPC_PUBLISHERS:-0}" -gt 0 ] 2>/dev/null
+then
+    echo "DDS_STATUS=NANOPC_ONLY"
+
+elif [ "${JETSON_PUBLISHERS:-0}" -gt 0 ] 2>/dev/null
+then
+    echo "DDS_STATUS=JETSON_ONLY"
+
+else
+    echo "DDS_STATUS=NO_REMOTE_COMPUTE_VISIBLE"
+fi
+
+
+echo
+echo "============================================================"
+echo " DDS CONNECTIVITY TEST COMPLETE"
+echo "============================================================"
+# END WINDEVPC DDS CONNECTIVITY TEST

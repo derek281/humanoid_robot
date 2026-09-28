@@ -1,5 +1,83 @@
 #!/bin/bash
 
+
+# ============================================================
+# NANOPC COMPUTE MONITOR CLEANUP
+# ============================================================
+
+echo
+echo "===== NANOPC COMPUTE MONITOR CLEANUP ====="
+
+NANOPC_COMPUTE_PGID_FILE="/tmp/humanoid_nanopc_compute_monitor.pgid"
+
+if [ -f "$NANOPC_COMPUTE_PGID_FILE" ]
+then
+    NANOPC_COMPUTE_PGID="$(
+        cat \
+          "$NANOPC_COMPUTE_PGID_FILE" \
+          2>/dev/null
+    )"
+
+    case "$NANOPC_COMPUTE_PGID" in
+        ''|*[!0-9]*)
+            echo "NanoPC compute PGID file invalid"
+            ;;
+
+        *)
+            if kill -0 \
+              -- "-$NANOPC_COMPUTE_PGID" \
+              2>/dev/null
+            then
+                echo \
+                  "Stopping NanoPC compute process group PGID=$NANOPC_COMPUTE_PGID"
+
+                kill -TERM \
+                  -- "-$NANOPC_COMPUTE_PGID" \
+                  2>/dev/null \
+                  || true
+
+                for ATTEMPT in 1 2 3 4 5
+                do
+                    if ! kill -0 \
+                      -- "-$NANOPC_COMPUTE_PGID" \
+                      2>/dev/null
+                    then
+                        break
+                    fi
+
+                    sleep 1
+                done
+
+                if kill -0 \
+                  -- "-$NANOPC_COMPUTE_PGID" \
+                  2>/dev/null
+                then
+                    echo \
+                      "Force stopping NanoPC compute PGID=$NANOPC_COMPUTE_PGID"
+
+                    kill -KILL \
+                      -- "-$NANOPC_COMPUTE_PGID" \
+                      2>/dev/null \
+                      || true
+                fi
+            else
+                echo \
+                  "NanoPC compute process group already stopped"
+            fi
+            ;;
+    esac
+
+    rm -f \
+      "$NANOPC_COMPUTE_PGID_FILE"
+else
+    echo "NanoPC compute PGID file not present"
+fi
+
+rm -f \
+  /tmp/humanoid_nanopc_compute_monitor.log
+
+
+
 # ============================================================
 # NanoPC T6 runtime cleanup
 #
