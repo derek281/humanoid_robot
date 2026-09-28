@@ -152,12 +152,7 @@ export default function App(){
 
           <div className="ops-network-chip">
             <span className="ops-network-icon">⠿</span>
-            <div><strong>ROS 2</strong><small>Humble</small></div>
-          </div>
-
-          <div className="ops-network-chip">
-            <span className="ops-network-icon">≋</span>
-            <div><strong>DDS</strong><small>Robot network</small></div>
+            <div><strong>ROS 2</strong><small>Humble · Domain 20</small></div>
           </div>
 
           <div className="ops-network-chip">
@@ -460,7 +455,6 @@ export default function App(){
         </div>
         <div className="ops-footer-spacer" />
         <div>ROS 2</div>
-        <div><span className="ops-footer-dot is-good" /> DDS</div>
         <div>23 command joints</div>
         <div>Humanoid Dashboard</div>
       </footer>
