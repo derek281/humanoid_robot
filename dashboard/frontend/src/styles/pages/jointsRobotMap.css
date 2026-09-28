@@ -1,508 +1,667 @@
-/*
- * JOINTS PASS 07
- *
- * Layout goals:
- *   - no joint card overlaps another joint card
- *   - larger text
- *   - dedicated left/right fixed row rails
- *   - centered robot image
- *   - SVG leader lines connect cards to physical joints
- */
-
 .joints-visual-page {
   width: 100%;
   min-width: 0;
-
-  height:
-    calc(
-      100vh
-      -
-      104px
-    );
-
-  min-height: 780px;
-
-  overflow: hidden;
 }
 
 
-.joint-map-v2-shell {
-  width: 100%;
-  height: 100%;
+.joint-map-shell {
+  --joint-gold: #f4c84b;
+  --joint-gold-bright: #ffd866;
+  --joint-blue: #48b8ff;
+  --joint-line: rgba(244, 200, 75, 0.82);
+  --joint-border: rgba(84, 166, 216, 0.24);
+  --joint-border-soft: rgba(84, 166, 216, 0.13);
+  --joint-panel: rgba(3, 18, 30, 0.93);
+  --joint-panel-soft: rgba(4, 23, 38, 0.78);
+  --joint-text: #dcecf6;
+  --joint-muted: #738da0;
 
-  overflow: hidden;
+  width: 100%;
+  min-width: 0;
 
   border:
     1px solid
-    rgba(
-      66,
-      145,
-      197,
-      0.16
-    );
+    rgba(64, 148, 204, 0.24);
 
-  border-radius: var(--ui-radius-12px);
+  border-radius: 14px;
 
   background:
     radial-gradient(
-      circle at 50% 45%,
-      rgba(
-        17,
-        53,
-        77,
-        0.16
-      ),
-      transparent 48%
+      circle at 19% 44%,
+      rgba(20, 96, 140, 0.14),
+      transparent 30%
     ),
     linear-gradient(
       180deg,
-      rgba(
-        3,
-        14,
-        24,
-        0.985
-      ),
-      rgba(
-        2,
-        8,
-        14,
-        0.995
-      )
+      rgba(3, 17, 29, 0.98),
+      rgba(1, 12, 21, 0.99)
     );
-}
 
-
-.joint-map-v2-stage {
-  position: relative;
-
-  width: 100%;
-  height: 100%;
-
-  min-width: 1160px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,0.012),
+    0 18px 45px rgba(0,0,0,0.24);
 
   overflow: hidden;
 }
 
 
-/*
- * Leave a clean top telemetry row for the three center joints.
- * The robot begins below it.
- */
-.joint-map-v2-robot {
-  position: absolute;
+.joint-map-header {
+  height: 58px;
 
-  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 
-  left: 50%;
-  top: 9%;
+  padding:
+    0 18px 0 20px;
 
-  width: auto;
-  height: 89%;
+  border-bottom:
+    1px solid
+    rgba(72, 184, 255, 0.18);
 
-  transform:
-    translateX(
-      -50%
+  background:
+    linear-gradient(
+      90deg,
+      rgba(7, 34, 52, 0.78),
+      rgba(3, 18, 30, 0.38)
     );
-
-  object-fit: contain;
-
-  pointer-events: none;
-  user-select: none;
-
-  filter:
-    saturate(0.98)
-    contrast(1.025);
 }
 
 
-/* =========================================================
-   SIDE RAILS
-   ========================================================= */
+.joint-map-header h2 {
+  margin: 2px 0 0;
 
-.joint-side-rail {
+  color: #edf8ff;
+
+  font-size: 18px;
+  font-weight: 760;
+  letter-spacing: 0.02em;
+}
+
+
+.joint-map-kicker {
+  color: #4cbcff;
+
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 700;
+
+  letter-spacing: 0.18em;
+}
+
+
+.joint-map-system-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  min-width: 86px;
+
+  padding: 5px 9px;
+
+  border:
+    1px solid
+    rgba(255,255,255,0.10);
+
+  border-radius: 999px;
+
+  color: #8ba1b0;
+
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 760;
+
+  letter-spacing: 0.08em;
+}
+
+
+.joint-map-system-state span {
+  width: 7px;
+  height: 7px;
+
+  border-radius: 50%;
+}
+
+
+.joint-map-system-state.online {
+  color: #8de7bb;
+
+  border-color:
+    rgba(66, 220, 149, 0.34);
+
+  background:
+    rgba(16, 108, 70, 0.13);
+}
+
+
+.joint-map-system-state.online span {
+  background: #4ce39a;
+
+  box-shadow:
+    0 0 8px
+    rgba(76, 227, 154, 0.8);
+}
+
+
+.joint-map-system-state.offline span {
+  background: #7e8d97;
+}
+
+
+.joint-map-layout {
+  position: relative;
+
+  display: grid;
+
+  grid-template-columns:
+    minmax(330px, 40%)
+    minmax(640px, 60%);
+
+  width: 100%;
+  height: 822px;
+
+  min-width: 0;
+
+  overflow: hidden;
+}
+
+
+.joint-map-robot-pane {
+  position: relative;
+  z-index: 2;
+
+  min-width: 0;
+  height: 100%;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  overflow: hidden;
+
+  border-right:
+    1px solid
+    rgba(72, 184, 255, 0.10);
+
+  background:
+    radial-gradient(
+      circle at center 45%,
+      rgba(31, 105, 142, 0.11),
+      transparent 48%
+    );
+}
+
+
+.joint-map-robot-pane::before {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+
+  opacity: 0.34;
+
+  pointer-events: none;
+
+  background-image:
+    linear-gradient(
+      rgba(68, 153, 205, 0.055) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(68, 153, 205, 0.04) 1px,
+      transparent 1px
+    );
+
+  background-size:
+    42px 42px;
+}
+
+
+.joint-map-robot-hud {
   position: absolute;
 
+  width: 92%;
+  aspect-ratio: 1;
+
+  left: 4%;
+  top: 12%;
+
+  pointer-events: none;
+}
+
+
+.joint-map-ring {
+  position: absolute;
+
+  border:
+    1px dashed
+    rgba(46, 162, 222, 0.16);
+
+  border-radius: 50%;
+}
+
+
+.joint-map-ring.ring-one {
+  inset: 8%;
+}
+
+
+.joint-map-ring.ring-two {
+  inset: 19%;
+
+  border-color:
+    rgba(244, 200, 75, 0.10);
+}
+
+
+.joint-map-ring.ring-three {
+  inset: 31%;
+
+  border-color:
+    rgba(46, 162, 222, 0.10);
+}
+
+
+.joint-map-robot-image {
+  position: relative;
+  z-index: 3;
+
+  display: block;
+
+  width: auto;
+  height: 94%;
+
+  max-width: 92%;
+
+  object-fit: contain;
+
+  filter:
+    drop-shadow(
+      0 20px 24px
+      rgba(0,0,0,0.34)
+    );
+}
+
+
+.joint-map-robot-caption {
+  position: absolute;
   z-index: 4;
 
-  top: 10%;
-  bottom: 2%;
+  left: 20px;
+  bottom: 16px;
 
-  width: 27.2%;
+  display: inline-grid;
+
+  grid-template-columns:
+    auto auto 1px auto auto;
+
+  gap: 7px;
+
+  align-items: baseline;
+
+  padding:
+    7px 10px;
+
+  border:
+    1px solid
+    rgba(72, 184, 255, 0.13);
+
+  border-radius: 8px;
+
+  background:
+    rgba(2, 15, 25, 0.76);
+
+  backdrop-filter:
+    blur(5px);
+
+  color: #718c9d;
+
+  font-size: 9px;
+
+  letter-spacing: 0.035em;
+}
+
+
+.joint-map-robot-caption strong {
+  color: #dceefa;
+
+  font-size: 13px;
+}
+
+
+.joint-map-robot-caption i {
+  height: 13px;
+
+  background:
+    rgba(72, 184, 255, 0.16);
+}
+
+
+.joint-map-table-pane {
+  position: relative;
+  z-index: 4;
+
+  min-width: 0;
+
+  height: 100%;
+
+  background:
+    rgba(2, 15, 25, 0.58);
+}
+
+
+.joint-map-table-head {
+  height: 44px;
+
+  display: grid;
+
+  grid-template-columns:
+    minmax(190px, 1.8fr)
+    minmax(72px, 0.85fr)
+    minmax(78px, 0.9fr)
+    minmax(72px, 0.75fr)
+    minmax(72px, 0.75fr)
+    minmax(78px, 0.8fr)
+    minmax(82px, 0.85fr);
+
+  align-items: center;
+
+  border-bottom:
+    1px solid
+    rgba(72, 184, 255, 0.23);
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(8, 39, 60, 0.92),
+      rgba(4, 27, 44, 0.85)
+    );
+
+  color: #b8d8eb;
+
+  font-size: 10px;
+  font-weight: 760;
+
+  letter-spacing: 0.055em;
+}
+
+
+.joint-map-table-head > div {
+  height: 100%;
+
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  padding: 0 10px;
+
+  border-right:
+    1px solid
+    rgba(72, 184, 255, 0.10);
+}
+
+
+.joint-map-table-head > div:not(:first-child) {
+  justify-content: flex-end;
+}
+
+
+.joint-map-table-head small {
+  color: #507b97;
+
+  font-size: 8px;
+  font-weight: 650;
+}
+
+
+.joint-map-table-body {
+  height: calc(100% - 44px);
 
   display: grid;
 
   grid-template-rows:
-    repeat(
-      11,
-      minmax(
-        0,
-        1fr
-      )
-    );
-
-  gap: var(--ui-space-5px);
-
-  pointer-events: none;
+    repeat(25, minmax(0, 1fr));
 }
 
 
-.joint-side-rail.is-left {
-  left: 1.5%;
-}
+.joint-map-row {
+  position: relative;
 
-
-.joint-side-rail.is-right {
-  right: 1.5%;
-}
-
-
-.joint-rail-card {
-  width: 100%;
-  min-width: 0;
   min-height: 0;
 
-  overflow: hidden;
-
-  padding:
-    6px
-    9px;
-
-  border:
-    1px solid
-    rgba(
-      83,
-      157,
-      207,
-      0.23
-    );
-
-  border-radius: var(--ui-radius-8px);
-
-  background:
-    rgba(
-      4,
-      16,
-      27,
-      0.95
-    );
-
-  box-shadow:
-    0 3px 12px
-    rgba(
-      0,
-      0,
-      0,
-      0.22
-    );
-
-  backdrop-filter:
-    blur(6px);
-
-  -webkit-backdrop-filter:
-    blur(6px);
-
-  font-variant-numeric:
-    tabular-nums;
-
-  pointer-events: auto;
-}
-
-
-.joint-rail-card.is-left {
-  border-left:
-    3px solid
-    rgba(
-      71,
-      179,
-      235,
-      0.72
-    );
-}
-
-
-.joint-rail-card.is-right {
-  border-right:
-    3px solid
-    rgba(
-      77,
-      209,
-      143,
-      0.72
-    );
-}
-
-
-/* =========================================================
-   CENTER RAIL
-   ========================================================= */
-
-.joint-center-rail {
-  position: absolute;
-
-  z-index: 5;
-
-  inset:
-    0 0 auto 0;
-
-  height: 8.4%;
-
-  pointer-events: none;
-}
-
-/*
-.joint-center-card {
-  position: absolute;
-
-  top: 0.7%;
-
-  width: 25%;
-
-  height:
-    calc(
-      100%
-      -
-      6px
-    );
-
-  overflow: hidden;
-
-  padding:
-    6px
-    8px;
-
-  border:
-    1px solid
-    rgba(
-      206,
-      89,
-      190,
-      0.32
-    );
-
-  border-top:
-    2px solid
-    rgba(
-      220,
-      95,
-      197,
-      0.68
-    );
-
-  border-radius: var(--ui-radius-8px);
-
-  background:
-    rgba(
-      5,
-      16,
-      27,
-      0.96
-    );
-
-  box-shadow:
-    0 3px 12px
-    rgba(
-      0,
-      0,
-      0,
-      0.24
-    );
-
-  font-variant-numeric:
-    tabular-nums;
-
-  pointer-events: auto;
-}
-*/
-
-/* =========================================================
-   HEADER
-   ========================================================= */
-
-.joint-rail-header {
-  display: flex;
-  align-items: center;
-
-  min-width: 0;
-
-  gap: var(--ui-space-6px);
-
-  margin-bottom: 4px;
-}
-
-
-.joint-rail-title {
-  min-width: 0;
-
-  overflow: hidden;
-
-  color:
-    #edf6fb;
-
-  font-size: 13px;
-  font-weight: 820;
-
-  line-height: 1.08;
-
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-
-.joint-rail-status {
-  margin-left: auto;
-
-  flex: 0 0 auto;
-
-  padding:
-    2px
-    5px;
-
-  border-radius: var(--ui-radius-999px);
-
-  font-size: 9px;
-  font-weight: 850;
-
-  line-height: 1.1;
-
-  letter-spacing:
-    0.045em;
-}
-
-
-.joint-rail-status.is-online {
-  color:
-    #71e3a8;
-
-  border:
-    1px solid
-    rgba(
-      91,
-      216,
-      151,
-      0.28
-    );
-
-  background:
-    rgba(
-      39,
-      133,
-      84,
-      0.13
-    );
-}
-
-
-.joint-rail-status.is-offline {
-  color:
-    #e1b45e;
-
-  border:
-    1px solid
-    rgba(
-      218,
-      168,
-      72,
-      0.30
-    );
-
-  background:
-    rgba(
-      128,
-      89,
-      29,
-      0.14
-    );
-}
-
-
-.joint-rail-state-only {
-  flex: 0 0 auto;
-
-  color:
-    #c098e8;
-
-  font-size: 8px;
-  font-weight: 820;
-
-  letter-spacing:
-    0.04em;
-}
-
-
-/* =========================================================
-   VALUES
-   ========================================================= */
-
-.joint-rail-values {
   display: grid;
 
   grid-template-columns:
-    repeat(
-      3,
-      minmax(
-        0,
-        1fr
-      )
-    );
+    minmax(190px, 1.8fr)
+    minmax(72px, 0.85fr)
+    minmax(78px, 0.9fr)
+    minmax(72px, 0.75fr)
+    minmax(72px, 0.75fr)
+    minmax(78px, 0.8fr)
+    minmax(82px, 0.85fr);
 
-  gap:
-    3px
-    8px;
+  align-items: center;
+
+  border-bottom:
+    1px solid
+    rgba(75, 141, 178, 0.105);
+
+  color: var(--joint-text);
+
+  background:
+    rgba(4, 21, 34, 0.36);
+
+  transition:
+    background 120ms ease,
+    box-shadow 120ms ease;
 }
 
 
-.joint-rail-values > span {
+.joint-map-row:nth-child(odd) {
+  background:
+    rgba(7, 29, 46, 0.31);
+}
+
+
+.joint-map-row:hover {
+  background:
+    rgba(22, 65, 90, 0.42);
+
+  box-shadow:
+    inset 3px 0 0
+    rgba(244, 200, 75, 0.72);
+}
+
+
+.joint-map-row > div {
+  height: 100%;
+
   min-width: 0;
 
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
 
-  gap: var(--ui-space-4px);
+  padding:
+    0 10px;
+
+  border-right:
+    1px solid
+    rgba(72, 184, 255, 0.055);
 }
 
 
-.joint-rail-values b {
-  color:
-    #708c9e;
+.joint-map-name {
+  position: relative;
 
-  font-size: 9px;
-  font-weight: 740;
-
-  line-height: 1.05;
+  gap: 7px;
 }
 
 
-.joint-rail-values strong {
-  color:
-    #dceaf2;
+.joint-map-name strong {
+  min-width: 0;
 
-  font-size: 10.5px;
-  font-weight: 780;
-
-  line-height: 1.05;
-
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+
+  color: #e5f2fa;
+
+  font-size: 11px;
+  font-weight: 690;
 }
 
 
-.joint-rail-card.is-offline
-.joint-rail-values strong,
-.joint-center-card.is-offline
-.joint-rail-values strong {
-  color:
-    #748994;
+.joint-map-name em {
+  padding:
+    2px 5px;
+
+  border:
+    1px solid
+    rgba(186, 124, 239, 0.34);
+
+  border-radius: 999px;
+
+  color: #d0a3f5;
+
+  background:
+    rgba(106, 52, 146, 0.12);
+
+  font-size: 7px;
+  font-style: normal;
+  font-weight: 800;
+
+  letter-spacing: 0.07em;
 }
 
 
-/* =========================================================
-   LEADER LINES
-   ========================================================= */
+.joint-map-row-origin {
+  width: 5px;
+  height: 5px;
 
-.joint-map-v2-lines {
+  flex: 0 0 auto;
+
+  margin-left: -13px;
+
+  border-radius: 50%;
+
+  background:
+    var(--joint-gold);
+
+  box-shadow:
+    0 0 7px
+    rgba(244, 200, 75, 0.75);
+}
+
+
+.joint-map-value {
+  justify-content: flex-end;
+
+  color: #d1e4ef;
+
+  font-family:
+    "Roboto Mono",
+    "SFMono-Regular",
+    Consolas,
+    monospace;
+
+  font-size: 10px;
+  font-variant-numeric:
+    tabular-nums;
+}
+
+
+.joint-map-status-cell {
+  justify-content: flex-end;
+}
+
+
+.joint-map-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 52px;
+
+  padding:
+    3px 7px;
+
+  border-radius: 999px;
+
+  font-size: 8px;
+  line-height: 1;
+  font-weight: 820;
+
+  letter-spacing: 0.055em;
+}
+
+
+.joint-map-status.live {
+  color: #77e7b2;
+
+  border:
+    1px solid
+    rgba(67, 220, 147, 0.38);
+
+  background:
+    rgba(24, 120, 78, 0.13);
+}
+
+
+.joint-map-status.state {
+  color: #d1a5f8;
+
+  border:
+    1px solid
+    rgba(187, 126, 244, 0.38);
+
+  background:
+    rgba(111, 57, 155, 0.14);
+}
+
+
+.joint-map-status.stale {
+  color: #ffd763;
+
+  border:
+    1px solid
+    rgba(244, 200, 75, 0.48);
+
+  background:
+    rgba(132, 94, 15, 0.16);
+}
+
+
+.joint-map-status.offline {
+  color: #8da1ae;
+
+  border:
+    1px solid
+    rgba(129, 150, 163, 0.28);
+
+  background:
+    rgba(79, 96, 108, 0.12);
+}
+
+
+.joint-map-row.stale {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(118, 78, 8, 0.10),
+      rgba(4, 21, 34, 0.30)
+    );
+}
+
+
+.joint-map-row.offline {
+  opacity: 0.70;
+}
+
+
+.joint-map-connectors {
   position: absolute;
-
-  z-index: 2;
+  z-index: 3;
 
   inset: 0;
 
@@ -515,440 +674,566 @@
 }
 
 
-.joint-map-v2-line {
+.joint-map-line {
   fill: none;
 
-  stroke-width: 0.18;
-
-  vector-effect:
-    non-scaling-stroke;
-
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-
-.joint-map-v2-line.is-left {
   stroke:
-    rgba(
-      67,
-      172,
-      229,
-      0.62
-    );
-}
+    rgba(244, 200, 75, 0.72);
 
-
-.joint-map-v2-line.is-right {
-  stroke:
-    rgba(
-      74,
-      203,
-      139,
-      0.62
-    );
-}
-
-
-.joint-map-v2-line.is-center {
-  stroke:
-    rgba(
-      218,
-      91,
-      195,
-      0.62
-    );
-}
-
-
-.joint-map-v2-anchor {
-  fill:
-    rgba(
-      3,
-      13,
-      21,
-      0.96
-    );
-
-  stroke-width: 0.18;
+  stroke-width: 1.05;
 
   vector-effect:
     non-scaling-stroke;
 }
 
 
-.joint-map-v2-anchor.is-left {
+.joint-map-anchor {
+  fill: #ffc944;
+
   stroke:
-    #58bdeb;
+    rgba(255, 229, 137, 0.75);
+
+  stroke-width: 0.9;
+
+  vector-effect:
+    non-scaling-stroke;
 }
 
 
-.joint-map-v2-anchor.is-right {
+.joint-map-row-dot {
+  fill: #ffc944;
+
   stroke:
-    #62d899;
+    rgba(255, 229, 137, 0.45);
+
+  stroke-width: 0.8;
+
+  vector-effect:
+    non-scaling-stroke;
 }
 
-
-.joint-map-v2-anchor.is-center {
-  stroke:
-    #df68c8;
-}
-
-
-/* =========================================================
-   RESPONSIVE
-   ========================================================= */
 
 @media (
-  min-width: 1680px
+  max-width: 1220px
 ) {
 
-  .joint-rail-title {
-    font-size: 14px;
+  .joint-map-layout {
+    grid-template-columns:
+      34% 66%;
   }
 
-  .joint-rail-values b {
+  .joint-map-table-head,
+  .joint-map-row {
+    grid-template-columns:
+      minmax(160px, 1.55fr)
+      minmax(62px, 0.72fr)
+      minmax(67px, 0.76fr)
+      minmax(62px, 0.68fr)
+      minmax(62px, 0.68fr)
+      minmax(66px, 0.72fr)
+      minmax(72px, 0.75fr);
+  }
+
+  .joint-map-name strong {
     font-size: 10px;
   }
 
-  .joint-rail-values strong {
-    font-size: 11.5px;
+  .joint-map-value {
+    font-size: 9px;
   }
-
 }
 
 
 @media (
-  max-width: 1280px
+  max-width: 980px
 ) {
 
-  .joints-visual-page {
-    overflow: auto;
+  .joint-map-layout {
+    grid-template-columns:
+      310px minmax(620px, 1fr);
+
+    overflow-x: auto;
   }
 
-  .joint-map-v2-shell {
-    min-width: 1160px;
-    min-height: 780px;
-
-    overflow: auto;
+  .joint-map-connectors {
+    min-width: 930px;
   }
-
 }
 
 
-@media (
-  prefers-reduced-motion: reduce
-) {
+/* ============================================================
+   DYNAMIC JOINT CONNECTOR FIX
+   ============================================================ */
 
-  .joint-rail-card,
-  .joint-center-card,
-  .joint-map-v2-line {
-    transition: none;
-  }
-
+.joint-map-layout {
+  position: relative;
 }
 
-/* PASS09_STALE_STATUS */
-.joint-rail-status.status-online {
-  color: #71e3a8;
-  border: 1px solid rgba(91, 216, 151, 0.28);
-  background: rgba(39, 133, 84, 0.13);
-}
 
-.joint-rail-status.status-stale {
-  color: #f3c972;
-  border: 1px solid rgba(231, 191, 92, 0.32);
-  background: rgba(130, 96, 24, 0.16);
-}
-
-.joint-rail-status.status-offline {
-  color: #9caeb8;
-  border: 1px solid rgba(112, 134, 146, 0.30);
-  background: rgba(67, 82, 93, 0.16);
-}
-
-.joint-rail-card.status-stale,
-.joint-center-card.status-stale {
-  border-color: rgba(226, 179, 75, 0.34);
-}
-
-.joint-rail-card.status-offline,
-.joint-center-card.status-offline {
-  border-color: rgba(99, 124, 138, 0.22);
-}
-
-.joint-rail-card.status-stale .joint-rail-title,
-.joint-center-card.status-stale .joint-rail-title {
-  color: #f3efe4;
-}
-
-.joint-rail-card.status-offline .joint-rail-title,
-.joint-center-card.status-offline .joint-rail-title {
-  color: #b3c1c9;
-}
-
-/* PASS11_CENTER_CARDS_BEGIN */
-
-.joint-center-rail {
+.joint-map-connectors {
   position: absolute;
+
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+
   z-index: 6;
-  inset: 0 0 auto 0;
-  height: 11.5%;
+
+  overflow: visible;
+
   pointer-events: none;
 }
 
-.joint-center-card {
-  position: absolute;
-  top: 0.55%;
-  width: 24%;
-  height: calc(100% - 7px);
-  overflow: hidden;
-  padding: 8px 11px;
 
-  border: 1px solid rgba(198, 77, 191, 0.38);
-  border-top: 2px solid rgba(224, 91, 210, 0.72);
-  border-radius: var(--ui-radius-10px);
+.joint-map-line {
+  fill: none;
 
-  background:
-    linear-gradient(
-      180deg,
-      rgba(8, 24, 40, 0.985),
-      rgba(4, 14, 25, 0.985)
+  stroke:
+    rgba(244, 200, 75, 0.78);
+
+  stroke-width: 1.25px;
+
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  vector-effect:
+    non-scaling-stroke;
+}
+
+
+.joint-map-anchor {
+  fill: #ffd34f;
+
+  stroke: #ffe99b;
+
+  stroke-width: 1px;
+
+  vector-effect:
+    non-scaling-stroke;
+
+  filter:
+    drop-shadow(
+      0 0 4px
+      rgba(255, 209, 67, 0.9)
     );
-
-  box-shadow:
-    0 5px 20px rgba(0, 0, 0, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.025);
-
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-
-  font-variant-numeric: tabular-nums;
-  pointer-events: auto;
 }
 
-.joint-center-card .joint-rail-header {
-  min-height: 22px;
-  margin-bottom: 6px;
-  padding-bottom: 5px;
-  border-bottom: 1px solid rgba(92, 135, 160, 0.16);
+
+.joint-map-row-dot {
+  fill: #ffd34f;
+
+  stroke:
+    rgba(255, 235, 166, 0.9);
+
+  stroke-width: 0.8px;
+
+  vector-effect:
+    non-scaling-stroke;
 }
 
-.joint-center-card .joint-rail-title {
-  color: #f3f8fb;
-  font-size: 15px;
-  font-weight: 850;
-  line-height: 1;
-  letter-spacing: -0.01em;
+
+.joint-map-table-pane {
+  z-index: 5;
 }
 
-.joint-center-card .joint-rail-status {
-  padding: 3px 7px;
-  font-size: 9.5px;
-  font-weight: 860;
-  line-height: 1;
-  letter-spacing: 0.045em;
+
+.joint-map-robot-pane {
+  z-index: 2;
 }
 
-.joint-center-card .joint-rail-values {
-  grid-template-columns:
-    repeat(
-      3,
-      minmax(0, 1fr)
-    );
-  gap: 6px 12px;
+
+.joint-map-robot-image {
+  z-index: 3;
 }
 
-.joint-center-card .joint-rail-values > span {
-  position: relative;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: baseline;
-  gap: var(--ui-space-6px);
-  padding: 1px 0;
+
+/* ============================================================
+   JOINT CONNECTOR ROUTING V3
+   Dedicated lane per joint
+   ============================================================ */
+
+.joint-map-line {
+  fill: none;
+
+  stroke:
+    rgba(245, 198, 58, 0.70);
+
+  stroke-width: 1px;
+
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  vector-effect:
+    non-scaling-stroke;
 }
 
-.joint-center-card .joint-rail-values b {
-  color: #7d9bad;
-  font-size: 9.5px;
-  font-weight: 760;
-  line-height: 1.1;
-  letter-spacing: 0.025em;
+
+.joint-map-anchor {
+  fill: #ffd34a;
+
+  stroke:
+    rgba(255, 242, 180, 0.94);
+
+  stroke-width: 0.8px;
+
+  vector-effect:
+    non-scaling-stroke;
 }
 
-.joint-center-card .joint-rail-values strong {
-  justify-self: end;
-  color: #edf6fb;
-  font-size: 11.5px;
-  font-weight: 820;
-  line-height: 1.1;
-  white-space: nowrap;
+
+.joint-map-row-dot {
+  fill: #ffd34a;
+
+  stroke:
+    rgba(255, 240, 171, 0.90);
+
+  stroke-width: 0.7px;
+
+  vector-effect:
+    non-scaling-stroke;
 }
 
-.joint-center-card.status-stale {
-  border-color: rgba(226, 179, 75, 0.42);
-  border-top-color: rgba(226, 179, 75, 0.72);
-}
-
-.joint-center-card.status-offline {
-  border-color: rgba(102, 127, 143, 0.30);
-  border-top-color: rgba(102, 127, 143, 0.46);
-}
-
-.joint-map-v2-robot {
-  top: 11.8%;
-  height: 86.8%;
-}
-
-.joint-side-rail {
-  top: 11.6%;
-  bottom: 2%;
-}
-
-.joint-map-v2-line.is-center {
-  stroke: rgba(215, 89, 196, 0.56);
-  stroke-width: 0.16;
-}
-
-.joint-map-v2-anchor.is-center {
-  stroke: rgba(232, 105, 211, 0.92);
-}
-
-@media (min-width: 1680px) {
-  .joint-center-card .joint-rail-title {
-    font-size: 16px;
-  }
-
-  .joint-center-card .joint-rail-values b {
-    font-size: 10px;
-  }
-
-  .joint-center-card .joint-rail-values strong {
-    font-size: 12.5px;
-  }
-}
-
-@media (max-width: 1350px) {
-  .joint-center-card {
-    width: 22%;
-    padding: 7px 9px;
-  }
-
-  .joint-center-card .joint-rail-title {
-    font-size: 13.5px;
-  }
-
-  .joint-center-card .joint-rail-values {
-    gap: 4px 7px;
-  }
-
-  .joint-center-card .joint-rail-values b {
-    font-size: 8.5px;
-  }
-
-  .joint-center-card .joint-rail-values strong {
-    font-size: 10.5px;
-  }
-}
-
-/* PASS11_CENTER_CARDS_END */
-
-/* PASS12B_V2_MATH_BEGIN */
 
 /*
- * Exact mathematical notation:
- *
- *   q                    [rad]
- *   q_d                  [rad]
- *   e_q = q_d - q        [rad]
- *   q̇                    [rad/s]
- *   τ                    [N·m]
- *   T                    [°C]
+ * Keep the connector layer above the robot,
+ * but below table text.
  */
 
-.joint-math-label {
-  min-width: 0;
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--ui-space-3px);
-  color: #7f9eb0;
-  white-space: nowrap;
-  padding-left: 10px;
+.joint-map-connectors {
+  z-index: 4;
 }
 
-.joint-math-symbol {
-  color: #91aec0;
-  font-family:
-    "Cambria Math",
-    "STIX Two Math",
-    "Times New Roman",
-    serif;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
+
+.joint-map-table-pane {
+  z-index: 5;
 }
 
-.joint-math-symbol sub {
+
+.joint-map-table-head,
+.joint-map-row {
   position: relative;
-  bottom: -0.10em;
-  font-size: 0.66em;
-  line-height: 0;
+  z-index: 6;
 }
 
-.joint-math-definition {
-  margin-left: 2px;
-  color: rgba(122, 153, 171, 0.84);
-  font-size: 0.76em;
-  font-weight: 600;
+
+/* ============================================================
+   PRE-DRAWN ROBOT + CONNECTOR PNG MODE
+   ============================================================ */
+
+.joint-map-connectors {
+  display: none !important;
 }
 
-.joint-math-label em {
-  color: rgba(104, 137, 156, 0.74);
-  font-family:
-    ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    Monaco,
-    Consolas,
-    monospace;
-  font-size: 6.8px;
-  font-style: normal;
-  font-weight: 620;
+
+.joint-map-robot-pane.png-mode {
+  overflow: hidden;
+
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background:
+    rgba(2, 15, 25, 0.72);
 }
 
-.joint-math-error-label {
-  letter-spacing: -0.01em;
+
+.joint-map-robot-lines-image {
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: contain;
+
+  object-position: center center;
+
+  user-select: none;
+
+  pointer-events: none;
 }
 
-.joint-center-card .joint-math-symbol {
-  font-size: 12px;
+
+/* ============================================================
+   FINAL PNG / TABLE ALIGNMENT
+   ============================================================ */
+
+/*
+ * Do not render any frontend-generated connector layer.
+ * Robot + connector lines are already inside the PNG.
+ */
+.joint-map-connectors {
+  display: none !important;
 }
 
-.joint-center-card .joint-math-label em {
-  font-size: 7.2px;
+
+/*
+ * Both left image area and right table use exactly
+ * the same overall height.
+ */
+.joint-map-layout {
+  height: 822px;
+  align-items: stretch;
 }
 
-.joint-center-card .joint-math-definition {
-  font-size: 0.80em;
+
+/* ============================================================
+   LEFT PNG SIDE
+   ============================================================ */
+
+.joint-map-robot-pane.png-mode {
+  position: relative;
+
+  display: grid;
+
+  /*
+   * IMPORTANT:
+   * 44 px matches .joint-map-table-head.
+   *
+   * Therefore:
+   *
+   * image header spacer == table header
+   * image body          == table body
+   */
+  grid-template-rows:
+    44px
+    minmax(0, 1fr);
+
+  height: 100%;
+
+  padding: 0;
+
+  overflow: hidden;
+
+  background:
+    rgba(2, 15, 25, 0.72);
 }
 
-@media (min-width: 1680px) {
-  .joint-math-symbol {
-    font-size: 11.5px;
-  }
 
-  .joint-math-label em {
-    font-size: 7.2px;
-  }
+/*
+ * Empty area corresponding exactly to the
+ * right-side table header.
+ */
+.joint-map-image-header-spacer {
+  height: 44px;
 
-  .joint-center-card .joint-math-symbol {
-    font-size: 12.8px;
-  }
-
-  .joint-center-card .joint-math-label em {
-    font-size: 7.6px;
-  }
+  border-bottom:
+    1px solid
+    rgba(72, 184, 255, 0.23);
 }
 
-/* PASS12B_V2_MATH_END */
+
+/*
+ * This region has exactly the same vertical
+ * dimension as the 25-row table body.
+ */
+.joint-map-image-body {
+  position: relative;
+
+  min-height: 0;
+
+  width: 100%;
+  height: 100%;
+
+  overflow: hidden;
+}
+
+
+/*
+ * CRITICAL CHANGE:
+ *
+ * Previous:
+ *      object-fit: contain
+ *
+ * That shrank the PNG and centered it vertically.
+ *
+ * New:
+ *      fill the full table-body height.
+ */
+.joint-map-robot-lines-image {
+  position: absolute;
+
+  inset: 0;
+
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: fill;
+
+  object-position:
+    center center;
+
+  user-select: none;
+  pointer-events: none;
+
+  max-width: none;
+  max-height: none;
+}
+
+
+/* ============================================================
+   RIGHT TABLE SIDE
+   ============================================================ */
+
+.joint-map-table-pane {
+  height: 100%;
+
+  display: grid;
+
+  grid-template-rows:
+    44px
+    minmax(0, 1fr);
+}
+
+
+.joint-map-table-head {
+  height: 44px;
+}
+
+
+.joint-map-table-body {
+  min-height: 0;
+
+  height: 100%;
+
+  display: grid;
+
+  grid-template-rows:
+    repeat(
+      25,
+      minmax(0, 1fr)
+    );
+}
+
+
+/*
+ * Every row consumes exactly 1/25 of the
+ * table-body height.
+ */
+.joint-map-row {
+  min-height: 0;
+  height: 100%;
+
+  box-sizing: border-box;
+}
+
+
+/*
+ * The old image caption must not affect the
+ * image/grid geometry.
+ */
+.joint-map-robot-caption {
+  position: absolute;
+
+  left: 18px;
+  bottom: 14px;
+
+  z-index: 8;
+}
+
+
+/* ============================================================
+   JOINT PNG VISIBILITY FIX
+   ============================================================ */
+
+.joint-map-robot-pane.png-mode {
+  position: relative !important;
+
+  display: grid !important;
+
+  grid-template-rows:
+    44px
+    minmax(0, 1fr) !important;
+
+  width: 100% !important;
+  height: 100% !important;
+
+  min-width: 0 !important;
+  min-height: 0 !important;
+
+  overflow: hidden !important;
+}
+
+
+/*
+ * Keep decorative pane background BEHIND image.
+ */
+.joint-map-robot-pane.png-mode::before {
+  z-index: 0 !important;
+  pointer-events: none !important;
+}
+
+
+.joint-map-image-header-spacer {
+  position: relative !important;
+  z-index: 1 !important;
+
+  width: 100% !important;
+  height: 44px !important;
+}
+
+
+.joint-map-image-body {
+  position: relative !important;
+  z-index: 2 !important;
+
+  display: flex !important;
+
+  align-items: stretch !important;
+  justify-content: stretch !important;
+
+  width: 100% !important;
+  height: 100% !important;
+
+  min-width: 0 !important;
+  min-height: 0 !important;
+
+  overflow: hidden !important;
+}
+
+
+/*
+ * IMPORTANT:
+ * Do NOT use absolute positioning here.
+ */
+.joint-map-robot-lines-image {
+  position: relative !important;
+
+  inset: auto !important;
+
+  display: block !important;
+
+  visibility: visible !important;
+  opacity: 1 !important;
+
+  width: 100% !important;
+  height: 100% !important;
+
+  min-width: 0 !important;
+  min-height: 0 !important;
+
+  max-width: none !important;
+  max-height: none !important;
+
+  object-fit: fill !important;
+
+  object-position:
+    center center !important;
+
+  z-index: 3 !important;
+
+  user-select: none;
+  pointer-events: none;
+}
+
+
+/*
+ * Caption stays above PNG.
+ */
+.joint-map-robot-caption {
+  z-index: 10 !important;
+}
