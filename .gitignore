@@ -64,6 +64,7 @@ videos/
 *.pt
 *.pth
 *.onnx
+*.pgid
 
 # =========================
 
@@ -104,4 +105,3 @@ dashboard/frontend/node_modules/
 # SQLite runtime sidecar files
 *.db-shm
 *.db-wal
-*.pgid
