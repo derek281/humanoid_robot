@@ -10,3 +10,41 @@ joint_state_broadcaster:
     extra_joints:
     - left_wrist_yaw_joint
     - right_wrist_yaw_joint
+position_trajectory_controller:
+  ros__parameters:
+    joints:
+    - left_hip_pitch_joint
+    - left_hip_roll_joint
+    - left_hip_yaw_joint
+    - left_knee_joint
+    - left_ankle_pitch_joint
+    - left_ankle_roll_joint
+    - right_hip_pitch_joint
+    - right_hip_roll_joint
+    - right_hip_yaw_joint
+    - right_knee_joint
+    - right_ankle_pitch_joint
+    - right_ankle_roll_joint
+    - waist_yaw_joint
+    - neck_yaw_joint
+    - neck_pitch_joint
+    - right_shoulder_pitch_joint
+    - right_shoulder_roll_joint
+    - right_shoulder_yaw_joint
+    - right_elbow_joint
+    - left_shoulder_pitch_joint
+    - left_shoulder_roll_joint
+    - left_shoulder_yaw_joint
+    - left_elbow_joint
+    command_interfaces:
+    - position
+    state_interfaces:
+    - position
+    - velocity
+    allow_partial_joints_goal: false
+    open_loop_control: false
+    state_publish_rate: 100.0
+    action_monitor_rate: 20.0
+    constraints:
+      goal_time: 0.5
+      stopped_velocity_tolerance: 0.02

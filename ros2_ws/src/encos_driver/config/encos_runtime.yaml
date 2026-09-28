@@ -1,0 +1,19 @@
+encos_runtime:
+  mode: vcan
+  can:
+    bus0: can0
+    bus1: can1
+  vcan:
+    bus0: vcan0
+    bus1: vcan1
+    motor_provider:
+      enabled: true
+      executable: encos_vcan_23_safe_pose_sim.py
+      install_subdir: scripts
+  hardware:
+    configuration: robot1_2usbcan.yaml
+  controllers:
+    configuration: encos_nanopc_full23_controllers.yaml
+  safety:
+    forbid_virtual_provider_in_can_mode: true
+    forbid_real_can_in_vcan_mode: true

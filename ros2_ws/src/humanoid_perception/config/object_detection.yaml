@@ -5,7 +5,6 @@ object_detection_node:
     # YOLO model
     # --------------------------------------------------------
     model_path: "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_perception/offline_pkg/05_MODELS/yolov8n.pt"
-
     # --------------------------------------------------------
     # ROS topics
     # --------------------------------------------------------

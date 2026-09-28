@@ -6,23 +6,19 @@
 # Safe rules:
 # - no pkill
 # - no killall
-# - no broad regex process termination
-# - exact discovered PIDs only
-# - never signal this script or its parent shell
-#
-# Supports cleanup after:
-#   nanopc_actual.sh
-#   nanopc_actual_real.sh
+# - no broad process-name termination
+# - discover only known NanoPC runtime processes
+# - convert matched PIDs to exact process groups
+# - never signal this cleanup shell or its parent shell
 # ============================================================
 
 SELF_PID=$$
 PARENT_PID=$PPID
+SELF_PGID="$(ps -o pgid= -p "$SELF_PID" 2>/dev/null | tr -d ' ')"
+PARENT_PGID="$(ps -o pgid= -p "$PARENT_PID" 2>/dev/null | tr -d ' ')"
 
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-20}"
 export ROS_LOCALHOST_ONLY="${ROS_LOCALHOST_ONLY:-0}"
-
-PROJECT_ROOT="$HOME/robot_project/humanoid_robot"
-WORKSPACE="$PROJECT_ROOT/ros2_ws"
 
 echo
 echo "============================================================"
@@ -30,13 +26,13 @@ echo " NanoPC T6 RUNTIME CLEANUP"
 echo " Stop remaining processes after NanoPC runtime"
 echo "============================================================"
 echo
-echo "Cleanup script PID : $SELF_PID"
-echo "Parent shell PID    : $PARENT_PID"
-
+echo "Cleanup script PID  : $SELF_PID"
+echo "Cleanup script PGID : $SELF_PGID"
+echo "Parent shell PID     : $PARENT_PID"
+echo "Parent shell PGID    : $PARENT_PGID"
 
 # ============================================================
-# Helper:
-# print exact NanoPC-owned/runtime PIDs from /proc
+# Find exact NanoPC runtime PIDs
 # ============================================================
 
 find_runtime_pids()
@@ -48,11 +44,14 @@ import sys
 self_pid = int(sys.argv[1])
 parent_pid = int(sys.argv[2])
 
-# Exact executable/node basenames used by the NanoPC runtime.
 exact_basenames = {
+    # Dashboard observer
+    "dashboard_encos_decoded_state_observer",
+
     # IMU
-    "pelvis_imu_broadcaster"
-  "pelvis_imu_supervisor",
+    "microstrain_inertial_driver_node",
+    "pelvis_imu_broadcaster",
+    "pelvis_imu_supervisor",
     "pelvis_imu_virtual_fixture",
 
     # Layer 03
@@ -90,10 +89,6 @@ exact_basenames = {
     "spawner",
 }
 
-# Specific launch/run markers belonging to this NanoPC stack.
-#
-# This catches ros2 launch parent processes whose executable
-# basename is only python3/ros2.
 exact_markers = {
     "asimov_complete_layer03_pipeline.launch.py",
     "contact_state_builder.launch.py",
@@ -103,9 +98,11 @@ exact_markers = {
     "encos_nanopc_full23.launch.py",
     "encos_nanopc_virtual_23j.launch.py",
     "real_gx5_25.launch.py",
+
+    # Dashboard ENCOS observer ROS node remap
+    "__node:=dashboard_encos_decoded_state_observer",
 }
 
-# Additional uniquely-owned command combinations.
 required_pairs = [
     ("ros2", "humanoid_imu", "pelvis_imu_broadcaster"),
     ("ros2", "humanoid_fall_detection", "fall_state_detector_node"),
@@ -126,10 +123,7 @@ for entry in os.listdir("/proc"):
         continue
 
     try:
-        raw = open(
-            f"/proc/{pid}/cmdline",
-            "rb"
-        ).read()
+        raw = open(f"/proc/{pid}/cmdline", "rb").read()
     except (FileNotFoundError, PermissionError, ProcessLookupError):
         continue
 
@@ -145,14 +139,9 @@ for entry in os.listdir("/proc"):
     if not args:
         continue
 
-    basenames = {
-        os.path.basename(arg)
-        for arg in args
-    }
+    basenames = {os.path.basename(arg) for arg in args}
 
-    matched = bool(
-        basenames & exact_basenames
-    )
+    matched = bool(basenames & exact_basenames)
 
     if not matched:
         for marker in exact_markers:
@@ -180,11 +169,26 @@ for pid in sorted(set(matches)):
 PY
 }
 
+# ============================================================
+# Convert exact matched PIDs to exact PGIDs
+# ============================================================
 
-# ============================================================
-# Helper:
-# show command for one exact PID
-# ============================================================
+find_runtime_pgids()
+{
+    mapfile -t MATCHED_PIDS < <(
+        find_runtime_pids
+    )
+
+    for PID in "${MATCHED_PIDS[@]}"
+    do
+        PGID="$(ps -o pgid= -p "$PID" 2>/dev/null | tr -d ' ')"
+
+        if [ -n "$PGID" ]
+        then
+            echo "$PGID"
+        fi
+    done | sort -u
+}
 
 show_pid()
 {
@@ -192,56 +196,58 @@ show_pid()
 
     if [ -r "/proc/$PID/cmdline" ]
     then
-        CMD="$(
-            tr '\0' ' ' \
-            < "/proc/$PID/cmdline"
-        )"
-
+        CMD="$(tr '\0' ' ' < "/proc/$PID/cmdline")"
         echo "PID=$PID"
         echo "  $CMD"
     fi
 }
 
+show_pgid()
+{
+    PGID="$1"
 
-# ============================================================
-# Helper:
-# signal exact PIDs
-# ============================================================
+    ps -eo pid=,ppid=,pgid=,args= | \
+    awk -v pg="$PGID" '$3 == pg {print}'
+}
 
-signal_runtime_pids()
+signal_runtime_pgids()
 {
     SIGNAL_NAME="$1"
 
-    mapfile -t PIDS < <(
-        find_runtime_pids
+    mapfile -t PGIDS < <(
+        find_runtime_pgids
     )
 
-    if [ "${#PIDS[@]}" -eq 0 ]
+    if [ "${#PGIDS[@]}" -eq 0 ]
     then
-        echo "No matching runtime PIDs."
+        echo "No matching runtime process groups."
         return
     fi
 
-    for PID in "${PIDS[@]}"
+    for PGID in "${PGIDS[@]}"
     do
-        if [ "$PID" = "$SELF_PID" ] || \
-           [ "$PID" = "$PARENT_PID" ]
+        if [ -z "$PGID" ]
         then
-            echo "REFUSING protected PID=$PID"
             continue
         fi
 
-        if kill -0 "$PID" 2>/dev/null
+        if [ "$PGID" = "$SELF_PGID" ] || \
+           [ "$PGID" = "$PARENT_PGID" ]
         then
-            echo "Sending SIG${SIGNAL_NAME} to exact PID=$PID"
-            show_pid "$PID"
+            echo "REFUSING protected PGID=$PGID"
+            continue
+        fi
 
-            kill "-$SIGNAL_NAME" "$PID" \
+        if kill -0 -- "-$PGID" 2>/dev/null
+        then
+            echo "Sending SIG${SIGNAL_NAME} to exact runtime PGID=$PGID"
+            show_pgid "$PGID"
+
+            kill "-$SIGNAL_NAME" -- "-$PGID" \
                 2>/dev/null || true
         fi
     done
 }
-
 
 # ============================================================
 # 01. Inventory
@@ -266,61 +272,61 @@ else
     done
 fi
 
-
 # ============================================================
-# 02. SIGINT
+# 02. SIGINT to exact runtime PGIDs
 # ============================================================
 
 echo
-echo "===== 02. SEND SIGINT ====="
+echo "===== 02. SEND SIGINT TO RUNTIME PROCESS GROUPS ====="
 
-signal_runtime_pids INT
-
+signal_runtime_pgids INT
 sleep 3
 
-
 # ============================================================
-# 03. SIGTERM
-# ============================================================
-
-echo
-echo "===== 03. SEND SIGTERM TO REMAINING PROCESSES ====="
-
-signal_runtime_pids TERM
-
-sleep 3
-
-
-# ============================================================
-# 04. SIGKILL fallback
+# 03. SIGTERM to remaining runtime PGIDs
 # ============================================================
 
 echo
-echo "===== 04. FORCE STOP EXACT REMAINING PIDS IF REQUIRED ====="
+echo "===== 03. SEND SIGTERM TO REMAINING PROCESS GROUPS ====="
 
-mapfile -t KILL_PIDS < <(
-    find_runtime_pids
+signal_runtime_pgids TERM
+sleep 5
+
+# ============================================================
+# 04. SIGKILL fallback for exact surviving runtime PGIDs
+# ============================================================
+
+echo
+echo "===== 04. FORCE STOP EXACT REMAINING PROCESS GROUPS IF REQUIRED ====="
+
+mapfile -t KILL_PGIDS < <(
+    find_runtime_pgids
 )
 
-if [ "${#KILL_PIDS[@]}" -eq 0 ]
+if [ "${#KILL_PGIDS[@]}" -eq 0 ]
 then
     echo "No force-stop required."
 else
-    for PID in "${KILL_PIDS[@]}"
+    for PGID in "${KILL_PGIDS[@]}"
     do
-        if [ "$PID" = "$SELF_PID" ] || \
-           [ "$PID" = "$PARENT_PID" ]
+        if [ -z "$PGID" ]
         then
-            echo "REFUSING protected PID=$PID"
             continue
         fi
 
-        if kill -0 "$PID" 2>/dev/null
+        if [ "$PGID" = "$SELF_PGID" ] || \
+           [ "$PGID" = "$PARENT_PGID" ]
         then
-            echo "SIGKILL exact PID=$PID"
-            show_pid "$PID"
+            echo "REFUSING protected PGID=$PGID"
+            continue
+        fi
 
-            kill -KILL "$PID" \
+        if kill -0 -- "-$PGID" 2>/dev/null
+        then
+            echo "SIGKILL exact runtime PGID=$PGID"
+            show_pgid "$PGID"
+
+            kill -KILL -- "-$PGID" \
                 2>/dev/null || true
         fi
     done
@@ -328,9 +334,8 @@ fi
 
 sleep 2
 
-
 # ============================================================
-# 05. Final Linux-process check
+# 05. Final Linux process check
 # ============================================================
 
 echo
@@ -345,7 +350,6 @@ PROCESS_PASS=false
 if [ "${#FINAL_PIDS[@]}" -eq 0 ]
 then
     PROCESS_PASS=true
-
     echo
     echo "PASS:"
     echo "No NanoPC runtime Linux processes remain."
@@ -360,7 +364,6 @@ else
     done
 fi
 
-
 # ============================================================
 # 06. Refresh ROS graph
 # ============================================================
@@ -370,19 +373,13 @@ echo "===== 06. REFRESH ROS GRAPH ====="
 
 if command -v ros2 >/dev/null 2>&1
 then
-    ros2 daemon stop \
-        >/dev/null 2>&1 || true
-
-    sleep 1
-
-    ros2 daemon start \
-        >/dev/null 2>&1 || true
-
+    ros2 daemon stop >/dev/null 2>&1 || true
     sleep 2
+    ros2 daemon start >/dev/null 2>&1 || true
+    sleep 3
 else
     echo "ros2 command not available."
 fi
-
 
 # ============================================================
 # 07. Remaining ROS nodes
@@ -398,7 +395,6 @@ else
     echo "ros2 unavailable"
 fi
 
-
 # ============================================================
 # 08. NanoPC node filter
 # ============================================================
@@ -406,7 +402,7 @@ fi
 echo
 echo "===== 08. NANOPC NODE FILTER ====="
 
-NODE_PATTERN='pelvis_imu|humanoid_state_|humanoid_floating|humanoid_odometry|humanoid_odom_tf|humanoid_pelvis_tf|humanoid_pipeline|contact_state|fall_state|joint_limit|position_trajectory_safety|motion_library|motion_action|controller_manager|position_trajectory_controller|encos|asimov_robot_state_publisher'
+NODE_PATTERN='dashboard_encos_decoded_state_observer|pelvis_imu|humanoid_state_|humanoid_floating|humanoid_odometry|humanoid_odom_tf|humanoid_pelvis_tf|humanoid_pipeline|contact_state|fall_state|joint_limit|position_trajectory_safety|motion_library|motion_action|controller_manager|position_trajectory_controller|encos|asimov_robot_state_publisher'
 
 REMAINING_NODES="$(
     ros2 node list 2>/dev/null | \
@@ -420,7 +416,6 @@ else
     echo "$REMAINING_NODES"
 fi
 
-
 # ============================================================
 # 09. Controller manager
 # ============================================================
@@ -428,42 +423,51 @@ fi
 echo
 echo "===== 09. CONTROLLER MANAGER CHECK ====="
 
-if ros2 node list 2>/dev/null | \
-   grep -qx '/controller_manager'
+if ros2 node list 2>/dev/null | grep -qx '/controller_manager'
 then
     echo "controller_manager=PRESENT"
 else
     echo "controller_manager=ABSENT"
 fi
 
-
 # ============================================================
-# 10. ENCOS calibration bridge
+# 10. Dashboard observer
 # ============================================================
 
 echo
-echo "===== 10. ENCOS CALIBRATION BRIDGE CHECK ====="
+echo "===== 10. DASHBOARD ENCOS OBSERVER CHECK ====="
+
+if ros2 node list 2>/dev/null | grep -qx '/dashboard_encos_decoded_state_observer'
+then
+    echo "dashboard_encos_decoded_state_observer=PRESENT"
+else
+    echo "dashboard_encos_decoded_state_observer=ABSENT"
+fi
+
+# ============================================================
+# 11. ENCOS calibration bridge
+# ============================================================
+
+echo
+echo "===== 11. ENCOS CALIBRATION BRIDGE CHECK ====="
 
 ros2 node list 2>/dev/null | \
-grep -Ei \
-'encos.*calib|calib.*encos' || \
+grep -Ei 'encos.*calib|calib.*encos' || \
 echo "encos_calibration_bridge=NONE"
 
-
 # ============================================================
-# 11. VCAN
+# 12. VCAN
 # ============================================================
 
 echo
-echo "===== 11. VCAN INTERFACES ====="
+echo "===== 12. VCAN INTERFACES ====="
 
 ip -brief link show type vcan \
     2>/dev/null || \
 echo "vcan_interfaces=NONE"
 
-
 # ============================================================
-# 12. Final result
+# 13. Final result
 # ============================================================
 
 echo
