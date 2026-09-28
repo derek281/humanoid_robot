@@ -270,6 +270,40 @@ sleep 2
 # ============================================================
 
 echo
+
+
+# ============================================================
+# NANOPC -> WINDEVPC JOINT STATE FORWARDER
+# ============================================================
+
+echo
+echo "[START] NanoPC Joint State Forwarder"
+
+setsid ros2 run \
+  humanoid_dashboard_bridge \
+  dashboard_joint_state_http_forwarder \
+  > /tmp/dashboard_joint_state_http_forwarder.log \
+  2>&1 &
+
+echo "        starter PID=$!"
+
+
+# ============================================================
+# NANOPC -> WINDEVPC POSITION ACTION STATE FORWARDER
+# ============================================================
+
+echo
+echo "[START] NanoPC Position Action State Forwarder"
+
+setsid ros2 run \
+  humanoid_dashboard_bridge \
+  dashboard_position_action_state_http_forwarder \
+  > /tmp/dashboard_position_action_state_http_forwarder.log \
+  2>&1 &
+
+echo "        starter PID=$!"
+
+
 echo "[START] FastAPI + React Dashboard"
 
 

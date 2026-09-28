@@ -24,7 +24,7 @@ export HUMANOID_USE_REAL_HARDWARE=false
 
 cd "$WS" || true
 
-OBJECT_MODEL="$WS/src/humanoid_perception/offline_pkg/05_MODELS/yolov8n.pt"
+OBJECT_MODEL="$WS/src/humanoid_perception/offline_pkg/05_MODELS/yolo26m-objv1-150.pt"
 SEGMENT_MODEL="$WS/src/humanoid_perception/offline_pkg/05_MODELS/yolov8n-seg.pt"
 
 
@@ -147,11 +147,11 @@ start_group \
 # 06. VIRTUAL JETSON TELEMETRY
 # ============================================================
 
-start_group \
-    "Virtual Jetson Telemetry" \
-    "$RUNTIME/virtual_jetson_compute.pgid" \
-    "$LOG_DIR/virtual_jetson_compute.log" \
-    "ros2 launch humanoid_dashboard_bridge layer02_69_virtual_jetson_compute.launch.py"
+# start_group \
+#     "Virtual Jetson Telemetry" \
+#     "$RUNTIME/virtual_jetson_compute.pgid" \
+#     "$LOG_DIR/virtual_jetson_compute.log" \
+#     "ros2 launch humanoid_dashboard_bridge layer02_69_virtual_jetson_compute.launch.py"
 
 
 echo
