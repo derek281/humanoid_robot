@@ -143,23 +143,17 @@ install(
   DESTINATION include
 )
 
+
+
+
 install(
-  DIRECTORY config launch
+  FILES
+ encos_system_interface_plugin.xml
   DESTINATION share/${PROJECT_NAME}
 )
 
-install(
-  FILES encos_system_interface_plugin.xml
-  DESTINATION share/${PROJECT_NAME}
-)
 
-install(
-  PROGRAMS
-    tools/encos_vcan_sim.py
-    tools/setup_socketcan_usb.sh
-    tools/check_robot1_impedance_interface.sh
-  DESTINATION lib/${PROJECT_NAME}
-)
+
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
@@ -190,17 +184,53 @@ ament_export_dependencies(
 )
 
 
+
+
+
+
+
+# ============================================================
+# ENCOS PRODUCTION RUNTIME ALLOWLIST
+# ============================================================
+#
+# Do NOT replace these FILES/PROGRAMS entries with
+# install(DIRECTORY config launch ...).
+#
+# NanoPC runtime delivery intentionally excludes development,
+# bench, Stage2, legacy VCAN and validation artifacts.
+# ============================================================
+
+install(
+  FILES
+    launch/encos_nanopc_full23.launch.py
+  
+    launch/encos_nanopc_full23_can.launch.py
+    launch/encos_nanopc_full23_vcan.launch.py
+  DESTINATION share/${PROJECT_NAME}/launch
+)
+
+install(
+  FILES
+    config/encos_runtime.yaml
+    config/encos_nanopc_full23.urdf
+    config/encos_nanopc_full23_controllers.yaml
+    config/encos_nanopc_full23_jtc.yaml
+    config/robot1_2usbcan.yaml
+  DESTINATION
+    share/${PROJECT_NAME}/config
+)
+
 install(
   PROGRAMS
-    tools/encos_vcan_23_sim.py
-    tools/encos_vcan_23_safe_pose_sim.py
-  DESTINATION lib/${PROJECT_NAME}
+    scripts/encos_vcan_23_safe_pose_sim.py
+  DESTINATION
+    share/${PROJECT_NAME}/scripts
 )
+
+# END ENCOS PRODUCTION RUNTIME ALLOWLIST
 
 ament_package()
 
 # NanoPC T6 actual-mode / virtual ENCOS runtime files.
-install(
-  DIRECTORY launch config
-  DESTINATION share/${PROJECT_NAME}
-)
+
+

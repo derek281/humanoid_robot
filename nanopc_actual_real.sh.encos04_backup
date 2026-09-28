@@ -117,10 +117,10 @@ WORKSPACE="$HOME/robot_project/humanoid_robot/ros2_ws"
 #
 # These MUST remain false until physical qualification.
 ENABLE_REAL_CAN=true
-ENABLE_REAL_IMU=true
+ENABLE_REAL_IMU=false
 
-CAN_INTERFACE_0="can0"
-CAN_INTERFACE_1="can1"
+CAN_INTERFACE_0="vcan0"
+CAN_INTERFACE_1="vcan1"
 
 DB="$HOME/robot_project/humanoid_robot/data/motion_library.db"
 
