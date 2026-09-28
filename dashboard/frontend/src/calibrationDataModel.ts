@@ -94,6 +94,7 @@ export interface CalibrationJointRecord {
   motor_id: number | null;
 
   direction: CalibrationDirection;
+  initial_position_rad?: number | null;
   adjust_rad: number;
 
   calibrated_limit_min_rad: number | null;

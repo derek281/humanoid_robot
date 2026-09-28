@@ -445,3 +445,47 @@
 
 @media(max-width:1500px){.calibration-final-workspace{grid-template-columns:390px minmax(0,1fr)!important}.calibration-final-workspace>.robot-joint-selector,.calibration-final-workspace>.selected-cal-panel{height:460px!important;min-height:460px!important;max-height:460px!important}.calibration-final-workspace .robot-joint-selector-stage{height:370px!important}.calibration-final-workspace .robot-joint-selector-image{height:365px!important}.calibration-final-workspace .selected-cal-card{height:325px!important}}
 @media(max-width:1250px){.calibration-final-workspace{grid-template-columns:1fr!important}.calibration-final-workspace>.robot-joint-selector,.calibration-final-workspace>.selected-cal-panel{height:auto!important;max-height:none!important}.calibration-final-workspace .selected-cal-grid{grid-template-columns:1fr!important}.calibration-final-workspace .selected-cal-card{height:auto!important}}
+
+
+/* ============================================================
+   CALIBRATION OVERVIEW — INITIAL REFERENCE VALUE
+   ============================================================ */
+
+.calibration-table-initial {
+  color: #8fe3ff;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+
+
+/* ============================================================
+   AUTHORITATIVE INITIAL / STANDING POSE
+   ============================================================ */
+
+.calibration-table-initial {
+  color: #ffd870;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.calibration-initial-pose-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 14px;
+  color: #8198aa;
+  font-size: 10px;
+}
+
+.calibration-initial-pose-source strong {
+  color: #ffd870;
+  font-weight: 800;
+}
+
+.calibration-initial-pose-source span {
+  color: #ff8d8d;
+}
+
