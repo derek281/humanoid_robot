@@ -95,11 +95,16 @@ sleep 5
 
 
 # ============================================================
-# 02. START REAL GX5-25 IMU
+# 02. REAL GX5-25 / VIRTUAL IMU FALLBACK
 # ============================================================
 
 echo
-echo "===== 02. START REAL GX5-25 IMU ====="
+echo "============================================================"
+echo " 02. REAL GX5-25 / VIRTUAL IMU FALLBACK"
+echo "============================================================"
+echo
+
+echo "[IMU] Trying real GX5-25..."
 
 ros2 launch \
   humanoid_imu \
@@ -107,11 +112,112 @@ ros2 launch \
   > /tmp/real_gx5_25.log \
   2>&1 < /dev/null &
 
-echo "GX5-25 launcher PID=$!"
-echo "LOG=/tmp/real_gx5_25.log"
+echo "Real GX5-25 launcher PID=$!"
 
-sleep 5
+echo
+echo "[IMU] Checking /microstrain/imu/data..."
 
+if timeout 4 ros2 topic echo \
+  /microstrain/imu/data \
+  sensor_msgs/msg/Imu \
+  --once \
+  >/tmp/real_gx5_25_probe.log \
+  2>&1
+then
+
+    echo
+    echo "PASS: REAL GX5-25 IMU DATA AVAILABLE"
+    echo "IMU_SOURCE=REAL_GX5_25"
+
+else
+
+    echo
+    echo "WARNING: Real GX5-25 IMU data unavailable."
+    echo "Switching to virtual IMU fallback."
+
+    #
+    # Stop only real-IMU processes.
+    #
+
+    for PID in $(pgrep -f 'real_gx5_25.launch.py' 2>/dev/null || true)
+    do
+        kill -KILL "$PID" 2>/dev/null || true
+    done
+
+    for PID in $(pgrep -f 'microstrain_inertial_driver' 2>/dev/null || true)
+    do
+        kill -KILL "$PID" 2>/dev/null || true
+    done
+
+    for PID in $(pgrep -f '/humanoid_imu/lib/humanoid_imu/pelvis_imu_broadcaster' 2>/dev/null || true)
+    do
+        kill -KILL "$PID" 2>/dev/null || true
+    done
+
+    for PID in $(pgrep -f '/humanoid_imu/lib/humanoid_imu/pelvis_imu_supervisor' 2>/dev/null || true)
+    do
+        kill -KILL "$PID" 2>/dev/null || true
+    done
+
+
+    echo
+    echo "[IMU] Starting virtual IMU fixture..."
+
+    python3 \
+      /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_imu/tools/pelvis_imu_virtual_fixture.py \
+      > /tmp/pelvis_imu_virtual_fixture.log \
+      2>&1 < /dev/null &
+
+    echo "Virtual IMU fixture PID=$!"
+
+
+    echo
+    echo "[IMU] Starting pelvis IMU broadcaster..."
+
+    ros2 run \
+      humanoid_imu \
+      pelvis_imu_broadcaster \
+      > /tmp/pelvis_imu_broadcaster.log \
+      2>&1 < /dev/null &
+
+    echo "Pelvis IMU broadcaster launcher PID=$!"
+
+
+    echo
+    echo "[IMU] Starting pelvis IMU supervisor..."
+
+    ros2 run \
+      humanoid_imu \
+      pelvis_imu_supervisor \
+      > /tmp/pelvis_imu_supervisor.log \
+      2>&1 < /dev/null &
+
+    echo "Pelvis IMU supervisor launcher PID=$!"
+
+    echo
+    echo "IMU_SOURCE=VIRTUAL_FALLBACK"
+
+fi
+
+
+echo
+echo "===== IMU STATUS ====="
+
+ros2 node list \
+  2>/dev/null \
+  | grep -E \
+  '/pelvis_imu_broadcaster|/pelvis_imu_supervisor|/pelvis_imu_virtual_fixture|/microstrain/microstrain_inertial_driver' \
+  || true
+
+echo
+echo "===== IMU INPUT TOPIC ====="
+
+ros2 topic info \
+  /microstrain/imu/data \
+  2>/dev/null \
+  || true
+
+echo
 
 # ============================================================
 # 03. LAYER 02-11 PHYSICAL BMS RUNTIME

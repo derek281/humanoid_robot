@@ -76,6 +76,10 @@ kill_exact \
   'GX5-25 launch'
 
 kill_exact \
+  '/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_imu/tools/pelvis_imu_virtual_fixture.py' \
+  'virtual pelvis IMU fixture'
+
+kill_exact \
   '/humanoid_imu/lib/humanoid_imu/pelvis_imu_broadcaster' \
   'pelvis IMU broadcaster'
 
