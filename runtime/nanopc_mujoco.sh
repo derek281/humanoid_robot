@@ -1,56 +1,38 @@
 #!/bin/bash
 
-
 echo
 echo "============================================================"
 echo " NanoPC T6 MUJOCO RUNTIME STARTUP"
 echo " STARTUP ONLY"
-echo " Ctrl+C stops all started nodes"
 echo "============================================================"
 
 
-PIDS=()
+# ============================================================
+# 00. ROS ENVIRONMENT
+# ============================================================
 
+echo
+echo "===== 00. ROS ENVIRONMENT ====="
 
-cleanup()
-{
-    echo
-    echo "============================================================"
-    echo " STOPPING NanoPC MUJOCO runtime"
-    echo "============================================================"
-
-    trap - SIGINT SIGTERM
-
-    for PID in "${PIDS[@]}"
-    do
-        if kill -0 "$PID" 2>/dev/null
-        then
-            echo "Stopping PID $PID"
-            kill "$PID" 2>/dev/null || true
-        fi
-    done
-
-    for PID in "${PIDS[@]}"
-    do
-        wait "$PID" 2>/dev/null || true
-    done
-
-    echo
-    echo "NanoPC MUJOCO runtime stopped"
-    echo "Terminal remains available."
-}
-
-
-trap cleanup SIGINT SIGTERM
-
-
-cd ~/robot_project/humanoid_robot/ros2_ws || exit 1
+cd /home/member1/robot_project/humanoid_robot/ros2_ws || exit 1
 
 source /opt/ros/humble/setup.bash
-source install/setup.bash
+
+if [ -f /home/member1/robot_project/humanoid_robot/ros2_ws/install/setup.bash ]
+then
+    source /home/member1/robot_project/humanoid_robot/ros2_ws/install/setup.bash
+else
+    echo "ERROR: /home/member1/robot_project/humanoid_robot/ros2_ws/install/setup.bash not found."
+    exit 1
+fi
 
 export ROS_DOMAIN_ID=20
 export ROS_LOCALHOST_ONLY=0
+export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+
+echo "ROS_DOMAIN_ID=$ROS_DOMAIN_ID"
+echo "ROS_LOCALHOST_ONLY=$ROS_LOCALHOST_ONLY"
+echo "RMW_IMPLEMENTATION=$RMW_IMPLEMENTATION"
 
 
 # ============================================================
@@ -76,11 +58,16 @@ echo "  /pelvis_imu_broadcaster"
 echo "  /joint_states"
 echo "  /pelvis_imu_broadcaster/imu"
 
-ros2 launch \
+setsid ros2 launch \
   humanoid_mujoco \
-  asimov_mujoco_position_runtime.launch.py &
+  asimov_mujoco_position_runtime.launch.py \
+  > /tmp/mujoco_nanopc_full23_can.log \
+  2>&1 &
 
-PIDS+=("$!")
+MUJOCO_PGID=$!
+
+echo "MUJOCO_PGID=$MUJOCO_PGID"
+echo "LOG=/tmp/mujoco_nanopc_full23_can.log"
 
 sleep 8
 
@@ -96,55 +83,52 @@ echo "===== 02. LAYER 02-11 — START PHYSICAL BMS ====="
 echo
 echo "[START] BMS I2C Driver"
 
-ros2 run \
+setsid ros2 run \
   humanoid_bms \
   bms_driver \
   --ros-args \
   --params-file \
-  src/humanoid_bms/config/bms_i2c.yaml \
+  /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_bms/config/bms_i2c.yaml \
   > /tmp/humanoid_bms_driver.log \
   2>&1 &
 
-BMS_DRIVER_PID=$!
-PIDS+=("$BMS_DRIVER_PID")
+BMS_DRIVER_PGID=$!
 
-echo "BMS_DRIVER_PID=$BMS_DRIVER_PID"
+echo "BMS_DRIVER_PGID=$BMS_DRIVER_PGID"
 
 
 echo
 echo "[START] BMS Supervisor"
 
-ros2 run \
+setsid ros2 run \
   humanoid_bms \
   bms_supervisor \
   --ros-args \
   --params-file \
-  src/humanoid_bms/config/bms_supervisor.yaml \
+  /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_bms/config/bms_supervisor.yaml \
   > /tmp/humanoid_bms_supervisor.log \
   2>&1 &
 
-BMS_SUPERVISOR_PID=$!
-PIDS+=("$BMS_SUPERVISOR_PID")
+BMS_SUPERVISOR_PGID=$!
 
-echo "BMS_SUPERVISOR_PID=$BMS_SUPERVISOR_PID"
+echo "BMS_SUPERVISOR_PGID=$BMS_SUPERVISOR_PGID"
 
 
 echo
 echo "[START] Power Monitor"
 
-ros2 run \
+setsid ros2 run \
   humanoid_power_monitor \
   power_monitor_node \
   --ros-args \
   --params-file \
-  src/humanoid_power_monitor/config/power_monitor.yaml \
+  /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_power_monitor/config/power_monitor.yaml \
   > /tmp/humanoid_power_monitor.log \
   2>&1 &
 
-POWER_MONITOR_PID=$!
-PIDS+=("$POWER_MONITOR_PID")
+POWER_MONITOR_PGID=$!
 
-echo "POWER_MONITOR_PID=$POWER_MONITOR_PID"
+echo "POWER_MONITOR_PGID=$POWER_MONITOR_PGID"
 
 
 sleep 2
@@ -157,7 +141,6 @@ for NODE in \
   /bms_driver_node \
   /bms_supervisor \
   /power_monitor_node
-
 do
     if ros2 node list 2>/dev/null \
       | grep -Fxq "$NODE"
@@ -183,13 +166,18 @@ echo "  /tmp/humanoid_power_monitor.log"
 echo
 echo "===== 03. LAYER 03 STATE ESTIMATION PIPELINE ====="
 
-ros2 launch \
+setsid ros2 launch \
   humanoid_state_estimation \
   asimov_complete_layer03_pipeline.launch.py \
   input_profile:=mujoco \
-  use_sim_time:=true &
+  use_sim_time:=true \
+  > /tmp/layer03_mujoco.log \
+  2>&1 &
 
-PIDS+=("$!")
+LAYER03_PGID=$!
+
+echo "LAYER03_PGID=$LAYER03_PGID"
+echo "LOG=/tmp/layer03_mujoco.log"
 
 sleep 5
 
@@ -201,12 +189,17 @@ sleep 5
 echo
 echo "===== 04. LAYER 03-04 CONTACT ESTIMATION ====="
 
-ros2 launch \
+setsid ros2 launch \
   humanoid_contact_estimation \
   contact_state_builder.launch.py \
-  use_sim_time:=true &
+  use_sim_time:=true \
+  > /tmp/contact_estimation_mujoco.log \
+  2>&1 &
 
-PIDS+=("$!")
+CONTACT_PGID=$!
+
+echo "CONTACT_PGID=$CONTACT_PGID"
+echo "LOG=/tmp/contact_estimation_mujoco.log"
 
 sleep 5
 
@@ -218,11 +211,16 @@ sleep 5
 echo
 echo "===== 05. LAYER 03-06 FALL DETECTION ====="
 
-ros2 run \
+setsid ros2 run \
   humanoid_fall_detection \
-  fall_state_detector_node &
+  fall_state_detector_node \
+  > /tmp/fall_detector_mujoco.log \
+  2>&1 &
 
-PIDS+=("$!")
+FALL_PGID=$!
+
+echo "FALL_PGID=$FALL_PGID"
+echo "LOG=/tmp/fall_detector_mujoco.log"
 
 sleep 3
 
@@ -234,11 +232,16 @@ sleep 3
 echo
 echo "===== 06. LAYER 04 JOINT LIMIT CHECKER ====="
 
-ros2 run \
+setsid ros2 run \
   humanoid_safety \
-  joint_limit_checker_node &
+  joint_limit_checker_node \
+  > /tmp/joint_limit_checker_mujoco.log \
+  2>&1 &
 
-PIDS+=("$!")
+JOINT_LIMIT_PGID=$!
+
+echo "JOINT_LIMIT_PGID=$JOINT_LIMIT_PGID"
+echo "LOG=/tmp/joint_limit_checker_mujoco.log"
 
 sleep 3
 
@@ -250,13 +253,42 @@ sleep 3
 echo
 echo "===== 07. LAYER 04 POSITION TRAJECTORY SAFETY GATE ====="
 
-ros2 launch \
+setsid ros2 launch \
   humanoid_safety \
-  position_trajectory_safety_gate.launch.py &
+  position_trajectory_safety_gate.launch.py \
+  > /tmp/position_trajectory_safety_gate_mujoco.log \
+  2>&1 &
 
-PIDS+=("$!")
+SAFETY_GATE_PGID=$!
+
+echo "SAFETY_GATE_PGID=$SAFETY_GATE_PGID"
+echo "LOG=/tmp/position_trajectory_safety_gate_mujoco.log"
 
 sleep 3
+
+
+# ============================================================
+# 07A. SAFETY GATE STARTUP CHECK
+# ============================================================
+
+echo
+echo "===== 07A. SAFETY GATE STARTUP CHECK ====="
+
+if ros2 node list 2>/dev/null \
+  | grep -Fxq '/position_trajectory_safety_gate_node'
+then
+    echo "PASS: /position_trajectory_safety_gate_node"
+else
+    echo "WARNING: /position_trajectory_safety_gate_node not visible"
+
+    echo
+    echo "===== SAFETY GATE LOG ====="
+
+    tail -n 100 \
+      /tmp/position_trajectory_safety_gate_mujoco.log \
+      2>/dev/null \
+      || true
+fi
 
 
 # ============================================================
@@ -266,17 +298,18 @@ sleep 3
 echo
 echo "===== 08. START MOTION LIBRARY SERVER ====="
 
-DB="$HOME/robot_project/humanoid_robot/data/motion_library.db"
-
-ros2 run \
+setsid ros2 run \
   humanoid_motion_library \
   motion_library_server \
   --ros-args \
-  -p database_path:="$DB" \
+  -p database_path:=/home/member1/robot_project/humanoid_robot/data/motion_library.db \
   > /tmp/humanoid_motion_library_server.log \
   2>&1 &
 
-PIDS+=("$!")
+MOTION_LIBRARY_PGID=$!
+
+echo "MOTION_LIBRARY_PGID=$MOTION_LIBRARY_PGID"
+echo "LOG=/tmp/humanoid_motion_library_server.log"
 
 sleep 2
 
@@ -288,15 +321,18 @@ sleep 2
 echo
 echo "===== 09. START MOTION ACTION EXECUTOR ====="
 
-ros2 run \
+setsid ros2 run \
   humanoid_motion_library \
   motion_action_executor \
   --ros-args \
-  -p database_path:="$DB" \
+  -p database_path:=/home/member1/robot_project/humanoid_robot/data/motion_library.db \
   > /tmp/humanoid_motion_action_executor.log \
   2>&1 &
 
-PIDS+=("$!")
+MOTION_ACTION_EXECUTOR_PGID=$!
+
+echo "MOTION_ACTION_EXECUTOR_PGID=$MOTION_ACTION_EXECUTOR_PGID"
+echo "LOG=/tmp/humanoid_motion_action_executor.log"
 
 sleep 2
 
@@ -308,27 +344,156 @@ sleep 2
 echo
 echo "===== 10. NANOPC COMPUTE MONITOR ====="
 
-ros2 launch \
+rm -f /tmp/humanoid_nanopc_compute_monitor.pgid
+
+setsid ros2 launch \
   humanoid_compute \
   nanopc_t6_compute.launch.py \
   > /tmp/humanoid_nanopc_compute_monitor.log \
   2>&1 &
 
-NANOPC_COMPUTE_PID=$!
-PIDS+=("$NANOPC_COMPUTE_PID")
+NANOPC_COMPUTE_PGID=$!
 
-echo "NanoPC compute monitor PID=$NANOPC_COMPUTE_PID"
+printf '%s\n' \
+  "$NANOPC_COMPUTE_PGID" \
+  > /tmp/humanoid_nanopc_compute_monitor.pgid
+
+echo "NANOPC_COMPUTE_PGID=$NANOPC_COMPUTE_PGID"
 echo "NanoPC compute topic=/humanoid/compute/nanopc"
+echo "LOG=/tmp/humanoid_nanopc_compute_monitor.log"
 
+sleep 2
+
+
+# ============================================================
+# 11. CRITICAL STARTUP CHECK
+# ============================================================
+
+echo
+echo "===== 11. CRITICAL STARTUP CHECK ====="
+
+for NODE in \
+  /controller_manager \
+  /joint_limit_checker_node \
+  /position_trajectory_safety_gate_node \
+  /motion_library_server \
+  /motion_action_executor \
+  /bms_driver_node \
+  /bms_supervisor \
+  /power_monitor_node
+do
+    COUNT="$(
+      ros2 node list 2>/dev/null \
+      | grep -Fxc "$NODE" \
+      || true
+    )"
+
+    if [ "$COUNT" = "1" ]
+    then
+        echo "PASS: $NODE count=1"
+    else
+        echo "WARNING: $NODE count=$COUNT"
+    fi
+done
+
+
+# ============================================================
+# 12. CONTROLLERS
+# ============================================================
+
+echo
+echo "===== 12. CONTROLLERS ====="
+
+ros2 control list_controllers \
+  || true
+
+
+# ============================================================
+# 13. PUBLIC ACTION
+# ============================================================
+
+echo
+echo "===== 13. PUBLIC ACTION ====="
+
+ros2 action info \
+  /humanoid/control/follow_joint_trajectory \
+  2>/dev/null \
+  || true
+
+
+# ============================================================
+# 14. INTERNAL JTC ACTION
+# ============================================================
+
+echo
+echo "===== 14. INTERNAL JTC ACTION ====="
+
+ros2 action info \
+  /position_trajectory_controller/follow_joint_trajectory \
+  2>/dev/null \
+  || true
+
+
+# ============================================================
+# 15. POSITION TRAJECTORY GATE STATUS
+# ============================================================
+
+echo
+echo "===== 15. POSITION TRAJECTORY GATE STATUS ====="
+
+timeout 3 ros2 topic echo \
+  /humanoid/safety/position_trajectory_gate_status \
+  std_msgs/msg/String \
+  --once \
+  --field data \
+  2>/dev/null \
+  || true
+
+
+# ============================================================
+# STARTUP COMPLETE
+# ============================================================
 
 echo
 echo "============================================================"
-echo " NanoPC MUJOCO RUNTIME STARTED"
+echo " NanoPC T6 MUJOCO RUNTIME STARTUP COMPLETE"
 echo "============================================================"
 
 echo
-echo "Running PIDs:"
-printf '  %s\n' "${PIDS[@]}"
+echo "MuJoCo PGID:"
+echo "  $MUJOCO_PGID"
+
+echo
+echo "Layer03 PGID:"
+echo "  $LAYER03_PGID"
+
+echo
+echo "Contact PGID:"
+echo "  $CONTACT_PGID"
+
+echo
+echo "Fall detector PGID:"
+echo "  $FALL_PGID"
+
+echo
+echo "Joint-limit checker PGID:"
+echo "  $JOINT_LIMIT_PGID"
+
+echo
+echo "Safety gate PGID:"
+echo "  $SAFETY_GATE_PGID"
+
+echo
+echo "Motion library PGID:"
+echo "  $MOTION_LIBRARY_PGID"
+
+echo
+echo "Motion action executor PGID:"
+echo "  $MOTION_ACTION_EXECUTOR_PGID"
+
+echo
+echo "NanoPC compute PGID:"
+echo "  $NANOPC_COMPUTE_PGID"
 
 echo
 echo "BMS:"
@@ -337,8 +502,24 @@ echo "  /bms_supervisor"
 echo "  /power_monitor_node"
 
 echo
-echo "Press Ctrl+C to stop all nodes"
+echo "Command path:"
+echo "  motion_action_executor"
+echo "      -> /humanoid/control/follow_joint_trajectory"
+echo "      -> position_trajectory_safety_gate_node"
+echo "      -> /position_trajectory_controller/follow_joint_trajectory"
+echo "      -> position_trajectory_controller"
+
+echo
+echo "Startup only."
+echo "Use separate test script for qualification."
+
+echo
+echo "Shutdown:"
+echo "  /home/member1/robot_project/humanoid_robot/runtime/nanopc_cleanup.sh"
+
+echo
+echo "============================================================"
+echo " STARTUP SCRIPT FINISHED"
 echo "============================================================"
 
-
-wait
+exit 0

@@ -9,12 +9,15 @@ fi
 
 export ROS_DOMAIN_ID=20
 export ROS_LOCALHOST_ONLY=0
+export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 
 echo
 echo "============================================================"
-echo " WINDEVPC CLEANUP"
-echo " EXACT LOCAL DASHBOARD PROCESS-GROUP CLEANUP"
+echo " WINDEVPC IMMEDIATE CLEANUP"
+echo " EXACT PID CLEANUP"
+echo " NO SLEEP"
 echo "============================================================"
+echo
 
 
 # ============================================================
@@ -22,343 +25,237 @@ echo "============================================================"
 # ============================================================
 
 CLEANUP_PID=$$
-
-CLEANUP_PGID="$(
-    ps -o pgid= -p "$CLEANUP_PID" \
-    | tr -d ' '
-)"
-
 PARENT_PID=$PPID
 
-PARENT_PGID="$(
-    ps -o pgid= -p "$PARENT_PID" \
-    | tr -d ' '
-)"
-
-echo
 echo "===== 00. PROTECTED PROCESSES ====="
 echo "cleanup_pid=$CLEANUP_PID"
-echo "cleanup_pgid=$CLEANUP_PGID"
 echo "parent_pid=$PARENT_PID"
-echo "parent_pgid=$PARENT_PGID"
 
 
 # ============================================================
-# 01. CAPTURE CURRENT PROCESS TABLE
+# FUNCTION
 # ============================================================
 
-echo
-echo "===== 01. CAPTURE PROCESS TABLE ====="
+stop_exact()
+{
+    PATTERN="$1"
+    NAME="$2"
 
-PS_FILE="/tmp/windevpc_ps_${CLEANUP_PID}.txt"
-MATCH_FILE="/tmp/windevpc_match_${CLEANUP_PID}.txt"
-PGID_FILE="/tmp/windevpc_pgids_${CLEANUP_PID}.txt"
-SAFE_PGID_FILE="/tmp/windevpc_safe_pgids_${CLEANUP_PID}.txt"
+    PIDS="$(
+        pgrep -f -- "$PATTERN" \
+        2>/dev/null \
+        || true
+    )"
 
-ps -eo pid=,ppid=,pgid=,args= \
-    > "$PS_FILE"
-
-: > "$MATCH_FILE"
-: > "$PGID_FILE"
-: > "$SAFE_PGID_FILE"
-
-
-# ============================================================
-# 02. DISCOVER KNOWN WINDEVPC PROCESSES
-# ============================================================
-
-echo
-echo "===== 02. DISCOVER WINDEVPC PROCESSES ====="
-
-python3 - \
-    "$PS_FILE" \
-    "$MATCH_FILE" \
-    "$CLEANUP_PID" \
-<<'PY'
-import sys
-
-ps_path = sys.argv[1]
-match_path = sys.argv[2]
-cleanup_pid = int(sys.argv[3])
-
-patterns = (
-    # FastAPI
-    "uvicorn app.main:app",
-
-    # Snapshot bridges
-    "dashboard_realsense_rgb_snapshot",
-    "dashboard_realsense_depth_snapshot",
-    "dashboard_lidar_snapshot_bridge",
-    "dashboard_imu_snapshot_bridge",
-    "dashboard_microphone_snapshot_bridge",
-    "dashboard_speaker_snapshot_bridge",
-    "dashboard_bms_snapshot_bridge",
-
-    # Perception dashboard bridges
-    "dashboard_perception_snapshot_bridge",
-    "dashboard_perception_debug_snapshot_bridge",
-
-    # Compute dashboard bridges
-    "dashboard_nanopc_compute_snapshot_bridge",
-    "dashboard_jetson_compute_snapshot_bridge",
-
-    # ENCOS dashboard observation
-    "dashboard_encos_decoded_state_observer",
-
-    # HTTP forwarders
-    "dashboard_joint_state_http_forwarder",
-    "dashboard_position_action_state_http_forwarder",
-)
-
-matches = []
-
-with open(
-    ps_path,
-    "r",
-    encoding="utf-8",
-) as f:
-    for raw in f:
-
-        line = raw.rstrip()
-
-        parts = line.split(
-            None,
-            3,
-        )
-
-        if len(parts) != 4:
-            continue
-
-        try:
-            pid = int(parts[0])
-            ppid = int(parts[1])
-            pgid = int(parts[2])
-        except ValueError:
-            continue
-
-        command = parts[3]
-
-        if pid == cleanup_pid:
-            continue
-
-        if "windevpc_clean.sh" in command:
-            continue
-
-        if not any(
-            pattern in command
-            for pattern in patterns
-        ):
-            continue
-
-        matches.append(
-            (
-                pid,
-                ppid,
-                pgid,
-                command,
-            )
-        )
-
-with open(
-    match_path,
-    "w",
-    encoding="utf-8",
-) as f:
-    for pid, ppid, pgid, command in matches:
-        f.write(
-            f"{pid}|{ppid}|{pgid}|{command}\n"
-        )
-
-print(
-    "LOCAL_WINDEVPC_PROCESS_COUNT="
-    + str(len(matches))
-)
-
-for pid, ppid, pgid, command in matches:
-    print()
-    print(f"PID ={pid}")
-    print(f"PPID={ppid}")
-    print(f"PGID={pgid}")
-    print(f"CMD ={command}")
-PY
-
-
-# ============================================================
-# 03. UNIQUE PROCESS GROUPS
-# ============================================================
-
-echo
-echo "===== 03. BUILD EXACT PGID LIST ====="
-
-if [ -s "$MATCH_FILE" ]
-then
-    cut -d'|' -f3 "$MATCH_FILE" \
-    | sort -n \
-    | uniq \
-    > "$PGID_FILE"
-fi
-
-
-while read -r PGID
-do
-
-    if [ -z "$PGID" ]
+    if [ -z "$PIDS" ]
     then
-        continue
+        echo "PASS: $NAME already stopped"
+        return
     fi
 
-    if [ "$PGID" = "$CLEANUP_PGID" ]
-    then
-        echo "[PROTECTED] cleanup PGID=$PGID"
-        continue
-    fi
-
-    if [ "$PGID" = "$PARENT_PGID" ]
-    then
-        echo "[PROTECTED] terminal PGID=$PGID"
-        continue
-    fi
-
-    echo "$PGID" >> "$SAFE_PGID_FILE"
-
-    echo
-    echo "[TARGET] PGID=$PGID"
-
-    ps -eo pid,ppid,pgid,stat,args \
-    | awk \
-        -v pgid="$PGID" \
-        '$3 == pgid'
-
-done < "$PGID_FILE"
-
-
-# ============================================================
-# 04. SIGINT
-# ============================================================
-
-echo
-echo "===== 04. SEND SIGINT ====="
-
-if [ ! -s "$SAFE_PGID_FILE" ]
-then
-    echo "No WinDevPC process groups found."
-else
-
-    while read -r PGID
+    for PID in $PIDS
     do
 
-        if kill -0 -- "-$PGID" 2>/dev/null
+        if [ "$PID" = "$CLEANUP_PID" ]
         then
-            echo "SIGINT exact PGID=$PGID"
+            echo "PROTECTED: cleanup PID=$PID"
+            continue
+        fi
 
-            kill -INT -- "-$PGID" \
+        if [ "$PID" = "$PARENT_PID" ]
+        then
+            echo "PROTECTED: terminal PID=$PID"
+            continue
+        fi
+
+        if ! kill -0 "$PID" 2>/dev/null
+        then
+            continue
+        fi
+
+        echo
+        echo "STOP: $NAME"
+        echo "PID=$PID"
+
+        ps -o pid,ppid,pgid,sid,cmd \
+            -p "$PID" \
+            2>/dev/null \
+            || true
+
+        #
+        # First request normal shutdown.
+        #
+        kill -INT "$PID" \
+            2>/dev/null \
+            || true
+
+        #
+        # No sleep.
+        # If still present, terminate immediately.
+        #
+        if kill -0 "$PID" 2>/dev/null
+        then
+            kill -TERM "$PID" \
                 2>/dev/null \
                 || true
         fi
 
-    done < "$SAFE_PGID_FILE"
+        #
+        # Final immediate cleanup.
+        #
+        if kill -0 "$PID" 2>/dev/null
+        then
+            echo "FORCE: SIGKILL PID=$PID"
 
-fi
+            kill -KILL "$PID" \
+                2>/dev/null \
+                || true
+        fi
 
-sleep 3
+    done
+}
+
+
+echo
+echo "============================================================"
+echo " 01. FASTAPI BACKEND"
+echo "============================================================"
+
+stop_exact \
+    'uvicorn app.main:app' \
+    'WinDevPC FastAPI backend'
+
+
+echo
+echo "============================================================"
+echo " 02. REALSENSE DASHBOARD BRIDGES"
+echo "============================================================"
+
+stop_exact \
+    'dashboard_realsense_rgb_snapshot' \
+    'RealSense RGB snapshot bridge'
+
+stop_exact \
+    'dashboard_realsense_depth_snapshot' \
+    'RealSense depth snapshot bridge'
+
+
+echo
+echo "============================================================"
+echo " 03. LIDAR DASHBOARD BRIDGE"
+echo "============================================================"
+
+stop_exact \
+    'dashboard_lidar_snapshot_bridge' \
+    'LiDAR snapshot bridge'
+
+
+echo
+echo "============================================================"
+echo " 04. IMU DASHBOARD BRIDGE"
+echo "============================================================"
+
+stop_exact \
+    'dashboard_imu_snapshot_bridge' \
+    'IMU snapshot bridge'
+
+
+echo
+echo "============================================================"
+echo " 05. MICROPHONE DASHBOARD BRIDGE"
+echo "============================================================"
+
+stop_exact \
+    'dashboard_microphone_snapshot_bridge' \
+    'Microphone snapshot bridge'
+
+
+echo
+echo "============================================================"
+echo " 06. SPEAKER DASHBOARD BRIDGE"
+echo "============================================================"
+
+stop_exact \
+    'dashboard_speaker_snapshot_bridge' \
+    'Speaker snapshot bridge'
+
+
+echo
+echo "============================================================"
+echo " 07. BMS DASHBOARD BRIDGE"
+echo "============================================================"
+
+stop_exact \
+    'dashboard_bms_snapshot_bridge' \
+    'BMS snapshot bridge'
+
+
+echo
+echo "============================================================"
+echo " 08. PERCEPTION DASHBOARD BRIDGES"
+echo "============================================================"
+
+stop_exact \
+    'dashboard_perception_snapshot_bridge' \
+    'Perception snapshot bridge'
+
+stop_exact \
+    'dashboard_perception_debug_snapshot_bridge' \
+    'Perception debug snapshot bridge'
+
+
+echo
+echo "============================================================"
+echo " 09. COMPUTE DASHBOARD BRIDGES"
+echo "============================================================"
+
+stop_exact \
+    'dashboard_nanopc_compute_snapshot_bridge' \
+    'NanoPC compute snapshot bridge'
+
+stop_exact \
+    'dashboard_jetson_compute_snapshot_bridge' \
+    'Jetson compute snapshot bridge'
+
+
+echo
+echo "============================================================"
+echo " 10. ENCOS DASHBOARD OBSERVER"
+echo "============================================================"
+
+stop_exact \
+    'dashboard_encos_decoded_state_observer' \
+    'ENCOS decoded-state observer'
+
+
+echo
+echo "============================================================"
+echo " 11. HTTP FORWARDERS"
+echo "============================================================"
+
+stop_exact \
+    'dashboard_joint_state_http_forwarder' \
+    'Joint-state HTTP forwarder'
+
+stop_exact \
+    'dashboard_position_action_state_http_forwarder' \
+    'Position-action-state HTTP forwarder'
 
 
 # ============================================================
-# 05. SIGTERM SURVIVORS
+# 12. REMOVE STALE WINDEVPC PID / PGID FILES
 # ============================================================
 
 echo
-echo "===== 05. SEND SIGTERM TO SURVIVORS ====="
+echo "============================================================"
+echo " 12. REMOVE STALE OWNERSHIP FILES"
+echo "============================================================"
 
-SURVIVOR_COUNT=0
-
-while read -r PGID
-do
-
-    if [ -z "$PGID" ]
-    then
-        continue
-    fi
-
-    if kill -0 -- "-$PGID" 2>/dev/null
-    then
-
-        SURVIVOR_COUNT=$((SURVIVOR_COUNT + 1))
-
-        echo "SIGTERM exact PGID=$PGID"
-
-        kill -TERM -- "-$PGID" \
-            2>/dev/null \
-            || true
-    fi
-
-done < "$SAFE_PGID_FILE"
-
-if [ "$SURVIVOR_COUNT" -eq 0 ]
+if [ -d /home/member1/robot_project/humanoid_robot/dashboard/runtime ]
 then
-    echo "No surviving process groups."
-fi
 
-sleep 3
-
-
-# ============================================================
-# 06. SIGKILL FINAL SURVIVORS
-# ============================================================
-
-echo
-echo "===== 06. SIGKILL FINAL SURVIVORS ====="
-
-FORCE_COUNT=0
-
-while read -r PGID
-do
-
-    if [ -z "$PGID" ]
-    then
-        continue
-    fi
-
-    if kill -0 -- "-$PGID" 2>/dev/null
-    then
-
-        FORCE_COUNT=$((FORCE_COUNT + 1))
-
-        echo "SIGKILL exact PGID=$PGID"
-
-        kill -KILL -- "-$PGID" \
-            2>/dev/null \
-            || true
-    fi
-
-done < "$SAFE_PGID_FILE"
-
-if [ "$FORCE_COUNT" -eq 0 ]
-then
-    echo "No force-stop required."
-fi
-
-sleep 2
-
-
-# ============================================================
-# 07. REMOVE STALE WINDEVPC PID / PGID FILES
-# ============================================================
-
-echo
-echo "===== 07. REMOVE STALE RUNTIME OWNERSHIP FILES ====="
-
-for DIRECTORY in \
-    /home/member1/robot_project/humanoid_robot/dashboard/runtime \
-    /tmp/humanoid_dashboard
-do
-
-    if [ ! -d "$DIRECTORY" ]
-    then
-        continue
-    fi
-
-    find "$DIRECTORY" \
+    find \
+        /home/member1/robot_project/humanoid_robot/dashboard/runtime \
         -maxdepth 1 \
         -type f \
         \( \
@@ -370,230 +267,181 @@ do
         -delete \
         2>/dev/null
 
-done
+fi
+
+
+if [ -d /tmp/humanoid_dashboard ]
+then
+
+    find \
+        /tmp/humanoid_dashboard \
+        -maxdepth 1 \
+        -type f \
+        \( \
+            -name '*.pid' \
+            -o \
+            -name '*.pgid' \
+        \) \
+        -print \
+        -delete \
+        2>/dev/null
+
+fi
 
 
 # ============================================================
-# 08. REFRESH ROS GRAPH
-# ============================================================
-
-echo
-echo "===== 08. REFRESH ROS GRAPH ====="
-
-ros2 daemon stop \
-    >/dev/null 2>&1 \
-    || true
-
-sleep 1
-
-ros2 daemon start \
-    >/dev/null 2>&1 \
-    || true
-
-sleep 3
-
-
-# ============================================================
-# 09. VERIFY WITH FRESH PROCESS TABLE
-# ============================================================
-
-echo
-echo "===== 09. VERIFY LOCAL WINDEVPC PROCESSES ====="
-
-VERIFY_PS="/tmp/windevpc_verify_ps_${CLEANUP_PID}.txt"
-VERIFY_MATCH="/tmp/windevpc_verify_match_${CLEANUP_PID}.txt"
-
-ps -eo pid=,ppid=,pgid=,args= \
-    > "$VERIFY_PS"
-
-python3 - \
-    "$VERIFY_PS" \
-    "$VERIFY_MATCH" \
-    "$CLEANUP_PID" \
-<<'PY'
-import sys
-
-ps_path = sys.argv[1]
-match_path = sys.argv[2]
-cleanup_pid = int(sys.argv[3])
-
-patterns = (
-    "uvicorn app.main:app",
-    "dashboard_realsense_rgb_snapshot",
-    "dashboard_realsense_depth_snapshot",
-    "dashboard_lidar_snapshot_bridge",
-    "dashboard_imu_snapshot_bridge",
-    "dashboard_microphone_snapshot_bridge",
-    "dashboard_speaker_snapshot_bridge",
-    "dashboard_bms_snapshot_bridge",
-    "dashboard_perception_snapshot_bridge",
-    "dashboard_perception_debug_snapshot_bridge",
-    "dashboard_nanopc_compute_snapshot_bridge",
-    "dashboard_jetson_compute_snapshot_bridge",
-    "dashboard_encos_decoded_state_observer",
-    "dashboard_joint_state_http_forwarder",
-    "dashboard_position_action_state_http_forwarder",
-)
-
-matches = []
-
-with open(
-    ps_path,
-    "r",
-    encoding="utf-8",
-) as f:
-    for raw in f:
-
-        line = raw.rstrip()
-
-        parts = line.split(
-            None,
-            3,
-        )
-
-        if len(parts) != 4:
-            continue
-
-        try:
-            pid = int(parts[0])
-        except ValueError:
-            continue
-
-        command = parts[3]
-
-        if pid == cleanup_pid:
-            continue
-
-        if "windevpc_clean.sh" in command:
-            continue
-
-        if any(
-            pattern in command
-            for pattern in patterns
-        ):
-            matches.append(
-                line
-            )
-
-with open(
-    match_path,
-    "w",
-    encoding="utf-8",
-) as f:
-    for line in matches:
-        f.write(
-            line + "\n"
-        )
-
-if matches:
-    print(
-        "REMAINING_LOCAL_WINDEVPC_PROCESS_COUNT="
-        + str(len(matches))
-    )
-
-    for line in matches:
-        print(
-            line
-        )
-else:
-    print(
-        "PASS: no local WinDevPC dashboard processes remain"
-    )
-PY
-
-
-# ============================================================
-# 10. ROS NODE CHECK
+# 13. FINAL LOCAL PROCESS CHECK
 # ============================================================
 
 echo
-echo "===== 10. DASHBOARD ROS NODE CHECK ====="
-
-ros2 node list \
-2>/dev/null \
-| grep -E '^/dashboard_' \
-|| true
+echo "============================================================"
+echo " 13. FINAL WINDEVPC PROCESS CHECK"
+echo "============================================================"
 
 
-# ============================================================
-# 11. REQUIRED ZERO COUNTS
-# ============================================================
+check_process()
+{
+    PATTERN="$1"
+    NAME="$2"
 
-echo
-echo "===== 11. REQUIRED ZERO COUNTS ====="
-
-for NODE in \
-    /dashboard_encos_decoded_state_observer \
-    /dashboard_encos_raw_calibration_commander \
-    /dashboard_joint_state_http_forwarder \
-    /dashboard_position_action_state_http_forwarder
-do
-
-    COUNT="$(
-        ros2 node list \
+    RESULT="$(
+        pgrep -af -- "$PATTERN" \
         2>/dev/null \
-        | grep -Fxc "$NODE" \
         || true
     )"
 
-    echo "$NODE count=$COUNT"
+    if [ -z "$RESULT" ]
+    then
+        echo "PASS: $NAME stopped"
+    else
+        echo "WARNING: $NAME still exists"
+        echo "$RESULT"
+    fi
+}
 
-done
+
+check_process \
+    'uvicorn app.main:app' \
+    'FastAPI backend'
+
+check_process \
+    'dashboard_realsense_rgb_snapshot' \
+    'RealSense RGB bridge'
+
+check_process \
+    'dashboard_realsense_depth_snapshot' \
+    'RealSense depth bridge'
+
+check_process \
+    'dashboard_lidar_snapshot_bridge' \
+    'LiDAR bridge'
+
+check_process \
+    'dashboard_imu_snapshot_bridge' \
+    'IMU bridge'
+
+check_process \
+    'dashboard_microphone_snapshot_bridge' \
+    'Microphone bridge'
+
+check_process \
+    'dashboard_speaker_snapshot_bridge' \
+    'Speaker bridge'
+
+check_process \
+    'dashboard_bms_snapshot_bridge' \
+    'BMS bridge'
+
+check_process \
+    'dashboard_perception_snapshot_bridge' \
+    'Perception bridge'
+
+check_process \
+    'dashboard_perception_debug_snapshot_bridge' \
+    'Perception debug bridge'
+
+check_process \
+    'dashboard_nanopc_compute_snapshot_bridge' \
+    'NanoPC compute bridge'
+
+check_process \
+    'dashboard_jetson_compute_snapshot_bridge' \
+    'Jetson compute bridge'
+
+check_process \
+    'dashboard_encos_decoded_state_observer' \
+    'ENCOS observer'
+
+check_process \
+    'dashboard_joint_state_http_forwarder' \
+    'Joint-state HTTP forwarder'
+
+check_process \
+    'dashboard_position_action_state_http_forwarder' \
+    'Position-action-state HTTP forwarder'
 
 
 # ============================================================
-# 12. KEEP NANOPC BRIDGE OUT OF WINDEVPC CLEANUP
+# 14. DASHBOARD ROS NODE CHECK
 # ============================================================
 
 echo
-echo "===== 12. ENCOS RAW BRIDGE OWNERSHIP ====="
+echo "============================================================"
+echo " 14. DASHBOARD ROS NODE CHECK"
+echo "============================================================"
+echo
+
+ros2 node list \
+    2>/dev/null \
+    | grep -E '^/dashboard_' \
+    || true
+
+
+# ============================================================
+# 15. IMPORTANT NANOPC OWNERSHIP CHECK
+# ============================================================
+
+echo
+echo "============================================================"
+echo " 15. NANOPC ENCOS OWNERSHIP"
+echo "============================================================"
 
 RAW_BRIDGE_COUNT="$(
     ros2 node list \
-    2>/dev/null \
-    | grep -Fxc \
-        '/encos_raw_calibration_command_bridge' \
-    || true
+        2>/dev/null \
+        | grep -Fxc \
+            '/encos_raw_calibration_command_bridge' \
+        || true
 )"
 
-echo \
-"/encos_raw_calibration_command_bridge count=$RAW_BRIDGE_COUNT"
+echo "/encos_raw_calibration_command_bridge count=$RAW_BRIDGE_COUNT"
 
-echo "This is NanoPC ENCOS ownership."
-echo "windevpc_clean.sh does NOT terminate it."
+echo
+echo "This node belongs to NanoPC."
+echo "WinDevPC cleanup does NOT target it."
 
 
 # ============================================================
-# 13. FINAL RESULT
+# 16. FINAL RESULT
 # ============================================================
 
 echo
 echo "============================================================"
-
-if [ -s "$VERIFY_MATCH" ]
-then
-    echo " WINDEVPC CLEANUP: CHECK REQUIRED"
-else
-    echo " WINDEVPC CLEANUP: PASS"
-fi
-
+echo " WINDEVPC IMMEDIATE CLEANUP COMPLETE"
+echo "============================================================"
 echo
-echo " Parent terminal PGID=$PARENT_PGID protected."
-echo " Cleanup PGID=$CLEANUP_PGID protected."
-echo
-echo " NanoPC runtime NOT targeted."
-echo " Jetson runtime NOT targeted."
-echo
+echo " No sleep."
 echo " No pkill."
 echo " No killall."
-echo " Exact discovered PGIDs only."
+echo " No process-group kill."
+echo " Exact discovered PID only."
+echo
+echo " Current terminal protected."
+echo " NanoPC runtime not targeted."
+echo " Jetson runtime not targeted."
+echo
+echo " vcan0/vcan1 not touched."
+echo " ROS 2 daemon not restarted."
 echo "============================================================"
 
-
-rm -f \
-    "$PS_FILE" \
-    "$MATCH_FILE" \
-    "$PGID_FILE" \
-    "$SAFE_PGID_FILE" \
-    "$VERIFY_PS" \
-    "$VERIFY_MATCH"
+exit 0

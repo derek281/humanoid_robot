@@ -14,22 +14,25 @@ echo "============================================================"
 echo
 echo "===== 00. ROS ENVIRONMENT ====="
 
-cd ~/robot_project/humanoid_robot/ros2_ws || true
+cd /home/member1/robot_project/humanoid_robot/ros2_ws || exit 1
 
 source /opt/ros/humble/setup.bash
 
-if [ -f ~/robot_project/humanoid_robot/ros2_ws/install/setup.bash ]
+if [ -f /home/member1/robot_project/humanoid_robot/ros2_ws/install/setup.bash ]
 then
-    source ~/robot_project/humanoid_robot/ros2_ws/install/setup.bash
+    source /home/member1/robot_project/humanoid_robot/ros2_ws/install/setup.bash
 else
-    echo "WARNING: install/setup.bash not found."
+    echo "ERROR: /home/member1/robot_project/humanoid_robot/ros2_ws/install/setup.bash not found."
+    exit 1
 fi
 
 export ROS_DOMAIN_ID=20
 export ROS_LOCALHOST_ONLY=0
+export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 
 echo "ROS_DOMAIN_ID=$ROS_DOMAIN_ID"
 echo "ROS_LOCALHOST_ONLY=$ROS_LOCALHOST_ONLY"
+echo "RMW_IMPLEMENTATION=$RMW_IMPLEMENTATION"
 
 
 # ============================================================
@@ -45,7 +48,10 @@ setsid ros2 launch \
   > /tmp/encos_nanopc_full23_can.log \
   2>&1 &
 
-echo "ENCOS_CAN_PID=$!"
+ENCOS_CAN_PGID=$!
+
+echo "ENCOS_CAN_PGID=$ENCOS_CAN_PGID"
+echo "LOG=/tmp/encos_nanopc_full23_can.log"
 
 sleep 5
 
@@ -63,9 +69,101 @@ setsid ros2 launch \
   > /tmp/real_gx5_25.log \
   2>&1 &
 
-echo "GX5_PID=$!"
+GX5_PGID=$!
+
+echo "GX5_PGID=$GX5_PGID"
+echo "LOG=/tmp/real_gx5_25.log"
 
 sleep 5
+
+
+# ============================================================
+# 03. LAYER 02-11 PHYSICAL BMS RUNTIME
+# ============================================================
+
+echo
+echo "===== 03. LAYER 02-11 — START PHYSICAL BMS ====="
+
+
+echo
+echo "[START] BMS I2C Driver"
+
+setsid ros2 run \
+  humanoid_bms \
+  bms_driver \
+  --ros-args \
+  --params-file \
+  /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_bms/config/bms_i2c.yaml \
+  > /tmp/humanoid_bms_driver.log \
+  2>&1 &
+
+BMS_DRIVER_PGID=$!
+
+echo "BMS_DRIVER_PGID=$BMS_DRIVER_PGID"
+
+
+echo
+echo "[START] BMS Supervisor"
+
+setsid ros2 run \
+  humanoid_bms \
+  bms_supervisor \
+  --ros-args \
+  --params-file \
+  /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_bms/config/bms_supervisor.yaml \
+  > /tmp/humanoid_bms_supervisor.log \
+  2>&1 &
+
+BMS_SUPERVISOR_PGID=$!
+
+echo "BMS_SUPERVISOR_PGID=$BMS_SUPERVISOR_PGID"
+
+
+echo
+echo "[START] Power Monitor"
+
+setsid ros2 run \
+  humanoid_power_monitor \
+  power_monitor_node \
+  --ros-args \
+  --params-file \
+  /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_power_monitor/config/power_monitor.yaml \
+  > /tmp/humanoid_power_monitor.log \
+  2>&1 &
+
+POWER_MONITOR_PGID=$!
+
+echo "POWER_MONITOR_PGID=$POWER_MONITOR_PGID"
+
+sleep 2
+
+
+echo
+echo "===== BMS STARTUP CHECK ====="
+
+if ros2 node list 2>/dev/null \
+  | grep -Fxq '/bms_driver_node'
+then
+    echo "PASS: /bms_driver_node"
+else
+    echo "WARNING: /bms_driver_node not visible yet"
+fi
+
+if ros2 node list 2>/dev/null \
+  | grep -Fxq '/bms_supervisor'
+then
+    echo "PASS: /bms_supervisor"
+else
+    echo "WARNING: /bms_supervisor not visible yet"
+fi
+
+if ros2 node list 2>/dev/null \
+  | grep -Fxq '/power_monitor_node'
+then
+    echo "PASS: /power_monitor_node"
+else
+    echo "WARNING: /power_monitor_node not visible yet"
+fi
 
 
 # ============================================================
@@ -83,7 +181,10 @@ setsid ros2 launch \
   > /tmp/layer03_real.log \
   2>&1 &
 
-echo "LAYER03_PID=$!"
+LAYER03_PGID=$!
+
+echo "LAYER03_PGID=$LAYER03_PGID"
+echo "LOG=/tmp/layer03_real.log"
 
 sleep 5
 
@@ -102,7 +203,10 @@ setsid ros2 launch \
   > /tmp/contact_estimation_real.log \
   2>&1 &
 
-echo "CONTACT_PID=$!"
+CONTACT_PGID=$!
+
+echo "CONTACT_PGID=$CONTACT_PGID"
+echo "LOG=/tmp/contact_estimation_real.log"
 
 sleep 3
 
@@ -120,7 +224,10 @@ setsid ros2 run \
   > /tmp/fall_detector_real.log \
   2>&1 &
 
-echo "FALL_PID=$!"
+FALL_PGID=$!
+
+echo "FALL_PGID=$FALL_PGID"
+echo "LOG=/tmp/fall_detector_real.log"
 
 sleep 3
 
@@ -138,7 +245,10 @@ setsid ros2 run \
   > /tmp/joint_limit_checker_real.log \
   2>&1 &
 
-echo "JOINT_LIMIT_PID=$!"
+JOINT_LIMIT_PGID=$!
+
+echo "JOINT_LIMIT_PGID=$JOINT_LIMIT_PGID"
+echo "LOG=/tmp/joint_limit_checker_real.log"
 
 sleep 3
 
@@ -156,7 +266,10 @@ setsid ros2 launch \
   > /tmp/position_trajectory_safety_gate_real.log \
   2>&1 &
 
-echo "SAFETY_GATE_PID=$!"
+SAFETY_GATE_PGID=$!
+
+echo "SAFETY_GATE_PGID=$SAFETY_GATE_PGID"
+echo "LOG=/tmp/position_trajectory_safety_gate_real.log"
 
 sleep 3
 
@@ -172,11 +285,14 @@ setsid ros2 run \
   humanoid_motion_library \
   motion_library_server \
   --ros-args \
-  -p database_path:="$HOME/robot_project/humanoid_robot/data/motion_library.db" \
+  -p database_path:=/home/member1/robot_project/humanoid_robot/data/motion_library.db \
   > /tmp/humanoid_motion_library_server_real.log \
   2>&1 &
 
-echo "MOTION_LIBRARY_PID=$!"
+MOTION_LIBRARY_PGID=$!
+
+echo "MOTION_LIBRARY_PGID=$MOTION_LIBRARY_PGID"
+echo "LOG=/tmp/humanoid_motion_library_server_real.log"
 
 sleep 2
 
@@ -192,24 +308,26 @@ setsid ros2 run \
   humanoid_motion_library \
   motion_action_executor \
   --ros-args \
-  -p database_path:="$HOME/robot_project/humanoid_robot/data/motion_library.db" \
+  -p database_path:=/home/member1/robot_project/humanoid_robot/data/motion_library.db \
   > /tmp/humanoid_motion_action_executor_real.log \
   2>&1 &
 
-echo "MOTION_EXECUTOR_PID=$!"
+MOTION_EXECUTOR_PGID=$!
+
+echo "MOTION_EXECUTOR_PGID=$MOTION_EXECUTOR_PGID"
+echo "LOG=/tmp/humanoid_motion_action_executor_real.log"
 
 sleep 2
 
 
 # ============================================================
-# NANOPC COMPUTE MONITOR
+# 11. NANOPC COMPUTE MONITOR
 # ============================================================
 
 echo
-echo "===== NANOPC COMPUTE MONITOR ====="
+echo "===== 11. NANOPC COMPUTE MONITOR ====="
 
-rm -f \
-  /tmp/humanoid_nanopc_compute_monitor.pgid
+rm -f /tmp/humanoid_nanopc_compute_monitor.pgid
 
 setsid ros2 launch \
   humanoid_compute \
@@ -223,8 +341,41 @@ printf '%s\n' \
   "$NANOPC_COMPUTE_PGID" \
   > /tmp/humanoid_nanopc_compute_monitor.pgid
 
-echo "NanoPC compute monitor PGID=$NANOPC_COMPUTE_PGID"
+echo "NANOPC_COMPUTE_PGID=$NANOPC_COMPUTE_PGID"
 echo "NanoPC compute topic=/humanoid/compute/nanopc"
+echo "LOG=/tmp/humanoid_nanopc_compute_monitor.log"
+
+
+# ============================================================
+# 12. CRITICAL STARTUP CHECK
+# ============================================================
+
+echo
+echo "===== 12. CRITICAL STARTUP CHECK ====="
+
+for NODE in \
+  /controller_manager \
+  /joint_limit_checker_node \
+  /position_trajectory_safety_gate_node \
+  /motion_library_server \
+  /motion_action_executor \
+  /bms_driver_node \
+  /bms_supervisor \
+  /power_monitor_node
+do
+    COUNT="$(
+      ros2 node list 2>/dev/null \
+      | grep -Fxc "$NODE" \
+      || true
+    )"
+
+    if [ "$COUNT" = "1" ]
+    then
+        echo "PASS: $NODE count=1"
+    else
+        echo "WARNING: $NODE count=$COUNT"
+    fi
+done
 
 
 # ============================================================
@@ -233,165 +384,46 @@ echo "NanoPC compute topic=/humanoid/compute/nanopc"
 
 echo
 echo "============================================================"
-echo " NanoPC T6 ACTUAL CAN RUNTIME STARTED"
+echo " NanoPC T6 ACTUAL CAN RUNTIME STARTUP COMPLETE"
 echo "============================================================"
 
 echo
-
-# ============================================================
-# LAYER 02-11 PHYSICAL BMS RUNTIME
-#
-# Ownership:
-#   NanoPC:
-#       /bms_driver_node
-#       /bms_supervisor
-#       /power_monitor_node
-#
-#   WinDevPC:
-#       /dashboard_bms_snapshot_bridge
-#
-# Physical I2C only.
-# No virtual BMS fixture is started here.
-# ============================================================
+echo "ENCOS:"
+echo "  launch : encos_nanopc_full23_can.launch.py"
+echo "  bus0   : can0"
+echo "  bus1   : can1"
 
 echo
-echo "===== LAYER 02-11 — START PHYSICAL BMS ====="
-
-BMS_DRIVER_CONFIG="$PWD/src/humanoid_bms/config/bms_i2c.yaml"
-BMS_SUPERVISOR_CONFIG="$PWD/src/humanoid_bms/config/bms_supervisor.yaml"
-POWER_MONITOR_CONFIG="$PWD/src/humanoid_power_monitor/config/power_monitor.yaml"
-
+echo "IMU:"
+echo "  GX5-25 : real_gx5_25.launch.py"
 
 echo
-echo "[START] BMS I2C Driver"
-
-setsid ros2 run \
-  humanoid_bms \
-  bms_driver \
-  --ros-args \
-  --params-file \
-  "$BMS_DRIVER_CONFIG" \
-  > /tmp/humanoid_bms_driver.log \
-  2>&1 &
-
-BMS_DRIVER_PID=$!
-
-PIDS+=(
-  "$BMS_DRIVER_PID"
-)
-
-echo "BMS_DRIVER_PID=$BMS_DRIVER_PID"
-
+echo "Layer 03:"
+echo "  input_profile := real"
 
 echo
-echo "[START] BMS Supervisor"
-
-setsid ros2 run \
-  humanoid_bms \
-  bms_supervisor \
-  --ros-args \
-  --params-file \
-  "$BMS_SUPERVISOR_CONFIG" \
-  > /tmp/humanoid_bms_supervisor.log \
-  2>&1 &
-
-BMS_SUPERVISOR_PID=$!
-
-PIDS+=(
-  "$BMS_SUPERVISOR_PID"
-)
-
-echo "BMS_SUPERVISOR_PID=$BMS_SUPERVISOR_PID"
-
+echo "Safety:"
+echo "  joint limit checker"
+echo "  position trajectory safety gate"
+echo "  fall detector = observation only"
 
 echo
-echo "[START] Power Monitor"
-
-setsid ros2 run \
-  humanoid_power_monitor \
-  power_monitor_node \
-  --ros-args \
-  --params-file \
-  "$POWER_MONITOR_CONFIG" \
-  > /tmp/humanoid_power_monitor.log \
-  2>&1 &
-
-POWER_MONITOR_PID=$!
-
-PIDS+=(
-  "$POWER_MONITOR_PID"
-)
-
-echo "POWER_MONITOR_PID=$POWER_MONITOR_PID"
-
-
-sleep 1
-
+echo "Motion:"
+echo "  motion library server"
+echo "  motion action executor"
 
 echo
-echo "===== BMS STARTUP CHECK ====="
-
-if ros2 node list 2>/dev/null \
-  | grep -Fxq '/bms_driver_node'
-then
-    echo "PASS: /bms_driver_node"
-else
-    echo "WARNING: /bms_driver_node not visible yet"
-fi
-
-
-if ros2 node list 2>/dev/null \
-  | grep -Fxq '/bms_supervisor'
-then
-    echo "PASS: /bms_supervisor"
-else
-    echo "WARNING: /bms_supervisor not visible yet"
-fi
-
-
-if ros2 node list 2>/dev/null \
-  | grep -Fxq '/power_monitor_node'
-then
-    echo "PASS: /power_monitor_node"
-else
-    echo "WARNING: /power_monitor_node not visible yet"
-fi
-
+echo "BMS:"
+echo "  /bms_driver_node"
+echo "  /bms_supervisor"
+echo "  /power_monitor_node"
 
 echo
-echo "BMS logs:"
-echo "  /tmp/humanoid_bms_driver.log"
-echo "  /tmp/humanoid_bms_supervisor.log"
-echo "  /tmp/humanoid_power_monitor.log"
-
-
-
-echo " ENCOS:"
-echo "   launch : encos_nanopc_full23_can.launch.py"
-echo "   bus0   : can0"
-echo "   bus1   : can1"
-
+echo "Startup only."
+echo "Use separate test script for qualification."
+echo "Use separate cleanup script for shutdown:"
+echo "  /home/member1/robot_project/humanoid_robot/runtime/nanopc_cleanup.sh"
 echo
-echo " IMU:"
-echo "   GX5-25 : real_gx5_25.launch.py"
-
-echo
-echo " Layer 03:"
-echo "   input_profile := real"
-
-echo
-echo " Safety:"
-echo "   fall detector"
-echo "   joint limit checker"
-echo "   position trajectory safety gate"
-
-echo
-echo " Motion:"
-echo "   motion library server"
-echo "   motion action executor"
-
-echo
-echo " Startup only."
-echo " Use separate test script for qualification."
-echo " Use separate clean script for shutdown."
 echo "============================================================"
+
+exit 0
