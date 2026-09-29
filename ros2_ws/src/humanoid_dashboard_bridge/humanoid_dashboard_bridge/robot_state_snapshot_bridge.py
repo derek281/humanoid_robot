@@ -669,27 +669,11 @@ class RobotStateSnapshotBridge(Node):
             }
 
         state_estimate_valid = (
-            contact_fresh
-            and
             fall_fresh
-            and
-            floating_fresh
-            and
-            bool(
-                contact_payload[
-                    "estimate_valid"
-                ]
-            )
             and
             bool(
                 fall_payload[
                     "estimate_valid"
-                ]
-            )
-            and
-            bool(
-                floating_payload[
-                    "complete_state_valid"
                 ]
             )
         )

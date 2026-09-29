@@ -218,10 +218,31 @@ export function RobotStateOverviewCard({
   );
 
 
+  /*
+   * Dashboard connectivity is based on the canonical
+   * /joint_states -> /api/telemetry pipeline.
+   *
+   * RobotStateSnapshot remains responsible for:
+   *   fall
+   *   contact
+   *   support
+   *   state-estimate details
+   *
+   * It must not make the complete Robot State card OFFLINE
+   * when live ROS joint state is already available.
+   */
+  const jointStateOnline =
+    t.connected === true
+    &&
+    Array.isArray(
+      t.joints
+    )
+    &&
+    t.joints.length > 0;
+
+
   const online =
-    state?.online
-    ??
-    false;
+    jointStateOnline;
 
 
   const fall =
@@ -253,7 +274,13 @@ export function RobotStateOverviewCard({
   const badge =
     online
       ?
-      fall
+      (
+        fall !== "UNKNOWN"
+          ?
+          fall
+          :
+          "ONLINE"
+      )
       :
       "OFFLINE";
 
@@ -261,8 +288,14 @@ export function RobotStateOverviewCard({
   const badgeTone =
     online
       ?
-      fallTone(
-        fall
+      (
+        fall !== "UNKNOWN"
+          ?
+          fallTone(
+            fall
+          )
+          :
+          "robot-state-good"
       )
       :
       "robot-state-unknown";
