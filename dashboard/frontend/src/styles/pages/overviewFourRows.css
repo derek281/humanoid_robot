@@ -8776,3 +8776,56 @@ svg {
 }
 
 /* OVERVIEW_STYLE_PASS_19C_TRUE_PROGRESS_END */
+
+/* Overview LiDAR zoom stays above the scan and decorative sweep. */
+.operations-shell.overview-active .overview-row-3 .lidar-visualization .lidar-zoom-controls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid rgba(120, 170, 210, .35);
+  border-radius: 8px;
+  background: rgba(8, 22, 35, .94);
+  color: #e8f5ff;
+}
+
+.operations-shell.overview-active .overview-row-3 .lidar-zoom-controls button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0;
+  border: 1px solid rgba(120, 170, 210, .4);
+  border-radius: 5px;
+  background: #143349;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.operations-shell.overview-active .overview-row-3 .lidar-zoom-controls button:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+.operations-shell.overview-active .overview-row-3 .lidar-zoom-controls button:focus-visible {
+  outline: 2px solid #75dcff;
+  outline-offset: 2px;
+}
+
+.operations-shell.overview-active .overview-row-3 .lidar-zoom-controls output {
+  min-width: 38px;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.operations-shell.overview-active .overview-row-3 .lidar-zoom-controls button[aria-pressed="true"] {
+  background: #20546c;
+  border-color: #75dcff;
+}

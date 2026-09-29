@@ -1,0 +1,299 @@
+/* Sensors-only IMU instrument workspace. */
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) {
+  gap: 16px !important;
+  padding: 18px !important;
+  background: linear-gradient(135deg, #102734, #081721 80%) !important;
+  border: 1px solid #2b4a59 !important;
+  border-radius: 18px !important;
+  height: auto !important;
+  max-height: none !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-card-header {
+  padding-bottom: 18px !important;
+  margin-bottom: 0 !important;
+  align-items: center !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-workspace-eyebrow {
+  color: #74c9d7 !important;
+  font-size: 10px !important;
+  letter-spacing: .18em !important;
+  margin-bottom: 8px !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .dashboard-card-title {
+  font-size: 21px !important;
+  font-weight: 600 !important;
+  letter-spacing: -.02em !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-subtitle {
+  font-size: 11px !important;
+  margin-top: 8px !important;
+  color: #89a9bb !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-main-grid {
+  grid-template-columns: minmax(300px, .8fr) minmax(0, 1.6fr) !important;
+  gap: 20px !important;
+  height: auto !important;
+  max-height: none !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-attitude-panel {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  justify-self: stretch !important;
+  box-sizing: border-box !important;
+  padding: 20px !important;
+  background: radial-gradient(circle at 50% 45%, #1a3b4d, #081924 70%) !important;
+  border: 1px solid #315464 !important;
+  border-radius: 14px !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-attitude-panel::after {
+  display: none !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-instrument-caption {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 7px !important;
+  margin-top: 10px !important;
+  font-size: 18px !important;
+  color: #d6e8ef !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-instrument-caption span {
+  font-size: 9px !important;
+  color: #94abba !important;
+  letter-spacing: .12em !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-attitude-svg {
+  width: 100% !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 360px !important;
+  max-height: 360px !important;
+  margin: auto !important;
+  filter: drop-shadow(0 8px 20px #0005) !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-yaw-strip {
+  padding: 12px 16px !important;
+  background: #071722 !important;
+  border: 1px solid #294754 !important;
+  border-radius: 8px !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-yaw-strip strong {
+  font-size: 20px !important;
+  color: #a7e8e1 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-data-panel {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  overflow: visible !important;
+  grid-template-rows: auto auto auto !important;
+  align-content: start !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-value-grid {
+  grid-column: 1 / -1 !important;
+  gap: 10px !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-value-grid > div {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 12px !important;
+  min-height: 100px !important;
+  padding: 16px !important;
+  border-radius: 12px !important;
+  background: radial-gradient(ellipse at 100% 0%, #25556750, transparent 70%), linear-gradient(145deg, #142d3a, #0a1b28) !important;
+  border: 1px solid #345264 !important;
+  position: relative !important;
+  overflow: hidden !important;
+  box-shadow: inset 0 1px #bddfee0d, 0 5px 14px #0002 !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-value-grid > div > span {
+  font-size: 10px !important;
+  letter-spacing: .14em !important;
+  color: #8daebb !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-value-grid > div > strong {
+  font-size: clamp(24px, 2vw, 32px) !important;
+  color: #d3f0f1 !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: -.045em !important;
+  line-height: 1.15 !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-vector-section {
+  padding: 16px !important;
+  border-radius: 12px !important;
+  background: linear-gradient(150deg, #102937, #0a1a25) !important;
+  border: 1px solid #274350 !important;
+  margin: 0 !important;
+  position: relative !important;
+  box-shadow: inset 0 1px #c3eeff08 !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-section-label {
+  font-size: 10px !important;
+  letter-spacing: .12em !important;
+  color: #8fb8c8 !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-vector-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin-top: 14px !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-vector-grid > span {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 10px !important;
+  padding: 10px 12px !important;
+  border-top: 2px solid #529dae !important;
+  color: #8fabb8 !important;
+  font-size: 11px !important;
+  border-radius: 7px !important;
+  background: #06152199 !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-vector-grid > span:nth-child(2) {
+  border-color: #84b8a4 !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-vector-grid > span:nth-child(3) {
+  border-color: #9b91c9 !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-vector-grid b {
+  font-size: clamp(16px, 1.65vw, 26px) !important;
+  color: #d3e5ee !important;
+  font-weight: 500 !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: -.025em !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-unit {
+  margin-top: 14px !important;
+  color: #7f9dac !important;
+  font-size: 11px !important;
+  letter-spacing: .06em !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-quaternion-section {
+  grid-column: 1 / -1 !important;
+  padding: 16px !important;
+  border-radius: 12px !important;
+  background: linear-gradient(120deg, #112633, #0b1a27) !important;
+  border: 1px solid #274350 !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-quaternion-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin-top: 16px !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-quaternion-grid > span {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  color: #8da8b8 !important;
+  font-size: 10px !important;
+  padding: 14px !important;
+  border: 1px solid #293e50 !important;
+  border-radius: 8px !important;
+  background: #091623 !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-quaternion-grid b {
+  font-size: 22px !important;
+  color: #bfcede !important;
+  font-weight: 500 !important;
+  font-variant-numeric: tabular-nums !important;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) > .dashboard-telemetry-line {
+  padding: 12px !important;
+  background: #081923 !important;
+  border: 1px solid #223e4a !important;
+  border-radius: 8px !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) > .dashboard-telemetry-line span:first-child {
+  font-size: 10px !important;
+  color: #799cae !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) > .dashboard-telemetry-line span:last-child {
+  font-size: 13px !important;
+  color: #c1dbe6 !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-error {
+  grid-column: 1 / -1 !important;
+}
+@media (max-width: 1000px) {
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-main-grid { grid-template-columns: minmax(0, 1fr) !important; }
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-attitude-svg { max-width: 360px !important; }
+}
+@media (max-width: 600px) {
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) { padding: 14px !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-data-panel { grid-template-columns: minmax(0, 1fr) !important; }
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-value-grid { gap: 6px !important; }
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-value-grid > div { padding: 10px !important; }
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-value-grid > div > strong { font-size: 21px !important; }
+}
+
+/* Use more of the instrument viewport for the actual attitude dial. */
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-attitude-panel {
+  justify-content: center !important;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-attitude-svg {
+  flex: 1 1 auto !important;
+  aspect-ratio: 1 / 1 !important;
+}
+
+/* Give the SVG a definite size: an auto height can retain its intrinsic
+   150px viewport inside the flex instrument panel. */
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-attitude-svg {
+  width: min(100%, 360px) !important;
+  height: 360px !important;
+  max-height: none !important;
+  flex: 0 0 auto !important;
+  align-self: center !important;
+}
+@media (max-width: 1400px) {
+  .sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-attitude-svg {
+    height: 360px !important;
+  }
+}
+@media (max-width: 600px) {
+  .sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-attitude-svg {
+    height: 320px !important;
+  }
+}
+
+/* Distinct attitude-axis accents; decorative arcs are not data gauges. */
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-value-grid > div:nth-child(1) { --imu-axis-accent: #71cede; }
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-value-grid > div:nth-child(2) { --imu-axis-accent: #8dd5b3; }
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-value-grid > div:nth-child(3) { --imu-axis-accent: #b6a3e6; }
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-value-grid > div::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--imu-axis-accent);
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: .4;
+  pointer-events: none;
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-value-grid > div::after {
+  content: "";
+  position: absolute;
+  left: 22px;
+  bottom: 0;
+  width: 42px;
+  height: 2px;
+  background: var(--imu-axis-accent);
+}
+.sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-value-grid > div > span { color: var(--imu-axis-accent) !important; }
+@media (max-width: 600px) {
+  .sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-quaternion-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-value-grid > div::before { display: none; }
+  .sensors-page-stack.sensor-mission-control .imu-card:not(.imu-card-compact) .imu-vector-grid > span { padding: 12px 8px !important; }
+}

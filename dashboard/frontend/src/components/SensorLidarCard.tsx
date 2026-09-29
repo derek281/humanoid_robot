@@ -23,7 +23,7 @@ const API_BASE =
     "",
   );
 
-const DISPLAY_RANGE_M = 40.0;
+const DISPLAY_RANGES_M = [40, 20, 10, 5] as const;
 const VIEW_SIZE = 560;
 const VIEW_RADIUS = 226;
 
@@ -209,6 +209,8 @@ function formatRate(
 }
 
 export default function SensorLidarCard() {
+  const [zoomLevel, setZoomLevel] = useState(0);
+  const displayRangeM = DISPLAY_RANGES_M[zoomLevel];
   const [
     status,
     setStatus,
@@ -420,7 +422,7 @@ export default function SensorLidarCard() {
             ||
             range <= 0
             ||
-            range > DISPLAY_RANGE_M
+            range > displayRangeM
           ) {
             continue;
           }
@@ -436,7 +438,7 @@ export default function SensorLidarCard() {
             (
               range
               /
-              DISPLAY_RANGE_M
+              displayRangeM
             )
             *
             VIEW_RADIUS;
@@ -465,6 +467,7 @@ export default function SensorLidarCard() {
       },
       [
         scan,
+        displayRangeM,
       ],
     );
 
@@ -678,9 +681,23 @@ export default function SensorLidarCard() {
               </strong>
             </div>
 
-            <span>
-              360° REAL-TIME VIEW
-            </span>
+            <div className="sensor22-zoom-controls" role="group" aria-label="LiDAR scan zoom">
+              <button
+                type="button"
+                aria-label="Zoom out LiDAR scan"
+                title="Zoom out"
+                disabled={zoomLevel === 0}
+                onClick={() => setZoomLevel(level => Math.max(0, level - 1))}
+              >−</button>
+              <output aria-live="polite" aria-label="LiDAR display radius">{displayRangeM} m</output>
+              <button
+                type="button"
+                aria-label="Zoom in LiDAR scan"
+                title="Zoom in"
+                disabled={zoomLevel === DISPLAY_RANGES_M.length - 1}
+                onClick={() => setZoomLevel(level => Math.min(DISPLAY_RANGES_M.length - 1, level + 1))}
+              >+</button>
+            </div>
           </div>
 
           <div
@@ -716,7 +733,7 @@ export default function SensorLidarCard() {
               </span>
 
               <strong>
-                0.15 – 40.0 m
+                0.15 – {displayRangeM} m
               </strong>
             </div>
 
@@ -872,19 +889,19 @@ export default function SensorLidarCard() {
                 [
                   {
                     ratio: 0.25,
-                    label: "10 m",
+                    label: `${displayRangeM * 0.25} m`,
                   },
                   {
                     ratio: 0.50,
-                    label: "20 m",
+                    label: `${displayRangeM * 0.5} m`,
                   },
                   {
                     ratio: 0.75,
-                    label: "30 m",
+                    label: `${displayRangeM * 0.75} m`,
                   },
                   {
                     ratio: 1.00,
-                    label: "40 m",
+                    label: `${displayRangeM * 1} m`,
                   },
                 ].map(
                   item => (
@@ -1000,7 +1017,7 @@ export default function SensorLidarCard() {
             </span>
 
             <strong>
-              RANGE: 0.15 → 40.0 m
+              VIEW RADIUS: {displayRangeM} m
             </strong>
           </div>
         </section>

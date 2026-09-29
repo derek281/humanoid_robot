@@ -1,3 +1,4 @@
+import "../styles/pages/imuWorkspace.css";
 import {
   useEffect,
   useRef,
@@ -540,7 +541,7 @@ const online =
       >
 
         <div>
-
+          {!compact && <div className="imu-workspace-eyebrow">INERTIAL SENSING / 02</div>}
           <div
             className="dashboard-card-title"
           >
@@ -593,11 +594,14 @@ const online =
           >
             ATTITUDE
           </div>
+          {!compact && <div className="imu-instrument-caption">Spatial orientation <span>{online ? "LIVE" : "OFFLINE · LAST SAMPLE"}</span></div>}
 
 
           <svg
             className="imu-attitude-svg"
-            viewBox="-160 -160 320 320"
+            width={compact ? 320 : 560}
+            height={compact ? 320 : 560}
+            viewBox={compact ? "-160 -160 320 320" : "-140 -140 280 280"}
             preserveAspectRatio="xMidYMid meet"
             role="img"
             aria-label="IMU attitude indicator"

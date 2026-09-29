@@ -62,7 +62,7 @@ export function OverviewPage({ t,
         </div>
 
         <div className="overview-reused-card">
-          <LidarScanCard />
+          <LidarScanCard showZoomControls />
         </div>
 
         <div className="overview-reused-card overview-xvf">

@@ -1,3 +1,4 @@
+import "../styles/pages/perceptionWorkspace.css";
 import {
   useEffect,
   useMemo,
@@ -677,7 +678,8 @@ export function UnifiedPerceptionPanel() {
         <div
           className="unified-perception-section-title"
         >
-          Perception Functions
+          <div><span className="perception-section-index">01 / CAPABILITIES</span><h3>Perception functions</h3></div>
+          <span className="perception-selection-count">{selectedFunctions.length} enabled</span>
         </div>
 
 
@@ -697,6 +699,7 @@ export function UnifiedPerceptionPanel() {
               return (
                 <button
                   key={item.name}
+                  aria-pressed={active}
                   type="button"
                   disabled={
                     functionUpdatePending
@@ -756,7 +759,7 @@ export function UnifiedPerceptionPanel() {
             <div
               className="unified-perception-eyebrow"
             >
-              OVERALL PERCEPTION RESULT
+              SCENE UNDERSTANDING
             </div>
 
             <div
@@ -804,6 +807,7 @@ export function UnifiedPerceptionPanel() {
         </div>
 
 
+        {!live && <div className="perception-stale-note">Offline · Last received result</div>}
         <div
           className="unified-perception-result-text"
         >
@@ -873,14 +877,13 @@ export function UnifiedPerceptionPanel() {
             <div
               className="dashboard-card-title"
             >
-              Fused Perception Image
+              Visual perception
             </div>
 
             <div
               className="dashboard-muted"
             >
-              One Jetson-rendered visual stream containing
-              every enabled perception overlay
+              Camera view with enabled perception overlays
             </div>
 
           </div>
@@ -908,6 +911,7 @@ export function UnifiedPerceptionPanel() {
         <div
           className="unified-perception-image-wrap"
         >
+          <div className="perception-view-label">FUSED VISION <span>{live ? "LIVE FEED" : "LAST FRAME · OFFLINE"}</span></div>
 
           <img
             src={
@@ -923,14 +927,13 @@ export function UnifiedPerceptionPanel() {
         <div
           className="unified-perception-image-footer"
         >
-          /perception/fused/image/compressed
-          {" · "}
-          last frame:{" "}
+          <span>JETSON ORIN NX · FUSED STREAM</span>
+          <span>Frame {" "}
           {
             fusedImageFrameCount
             ??
             "--"
-          }
+          }</span>
         </div>
 
       </section>
@@ -956,7 +959,7 @@ export function UnifiedPerceptionPanel() {
             <div
               className="unified-perception-eyebrow"
             >
-              SPEECH / STT
+              VOICE & TRANSCRIPTION
             </div>
 
             <div

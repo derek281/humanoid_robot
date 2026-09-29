@@ -70,7 +70,23 @@ export type Telemetry = {
   command_source: string;
   command: { vx: number; vy: number; wz: number };
   base: BaseState;
-  battery: { percentage: number; voltage: number; current: number; temperature: number; state: string; bms_ok: boolean };
+  battery: {
+    percentage: number | null;
+    voltage: number | null;
+    current: number | null;
+    temperature: number | null;
+
+    state: string;
+    bms_ok: boolean;
+
+    present: boolean;
+    input_fresh: boolean;
+    state_valid: boolean;
+
+    health_state: number;
+    health_state_name: string;
+    status_message: string;
+  };
   safety: { safe: boolean; estop_ok: boolean; watchdog_ok: boolean; fall_detector_ok: boolean };
   sensors: { imu_hz: number; lidar_hz: number; rgb_fps: number; depth_fps: number };
   compute: { nanopc_cpu: number; nanopc_ram: number; nanopc_temp: number; jetson_cpu: number; jetson_gpu: number; jetson_temp: number };
