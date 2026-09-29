@@ -7,7 +7,7 @@ from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPo
 from rclpy.executors import ExternalShutdownException
 from sensor_msgs.msg import BatteryState
 
-from .backend import BmsBackend, I2cBmsBackend, VirtualBmsBackend
+from .backend import BmsBackend, I2cBmsBackend
 
 
 class BmsDriverNode(Node):
@@ -17,19 +17,13 @@ class BmsDriverNode(Node):
         super().__init__('bms_driver_node')
 
         # General driver contract.
-        self.declare_parameter('backend', 'virtual')
+        self.declare_parameter('backend', 'i2c')
         self.declare_parameter('publish_rate_hz', 10.0)
         self.declare_parameter('frame_id', 'battery_link')
         self.declare_parameter('topic', '/battery/status')
         self.declare_parameter('neutral_current_threshold_a', 0.05)
         self.declare_parameter('design_capacity_ah', float('nan'))
         self.declare_parameter('technology', 'LION')
-
-        # Virtual development backend.
-        self.declare_parameter('virtual.voltage_v', 50.4)
-        self.declare_parameter('virtual.current_a', -5.0)
-        self.declare_parameter('virtual.percentage', 0.80)
-        self.declare_parameter('virtual.temperature_c', 30.0)
 
         # Configurable I2C/SMBus backend.
         # Defaults are compatible with common SBS word registers.
@@ -86,15 +80,6 @@ class BmsDriverNode(Node):
                 pass
             self._backend = None
 
-        if self._backend_name == 'virtual':
-            self._backend = VirtualBmsBackend(
-                voltage_v=float(self.get_parameter('virtual.voltage_v').value),
-                current_a=float(self.get_parameter('virtual.current_a').value),
-                percentage=float(self.get_parameter('virtual.percentage').value),
-                temperature_c=float(self.get_parameter('virtual.temperature_c').value),
-            )
-            return
-
         if self._backend_name == 'i2c':
             try:
                 self._backend = I2cBmsBackend(
@@ -120,7 +105,7 @@ class BmsDriverNode(Node):
             return
 
         raise ValueError(
-            f'Unsupported backend {self._backend_name!r}; expected virtual or i2c'
+            f'Unsupported backend {self._backend_name!r}; expected i2c'
         )
 
     @staticmethod
@@ -169,15 +154,83 @@ class BmsDriverNode(Node):
             self._backend = None
             return None
 
+    def _publish_invalid_battery(self) -> None:
+        """Publish an explicit invalid/unavailable physical BMS state.
+
+        This is NOT virtual battery data.  It keeps the canonical
+        /battery/status heartbeat alive while making communication
+        failure unambiguous to downstream consumers.
+        """
+
+        msg = BatteryState()
+
+        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.header.frame_id = str(
+            self.get_parameter('frame_id').value
+        )
+
+        # No physical measurement is available.
+        msg.voltage = float('nan')
+        msg.current = float('nan')
+        msg.temperature = float('nan')
+        msg.charge = float('nan')
+        msg.capacity = float('nan')
+        msg.percentage = float('nan')
+
+        # This is configuration metadata, not fabricated measurement data.
+        msg.design_capacity = float(
+            self.get_parameter('design_capacity_ah').value
+        )
+
+        msg.power_supply_status = (
+            BatteryState.POWER_SUPPLY_STATUS_UNKNOWN
+        )
+
+        msg.power_supply_health = (
+            BatteryState.POWER_SUPPLY_HEALTH_UNSPEC_FAILURE
+        )
+
+        msg.power_supply_technology = (
+            self._technology_constant(
+                str(
+                    self.get_parameter(
+                        'technology'
+                    ).value
+                )
+            )
+        )
+
+        # False explicitly means the physical BMS/battery
+        # is not currently confirmed by the driver.
+        msg.present = False
+
+        msg.cell_voltage = []
+        msg.cell_temperature = []
+
+        msg.location = 'main_battery'
+        msg.serial_number = ''
+
+        self._publisher.publish(msg)
+
+
     def _on_timer(self) -> None:
         sample = self._read_sample()
+
         if sample is None:
-            # Do not fabricate a healthy battery sample. Downstream Layer 03-05
-            # will naturally classify the input as stale if hardware data stops.
+            self._publish_invalid_battery()
             return
 
-        if not math.isfinite(sample.voltage_v) or not math.isfinite(sample.current_a):
-            self.get_logger().error('BMS returned non-finite voltage/current; sample dropped')
+        if (
+            not math.isfinite(sample.voltage_v)
+            or
+            not math.isfinite(sample.current_a)
+        ):
+            self.get_logger().error(
+                'BMS returned non-finite voltage/current; '
+                'publishing invalid BatteryState'
+            )
+
+            self._publish_invalid_battery()
             return
 
         msg = BatteryState()

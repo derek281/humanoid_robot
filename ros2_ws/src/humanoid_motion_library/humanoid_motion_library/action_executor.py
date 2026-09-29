@@ -346,7 +346,32 @@ class ActionExecutor(Node):
                     f"action {action_id} not found"
                 )
 
-            result_steps = []
+            steps = db.execute(
+                """
+                SELECT
+                    s.sequence,
+                    s.pose_id,
+                    s.transition_duration_sec,
+                    p.name AS pose_name,
+                    p.joint_names_json,
+                    p.positions_json
+                FROM action_steps s
+                JOIN poses p
+                    ON p.id = s.pose_id
+                WHERE s.action_id = ?
+                ORDER BY s.sequence
+                """,
+                (
+                    action_id,
+                ),
+            ).fetchall()
+
+        if not steps:
+            raise ValueError(
+                f"action '{action['name']}' has no configured steps"
+            )
+
+        result_steps = []
 
         for row in steps:
 

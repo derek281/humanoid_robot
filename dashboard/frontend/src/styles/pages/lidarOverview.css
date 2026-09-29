@@ -1,0 +1,124 @@
+/* Scoped to the Overview instrument; other LiDAR views keep their layout. */
+.operations-shell.overview-active .overview-row-3 .lidar-card.lidar-instrument {
+  grid-template-rows: auto minmax(0, 1fr) !important;
+  background: linear-gradient(145deg, #102737, #091923 75%) !important;
+  border: 1px solid #244454 !important;
+  box-shadow: inset 0 1px rgba(163, 224, 239, .06), 0 8px 24px #0003 !important;
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-card-header {
+  padding: 2px 0 10px !important;
+  margin-bottom: 8px !important;
+  border-bottom: 1px solid #25414c !important;
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-subtitle {
+  display: block !important;
+  margin-top: 5px;
+  color: #7998a8 !important;
+  font-size: 9px !important;
+  letter-spacing: .12em;
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-visualization {
+  border: 1px solid #1d3948 !important;
+  border-radius: 12px !important;
+  background: radial-gradient(ellipse at center, #12313e 0%, #081923 70%) !important;
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-visualization::before,
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-visualization::after {
+  display: none !important;
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-visualization > svg {
+  width: 100% !important;
+  height: calc(100% - 54px) !important;
+  max-height: none !important;
+  animation: none !important;
+  filter: none !important;
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-grid-ring {
+  stroke: #426d7c !important;
+  stroke-width: .7 !important;
+  opacity: .55;
+  fill: none;
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-grid-axis {
+  stroke: #375765 !important;
+  stroke-dasharray: 3 6;
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-range-label {
+  fill: #8baebb !important;
+  font-size: 10px !important;
+  font-weight: 400 !important;
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-point {
+  fill: #77e5ee !important;
+  filter: drop-shadow(0 0 2px #6edce980);
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-robot {
+  fill: #b0f3dc !important;
+  stroke: #3e9f96;
+  stroke-width: 3;
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument[data-online="false"] .lidar-point {
+  opacity: .35;
+  filter: none;
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-view-caption,
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-view-footer {
+  position: absolute;
+  z-index: 4;
+  left: 12px;
+  font-size: 9px !important;
+  letter-spacing: .1em;
+  color: #85a5b4;
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-view-caption {
+  top: 14px;
+  display: grid;
+  gap: 5px;
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-view-caption span {
+  color: #c2dce4;
+  font-size: 13px !important;
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-view-footer {
+  bottom: 10px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #24414c;
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-view-footer span {
+  font-size: 8px !important;
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-zoom-controls {
+  top: 8px;
+  right: 8px;
+  gap: 2px;
+  padding: 3px;
+  border-color: #2b4b59;
+  background: #0b1e29ed;
+  border-radius: 7px;
+  box-shadow: 0 3px 12px #0003;
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-zoom-controls button {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 17px;
+  box-shadow: none;
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-zoom-controls button:hover:not(:disabled),
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-zoom-controls button[aria-pressed="true"] {
+  background: #20404d;
+  color: #9ae8df;
+}
+.operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-zoom-controls output {
+  font-size: 10px;
+  min-width: 34px;
+}
+@media (max-width: 480px) {
+  .operations-shell.overview-active .overview-row-3 .lidar-instrument .lidar-view-caption { display: none; }
+}

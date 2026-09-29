@@ -450,85 +450,228 @@ class Runtime:
 
 
     def _battery_telemetry(self):
+        """
+        Read the canonical physical-BMS dashboard snapshot.
+
+        Contract:
+
+            /humanoid/state/power
+                ->
+            /dashboard_bms_snapshot_bridge
+                ->
+            /tmp/humanoid_dashboard/bms_telemetry.json
+
+        Missing/invalid measurements remain None.  Never convert unavailable
+        physical measurements to numeric zero, because zero is a legitimate
+        electrical value and would misrepresent the state of the BMS.
+        """
+
         import json
-        import time
         from pathlib import Path
+        import time
 
         snapshot_path = Path(
             "/tmp/humanoid_dashboard/bms_telemetry.json"
         )
 
         unavailable = {
-            "percentage": 0.0,
-            "voltage": 0.0,
-            "current": 0.0,
-            "temperature": 0.0,
+            "percentage": None,
+            "voltage": None,
+            "current": None,
+            "temperature": None,
             "state": "UNAVAILABLE",
             "bms_ok": False,
+            "present": False,
+            "input_fresh": False,
+            "state_valid": False,
+            "health_state": 0,
+            "health_state_name": "UNKNOWN",
+            "status_message": "BMS telemetry unavailable.",
         }
 
         try:
             data = json.loads(
                 snapshot_path.read_text()
             )
+
         except (
             FileNotFoundError,
             OSError,
             json.JSONDecodeError,
         ):
-            return unavailable
+            return dict(unavailable)
+
+        power = data.get("power")
+
+        if not isinstance(power, dict):
+            power = data.get("battery")
+
+        if not isinstance(power, dict):
+            return dict(unavailable)
+
+        def optional_float(value):
+            if value is None:
+                return None
+
+            try:
+                return float(value)
+
+            except (
+                TypeError,
+                ValueError,
+            ):
+                return None
+
+        percentage = optional_float(
+            power.get("percentage")
+        )
+
+        voltage = optional_float(
+            power.get("voltage_v")
+        )
+
+        current = optional_float(
+            power.get("current_a")
+        )
+
+        temperature = optional_float(
+            power.get("temperature_c")
+        )
+
+        present = bool(
+            power.get(
+                "present",
+                False,
+            )
+        )
+
+        input_fresh = bool(
+            power.get(
+                "input_fresh",
+                False,
+            )
+        )
+
+        state_valid = bool(
+            power.get(
+                "state_valid",
+                False,
+            )
+        )
 
         try:
-            timestamp = float(
-                data.get("timestamp_unix", 0.0)
+            health_state = int(
+                power.get(
+                    "health_state",
+                    0,
+                )
             )
-
-            age_sec = time.time() - timestamp
-
-            # BMS normally publishes at approximately 10 Hz.
-            # Never display stale battery data as live data.
-            if age_sec < -1.0 or age_sec > 3.0:
-                return unavailable
-
-            status_code = int(
-                data.get("power_supply_status", 0)
-            )
-
-            state_map = {
-                0: "UNKNOWN",
-                1: "CHARGING",
-                2: "DISCHARGING",
-                3: "NOT_CHARGING",
-                4: "FULL",
-            }
-
-            return {
-                "percentage": float(
-                    data.get("percentage", 0.0)
-                ),
-                "voltage": float(
-                    data.get("voltage_v", 0.0)
-                ),
-                "current": float(
-                    data.get("current_a", 0.0)
-                ),
-                "temperature": float(
-                    data.get("temperature_c", 0.0)
-                ),
-                "state": state_map.get(
-                    status_code,
-                    "UNKNOWN",
-                ),
-                "bms_ok": bool(
-                    data.get("present", False)
-                ),
-            }
 
         except (
             TypeError,
             ValueError,
         ):
-            return unavailable
+            health_state = 0
+
+        health_state_name = str(
+            power.get(
+                "health_state_name",
+                "UNKNOWN",
+            )
+            or
+            "UNKNOWN"
+        )
+
+        status_message = str(
+            power.get(
+                "status_message",
+                "",
+            )
+            or
+            ""
+        )
+
+        power_received = bool(
+            data.get(
+                "power_received",
+                False,
+            )
+        )
+
+        receive_age = data.get(
+            "power_receive_age_sec"
+        )
+
+        try:
+            receive_age = (
+                None
+                if receive_age is None
+                else float(receive_age)
+            )
+
+        except (
+            TypeError,
+            ValueError,
+        ):
+            receive_age = None
+
+        snapshot_fresh = (
+            power_received
+            and
+            receive_age is not None
+            and
+            receive_age >= 0.0
+            and
+            receive_age <= 3.0
+        )
+
+        bms_ok = bool(
+            snapshot_fresh
+            and
+            input_fresh
+            and
+            state_valid
+            and
+            present
+            and
+            health_state_name == "NORMAL"
+        )
+
+        if not snapshot_fresh:
+            state = "STALE"
+
+        elif health_state_name not in (
+            "",
+            "UNKNOWN",
+        ):
+            state = health_state_name
+
+        elif state_valid:
+            state = "NORMAL"
+
+        else:
+            state = "INVALID"
+
+        return {
+            "percentage": percentage,
+            "voltage": voltage,
+            "current": current,
+            "temperature": temperature,
+
+            "state": state,
+            "bms_ok": bms_ok,
+
+            "present": present,
+            "input_fresh": input_fresh,
+            "state_valid": state_valid,
+
+            "health_state": health_state,
+            "health_state_name":
+                health_state_name,
+
+            "status_message":
+                status_message,
+        }
 
     def telemetry(self):
         # Capture command age BEFORE watchdog cleanup.

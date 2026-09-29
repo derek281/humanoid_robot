@@ -151,6 +151,14 @@ exact_basenames = {
     "joint_limit_checker_node",
     "position_trajectory_safety_gate_node",
 
+    # Physical BMS / power monitor
+    "bms_driver",
+    "bms_supervisor",
+    "power_monitor_node",
+
+    # NanoPC compute monitor
+    "nanopc_compute_monitor",
+
     # Motion
     "motion_library_server",
     "motion_action_executor",
@@ -177,6 +185,9 @@ exact_markers = {
     "encos_nanopc_virtual_23j.launch.py",
     "real_gx5_25.launch.py",
 
+    # NanoPC compute monitor
+    "nanopc_t6_compute.launch.py",
+
     # Dashboard ENCOS observer ROS node remap
     "__node:=dashboard_encos_decoded_state_observer",
 }
@@ -185,6 +196,14 @@ required_pairs = [
     ("ros2", "humanoid_imu", "pelvis_imu_broadcaster"),
     ("ros2", "humanoid_fall_detection", "fall_state_detector_node"),
     ("ros2", "humanoid_safety", "joint_limit_checker_node"),
+
+    # Physical BMS / power monitor
+    ("ros2", "humanoid_bms", "bms_driver"),
+    ("ros2", "humanoid_bms", "bms_supervisor"),
+    ("ros2", "humanoid_power_monitor", "power_monitor_node"),
+
+    # NanoPC compute monitor
+    ("ros2", "humanoid_compute", "nanopc_t6_compute.launch.py"),
     ("ros2", "humanoid_motion_library", "motion_library_server"),
     ("ros2", "humanoid_motion_library", "motion_action_executor"),
 ]
@@ -480,7 +499,7 @@ fi
 echo
 echo "===== 08. NANOPC NODE FILTER ====="
 
-NODE_PATTERN='dashboard_encos_decoded_state_observer|pelvis_imu|humanoid_state_|humanoid_floating|humanoid_odometry|humanoid_odom_tf|humanoid_pelvis_tf|humanoid_pipeline|contact_state|fall_state|joint_limit|position_trajectory_safety|motion_library|motion_action|controller_manager|position_trajectory_controller|encos|asimov_robot_state_publisher'
+NODE_PATTERN='dashboard_encos_decoded_state_observer|pelvis_imu|humanoid_state_|humanoid_floating|humanoid_odometry|humanoid_odom_tf|humanoid_pelvis_tf|humanoid_pipeline|contact_state|fall_state|joint_limit|position_trajectory_safety|motion_library|motion_action|controller_manager|position_trajectory_controller|encos|asimov_robot_state_publisher|bms_driver|bms_supervisor|power_monitor|nanopc_compute_monitor'
 
 REMAINING_NODES="$(
     ros2 node list 2>/dev/null | \

@@ -1,3 +1,4 @@
+import "../styles/pages/lidarOverview.css";
 import {
   useEffect,
   useMemo,
@@ -13,7 +14,7 @@ import {
 
 
 const MIN_RANGE_M = 0.15;
-const DISPLAY_RANGE_M = 40.0;
+const DISPLAY_RANGES_M = [40, 20, 10, 5] as const;
 
 const VIEW_SIZE = 600;
 
@@ -27,7 +28,15 @@ interface PlotPoint {
 }
 
 
-export function LidarScanCard() {
+export function LidarScanCard({
+  showZoomControls = false,
+}: {
+  showZoomControls?: boolean;
+}) {
+  const [zoomLevel, setZoomLevel] = useState(0);
+  const [autoZoom, setAutoZoom] = useState(true);
+  const displayRangeM = DISPLAY_RANGES_M[zoomLevel];
+  const viewSize = showZoomControls ? 400 : VIEW_SIZE;
 
   const [
     status,
@@ -179,6 +188,38 @@ export function LidarScanCard() {
   );
 
 
+  // Fit actual returns, retaining the previous scale when data is unavailable.
+  useEffect(() => {
+    if (!showZoomControls || !autoZoom || !scan || error || !status?.online) return;
+    const minimum = Math.max(MIN_RANGE_M, scan.range_min_m);
+    const maximum = Math.min(DISPLAY_RANGES_M[0], scan.range_max_m);
+    let furthest = 0;
+    for (const range of scan.ranges) {
+      if (typeof range === "number" && Number.isFinite(range)
+          && range >= minimum && range <= maximum) {
+        furthest = Math.max(furthest, range);
+      }
+    }
+    if (furthest === 0) return;
+    setZoomLevel(current => {
+      // Padding and hysteresis prevent jitter near a range boundary.
+      const requiredRange = furthest * 1.1;
+      let next = current;
+      if (requiredRange > DISPLAY_RANGES_M[current]) {
+        while (next > 0 && requiredRange > DISPLAY_RANGES_M[next]) next -= 1;
+      } else {
+        while (next < DISPLAY_RANGES_M.length - 1
+            && requiredRange < DISPLAY_RANGES_M[next + 1] * 0.9) next += 1;
+      }
+      return next;
+    });
+  }, [scan, status?.online, error, autoZoom, showZoomControls]);
+
+  function changeZoom(direction: number) {
+    setAutoZoom(false);
+    setZoomLevel(level => Math.max(0, Math.min(DISPLAY_RANGES_M.length - 1, level + direction)));
+  }
+
   const points =
     useMemo(
       () => {
@@ -221,7 +262,7 @@ export function LidarScanCard() {
             ||
             range < MIN_RANGE_M
             ||
-            range > DISPLAY_RANGE_M
+            range > displayRangeM
           ) {
 
             continue;
@@ -240,7 +281,7 @@ export function LidarScanCard() {
             (
               range
               /
-              DISPLAY_RANGE_M
+              displayRangeM
             )
             *
             VIEW_RADIUS;
@@ -280,6 +321,7 @@ export function LidarScanCard() {
       },
       [
         scan,
+        displayRangeM,
       ],
     );
 
@@ -296,7 +338,8 @@ export function LidarScanCard() {
 
   return (
     <section
-      className="dashboard-card lidar-card premium-sensor-suite-card"
+      className={`dashboard-card lidar-card premium-sensor-suite-card${showZoomControls ? " lidar-instrument" : ""}`}
+      data-online={online && !error}
     >
 
       <header
@@ -316,12 +359,12 @@ export function LidarScanCard() {
 
 
           <div
-            className="dashboard-muted"
+            className="dashboard-muted lidar-subtitle"
             style={{
               fontSize: "11px",
             }}
           >
-            360° LiDAR · 0.15–40.0 m · /lidar/scan
+            360° SCAN · 0.15–40 m
           </div>
 
         </div>
@@ -358,16 +401,59 @@ export function LidarScanCard() {
         className="lidar-visualization"
       >
 
+        {showZoomControls && (
+          <>
+          <div className="lidar-view-caption">SCAN FIELD <span>360°</span></div>
+          <div className="lidar-zoom-controls" role="group" aria-label="LiDAR zoom">
+            <button
+              type="button"
+              aria-label="Zoom out LiDAR scan"
+              title="Zoom out"
+              disabled={zoomLevel === 0}
+              onClick={() => changeZoom(-1)}
+            >
+              −
+            </button>
+            <output aria-live="polite" aria-label="LiDAR display radius">
+              {displayRangeM} m
+            </output>
+            <button
+              type="button"
+              aria-label="Zoom in LiDAR scan"
+              title="Zoom in"
+              disabled={zoomLevel === DISPLAY_RANGES_M.length - 1}
+              onClick={() => changeZoom(1)}
+            >
+              +
+            </button>
+            <button
+              type="button"
+              aria-label="Automatically fit LiDAR scan"
+              aria-pressed={autoZoom}
+              title="Fit the view to live scan returns"
+              onClick={() => setAutoZoom(true)}
+              style={{ width: "auto", padding: "0 8px", fontSize: "12px" }}
+            >
+              Auto
+            </button>
+          </div>
+          <div className="lidar-view-footer">
+            <span><i />{online && !error ? "LIVE RETURNS" : "AWAITING SIGNAL"}</span>
+            <span>{autoZoom ? "AUTO FIT" : "MANUAL"} · {displayRangeM} m radius</span>
+          </div>
+          </>
+        )}
+
         <svg
           preserveAspectRatio="xMidYMid meet"
           viewBox={
-            `${-VIEW_SIZE / 2} `
+            `${-viewSize / 2} `
             +
-            `${-VIEW_SIZE / 2} `
+            `${-viewSize / 2} `
             +
-            `${VIEW_SIZE} `
+            `${viewSize} `
             +
-            `${VIEW_SIZE}`
+            `${viewSize}`
           }
           role="img"
           aria-label="SLAMTEC LPX-T1M4 LiDAR scan"
@@ -375,10 +461,10 @@ export function LidarScanCard() {
 
           {
             [
-              10,
-              20,
-              30,
-              40,
+              displayRangeM / 4,
+              displayRangeM / 2,
+              displayRangeM * 3 / 4,
+              displayRangeM,
             ].map(
               rangeM => (
 
@@ -393,7 +479,7 @@ export function LidarScanCard() {
                       (
                         rangeM
                         /
-                        DISPLAY_RANGE_M
+                        displayRangeM
                       )
                       *
                       VIEW_RADIUS
@@ -408,7 +494,7 @@ export function LidarScanCard() {
                         (
                           rangeM
                           /
-                          DISPLAY_RANGE_M
+                          displayRangeM
                         )
                         *
                         VIEW_RADIUS

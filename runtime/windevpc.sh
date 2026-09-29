@@ -76,6 +76,25 @@ echo "============================================================"
 echo " HUMANOID ROBOT — WINDEVPC STARTUP"
 echo "============================================================"
 
+echo
+echo "===== ROS PACKAGE PREFLIGHT ====="
+
+if ros2 pkg prefix humanoid_dashboard_bridge >/dev/null 2>&1
+then
+    echo "PASS: humanoid_dashboard_bridge available"
+    echo "prefix=$(ros2 pkg prefix humanoid_dashboard_bridge)"
+else
+    echo "FAIL: humanoid_dashboard_bridge package unavailable"
+    echo
+    echo "Expected workspace:"
+    echo "  $WS"
+    echo
+    echo "Run:"
+    echo "  source /opt/ros/humble/setup.bash"
+    echo "  source $WS/install/setup.bash"
+    exit 1
+fi
+
 
 # ============================================================
 # HELPER
@@ -99,6 +118,13 @@ start_ros_group()
     echo "[START] $NAME"
 
     setsid bash -c "
+        source /opt/ros/humble/setup.bash
+        source '$WS/install/setup.bash'
+
+        export ROS_DOMAIN_ID=20
+        export ROS_LOCALHOST_ONLY=0
+        export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+
         echo \"\$(ps -o pgid= -p \$\$ | tr -d ' ')\" > '$PGID_FILE'
 
         exec ros2 run \
@@ -282,13 +308,24 @@ echo
 echo
 echo "[START] NanoPC Joint State Forwarder"
 
-setsid ros2 run \
-  humanoid_dashboard_bridge \
-  dashboard_joint_state_http_forwarder \
-  > /tmp/dashboard_joint_state_http_forwarder.log \
-  2>&1 &
+setsid bash -c "
+    source /opt/ros/humble/setup.bash
+    source '$WS/install/setup.bash'
 
-echo "        starter PID=$!"
+    export ROS_DOMAIN_ID=20
+    export ROS_LOCALHOST_ONLY=0
+    export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+
+    exec ros2 run \
+        humanoid_dashboard_bridge \
+        dashboard_joint_state_http_forwarder
+" \
+    > /tmp/dashboard_joint_state_http_forwarder.log \
+    2>&1 &
+
+JOINT_FORWARDER_PID=$!
+
+echo "        starter PID=$JOINT_FORWARDER_PID"
 
 
 # ============================================================
@@ -298,13 +335,24 @@ echo "        starter PID=$!"
 echo
 echo "[START] NanoPC Position Action State Forwarder"
 
-setsid ros2 run \
-  humanoid_dashboard_bridge \
-  dashboard_position_action_state_http_forwarder \
-  > /tmp/dashboard_position_action_state_http_forwarder.log \
-  2>&1 &
+setsid bash -c "
+    source /opt/ros/humble/setup.bash
+    source '$WS/install/setup.bash'
 
-echo "        starter PID=$!"
+    export ROS_DOMAIN_ID=20
+    export ROS_LOCALHOST_ONLY=0
+    export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+
+    exec ros2 run \
+        humanoid_dashboard_bridge \
+        dashboard_position_action_state_http_forwarder
+" \
+    > /tmp/dashboard_position_action_state_http_forwarder.log \
+    2>&1 &
+
+POSITION_FORWARDER_PID=$!
+
+echo "        starter PID=$POSITION_FORWARDER_PID"
 
 
 echo
@@ -318,24 +366,16 @@ echo
 PYTHON=""
 
 if [ -x "$BACKEND/.venv/bin/python" ]; then
-
-    if "$BACKEND/.venv/bin/python" -c         'import fastapi, uvicorn'         >/dev/null 2>&1
+    if "$BACKEND/.venv/bin/python" -c 'import fastapi, uvicorn' >/dev/null 2>&1
     then
-
         PYTHON="$BACKEND/.venv/bin/python"
-
     fi
-
 fi
 
-
 if [ -z "$PYTHON" ]; then
-
-    if python3 -c         'import fastapi, uvicorn'         >/dev/null 2>&1
+    if python3 -c 'import fastapi, uvicorn' /dev/null 2>&1
     then
-
         PYTHON="$(command -v python3)"
-
     fi
 
 fi

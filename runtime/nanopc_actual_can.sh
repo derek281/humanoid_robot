@@ -237,6 +237,135 @@ echo " NanoPC T6 ACTUAL CAN RUNTIME STARTED"
 echo "============================================================"
 
 echo
+
+# ============================================================
+# LAYER 02-11 PHYSICAL BMS RUNTIME
+#
+# Ownership:
+#   NanoPC:
+#       /bms_driver_node
+#       /bms_supervisor
+#       /power_monitor_node
+#
+#   WinDevPC:
+#       /dashboard_bms_snapshot_bridge
+#
+# Physical I2C only.
+# No virtual BMS fixture is started here.
+# ============================================================
+
+echo
+echo "===== LAYER 02-11 — START PHYSICAL BMS ====="
+
+BMS_DRIVER_CONFIG="$PWD/src/humanoid_bms/config/bms_i2c.yaml"
+BMS_SUPERVISOR_CONFIG="$PWD/src/humanoid_bms/config/bms_supervisor.yaml"
+POWER_MONITOR_CONFIG="$PWD/src/humanoid_power_monitor/config/power_monitor.yaml"
+
+
+echo
+echo "[START] BMS I2C Driver"
+
+setsid ros2 run \
+  humanoid_bms \
+  bms_driver \
+  --ros-args \
+  --params-file \
+  "$BMS_DRIVER_CONFIG" \
+  > /tmp/humanoid_bms_driver.log \
+  2>&1 &
+
+BMS_DRIVER_PID=$!
+
+PIDS+=(
+  "$BMS_DRIVER_PID"
+)
+
+echo "BMS_DRIVER_PID=$BMS_DRIVER_PID"
+
+
+echo
+echo "[START] BMS Supervisor"
+
+setsid ros2 run \
+  humanoid_bms \
+  bms_supervisor \
+  --ros-args \
+  --params-file \
+  "$BMS_SUPERVISOR_CONFIG" \
+  > /tmp/humanoid_bms_supervisor.log \
+  2>&1 &
+
+BMS_SUPERVISOR_PID=$!
+
+PIDS+=(
+  "$BMS_SUPERVISOR_PID"
+)
+
+echo "BMS_SUPERVISOR_PID=$BMS_SUPERVISOR_PID"
+
+
+echo
+echo "[START] Power Monitor"
+
+setsid ros2 run \
+  humanoid_power_monitor \
+  power_monitor_node \
+  --ros-args \
+  --params-file \
+  "$POWER_MONITOR_CONFIG" \
+  > /tmp/humanoid_power_monitor.log \
+  2>&1 &
+
+POWER_MONITOR_PID=$!
+
+PIDS+=(
+  "$POWER_MONITOR_PID"
+)
+
+echo "POWER_MONITOR_PID=$POWER_MONITOR_PID"
+
+
+sleep 1
+
+
+echo
+echo "===== BMS STARTUP CHECK ====="
+
+if ros2 node list 2>/dev/null \
+  | grep -Fxq '/bms_driver_node'
+then
+    echo "PASS: /bms_driver_node"
+else
+    echo "WARNING: /bms_driver_node not visible yet"
+fi
+
+
+if ros2 node list 2>/dev/null \
+  | grep -Fxq '/bms_supervisor'
+then
+    echo "PASS: /bms_supervisor"
+else
+    echo "WARNING: /bms_supervisor not visible yet"
+fi
+
+
+if ros2 node list 2>/dev/null \
+  | grep -Fxq '/power_monitor_node'
+then
+    echo "PASS: /power_monitor_node"
+else
+    echo "WARNING: /power_monitor_node not visible yet"
+fi
+
+
+echo
+echo "BMS logs:"
+echo "  /tmp/humanoid_bms_driver.log"
+echo "  /tmp/humanoid_bms_supervisor.log"
+echo "  /tmp/humanoid_power_monitor.log"
+
+
+
 echo " ENCOS:"
 echo "   launch : encos_nanopc_full23_can.launch.py"
 echo "   bus0   : can0"

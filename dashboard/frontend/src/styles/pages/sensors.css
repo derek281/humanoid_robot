@@ -6028,3 +6028,48 @@
 /* ============================================================
    END LAYER 09-SENSORS.UI.25R
    ============================================================ */
+
+/* Scan zoom toolbar, scoped to the Sensors LiDAR panel. */
+.sensor22-lidar-card .sensor22-panel-title .sensor22-zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid #2b4b59;
+  border-radius: 7px;
+  background: #0b1e29;
+  color: #c2dce4;
+  flex-shrink: 0;
+}
+.sensor22-lidar-card .sensor22-zoom-controls button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+.sensor22-lidar-card .sensor22-zoom-controls button:hover:not(:disabled) {
+  background: #20404d;
+  color: #9ae8df;
+}
+.sensor22-lidar-card .sensor22-zoom-controls button:disabled {
+  opacity: .35;
+  cursor: default;
+}
+.sensor22-lidar-card .sensor22-zoom-controls button:focus-visible {
+  outline: 2px solid #75dcff;
+  outline-offset: 2px;
+}
+.sensor22-lidar-card .sensor22-zoom-controls output {
+  min-width: 42px;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}

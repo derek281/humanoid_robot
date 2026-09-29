@@ -61,7 +61,7 @@ const joints = [
 ];
 const emptyTelemetry: Telemetry = {
   connected:false,timestamp:0,robot_mode:'STANDING',command_source:'JOYSTICK',command:{vx:0,vy:0,wz:0},base:{position:[0,0,.92],quaternion:[1,0,0,0]},
-  battery:{percentage:78,voltage:47.6,current:8.2,temperature:34,state:'DISCHARGING',bms_ok:true},safety:{safe:true,estop_ok:true,watchdog_ok:true,fall_detector_ok:true},
+  battery:{percentage:null,voltage:null,current:null,temperature:null,state:'UNAVAILABLE',bms_ok:false,present:false,input_fresh:false,state_valid:false,health_state:0,health_state_name:'UNKNOWN',status_message:'BMS telemetry unavailable.'},safety:{safe:true,estop_ok:true,watchdog_ok:true,fall_detector_ok:true},
   sensors:{imu_hz:249.9,lidar_hz:10,rgb_fps:30,depth_fps:30},compute:{nanopc_cpu:38,nanopc_ram:42,nanopc_temp:57,jetson_cpu:44,jetson_gpu:71,jetson_temp:62},
   joints:joints.map((name,i)=>({name,q:0,q_des:0,dq:0,dq_des:0,kp:i%6===3?180:100,kd:4,tau_ff:0,tau_cmd:0,temperature:0,current_a:null,estimated_torque_nm:null,estimated_torque_raw_nm:null,torque_verified:false,motor_temperature_c:null,mos_temperature_c:null,joint_aux_fresh:false})),action_player:{state:'IDLE',action_name:null,step_index:0,step_count:0,progress:0},
 };
@@ -1464,5 +1464,47 @@ if(active){
   );
 }
 
-function Compute({t}:{t:Telemetry}){return <div className="grid3"><Card title="NanoPC T6"><p>CPU {t.compute.nanopc_cpu.toFixed(0)}%</p><p>RAM {t.compute.nanopc_ram.toFixed(0)}%</p><p>{t.compute.nanopc_temp.toFixed(0)}°C</p></Card><Card title="Jetson Orin NX"><p>CPU {t.compute.jetson_cpu.toFixed(0)}%</p><p>GPU {t.compute.jetson_gpu.toFixed(0)}%</p><p>{t.compute.jetson_temp.toFixed(0)}°C</p></Card><Card title="Battery / BMS"><p>{Math.round(t.battery.percentage)}% · {t.battery.voltage.toFixed(1)} V</p><p>{t.battery.current.toFixed(1)} A · {t.battery.temperature.toFixed(1)}°C</p><p>{t.battery.state}</p></Card></div>}
+function Compute({t}:{t:Telemetry}){
+  const batteryPercentage =
+    t.battery.percentage == null
+      ? "N/A"
+      : `${Math.round(t.battery.percentage)}%`;
+
+  const batteryVoltage =
+    t.battery.voltage == null
+      ? "N/A"
+      : `${t.battery.voltage.toFixed(1)} V`;
+
+  const batteryCurrent =
+    t.battery.current == null
+      ? "N/A"
+      : `${t.battery.current.toFixed(1)} A`;
+
+  const batteryTemperature =
+    t.battery.temperature == null
+      ? "N/A"
+      : `${t.battery.temperature.toFixed(1)}°C`;
+
+  return (
+    <div className="grid3">
+      <Card title="NanoPC T6">
+        <p>CPU {t.compute.nanopc_cpu.toFixed(0)}%</p>
+        <p>RAM {t.compute.nanopc_ram.toFixed(0)}%</p>
+        <p>{t.compute.nanopc_temp.toFixed(0)}°C</p>
+      </Card>
+
+      <Card title="Jetson Orin NX">
+        <p>CPU {t.compute.jetson_cpu.toFixed(0)}%</p>
+        <p>GPU {t.compute.jetson_gpu.toFixed(0)}%</p>
+        <p>{t.compute.jetson_temp.toFixed(0)}°C</p>
+      </Card>
+
+      <Card title="Battery / BMS">
+        <p>{batteryPercentage} · {batteryVoltage}</p>
+        <p>{batteryCurrent} · {batteryTemperature}</p>
+        <p>{t.battery.state}</p>
+      </Card>
+    </div>
+  );
+}
 function Ros(){return <Card title="ROS 2 Integration"><p>The ROS package <code>humanoid_dashboard_bridge</code> aggregates selected state onto <code>/humanoid/dashboard/telemetry_json</code>.</p><p className="hint">The starter FastAPI runtime remains simulated. Connect it to a ROS-side IPC/service/action gateway only after Layer 04/05 contracts are finalized.</p></Card>}
