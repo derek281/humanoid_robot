@@ -281,6 +281,28 @@ start_ros_group \
 
 
 # ============================================================
+# 13. ROBOT STATE SNAPSHOT
+#
+# Inputs:
+#   /humanoid/state/contact
+#   /humanoid/state/fall
+#   /humanoid/state/floating_base
+#
+# Output:
+#   /tmp/humanoid_dashboard/robot_state.json
+#
+# Dashboard API:
+#   /api/robot/state
+# ============================================================
+
+start_ros_group \
+    "Robot State Snapshot" \
+    "dashboard_robot_state_snapshot_bridge" \
+    "$RUNTIME/dashboard_robot_state_snapshot_bridge.pgid" \
+    "$LOG_DIR/dashboard_robot_state_snapshot_bridge.log"
+
+
+# ============================================================
 # Give ROS bridges a moment to initialize
 # ============================================================
 
@@ -288,7 +310,7 @@ sleep 2
 
 
 # ============================================================
-# 13. FASTAPI + REACT
+# 14. FASTAPI + REACT
 #
 # React production dist is served through FastAPI.
 #
@@ -471,6 +493,13 @@ echo "  Jetson"
 echo
 echo "ENCOS:"
 echo "  decoded-state observer"
+
+echo
+echo "Robot State:"
+echo "  contact snapshot"
+echo "  fall snapshot"
+echo "  floating-base snapshot"
+echo "  /api/robot/state"
 
 echo
 echo "Frontend:"

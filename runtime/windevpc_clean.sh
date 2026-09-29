@@ -230,7 +230,17 @@ stop_exact \
 
 echo
 echo "============================================================"
-echo " 11. HTTP FORWARDERS"
+echo " 11. ROBOT STATE SNAPSHOT BRIDGE"
+echo "============================================================"
+
+stop_exact \
+    'dashboard_robot_state_snapshot_bridge' \
+    'Robot State snapshot bridge'
+
+
+echo
+echo "============================================================"
+echo " 12. HTTP FORWARDERS"
 echo "============================================================"
 
 stop_exact \
@@ -248,7 +258,7 @@ stop_exact \
 
 echo
 echo "============================================================"
-echo " 12. REMOVE STALE OWNERSHIP FILES"
+echo " 13. REMOVE STALE OWNERSHIP FILES"
 echo "============================================================"
 
 if [ -d /home/member1/robot_project/humanoid_robot/dashboard/runtime ]
@@ -295,7 +305,7 @@ fi
 
 echo
 echo "============================================================"
-echo " 13. FINAL WINDEVPC PROCESS CHECK"
+echo " 14. FINAL WINDEVPC PROCESS CHECK"
 echo "============================================================"
 
 
@@ -380,6 +390,10 @@ check_process \
     'dashboard_position_action_state_http_forwarder' \
     'Position-action-state HTTP forwarder'
 
+check_process \
+    'dashboard_robot_state_snapshot_bridge' \
+    'Robot State snapshot bridge'
+
 
 # ============================================================
 # 14. DASHBOARD ROS NODE CHECK
@@ -387,7 +401,7 @@ check_process \
 
 echo
 echo "============================================================"
-echo " 14. DASHBOARD ROS NODE CHECK"
+echo " 15. DASHBOARD ROS NODE CHECK"
 echo "============================================================"
 echo
 
@@ -403,7 +417,7 @@ ros2 node list \
 
 echo
 echo "============================================================"
-echo " 15. NANOPC ENCOS OWNERSHIP"
+echo " 16. NANOPC ENCOS OWNERSHIP"
 echo "============================================================"
 
 RAW_BRIDGE_COUNT="$(
