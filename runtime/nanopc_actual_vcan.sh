@@ -397,6 +397,167 @@ sleep 3
 
 
 # ============================================================
+# 08-01. ENCOS CALIBRATION RUNTIME STACK
+# ============================================================
+
+echo
+echo "============================================================"
+echo " 08-01. ENCOS CALIBRATION RUNTIME STACK"
+echo "============================================================"
+
+#
+# Startup order:
+#
+#   1. calibration runtime
+#   2. calibration supervisor
+#   3. calibration diagnostics
+#
+# Requirements already started above:
+#
+#   /joint_states
+#   joint-limit checker
+#   position trajectory safety gate
+#   /humanoid/control/follow_joint_trajectory
+#
+
+echo
+echo "[CALIBRATION] Starting runtime node..."
+
+if ros2 node list 2>/dev/null | \
+   grep -Fxq '/encos_calibration_runtime_node'
+then
+    echo "INFO: /encos_calibration_runtime_node already running"
+else
+    ros2 run \
+      encos_calibration_runtime \
+      encos_calibration_runtime_node \
+      > /tmp/encos_calibration_runtime.log \
+      2>&1 < /dev/null &
+
+    ENCOS_CALIBRATION_RUNTIME_PID=$!
+
+    echo "ENCOS calibration runtime PID=$ENCOS_CALIBRATION_RUNTIME_PID"
+    echo "LOG=/tmp/encos_calibration_runtime.log"
+fi
+
+sleep 2
+
+
+echo
+echo "[CALIBRATION] Starting supervisor node..."
+
+if ros2 node list 2>/dev/null | \
+   grep -Fxq '/encos_calibration_supervisor'
+then
+    echo "INFO: /encos_calibration_supervisor already running"
+else
+    ros2 run \
+      encos_calibration_supervisor \
+      encos_calibration_supervisor_node \
+      > /tmp/encos_calibration_supervisor.log \
+      2>&1 < /dev/null &
+
+    ENCOS_CALIBRATION_SUPERVISOR_PID=$!
+
+    echo "ENCOS calibration supervisor PID=$ENCOS_CALIBRATION_SUPERVISOR_PID"
+    echo "LOG=/tmp/encos_calibration_supervisor.log"
+fi
+
+sleep 2
+
+
+echo
+echo "[CALIBRATION] Starting diagnostics node..."
+
+if ros2 node list 2>/dev/null | \
+   grep -Fxq '/encos_calibration_diagnostics'
+then
+    echo "INFO: /encos_calibration_diagnostics already running"
+else
+    ros2 run \
+      encos_calibration_diagnostics \
+      encos_calibration_diagnostics_node \
+      > /tmp/encos_calibration_diagnostics.log \
+      2>&1 < /dev/null &
+
+    ENCOS_CALIBRATION_DIAGNOSTICS_PID=$!
+
+    echo "ENCOS calibration diagnostics PID=$ENCOS_CALIBRATION_DIAGNOSTICS_PID"
+    echo "LOG=/tmp/encos_calibration_diagnostics.log"
+fi
+
+sleep 3
+
+
+echo
+echo "===== ENCOS CALIBRATION NODE CHECK ====="
+
+for NODE in \
+  /encos_calibration_runtime_node \
+  /encos_calibration_supervisor \
+  /encos_calibration_diagnostics
+do
+    if ros2 node list 2>/dev/null | grep -Fxq "$NODE"
+    then
+        echo "PASS: $NODE"
+    else
+        echo "WARNING: $NODE not visible"
+    fi
+done
+
+
+echo
+echo "===== ENCOS CALIBRATION SERVICE CHECK ====="
+
+for SRV in \
+  /humanoid/calibration/get_status \
+  /humanoid/calibration/get_database \
+  /humanoid/calibration/session/start \
+  /humanoid/calibration/session/end \
+  /humanoid/calibration/apply_step \
+  /humanoid/calibration/save \
+  /humanoid/calibration/backup \
+  /humanoid/calibration/restore \
+  /humanoid/calibration/rollback \
+  /humanoid/calibration/reset_joint
+do
+    if ros2 service list 2>/dev/null | grep -Fxq "$SRV"
+    then
+        echo "PASS: $SRV"
+    else
+        echo "WARNING: $SRV not visible"
+    fi
+done
+
+
+echo
+echo "===== ENCOS CALIBRATION TOPICS ====="
+
+ros2 topic list -t 2>/dev/null | \
+grep '^/humanoid/calibration/' \
+|| true
+
+
+echo
+echo "===== ENCOS CALIBRATION LOG TAILS ====="
+
+echo
+echo "--- runtime ---"
+tail -20 /tmp/encos_calibration_runtime.log \
+  2>/dev/null || true
+
+echo
+echo "--- supervisor ---"
+tail -20 /tmp/encos_calibration_supervisor.log \
+  2>/dev/null || true
+
+echo
+echo "--- diagnostics ---"
+tail -20 /tmp/encos_calibration_diagnostics.log \
+  2>/dev/null || true
+
+
+# ============================================================
 # 09. MOTION LIBRARY SERVER
 # ============================================================
 
