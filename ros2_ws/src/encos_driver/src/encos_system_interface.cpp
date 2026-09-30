@@ -1754,6 +1754,32 @@ EncosSystemInterface::read(
   const rclcpp::Time &,
   const rclcpp::Duration &)
 {
+  // TEMP_READ_STALL_DIAGNOSTIC
+  const std::uint64_t read_entry_ns =
+    core_ ? core_->monotonic_now_ns() : 0U;
+
+  static std::uint64_t previous_read_entry_ns = 0U;
+
+  if (
+    core_ &&
+    previous_read_entry_ns != 0U &&
+    read_entry_ns >= previous_read_entry_ns)
+  {
+    const double read_entry_gap_ms =
+      static_cast<double>(
+        read_entry_ns - previous_read_entry_ns) /
+      1.0e6;
+
+    if (read_entry_gap_ms > 100.0)
+    {
+      RCLCPP_WARN(
+        rclcpp::get_logger("EncosSystemInterface"),
+        "READ_ENTRY_GAP_DIAG: read() entry gap = %.3f ms.",
+        read_entry_gap_ms);
+    }
+  }
+
+  previous_read_entry_ns = read_entry_ns;
   const double nan =
     std::numeric_limits<double>::quiet_NaN();
 
@@ -1966,6 +1992,43 @@ EncosSystemInterface::write(
   const auto logger =
     rclcpp::get_logger("EncosSystemInterface");
 
+  // TEMP_WRITE_DURATION_DIAGNOSTIC
+  const std::uint64_t write_function_start_ns =
+    core_->monotonic_now_ns();
+
+  // TEMP_WRITE_GAP_DIAGNOSTIC
+  //
+  // Diagnostic only. No command/control semantics are changed.
+  // At the intended 50 Hz controller-manager rate, the normal
+  // write interval is approximately 20 ms.
+  const std::uint64_t write_entry_ns =
+    core_->monotonic_now_ns();
+
+  static std::uint64_t previous_write_entry_ns = 0U;
+
+  if (
+    previous_write_entry_ns != 0U &&
+    write_entry_ns >= previous_write_entry_ns)
+  {
+    const double write_gap_ms =
+      static_cast<double>(
+        write_entry_ns - previous_write_entry_ns) /
+      1.0e6;
+
+    if (write_gap_ms > 100.0)
+    {
+      RCLCPP_WARN(
+        logger,
+        "WRITE_GAP_DIAG: EncosSystemInterface::write() "
+        "entry gap = %.3f ms "
+        "(expected approximately 20 ms at 50 Hz).",
+        write_gap_ms);
+    }
+  }
+
+  previous_write_entry_ns =
+    write_entry_ns;
+
   // FULL23_WAIT_FOR_JTC_OWNERSHIP
   // ros2_control starts write() before JTC necessarily owns the
   // command interfaces. Never arm motors in that window.
@@ -2057,6 +2120,31 @@ EncosSystemInterface::write(
 
       // Before initial arm, wait for read() to establish all 23 references.
       return hardware_interface::return_type::OK;
+    }
+
+    // TEMP_COMMAND_AGE_DIAGNOSTIC
+    //
+    // A healthy 50 Hz writer should normally keep command_age_s
+    // close to 0-0.02 s. Report a growing age before the existing
+    // fault handling executes.
+    if (
+      position_output_armed_ &&
+      state.command_age_s > 0.100)
+    {
+      RCLCPP_WARN(
+        logger,
+        "COMMAND_AGE_DIAG: joint='%s' "
+        "command_age_s=%.6f "
+        "command_fresh=%d "
+        "enabled=%d "
+        "fault_active=%d "
+        "fault_latched=%d.",
+        info_.joints[ros_index].name.c_str(),
+        state.command_age_s,
+        state.command_fresh ? 1 : 0,
+        state.enabled ? 1 : 0,
+        state.fault_active ? 1 : 0,
+        state.fault_latched ? 1 : 0);
     }
 
     if (state.fault_active || state.fault_latched)
@@ -2257,6 +2345,29 @@ EncosSystemInterface::write(
         info_.joints[ros_index].name.c_str(),
         error.c_str());
       return hardware_interface::return_type::ERROR;
+    }
+  }
+
+  // TEMP_WRITE_DURATION_DIAGNOSTIC
+  {
+    const std::uint64_t write_function_end_ns =
+      core_->monotonic_now_ns();
+
+    if (write_function_end_ns >= write_function_start_ns)
+    {
+      const double write_duration_ms =
+        static_cast<double>(
+          write_function_end_ns -
+          write_function_start_ns) /
+        1.0e6;
+
+      if (write_duration_ms > 100.0)
+      {
+        RCLCPP_WARN(
+          logger,
+          "WRITE_DURATION_DIAG: write() execution = %.3f ms.",
+          write_duration_ms);
+      }
     }
   }
 
