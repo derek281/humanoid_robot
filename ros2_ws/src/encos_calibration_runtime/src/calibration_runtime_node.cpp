@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
+#include <cstdlib>
+#include <stdexcept>
 #include <functional>
 #include <memory>
 #include <string>
@@ -86,6 +88,17 @@ CalibrationRuntimeNode(
       fixed_mapping_count);
   }
 
+  const char * home = std::getenv("HOME");
+  database_path_ = declare_parameter<std::string>(
+    "calibration_database_path",
+    home ? std::string(home) +
+      "/robot_project/humanoid_robot/config/encos_calibration_database.yaml" : "");
+  if (database_path_.empty())
+  {
+    throw std::runtime_error("HOME or calibration_database_path must be set");
+  }
+  load_database();
+
   create_publishers();
 
   create_subscriptions();
@@ -100,7 +113,7 @@ CalibrationRuntimeNode(
           publish_status,
         this));
 
-  publish_bootstrap_database();
+  publish_database();
 
   publish_status();
 
@@ -112,7 +125,7 @@ CalibrationRuntimeNode(
     std::chrono::milliseconds(500),
     [this]()
     {
-      this->publish_bootstrap_database();
+      this->publish_database();
     });
 }
 
@@ -401,7 +414,7 @@ create_services()
 CalibrationRuntimeNode::
 CalibrationJointRecord
 CalibrationRuntimeNode::
-make_bootstrap_joint_record(
+make_joint_record(
   const std::string & joint_name) const
 {
   CalibrationJointRecord message;
@@ -561,7 +574,7 @@ make_bootstrap_joint_record(
 CalibrationRuntimeNode::
 CalibrationDatabaseState
 CalibrationRuntimeNode::
-make_bootstrap_database_message() const
+make_database_message() const
 {
   CalibrationDatabaseState database;
 
@@ -569,7 +582,7 @@ make_bootstrap_database_message() const
     now();
 
   database.database_type =
-    "runtime_virtual_calibration_in_memory";
+    "persistent_runtime_calibration";
 
   database.schema_version =
     1U;
@@ -581,7 +594,7 @@ make_bootstrap_database_message() const
     false;
 
   database.sha256 =
-    "";
+    database_sha256_;
 
   const auto & names =
     encos_driver::calibration::
@@ -594,7 +607,7 @@ make_bootstrap_database_message() const
   for (const auto & name : names)
   {
     auto record =
-      make_bootstrap_joint_record(
+      make_joint_record(
         name);
 
     if (
@@ -704,7 +717,7 @@ make_status_message() const
   if (!selected_joint.empty())
   {
     const auto selected =
-      make_bootstrap_joint_record(
+      make_joint_record(
         selected_joint);
 
     status.calibration_state =
@@ -735,7 +748,7 @@ make_status_message() const
   }
 
   status.persistence_ready =
-    false;
+    true;
 
   status.backup_restore_ready =
     false;
@@ -747,7 +760,7 @@ make_status_message() const
     23U;
 
   const auto database =
-    make_bootstrap_database_message();
+    make_database_message();
 
   status.validated_joint_count =
     database.validated_joint_count;
@@ -782,10 +795,10 @@ make_status_message() const
 
 void
 CalibrationRuntimeNode::
-publish_bootstrap_database()
+publish_database()
 {
   const auto database =
-    make_bootstrap_database_message();
+    make_database_message();
 
   database_publisher_->publish(
     database);
@@ -1026,10 +1039,10 @@ on_get_database(
     true;
 
   response->database =
-    make_bootstrap_database_message();
+    make_database_message();
 
   response->message =
-    "bootstrap runtime database view; persistent runtime database wiring deferred to Layer 09-10.31";
+    "persistent ENCOS calibration runtime database";
 }
 
 
@@ -1124,32 +1137,17 @@ on_end_session(
 
   if (result.save_required)
   {
-    const auto restored =
-      session_manager_.
-        complete_pending_save(
-          request->session_id,
-          false);
-
-    response->success =
-      false;
-
-    response->saved =
-      false;
-
-    response->final_state =
-      restored.state;
-
-    response->message =
-      "save-before-close requested but persistent runtime bridge is deferred to Layer 09-10.31; session returned to ACTIVE";
-
+    std::string error;
+    const bool saved = save_database(error);
+    const auto completed = session_manager_.complete_pending_save(request->session_id, saved);
+    response->success = completed.accepted;
+    response->saved = saved;
+    response->final_state = completed.state;
+    response->message = saved ? completed.message : error;
+    publish_database();
     publish_event(
-      "SESSION_END_DEFERRED",
-      "END_SESSION",
-      "",
-      false,
-      "END_PENDING_SAVE",
-      restored.state,
-      response->message);
+      "SESSION_END", "END_SESSION", "", saved,
+      "END_PENDING_SAVE", completed.state, response->message);
 
     publish_status();
 
@@ -1375,9 +1373,24 @@ on_apply_step(
   }
 
 
-  const auto workflow_result =
+  const auto * target = virtual_workflow_.record(request->joint_name);
+  const auto previous_record = *target;
+  auto workflow_result =
     virtual_workflow_.apply(
       view);
+
+  if (workflow_result.accepted)
+  {
+    // Commit every successful mutation so limits and verification survive too.
+    std::string error;
+    if (!save_database(error))
+    {
+      *virtual_workflow_.mutable_record(request->joint_name) = previous_record;
+      workflow_result.accepted = false;
+      workflow_result.current_state = workflow_result.previous_state;
+      workflow_result.message = "calibration change rolled back: " + error;
+    }
+  }
 
   response->accepted =
     workflow_result.accepted;
@@ -1392,7 +1405,7 @@ on_apply_step(
     workflow_result.message;
 
   response->joint_record =
-    make_bootstrap_joint_record(
+    make_joint_record(
       request->joint_name);
 
   if (workflow_result.accepted)
@@ -1413,7 +1426,7 @@ on_apply_step(
 
     database_publisher_->
       publish(
-        make_bootstrap_database_message());
+        make_database_message());
   }
 
   publish_event(
@@ -1456,22 +1469,23 @@ on_save(
         validate_save(
           view);
 
-  response->success =
-    false;
-
-  response->sha256 =
-    "";
-
-  response->database_path =
-    "";
-
-  response->message =
-    syntax.accepted &&
-    session_manager_.
-      owns_session(
-        request->session_id) ?
-      "PERSISTENCE_RUNTIME_BRIDGE_DEFERRED_TO_LAYER_09_10_31" :
-      "invalid or foreign session_id";
+  response->database_path = database_path_;
+  if (!syntax.accepted || !session_manager_.request_allowed(request->session_id))
+  {
+    response->success = false;
+    response->message = "invalid or foreign session_id";
+    return;
+  }
+  std::string error;
+  response->success = save_database(error);
+  response->sha256 = response->success ? database_sha256_ : "";
+  response->message = response->success ? "Saved ENCOS calibration database" : error;
+  if (response->success)
+  {
+    (void)session_manager_.mark_clean_after_save(request->session_id);
+  }
+  publish_database();
+  publish_status();
 }
 
 

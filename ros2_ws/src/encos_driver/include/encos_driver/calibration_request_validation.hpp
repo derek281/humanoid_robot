@@ -265,11 +265,12 @@ public:
     if (
       path.find("/../") !=
         std::string::npos ||
-      path.size() >= 3U &&
-      path.compare(
-        path.size() - 3U,
-        3U,
-        "/..") == 0)
+      (
+        path.size() >= 3U &&
+        path.compare(
+          path.size() - 3U,
+          3U,
+          "/..") == 0))
     {
       return false;
     }
@@ -402,6 +403,22 @@ public:
     {
       return validate_direction(
         request);
+    }
+
+    // Explicit operator-selected direction plus zero, committed as one operation.
+    // With the existing service layout, ros_reference_deltas carries one sign;
+    // it is NOT a measured displacement sample for this operation.
+    if (request.operation == "SET_DIRECTION_AND_ZERO")
+    {
+      if (request.ros_reference_deltas.size() != 1U ||
+        (request.ros_reference_deltas[0] != -1.0 && request.ros_reference_deltas[0] != 1.0) ||
+        !request.motor_position_deltas.empty())
+      {
+        return reject("SET_DIRECTION_AND_ZERO requires one selected direction (-1 or +1)");
+      }
+      auto zero_request = request;
+      zero_request.ros_reference_deltas.clear();
+      return validate_zero(zero_request);
     }
 
     if (

@@ -13,6 +13,7 @@ All other joints hold latest measured position.
 """
 
 from __future__ import annotations
+import subprocess
 import time
 
 import asyncio
@@ -28,7 +29,10 @@ import urllib.request
 import yaml
 
 from fastapi import HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictInt
+
+from .calibration_mapping_api import _mapping_write_lock
+from .calibration_atomic_writer import write_calibration_data
 
 from .calibration_direction_live_api import (
     DirectionUpdateRequest,
@@ -69,7 +73,7 @@ class PositionJogRequest(BaseModel):
 class SetZeroRequest(BaseModel):
     can_number: int
     motor_id: int
-    direction: int
+    direction: StrictInt = 1
 
 
 def _validate_address(can_number: int, motor_id: int) -> None:
@@ -741,12 +745,8 @@ async def set_actual_joint_zero(
     request: SetZeroRequest,
 ) -> dict:
     _validate_address(request.can_number, request.motor_id)
-
     if request.direction not in (-1, 1):
-        raise HTTPException(
-            status_code=422,
-            detail="DIRECTION_MUST_BE_PLUS_OR_MINUS_ONE",
-        )
+        raise HTTPException(status_code=422, detail="Direction must be +1 or -1")
 
     runtime = await get_actual_calibration_mode(
         request.can_number,
@@ -826,46 +826,326 @@ async def set_actual_joint_zero(
 
     raw_position = float(state["raw_position_rad"])
 
-    # Direction belongs to Calibrator Adjustment and is persisted only when
-    # the operator accepts the physical reference point.
-    direction_result = set_calibration_direction(
-        joint_name,
-        DirectionUpdateRequest(direction=int(request.direction)),
+    # One runtime operation commits the operator-selected direction and zero.
+    # The runtime owns the calculation and persistence; mirror only its accepted
+    # result into the dashboard/driver compatibility YAML after success.
+
+    runtime_client = (
+        Path(__file__).with_name(
+            "encos_calibration_runtime_client.py"
+        )
     )
 
-    # Reuse the qualified CALIBRATE implementation directly.
-    #
-    # Do NOT call the local FastAPI server through HTTP here.
-    # SET ZERO already executes inside the Dashboard backend process.
-    #
-    # Qualified equation:
-    #   adjust_rad = q_initial - direction * q_raw
-    #
-    # Direction has just been persisted above, therefore the direct
-    # calibrate call reads that authoritative direction from the YAML.
-    from .calibration_calibrate_api import (
-        CalibrateAdjustmentRequest,
-        calibrate_joint_adjustment,
-    )
-
-    calibrate_result = calibrate_joint_adjustment(
+    command = [
+        "/usr/bin/python3",
+        str(runtime_client),
+        "set-zero",
+        "--joint",
         joint_name,
-        CalibrateAdjustmentRequest(
-            raw_position_rad=raw_position,
-        ),
-    )
+        "--raw-position-rad",
+        repr(raw_position),
+        "--direction",
+        str(request.direction),
+    ]
+
+    try:
+
+        process = await asyncio.to_thread(
+            subprocess.run,
+            command,
+            capture_output=True,
+            text=True,
+            timeout=20.0,
+            check=False,
+        )
+
+    except subprocess.TimeoutExpired as exc:
+
+        raise HTTPException(
+            status_code=504,
+            detail={
+                "code":
+                    "AUTHORITATIVE_CALIBRATION_TIMEOUT",
+                "message":
+                    "Authoritative calibration runtime timed out.",
+            },
+        ) from exc
+
+    stdout = (
+        process.stdout
+        or ""
+    ).strip()
+
+    stderr = (
+        process.stderr
+        or ""
+    ).strip()
+
+    payload = None
+
+    # Helper writes one JSON result line. Search backwards so
+    # incidental ROS output cannot cause a false parse.
+    for line in reversed(
+        stdout.splitlines()
+    ):
+
+        line = line.strip()
+
+        if not (
+            line.startswith("{")
+            and line.endswith("}")
+        ):
+            continue
+
+        try:
+            payload = json.loads(line)
+            break
+        except Exception:
+            continue
+
+    if payload is None:
+
+        raise HTTPException(
+            status_code=502,
+            detail={
+                "code":
+                    "AUTHORITATIVE_CALIBRATION_BAD_RESPONSE",
+                "message":
+                    "Calibration helper did not return JSON.",
+                "returncode":
+                    process.returncode,
+                "stdout":
+                    stdout[-2000:],
+                "stderr":
+                    stderr[-2000:],
+            },
+        )
+
+    if (
+        process.returncode != 0
+        or not payload.get("ok")
+    ):
+
+        code = str(
+            payload.get(
+                "code",
+                "AUTHORITATIVE_CALIBRATION_REJECTED",
+            )
+        )
+
+        message = str(
+            payload.get(
+                "message",
+                "Authoritative calibration request rejected.",
+            )
+        )
+
+        conflict_codes = {
+            "DIRECTION_NOT_CALIBRATED",
+            "INVALID_AUTHORITATIVE_DIRECTION",
+            "ZERO_PRECONDITION_FAILED",
+            "CALIBRATION_SESSION_START_REJECTED",
+            "CALIBRATE_ZERO_REJECTED",
+            "CALIBRATE_ZERO_STATE_MISMATCH",
+            "ZERO_RECORD_INCOMPLETE",
+        }
+
+        unavailable_codes = {
+            "CALIBRATION_SERVICE_UNAVAILABLE",
+            "CALIBRATION_SERVICE_TIMEOUT",
+            "CALIBRATION_SERVICE_EXCEPTION",
+            "CALIBRATION_EMPTY_RESPONSE",
+        }
+
+        if code in conflict_codes:
+            status_code = 409
+
+        elif code in unavailable_codes:
+            status_code = 503
+
+        else:
+            status_code = 502
+
+        raise HTTPException(
+            status_code=status_code,
+            detail={
+                "code": code,
+                "message": message,
+            },
+        )
+
+    if (
+        payload.get("current_state")
+        != "ZERO_CALIBRATED"
+    ):
+
+        raise HTTPException(
+            status_code=502,
+            detail={
+                "code":
+                    "AUTHORITATIVE_ZERO_STATE_INVALID",
+                "message":
+                    "Runtime did not return ZERO_CALIBRATED.",
+                "runtime":
+                    payload,
+            },
+        )
+
+    if not (
+        payload.get("encoder_zero_known")
+        and payload.get("ros_zero_known")
+        and payload.get("zero_offset_known")
+    ):
+
+        raise HTTPException(
+            status_code=502,
+            detail={
+                "code":
+                    "AUTHORITATIVE_ZERO_RECORD_INCOMPLETE",
+                "message":
+                    "Runtime returned incomplete zero calibration.",
+                "runtime":
+                    payload,
+            },
+        )
+
+    _persist_runtime_zero(joint_name, request, payload)
 
     return {
         "ok": True,
+
         "joint_name": joint_name,
-        "can_number": request.can_number,
-        "motor_id": request.motor_id,
-        "direction": int(request.direction),
-        "raw_position_at_zero_rad": raw_position,
-        "direction_result": direction_result,
-        "calibrate_result": calibrate_result,
-        "command_mode": "POSITION",
-        "physical_motor_zero_written": False,
-        "logical_calibration_zero": True,
-        "direct_can_command": False,
+
+        "can_number":
+            request.can_number,
+
+        "motor_id":
+            request.motor_id,
+
+        # Compatibility field for the existing frontend.
+        #
+        # This is the operator-selected direction accepted by the runtime.
+        "direction":
+            int(
+                payload[
+                    "direction_sign"
+                ]
+            ),
+
+        "raw_position_at_zero_rad":
+            raw_position,
+
+        "previous_state":
+            payload[
+                "previous_state"
+            ],
+
+        "current_state":
+            payload[
+                "current_state"
+            ],
+
+        "encoder_zero_known":
+            payload[
+                "encoder_zero_known"
+            ],
+
+        "encoder_zero":
+            payload[
+                "encoder_zero"
+            ],
+
+        "ros_zero_known":
+            payload[
+                "ros_zero_known"
+            ],
+
+        "ros_zero":
+            payload[
+                "ros_zero"
+            ],
+
+        "zero_offset_known":
+            payload[
+                "zero_offset_known"
+            ],
+
+        "zero_offset":
+            payload[
+                "zero_offset"
+            ],
+
+        "calibration_state":
+            payload[
+                "calibration_state"
+            ],
+
+        "session_mode":
+            payload[
+                "session_mode"
+            ],
+
+        "session_end":
+            payload[
+                "session_end"
+            ],
+
+        "runtime_service":
+            "/humanoid/calibration/apply_step",
+
+        "authoritative_runtime":
+            True,
+
+        "legacy_direction_write":
+            True,
+
+        "legacy_adjustment_write":
+            True,
+
+        "command_mode":
+            "POSITION",
+
+        "physical_motor_zero_written":
+            False,
+
+        "logical_calibration_zero":
+            True,
+
+        "direct_can_command":
+            False,
+
+        "motor_motion_requested":
+            False,
     }
+
+
+
+
+def _persist_runtime_zero(joint_name: str, request: SetZeroRequest, payload: dict) -> None:
+    """Mirror the accepted transform for the existing dashboard/driver readers."""
+    try:
+        direction = payload["direction_sign"]
+        offset = float(payload["zero_offset"])
+        encoder_zero = float(payload["encoder_zero"])
+        ros_zero = float(payload["ros_zero"])
+        expected_bus = {0: ("bus0", "virtual_can0"), 1: ("bus1", "virtual_can1")}[request.can_number]
+        if (payload.get("joint_name") != joint_name or
+                payload.get("bus_name") not in expected_bus or
+                payload.get("motor_id") != request.motor_id or
+                direction != request.direction or direction not in (-1, 1) or
+                not payload.get("direction_sign_known") or
+                not all(math.isfinite(value) for value in (offset, encoder_zero, ros_zero)) or
+                not math.isclose(offset, ros_zero - direction * encoder_zero, abs_tol=1e-12)):
+            raise ValueError("Runtime zero record does not match the selected joint/direction")
+        with _mapping_write_lock:
+            data = _database()
+            record = data["joints"][joint_name]
+            if (record.get("can_number"), record.get("motor_id")) != (request.can_number, request.motor_id):
+                raise ValueError("Joint mapping changed during Set Zero")
+            record.update(direction=direction, adjust_rad=offset, calibrated=True)
+            write_calibration_data(CALIBRATION_FILE, data)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail={
+            "code": "CALIBRATION_DASHBOARD_SYNC_FAILED",
+            "message": "Runtime zero was saved, but dashboard synchronization failed: " + str(exc),
+        }) from exc

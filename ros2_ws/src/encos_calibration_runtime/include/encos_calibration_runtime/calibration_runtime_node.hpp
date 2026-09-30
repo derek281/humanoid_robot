@@ -104,13 +104,20 @@ public:
   }
 
 private:
+  void load_database();
+
+  bool save_database(std::string & error);
+
+  std::string database_path_;
+  std::string database_sha256_;
+
   void create_publishers();
 
   void create_subscriptions();
 
   void create_services();
 
-  void publish_bootstrap_database();
+  void publish_database();
 
   void publish_status();
 
@@ -127,10 +134,10 @@ private:
   CalibrationStatus make_status_message() const;
 
   CalibrationDatabaseState
-  make_bootstrap_database_message() const;
+  make_database_message() const;
 
   CalibrationJointRecord
-  make_bootstrap_joint_record(
+  make_joint_record(
     const std::string & joint_name) const;
 
 

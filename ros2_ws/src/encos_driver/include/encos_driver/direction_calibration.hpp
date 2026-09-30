@@ -97,11 +97,6 @@ public:
       return false;
     }
 
-    if (*record.motor_id < 0 ||
-        *record.motor_id > 65535)
-    {
-      return false;
-    }
 
     const auto motor_id =
       static_cast<std::uint16_t>(

@@ -1,0 +1,5 @@
+[INFO] [1790804507.281515139] [encos_calibration_runtime_node]: Initialized fixed ENCOS identity for all 23 actuated joints.
+[INFO] [1790804507.299209322] [encos_calibration_runtime_node]: Loaded persistent ENCOS calibration database: /home/member1/robot_project/humanoid_robot/config/encos_calibration_database.yaml
+[INFO] [1790804548.962989367] [encos_calibration_runtime_node]: Saved ENCOS calibration database: /home/member1/robot_project/humanoid_robot/config/encos_calibration_database.yaml
+[INFO] [1790804573.283826386] [encos_calibration_runtime_node]: Saved ENCOS calibration database: /home/member1/robot_project/humanoid_robot/config/encos_calibration_database.yaml
+[INFO] [1790804590.969681329] [encos_calibration_runtime_node]: Saved ENCOS calibration database: /home/member1/robot_project/humanoid_robot/config/encos_calibration_database.yaml
