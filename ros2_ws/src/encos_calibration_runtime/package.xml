@@ -11,6 +11,8 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <depend>yaml-cpp</depend>
+  <depend>openssl</depend>
   <depend>rclcpp</depend>
   <depend>sensor_msgs</depend>
   <depend>std_msgs</depend>
@@ -18,6 +20,10 @@
   <depend>encos_driver</depend>
   <depend>encos_calibration_msgs</depend>
   <depend>encos_calibration_control</depend>
+
+  <test_depend>ament_cmake_test</test_depend>
+  <test_depend>rclpy</test_depend>
+  <test_depend>python3-yaml</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

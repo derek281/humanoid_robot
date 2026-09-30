@@ -1,0 +1,3 @@
+[INFO] [1790803623.604243306] [encos_calibration_runtime_node]: Initialized fixed ENCOS identity for all 23 actuated joints.
+[INFO] [1790803623.643254444] [encos_calibration_runtime_node]: Loaded persistent ENCOS calibration database: /home/member1/robot_project/humanoid_robot/config/encos_calibration_database.yaml
+[INFO] [1790804506.886416286] [rclcpp]: signal_handler(SIGINT/SIGTERM)

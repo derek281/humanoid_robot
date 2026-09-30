@@ -250,10 +250,14 @@ public:
 
     if (record.calibration_state !=
       CalibrationState::
-        DIRECTION_CALIBRATED)
+        DIRECTION_CALIBRATED
+      &&
+      record.calibration_state !=
+      CalibrationState::
+        ZERO_CALIBRATED)
     {
       result.reason =
-        "record state must be DIRECTION_CALIBRATED";
+        "record state must be DIRECTION_CALIBRATED or ZERO_CALIBRATED";
 
       return result;
     }
@@ -287,7 +291,8 @@ public:
     }
 
 
-    if (record.encoder_zero.has_value())
+    if (record.calibration_state != CalibrationState::ZERO_CALIBRATED &&
+      record.encoder_zero.has_value())
     {
       result.reason =
         "encoder_zero is already calibrated";
@@ -296,7 +301,8 @@ public:
     }
 
 
-    if (record.ros_zero.has_value())
+    if (record.calibration_state != CalibrationState::ZERO_CALIBRATED &&
+      record.ros_zero.has_value())
     {
       result.reason =
         "ros_zero is already calibrated";
@@ -305,7 +311,8 @@ public:
     }
 
 
-    if (record.zero_offset.has_value())
+    if (record.calibration_state != CalibrationState::ZERO_CALIBRATED &&
+      record.zero_offset.has_value())
     {
       result.reason =
         "zero_offset is already calibrated";
@@ -409,10 +416,10 @@ public:
       record);
 
 
-    const auto transition =
-      machine.transition(
-        CalibrationState::
-          ZERO_CALIBRATED);
+    // Re-zero updates an already established zero without advancing the state machine.
+    const auto transition = previous_state == CalibrationState::ZERO_CALIBRATED ?
+      TransitionResult{true, previous_state, previous_state, "zero reference updated"} :
+      machine.transition(CalibrationState::ZERO_CALIBRATED);
 
 
     if (!transition.accepted)

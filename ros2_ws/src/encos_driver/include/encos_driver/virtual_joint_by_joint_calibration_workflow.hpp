@@ -5,6 +5,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <utility>
 
 #include "encos_driver/bumpless_calibration_command_initialization.hpp"
 #include "encos_driver/calibration_record.hpp"
@@ -297,6 +298,38 @@ public:
 
       result.message =
         operation.reason;
+    }
+    else if (request.operation == "SET_DIRECTION_AND_ZERO")
+    {
+      const auto syntax = CalibrationRequestValidation::validate_apply_step(request);
+      const auto state = target->calibration_state;
+      if (!syntax.accepted)
+      {
+        result.message = syntax.reason;
+      }
+      else if (state != CalibrationState::MAPPED &&
+        state != CalibrationState::DIRECTION_CALIBRATED &&
+        state != CalibrationState::ZERO_CALIBRATED)
+      {
+        result.message = "selected direction and zero require MAPPED, DIRECTION_CALIBRATED or ZERO_CALIBRATED";
+      }
+      else
+      {
+        // Operator selection is explicit; do not manufacture motion observations.
+        // Work on a copy so failed zero validation cannot alter the existing direction.
+        auto candidate = *target;
+        candidate.direction_sign = static_cast<int>(request.ros_reference_deltas[0]);
+        candidate.encoder_zero.reset();
+        candidate.ros_zero.reset();
+        candidate.zero_offset.reset();
+        candidate.calibration_state = CalibrationState::DIRECTION_CALIBRATED;
+        const auto operation = zero_.calibrate(candidate, MechanicalZeroObservation{
+          request.measured_motor_position_rad, request.desired_ros_reference_rad});
+        result.accepted = operation.accepted;
+        result.message = operation.accepted ?
+          "operator-selected direction and zero accepted" : operation.reason;
+        if (operation.accepted) {*target = std::move(candidate);}
+      }
     }
     else if (
       request.operation ==
