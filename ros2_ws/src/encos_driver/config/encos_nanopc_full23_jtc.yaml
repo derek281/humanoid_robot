@@ -74,7 +74,7 @@
     open_loop_control: false
 
     # Controller status publication.
-    state_publish_rate: 100.0
+    state_publish_rate: 50.0
     action_monitor_rate: 20.0
 
     # Goal tolerances.

@@ -1,6 +1,6 @@
 controller_manager:
   ros__parameters:
-    update_rate: 100
+    update_rate: 50
     joint_state_broadcaster:
       type: joint_state_broadcaster/JointStateBroadcaster
     position_trajectory_controller:
@@ -43,7 +43,7 @@ position_trajectory_controller:
     - velocity
     allow_partial_joints_goal: false
     open_loop_control: false
-    state_publish_rate: 100.0
+    state_publish_rate: 50.0
     action_monitor_rate: 20.0
     constraints:
       goal_time: 0.5
