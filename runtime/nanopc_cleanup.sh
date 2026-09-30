@@ -174,12 +174,22 @@ kill_exact \
   'nanopc_compute_monitor' \
   'NanoPC compute monitor'
 
-  kill_exact \
+kill_exact \
   '/futaba_driver_node' \
   'Futaba driver'
 
-  kill_exact \
-  'pelvis_imu'
+kill_exact \
+  '/encos_calibration_diagnostics' \
+  'ENCOS calibration diagnostics'
+
+kill_exact \
+  '/encos_calibration_runtime_node' \
+  'ENCOS calibration runtime node'
+
+kill_exact \
+  '/encos_calibration_supervisor' \
+  'ENCOS calibration supervisor'
+
 
 
 echo
