@@ -1044,7 +1044,7 @@ EncosSystemInterface::on_init(
     },
   };
 
-  driver_config_.control_rate_hz = 100.0;
+  driver_config_.control_rate_hz = 50.0;
   driver_config_.boot_delay_ms = 5000;
   driver_config_.command_timeout_ms = 350;
 
