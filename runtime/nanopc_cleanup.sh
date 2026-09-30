@@ -175,6 +175,10 @@ kill_exact \
   'NanoPC compute monitor'
 
   kill_exact \
+  '/futaba_driver_node' \
+  'Futaba driver'
+
+  kill_exact \
   'pelvis_imu'
 
 

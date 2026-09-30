@@ -1,0 +1,132 @@
+schema_version: 1
+
+system:
+  layer: "09-14.06"
+  name: "CH1-CH6 Multi-Channel Futaba Joystick Architecture"
+
+hardware:
+  transmitter: "Futaba T6K"
+  receiver: "Futaba R7208SB"
+  interface: "pwm_input_capture"
+
+runtime:
+  node: "/futaba_driver_node"
+  publish_rate_hz: 50.0
+
+topics:
+  state: "/humanoid/hardware/futaba_state"
+  shutdown_request: "/humanoid/hardware/rc_shutdown_request"
+
+pwm:
+  minimum_valid_us: 800.0
+  neutral_us: 1500.0
+  maximum_valid_us: 2200.0
+
+normalization:
+  output_min: -1.0
+  output_neutral: 0.0
+  output_max: 1.0
+
+channels:
+
+  ch1:
+    channel: 1
+    physical_control: "right_stick_horizontal"
+    input_type: "analog"
+    software_role: "joystick_axis"
+    enabled: true
+    command_authority: false
+
+  ch2:
+    channel: 2
+    physical_control: "right_stick_vertical"
+    input_type: "analog"
+    software_role: "joystick_axis"
+    enabled: true
+    command_authority: false
+
+  ch3:
+    channel: 3
+    physical_control: "left_stick_vertical"
+    input_type: "analog"
+    software_role: "joystick_axis"
+    enabled: true
+    command_authority: false
+
+  ch4:
+    channel: 4
+    physical_control: "left_stick_horizontal"
+    input_type: "analog"
+    software_role: "joystick_axis"
+    enabled: true
+    command_authority: false
+
+  ch5:
+    channel: 5
+    physical_control: "aux_switch"
+    input_type: "aux"
+    software_role: "reserved_mode_input"
+    enabled: true
+    command_authority: false
+
+  ch6:
+    channel: 6
+    physical_control: "dedicated_shutdown_switch"
+    input_type: "switch"
+    software_role: "graceful_shutdown_request"
+    enabled: true
+    command_authority: false
+
+shutdown:
+  channel: 6
+  threshold_us: 1800.0
+  active_high: true
+  hold_sec: 2.0
+
+safety_policy:
+
+  trajectory_authorization_policy: "JOINT_LIMIT_ONLY"
+
+  futaba_controls_trajectory_authorization: false
+
+  futaba_can_remove_joint_power: false
+  futaba_can_switch_main_power: false
+  futaba_can_reset_estop: false
+
+  futaba_can_request_graceful_shutdown: true
+
+compatibility:
+
+  preserve_topic:
+    "/humanoid/hardware/rc_shutdown_request"
+
+  preserve_ch6_behavior: true
+
+  preserve_shutdown_threshold: true
+
+  preserve_shutdown_hold_time: true
+
+future_state_schema:
+
+  schema_version: 2
+
+  required_top_level_fields:
+    - schema_version
+    - sequence
+    - backend
+    - interface
+    - receiver
+    - receiver_state
+    - signal_present
+    - signal_valid
+    - channels
+    - shutdown_channel
+    - shutdown_switch
+    - shutdown_hold_sec
+    - shutdown_requested
+
+  channel_fields:
+    - pulse_width_us
+    - normalized
+    - signal_present
+    - signal_valid
