@@ -52,10 +52,10 @@ joints:
     can_number: 1
     motor_id: 4
     direction: 1
-    adjust_rad: 0.0
+    adjust_rad: -0.4968719482421875
     calibrated_limit_min_rad: -0.99
     calibrated_limit_max_rad: 2.0
-    calibrated: false
+    calibrated: true
   right_hip_roll_joint:
     can_number: 1
     motor_id: 5
@@ -76,10 +76,10 @@ joints:
     can_number: 1
     motor_id: 7
     direction: 1
-    adjust_rad: 0.0
+    adjust_rad: 0.6502246856689453
     calibrated_limit_min_rad: null
     calibrated_limit_max_rad: null
-    calibrated: false
+    calibrated: true
   right_ankle_pitch_joint:
     can_number: 1
     motor_id: 1

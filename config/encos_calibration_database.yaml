@@ -175,14 +175,14 @@ joints:
     motor_id_known: true
     motor_id: 4
     mapping_status: MAPPED
-    direction_sign_known: false
-    direction_sign: 0
-    encoder_zero_known: false
-    encoder_zero: 0
-    ros_zero_known: false
+    direction_sign_known: true
+    direction_sign: 1
+    encoder_zero_known: true
+    encoder_zero: 0.4968719482421875
+    ros_zero_known: true
     ros_zero: 0
-    zero_offset_known: false
-    zero_offset: 0
+    zero_offset_known: true
+    zero_offset: -0.4968719482421875
     mechanical_min_known: false
     mechanical_min: 0
     mechanical_max_known: false
@@ -191,7 +191,7 @@ joints:
     operating_min: 0
     operating_max_known: false
     operating_max: 0
-    calibration_state: MAPPED
+    calibration_state: ZERO_CALIBRATED
     validation_state: NOT_VALIDATED
     verification_state: NOT_VERIFIED
     timestamp: ""
@@ -259,14 +259,14 @@ joints:
     motor_id_known: true
     motor_id: 7
     mapping_status: MAPPED
-    direction_sign_known: false
-    direction_sign: 0
-    encoder_zero_known: false
-    encoder_zero: 0
-    ros_zero_known: false
+    direction_sign_known: true
+    direction_sign: 1
+    encoder_zero_known: true
+    encoder_zero: -0.65022468566894531
+    ros_zero_known: true
     ros_zero: 0
-    zero_offset_known: false
-    zero_offset: 0
+    zero_offset_known: true
+    zero_offset: 0.65022468566894531
     mechanical_min_known: false
     mechanical_min: 0
     mechanical_max_known: false
@@ -275,7 +275,7 @@ joints:
     operating_min: 0
     operating_max_known: false
     operating_max: 0
-    calibration_state: MAPPED
+    calibration_state: ZERO_CALIBRATED
     validation_state: NOT_VALIDATED
     verification_state: NOT_VERIFIED
     timestamp: ""

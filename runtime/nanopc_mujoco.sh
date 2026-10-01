@@ -179,7 +179,7 @@ LAYER03_PGID=$!
 echo "LAYER03_PGID=$LAYER03_PGID"
 echo "LOG=/tmp/layer03_mujoco.log"
 
-sleep 5
+sleep 1
 
 
 # ============================================================
@@ -201,7 +201,7 @@ CONTACT_PGID=$!
 echo "CONTACT_PGID=$CONTACT_PGID"
 echo "LOG=/tmp/contact_estimation_mujoco.log"
 
-sleep 5
+sleep 1
 
 
 # ============================================================
@@ -222,7 +222,7 @@ FALL_PGID=$!
 echo "FALL_PGID=$FALL_PGID"
 echo "LOG=/tmp/fall_detector_mujoco.log"
 
-sleep 3
+sleep 1
 
 
 # ============================================================
@@ -243,7 +243,7 @@ JOINT_LIMIT_PGID=$!
 echo "JOINT_LIMIT_PGID=$JOINT_LIMIT_PGID"
 echo "LOG=/tmp/joint_limit_checker_mujoco.log"
 
-sleep 3
+sleep 1
 
 
 # ============================================================
@@ -264,7 +264,7 @@ SAFETY_GATE_PGID=$!
 echo "SAFETY_GATE_PGID=$SAFETY_GATE_PGID"
 echo "LOG=/tmp/position_trajectory_safety_gate_mujoco.log"
 
-sleep 3
+sleep 1
 
 
 # ============================================================
@@ -311,7 +311,7 @@ MOTION_LIBRARY_PGID=$!
 echo "MOTION_LIBRARY_PGID=$MOTION_LIBRARY_PGID"
 echo "LOG=/tmp/humanoid_motion_library_server.log"
 
-sleep 2
+sleep 1
 
 
 # ============================================================
@@ -334,7 +334,7 @@ MOTION_ACTION_EXECUTOR_PGID=$!
 echo "MOTION_ACTION_EXECUTOR_PGID=$MOTION_ACTION_EXECUTOR_PGID"
 echo "LOG=/tmp/humanoid_motion_action_executor.log"
 
-sleep 2
+sleep 1
 
 
 # ============================================================
@@ -362,7 +362,7 @@ echo "NANOPC_COMPUTE_PGID=$NANOPC_COMPUTE_PGID"
 echo "NanoPC compute topic=/humanoid/compute/nanopc"
 echo "LOG=/tmp/humanoid_nanopc_compute_monitor.log"
 
-sleep 2
+sleep 1
 
 
 # ============================================================
