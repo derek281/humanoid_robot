@@ -802,6 +802,39 @@ function PositionActionWorkspace({
   ] = useState<string | null>(null);
 
 
+  const [poseExecution, setPoseExecution] = useState<{
+    requestId: string; name: string; stage: string; reason: string;
+  } | null>(null);
+  const [poseGateReason, setPoseGateReason] = useState('Checking pose execution connection…');
+  const poseSubmitGuard = useRef(false);
+  const poseBusy = !!poseExecution && ['SUBMITTING', 'SUBMITTED', 'VALIDATED', 'GOAL_ACCEPTED', 'RUNNING'].includes(poseExecution.stage);
+
+  useEffect(() => {
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      try {
+        const snapshot = await api.positionExecutionState(poseExecution?.requestId);
+        if (disposed) return;
+        const joints = [...(snapshot.joint_limits?.warning_joints ?? []), ...(snapshot.joint_limits?.violation_joints ?? [])];
+        setPoseGateReason(!snapshot.gate
+          ? 'Safety status unavailable'
+          : snapshot.gate.effective_authorization ? ''
+          : `${snapshot.joint_limits?.status_message ?? snapshot.gate.joint_limit_reason}${joints.map(j => ` · ${j.joint_name}: ${j.position_rad.toFixed(5)} rad`).join('')}`);
+        if (snapshot.state) {
+          const state = snapshot.state;
+          setPoseExecution(current => current?.requestId === state.request_id
+            ? { ...current, stage: state.stage, reason: state.reason } : current);
+        }
+      } catch (error) {
+        if (!disposed) setPoseGateReason(`Pose status unavailable: ${String(error)}`);
+      }
+      if (!disposed) timer = setTimeout(poll, 500);
+    };
+    void poll();
+    return () => { disposed = true; clearTimeout(timer); };
+  }, [poseExecution?.requestId]);
+
   const actionSubmitGuard =
     useRef(false);
 
@@ -1755,6 +1788,129 @@ function PositionActionWorkspace({
   };
 
 
+  const handleCaptureInitialPose = (
+    poseId: number,
+  ) => {
+
+    const targetPose =
+      poseDrafts[
+        poseId
+      ];
+
+    if (!targetPose) {
+
+      log(
+        `Capture Initial Pose blocked · pose ${poseId} not found`,
+      );
+
+      return;
+    }
+
+
+    /*
+     * The authoritative project initial pose is
+     * the canonical stand_ready pose.
+     *
+     * Do NOT fabricate an all-zero pose here.
+     *
+     * The saved `poses` collection is used rather than
+     * `poseDrafts`, so an unsaved local edit of another pose
+     * cannot accidentally become the initial-pose source.
+     */
+    const initialPose =
+      poses.find(
+        pose =>
+          pose.name === "stand_ready",
+      );
+
+
+    if (!initialPose) {
+
+      log(
+        "Capture Initial Pose blocked · authoritative stand_ready pose not found",
+      );
+
+      return;
+    }
+
+
+    const initialJointByName =
+      new Map(
+        initialPose.joints.map(
+          joint => [
+            joint.joint_name,
+            joint,
+          ],
+        ),
+      );
+
+
+    const missingJoints =
+      POSITION_COMMAND_JOINTS.filter(
+        jointName =>
+          !initialJointByName.has(
+            jointName,
+          ),
+      );
+
+
+    if (
+      missingJoints.length > 0
+    ) {
+
+      log(
+        `Capture Initial Pose blocked · initial pose missing ${missingJoints.length} command joints`,
+      );
+
+      return;
+    }
+
+
+    /*
+     * Always rebuild the joint array in the canonical
+     * POSITION_COMMAND_JOINTS order.
+     *
+     * This preserves the existing 23-joint command contract
+     * and excludes the two wrist-yaw state-only joints.
+     */
+    const initialJoints =
+      POSITION_COMMAND_JOINTS.map(
+        jointName => {
+
+          const source =
+            initialJointByName.get(
+              jointName,
+            );
+
+          return {
+            ...source!,
+            joint_name:
+              jointName,
+          };
+        },
+      );
+
+
+    setPoseDrafts(
+      previous => ({
+        ...previous,
+
+        [poseId]: {
+          ...targetPose,
+
+          joints:
+            initialJoints,
+        },
+      }),
+    );
+
+
+    log(
+      `Captured authoritative initial pose stand_ready into ${targetPose.name}`,
+    );
+  };
+
+
   const previewPose = (
     poseId: number,
   ) => {
@@ -1788,6 +1944,7 @@ function PositionActionWorkspace({
       stepIndex: number,
     ) => {
 
+      if (poseSubmitGuard.current || poseBusy || actionExecutionRunning) return;
       log(
         `Execute pose clicked · step=${stepIndex}`,
       );
@@ -1840,10 +1997,14 @@ function PositionActionWorkspace({
       );
 
 
+      const requestId = crypto.randomUUID();
+      poseSubmitGuard.current = true;
+      setPoseExecution({ requestId, name: pose.name, stage: 'SUBMITTING', reason: '' });
       try {
 
         const result =
           await api.executePositionPose({
+            request_id: requestId,
             pose_id:
               pose.id,
 
@@ -1866,8 +2027,10 @@ function PositionActionWorkspace({
           });
 
 
+        setPoseExecution(current => current?.requestId === requestId && current.stage === 'SUBMITTING'
+          ? { ...current, stage: 'SUBMITTED', reason: 'Waiting for execution result' } : current);
         log(
-          `Executed ${pose.name} · ${result.transition_duration_sec.toFixed(2)} s · request=${result.request_id}`,
+          `Submitted ${pose.name} · ${result.transition_duration_sec.toFixed(2)} s · request=${result.request_id}`,
         );
 
       }
@@ -1883,6 +2046,7 @@ function PositionActionWorkspace({
           );
 
 
+        setPoseExecution({ requestId, name: pose.name, stage: 'FAILED', reason: message });
         console.error(
           'Execute pose failed',
           error,
@@ -1892,6 +2056,8 @@ function PositionActionWorkspace({
         log(
           `Pose execution failed · ${pose.name} · ${message}`,
         );
+      } finally {
+        poseSubmitGuard.current = false;
       }
     };
 
@@ -2407,6 +2573,7 @@ function PositionActionWorkspace({
 
   const executeAction =
     async () => {
+      if (poseBusy || poseSubmitGuard.current) return;
 
       if (
         actionSubmitGuard.current
@@ -3373,6 +3540,7 @@ function PositionActionWorkspace({
                     className="button"
                     disabled={
                       actionExecutionRunning
+                      || poseBusy
                       ||
                       actionSubmitGuard.current
                     }
@@ -3413,6 +3581,12 @@ function PositionActionWorkspace({
 
               </div>
 
+
+              <div role="status" aria-live="polite" style={{ margin: '12px 0', padding: '12px', border: workspaceBorder, borderRadius: 9 }}>
+                <strong>Pose Status: {poseExecution?.stage ?? 'READY'}</strong>
+                {poseExecution && <div className="hint">{poseExecution.name} · {poseExecution.reason}</div>}
+                {poseGateReason && <div style={{ color: '#fbbf24', marginTop: 6 }}>Motion blocked: {poseGateReason}</div>}
+              </div>
 
               {/* --------------------------------------------
                   ACTION EXECUTION STATUS
@@ -3973,9 +4147,9 @@ function PositionActionWorkspace({
 
 
                                 <button
-                                  title="Preview this pose in MuJoCo"
+                                  title="Capture Initial Pose"
                                   onClick={() =>
-                                    previewPose(
+                                    handleCaptureInitialPose(
                                       step.pose_id,
                                     )
                                   }
@@ -3986,6 +4160,7 @@ function PositionActionWorkspace({
 
                                 <button
                                   title="Execute this pose"
+                                  disabled={poseBusy || actionExecutionRunning}
                                   onClick={() =>
                                     executePose(
                                       index,

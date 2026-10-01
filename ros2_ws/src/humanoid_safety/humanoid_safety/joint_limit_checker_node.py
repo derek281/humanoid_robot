@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import rclpy
+from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
 from ament_index_python.packages import get_package_share_directory
 from diagnostic_msgs.msg import (
@@ -219,9 +220,13 @@ class JointLimitCheckerNode(Node):
         self._output_sequence = 0
         self._start_time = time.monotonic()
 
-        self.create_timer(
+        # Freshness uses time.monotonic(); publication must not stop when
+        # the host wall clock moves backward (observed during WSL sync).
+        self._poll_clock = Clock(clock_type=ClockType.STEADY_TIME)
+        self._status_timer = self.create_timer(
             1.0 / self._rate_hz,
             self._on_timer,
+            clock=self._poll_clock,
         )
 
         if self._contract_valid:

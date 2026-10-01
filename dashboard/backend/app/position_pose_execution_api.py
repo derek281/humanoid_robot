@@ -69,6 +69,41 @@ _ROS_STRING_TYPE = None
 
 
 
+_STATE_LOCK = threading.Lock()
+_POSE_STATES = {}
+_SAFETY_STATE = {}
+_ROS_EXECUTOR = None
+
+
+def _receive_execution_state(message, kind):
+    try:
+        payload = json.loads(message.data)
+        if not isinstance(payload, dict):
+            return
+    except (ValueError, TypeError):
+        return
+    with _STATE_LOCK:
+        if kind == "pose":
+            request_id = payload.get("request_id")
+            if not request_id:
+                return
+            _POSE_STATES[request_id] = payload
+            while len(_POSE_STATES) > 128:
+                del _POSE_STATES[next(iter(_POSE_STATES))]
+        else:
+            _SAFETY_STATE[kind] = (payload, time.monotonic())
+
+
+def position_execution_state(request_id: str | None = None):
+    _get_ros_publisher()
+    with _STATE_LOCK:
+        result = {"state": _POSE_STATES.get(request_id)}
+        for kind in ("gate", "joint_limits"):
+            payload, received = _SAFETY_STATE.get(kind, (None, 0))
+            result[kind] = payload if time.monotonic() - received < 2.0 else None
+    return result
+
+
 POSITION_COMMAND_JOINTS = (
 
     "left_hip_pitch_joint",
@@ -283,6 +318,7 @@ def _get_ros_publisher():
     global _ROS_PUBLISHER
     global _ROS_RCLPY
     global _ROS_STRING_TYPE
+    global _ROS_EXECUTOR
 
 
     # ========================================================
@@ -371,6 +407,21 @@ def _get_ros_publisher():
             )
 
 
+            from rclpy.executors import SingleThreadedExecutor
+            for topic, kind in (
+                ("/dashboard_bridge/position_trajectory/state", "pose"),
+                ("/humanoid/safety/position_trajectory_gate_status", "gate"),
+                ("/humanoid/safety/joint_limit_status", "joint_limits"),
+            ):
+                node.create_subscription(
+                    String, topic,
+                    lambda message, kind=kind: _receive_execution_state(message, kind),
+                    10,
+                )
+            _ROS_EXECUTOR = SingleThreadedExecutor()
+            _ROS_EXECUTOR.add_node(node)
+            threading.Thread(target=_ROS_EXECUTOR.spin, daemon=True).start()
+
             _ROS_RCLPY = rclpy
             _ROS_STRING_TYPE = String
             _ROS_NODE = node
@@ -416,6 +467,25 @@ def _publish_ros_command(
         publisher,
         String,
     ) = _get_ros_publisher()
+
+    # Volatile DDS messages are lost when no client has been discovered.
+    # Allow discovery on the first click, but never report an undelivered
+    # command as submitted. Ready publishers retain their fast path.
+    discovery_deadline = time.monotonic() + 2.0
+    while publisher.get_subscription_count() == 0:
+        if time.monotonic() >= discovery_deadline:
+            raise HTTPException(
+                status_code=503,
+                detail={
+                    "error": "position_trajectory_client_unavailable",
+                    "message": (
+                        "No ROS client is receiving pose commands. Start "
+                        "dashboard_position_trajectory_client in the same "
+                        "ROS_DOMAIN_ID as the dashboard."
+                    ),
+                },
+            )
+        time.sleep(0.05)
 
     get_end = time.perf_counter()
 
@@ -583,7 +653,7 @@ def position_execution_status():
 @router.post(
     "/position/execute-pose"
 )
-async def execute_position_pose(
+def execute_position_pose(
     request: PositionPoseExecuteRequest,
 ):
 

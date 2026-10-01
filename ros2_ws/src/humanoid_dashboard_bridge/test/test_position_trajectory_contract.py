@@ -322,3 +322,12 @@ def test_invalid_duration_rejected(
         message=
             "duration must be finite and > 0",
     )
+
+
+def test_elbow_limits_include_mjcf_reference_offset():
+    values = valid_positions()
+    values[POSITION_COMMAND_JOINTS.index('right_elbow_joint')] = 0.045052
+    values[POSITION_COMMAND_JOINTS.index('left_elbow_joint')] = -0.045052
+    validate_position_trajectory_command(joint_names=valid_names(), positions=values, transition_duration_sec=2.0)
+    assert POSITION_LIMITS_RAD['right_elbow_joint'] == (-1.654602, 0.785398)
+    assert POSITION_LIMITS_RAD['left_elbow_joint'] == (-0.785398, 1.654602)

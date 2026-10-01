@@ -145,7 +145,8 @@ install_api_error_handlers(app)
 install_api_error_handlers(app)
 from app.motion_delete_api import delete_motion_action, delete_motion_pose
 from .position_action_execution_api import position_action_execution_status, execute_position_action
-from .position_pose_execution_api import position_execution_status, execute_position_pose
+from .position_pose_execution_api import position_execution_status, execute_position_pose, position_execution_state
+app.add_api_route('/api/motions/position-execution/state', position_execution_state, methods=['GET'])
 app.add_api_route('/api/motions/position-execution/status', position_execution_status, methods=['GET'])
 app.add_api_route('/api/motions/position/execute-pose', execute_position_pose, methods=['POST'])
 app.add_api_route('/api/motions/position-action-execution/status', position_action_execution_status, methods=['GET'])

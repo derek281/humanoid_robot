@@ -4,8 +4,10 @@ import asyncio
 import json
 import math
 import time
+import threading
 
 import rclpy
+from rclpy.clock import Clock, ClockType
 from rclpy.task import Future
 
 from action_msgs.msg import GoalStatus
@@ -234,6 +236,15 @@ class PositionTrajectorySafetyGate(Node):
             time.monotonic()
         )
 
+        # Keep a single timer alive for the node lifetime. Destroying a timer
+        # after every action poll races the multithreaded executor wait set.
+        self._sleep_lock = threading.Lock()
+        self._sleep_waiters = []
+        self._poll_clock = Clock(clock_type=ClockType.STEADY_TIME)
+        self._sleep_timer = self.create_timer(
+            0.01, self._wake_sleepers, clock=self._poll_clock,
+        )
+
         self._status_publisher = (
             self.create_publisher(
                 String,
@@ -289,11 +300,11 @@ class PositionTrajectorySafetyGate(Node):
             )
         )
 
-        self.create_timer(
+        self._status_timer = self.create_timer(
             0.5,
             self._publish_status,
-            callback_group=
-                self._callback_group,
+            callback_group=self._callback_group,
+            clock=self._poll_clock,
         )
 
         self.get_logger().info(
@@ -380,8 +391,19 @@ class PositionTrajectorySafetyGate(Node):
                 )
             else:
                 self._joint_limit_reason = (
-                    "JOINT_LIMIT_NOT_OK"
+                    "JOINT_LIMIT_NOT_OK: "
+                    + str(payload.get("status_message", "No detail provided"))
                 )
+                details = payload.get("warning_joints", []) + payload.get("violation_joints", [])
+                for joint in details:
+                    if not isinstance(joint, dict):
+                        continue
+                    self._joint_limit_reason += (
+                        f"; {joint.get('joint_name', 'unknown')}"
+                        f" position={joint.get('position_rad')} rad"
+                        f" limits=[{joint.get('lower_rad')}, {joint.get('upper_rad')}]"
+                        f" {joint.get('classification', '')}"
+                    )
 
         except (
             json.JSONDecodeError,
@@ -697,9 +719,11 @@ class PositionTrajectorySafetyGate(Node):
                 "GOAL_REJECTED_NOT_AUTHORIZED"
             )
 
+            _, reason = self._joint_limit_gate_ok()
+            self._last_goal_callback_decision = "REJECT"
+            self._last_goal_callback_reason = reason
             self.get_logger().warning(
-                "Trajectory rejected: "
-                "command path is DISARMED."
+                "Trajectory rejected: " + reason
             )
 
             return GoalResponse.REJECT
@@ -776,44 +800,30 @@ class PositionTrajectorySafetyGate(Node):
 
         return CancelResponse.ACCEPT
 
-    async def _executor_sleep(
-        self,
-        duration_sec: float,
-    ) -> None:
-        """
-        ROS 2 Humble executor-compatible asynchronous delay.
-
-        rclpy action execute callbacks are not guaranteed to
-        execute inside a standard Python asyncio event loop.
-        """
-
-        future = Future()
-
-        timer = None
-
-        def wake() -> None:
+    def _wake_sleepers(self):
+        now = time.monotonic()
+        with self._sleep_lock:
+            ready = [future for deadline, future in self._sleep_waiters if deadline <= now]
+            self._sleep_waiters = [
+                (deadline, future) for deadline, future in self._sleep_waiters
+                if deadline > now
+            ]
+        for future in ready:
             if not future.done():
                 future.set_result(True)
 
-        timer = self.create_timer(
-            float(duration_sec),
-            wake,
-        )
-
+    async def _executor_sleep(self, duration_sec: float) -> None:
+        """Yield to the ROS executor without creating or destroying timers."""
+        future = Future()
+        with self._sleep_lock:
+            self._sleep_waiters.append((time.monotonic() + duration_sec, future))
         try:
             await future
-
         finally:
-            if timer is not None:
-                try:
-                    timer.cancel()
-                except Exception:
-                    pass
-
-                try:
-                    self.destroy_timer(timer)
-                except Exception:
-                    pass
+            with self._sleep_lock:
+                self._sleep_waiters = [
+                    item for item in self._sleep_waiters if item[1] is not future
+                ]
 
 
     async def _execute_callback(
@@ -977,6 +987,7 @@ class PositionTrajectorySafetyGate(Node):
                     return result
 
                 if not self._effective_authorization():
+                    rejection_reason = self._joint_limit_gate_ok()[1]
 
                     await (
                         downstream_goal.cancel_goal_async()
@@ -997,7 +1008,8 @@ class PositionTrajectorySafetyGate(Node):
                     )
 
                     result.error_string = (
-                        "Command authorization revoked."
+                        "Command authorization revoked: "
+                        + rejection_reason
                     )
 
                     return result

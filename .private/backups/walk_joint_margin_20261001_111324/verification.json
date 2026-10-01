@@ -1,0 +1,28 @@
+{
+  "action": {
+    "schema_version": "humanoid.motion-action-state.v1",
+    "sequence": 11,
+    "request_id": "b0336a90237644d890ac6dab29a47106",
+    "source": "DASHBOARD_MOTIONS_UI",
+    "action_id": 1,
+    "action_name": "Walk forward",
+    "stage": "SUCCEEDED",
+    "accepted": true,
+    "active": false,
+    "reason": "trajectory completed successfully; error_code=0; error_string='Goal successfully reached!'",
+    "controller": "position_trajectory_controller",
+    "public_action": "/humanoid/control/follow_joint_trajectory",
+    "database_path": "/home/member1/robot_project/humanoid_robot/data/motion_library.db"
+  },
+  "pose_checks_after_action": "walk_forward_03 {\"schema_version\": \"humanoid.dashboard.position-trajectory-state.v1\", \"sequence\": 9, \"timestamp_unix\": 1790880039.9223785, \"request_id\": \"pose-check-8818016202434f79aaa951acde6a4fd3\", \"stage\": \"SUCCEEDED\", \"accepted\": true, \"reason\": \"position trajectory completed\", \"action_status\": 4, \"error_code\": 0, \"error_string\": \"Goal successfully reached!\", \"controller\": \"position_trajectory_controller\", \"command_joint_count\": 23, \"simulation_only\": true}\nwalk_forward_dcm_ready {\"schema_version\": \"humanoid.dashboard.position-trajectory-state.v1\", \"sequence\": 12, \"timestamp_unix\": 1790880042.0253553, \"request_id\": \"pose-check-3b0bff28375143bea5a46cc11fbe2a12\", \"stage\": \"SUCCEEDED\", \"accepted\": true, \"reason\": \"position trajectory completed\", \"action_status\": 4, \"error_code\": 0, \"error_string\": \"Goal successfully reached!\", \"controller\": \"position_trajectory_controller\", \"command_joint_count\": 23, \"simulation_only\": true}\n",
+  "final_joint_limit_status": "OK",
+  "final_effective_authorization": true,
+  "telemetry_gaps_over_300ms": [],
+  "fixes": [
+    "Canonical controller-coordinate pose limits",
+    "Backed-up saved-pose warning clearance",
+    "Actual request-scoped pose results in dashboard",
+    "Persistent gate polling timer",
+    "Steady-clock checker/gate timers to withstand WSL wall-clock jumps"
+  ]
+}
