@@ -47,18 +47,12 @@
       <plugin>mujoco_ros2_control/MujocoSystemInterface</plugin>
 
       <!-- Canonical actuated MuJoCo scene. -->
-      <param name="mujoco_model">
-        $(arg mujoco_model)
-      </param>
+      <param name="mujoco_model">$(arg mujoco_model)</param>
 
       <!-- WSL-safe default: do not require a GUI window. -->
-      <param name="headless">
-        $(arg headless)
-      </param>
+      <param name="headless">$(arg headless)</param>
 
-      <param name="sim_speed_factor">
-        $(arg sim_speed_factor)
-      </param>
+      <param name="sim_speed_factor">$(arg sim_speed_factor)</param>
 
       <!--
         The validated MJCF free joint is named floating_base.
