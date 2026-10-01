@@ -205,6 +205,58 @@ sleep 1
 
 
 # ============================================================
+# 04A. COM AND SUPPORT GEOMETRY ESTIMATION
+# ============================================================
+
+echo
+echo "===== 04A. COM AND SUPPORT GEOMETRY ESTIMATION ====="
+
+setsid ros2 run \
+  humanoid_control \
+  kinematic_com_estimator_node \
+  --ros-args \
+  --params-file \
+  /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/asimov_v1_kinematic_com_estimator.yaml \
+  -p use_sim_time:=true \
+  > /tmp/kinematic_com_estimator_mujoco.log \
+  2>&1 &
+
+COM_ESTIMATOR_PGID=$!
+
+echo "COM_ESTIMATOR_PGID=$COM_ESTIMATOR_PGID"
+echo "LOG=/tmp/kinematic_com_estimator_mujoco.log"
+
+setsid ros2 run \
+  humanoid_control \
+  odom_com_fusion_node \
+  --ros-args \
+  --params-file \
+  /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/asimov_v1_odom_com_fusion.yaml \
+  -p use_sim_time:=true \
+  > /tmp/odom_com_fusion_mujoco.log \
+  2>&1 &
+
+ODOM_COM_FUSION_PGID=$!
+
+echo "ODOM_COM_FUSION_PGID=$ODOM_COM_FUSION_PGID"
+echo "LOG=/tmp/odom_com_fusion_mujoco.log"
+
+setsid ros2 launch \
+  humanoid_control \
+  support_polygon_estimator.launch.py \
+  use_sim_time:=true \
+  > /tmp/support_polygon_estimator_mujoco.log \
+  2>&1 &
+
+SUPPORT_POLYGON_PGID=$!
+
+echo "SUPPORT_POLYGON_PGID=$SUPPORT_POLYGON_PGID"
+echo "LOG=/tmp/support_polygon_estimator_mujoco.log"
+
+sleep 1
+
+
+# ============================================================
 # 05. LAYER 03-06 FALL DETECTION
 # ============================================================
 
@@ -374,6 +426,9 @@ echo "===== 11. CRITICAL STARTUP CHECK ====="
 
 for NODE in \
   /controller_manager \
+  /kinematic_com_estimator \
+  /odom_com_fusion \
+  /support_polygon_estimator \
   /joint_limit_checker_node \
   /position_trajectory_safety_gate_node \
   /motion_library_server \
@@ -470,6 +525,18 @@ echo "  $LAYER03_PGID"
 echo
 echo "Contact PGID:"
 echo "  $CONTACT_PGID"
+
+echo
+echo "CoM estimator PGID:"
+echo "  $COM_ESTIMATOR_PGID"
+echo "Odometry CoM fusion PGID:"
+echo "  $ODOM_COM_FUSION_PGID"
+echo "Support polygon PGID:"
+echo "  $SUPPORT_POLYGON_PGID"
+echo "Estimator topics:"
+echo "  /humanoid/state/com"
+echo "  /humanoid/state/com_odom"
+echo "  /humanoid/state/support_polygon"
 
 echo
 echo "Fall detector PGID:"

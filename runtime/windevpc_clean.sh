@@ -248,6 +248,10 @@ stop_exact \
     'Joint-state HTTP forwarder'
 
 stop_exact \
+    'dashboard_position_trajectory_client' \
+    'Position trajectory client'
+
+stop_exact \
     'dashboard_position_action_state_http_forwarder' \
     'Position-action-state HTTP forwarder'
 
@@ -385,6 +389,10 @@ check_process \
 check_process \
     'dashboard_joint_state_http_forwarder' \
     'Joint-state HTTP forwarder'
+
+check_process \
+    'dashboard_position_trajectory_client' \
+    'Position trajectory client'
 
 check_process \
     'dashboard_position_action_state_http_forwarder' \

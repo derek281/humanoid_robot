@@ -748,8 +748,9 @@ class PositionTrajectoryClient(Node):
                 stage="REJECTED",
                 accepted=False,
                 reason=(
-                    "JointTrajectoryController "
-                    "rejected the goal"
+                    "Position trajectory safety gate rejected the goal; "
+                    "check /humanoid/safety/position_trajectory_gate_status "
+                    "and /humanoid/safety/joint_limit_status"
                 ),
             )
 

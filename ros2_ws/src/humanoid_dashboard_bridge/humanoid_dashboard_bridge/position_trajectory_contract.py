@@ -15,6 +15,8 @@ Layer 05-03 contract:
 from __future__ import annotations
 
 import math
+import json
+from pathlib import Path
 
 
 POSITION_COMMAND_JOINTS = (
@@ -67,81 +69,37 @@ PASSIVE_STATE_ONLY_JOINTS = frozenset(
 )
 
 
-POSITION_LIMITS_RAD = {
-
-    "left_hip_pitch_joint":
-        (-2.094395, 1.0),
-
-    "left_hip_roll_joint":
-        (-0.785398, 0.785398),
-
-    "left_hip_yaw_joint":
-        (-0.785398, 0.785398),
-
-    "left_knee_joint":
-        (0.0, 1.5),
-
-    "left_ankle_pitch_joint":
-        (-0.35, 0.35),
-
-    "left_ankle_roll_joint":
-        (-0.1, 0.1),
-
-
-    "right_hip_pitch_joint":
-        (-1.0, 2.094395),
-
-    "right_hip_roll_joint":
-        (-0.785398, 0.785398),
-
-    "right_hip_yaw_joint":
-        (-0.785398, 0.785398),
-
-    "right_knee_joint":
-        (-1.5, 0.0),
-
-    "right_ankle_pitch_joint":
-        (-0.35, 0.35),
-
-    "right_ankle_roll_joint":
-        (-0.1, 0.1),
+def _load_position_limits():
+    # The safety observer evaluates controller-relative positions. Physical
+    # qpos bounds omit the MJCF reference offsets (notably at the elbows).
+    source_contract = (
+        Path(__file__).resolve().parents[2] / "humanoid_description" / "config"
+        / "asimov_urdf_joint_frame_contract.json"
+    )
+    if not source_contract.is_file():
+        from ament_index_python.packages import get_package_share_directory
+        source_contract = (
+            Path(get_package_share_directory("humanoid_description")) / "config"
+            / "asimov_urdf_joint_frame_contract.json"
+        )
+    contract = json.loads(source_contract.read_text())
+    limits = {
+        joint["joint_name"]: (
+            float(joint["position_limit"]["lower_rad"]),
+            float(joint["position_limit"]["upper_rad"]),
+        )
+        for joint in contract["joints"]
+        if joint["joint_name"] in POSITION_COMMAND_JOINTS
+    }
+    if set(limits) != set(POSITION_COMMAND_JOINTS):
+        raise ValueError("Canonical joint-limit contract is incomplete")
+    for name, (lower, upper) in limits.items():
+        if not math.isfinite(lower) or not math.isfinite(upper) or lower >= upper:
+            raise ValueError(f"Invalid canonical limits for {name}")
+    return limits
 
 
-    "waist_yaw_joint":
-        (-1.570796, 1.570796),
-
-    "neck_yaw_joint":
-        (-1.570796, 1.570796),
-
-    "neck_pitch_joint":
-        (-0.785398, 0.785398),
-
-
-    "right_shoulder_pitch_joint":
-        (-0.872665, 3.141593),
-
-    "right_shoulder_roll_joint":
-        (0.0, 1.570796),
-
-    "right_shoulder_yaw_joint":
-        (-1.570796, 1.570796),
-
-    "right_elbow_joint":
-        (-2.443461, 0.0),
-
-
-    "left_shoulder_pitch_joint":
-        (-3.141593, 0.872665),
-
-    "left_shoulder_roll_joint":
-        (-1.570796, 0.0),
-
-    "left_shoulder_yaw_joint":
-        (-1.570796, 1.570796),
-
-    "left_elbow_joint":
-        (0.0, 2.443461),
-}
+POSITION_LIMITS_RAD = _load_position_limits()
 
 
 DEFAULT_TRANSITION_DURATION_SEC = 1.0

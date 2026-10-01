@@ -164,6 +164,17 @@ export const api = {
       '/api/motions/executor/status',
     ),
 
+  positionExecutionState: (requestId?: string) =>
+    request<{
+      state: { request_id: string; stage: string; reason: string } | null;
+      gate: { effective_authorization: boolean; joint_limit_reason: string } | null;
+      joint_limits: {
+        status_message: string;
+        warning_joints: { joint_name: string; position_rad: number }[];
+        violation_joints: { joint_name: string; position_rad: number }[];
+      } | null;
+    }>(`/api/motions/position-execution/state${requestId ? `?request_id=${encodeURIComponent(requestId)}` : ''}`),
+
   executePositionPose: (payload: {
     request_id?: string;
     pose_id?: number;

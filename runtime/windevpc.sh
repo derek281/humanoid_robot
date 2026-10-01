@@ -302,6 +302,15 @@ start_ros_group \
     "$LOG_DIR/dashboard_robot_state_snapshot_bridge.log"
 
 
+# Execute Pose uses this client to forward validated commands to the
+# NanoPC public safety-gate action, /humanoid/control/follow_joint_trajectory.
+start_ros_group \
+    "Position Trajectory Client" \
+    "dashboard_position_trajectory_client" \
+    "$RUNTIME/dashboard_position_trajectory_client.pgid" \
+    "$LOG_DIR/dashboard_position_trajectory_client.log"
+
+
 # ============================================================
 # Give ROS bridges a moment to initialize
 # ============================================================
