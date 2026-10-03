@@ -20,6 +20,7 @@
 
 : "${READY_TIMEOUT_SEC:=90}"
 : "${GRAPH_SPIN_TIME_SEC:=2}"
+: "${RUNTIME_CLEANUP_SCRIPT:=$RUNTIME_DIR/nanopc_cleanup.sh}"
 
 RUNTIME_FAILURES=""
 RUNTIME_FAILURE_COUNT=0
@@ -73,11 +74,81 @@ runtime_require_clean_domain()
         echo "Already visible:$FOUND"
         echo
         echo "Stop it first:"
-        echo "  $RUNTIME_DIR/nanopc_cleanup.sh"
+        echo "  $RUNTIME_CLEANUP_SCRIPT"
         exit 1
     fi
 
     echo "PASS: no existing runtime on ROS_DOMAIN_ID=$ROS_DOMAIN_ID"
+}
+
+
+# ------------------------------------------------------------
+# Abort before starting anything when a TCP port is already taken.
+#
+#   runtime_require_free_port 8000 "FastAPI dashboard"
+# ------------------------------------------------------------
+
+runtime_require_free_port()
+{
+    local PORT="$1"
+    local NAME="$2"
+    local OWNER
+
+    OWNER="$(ss -Hltnp "sport = :$PORT" 2>/dev/null || true)"
+
+    if [ -n "$OWNER" ]
+    then
+        echo
+        echo "ABORT: port $PORT ($NAME) is already in use"
+        echo "$OWNER"
+        echo
+        echo "Stop it first:"
+        echo "  $RUNTIME_CLEANUP_SCRIPT"
+        exit 1
+    fi
+
+    echo "PASS: port $PORT free ($NAME)"
+}
+
+
+# ------------------------------------------------------------
+# Wait until an HTTP endpoint answers with status 200.
+#
+#   runtime_wait_for_http TIMEOUT_SEC http://127.0.0.1:8000/api/health
+# ------------------------------------------------------------
+
+runtime_wait_for_http()
+{
+    local TIMEOUT_SEC="$1"
+    local URL="$2"
+
+    local DEADLINE=$((SECONDS + TIMEOUT_SEC))
+    local STATUS
+
+    while true
+    do
+        STATUS="$(
+          curl -s -o /dev/null -w '%{http_code}' --max-time 3 "$URL" \
+          2>/dev/null \
+          || true
+        )"
+
+        if [ "$STATUS" = "200" ] || [ "$SECONDS" -ge "$DEADLINE" ]
+        then
+            break
+        fi
+
+        sleep 1
+    done
+
+    if [ "$STATUS" = "200" ]
+    then
+        echo "PASS: $URL status=200"
+        return 0
+    fi
+
+    runtime_fail "$URL status=${STATUS:-none} after ${TIMEOUT_SEC}s"
+    return 1
 }
 
 
@@ -265,6 +336,46 @@ runtime_wait_for_action()
 
 
 # ------------------------------------------------------------
+# Wait until a topic has at least one publisher.
+#
+#   runtime_wait_for_publisher TIMEOUT_SEC /topic/name
+# ------------------------------------------------------------
+
+runtime_wait_for_publisher()
+{
+    local TIMEOUT_SEC="$1"
+    local TOPIC="$2"
+
+    local DEADLINE=$((SECONDS + TIMEOUT_SEC))
+    local PUBLISHERS
+
+    while true
+    do
+        PUBLISHERS="$(
+          timeout 10 ros2 topic info "$TOPIC" 2>/dev/null \
+          | awk -F': ' '/^Publisher count:/ { print $2 }'
+        )"
+
+        if [ "${PUBLISHERS:-0}" -ge 1 ] || [ "$SECONDS" -ge "$DEADLINE" ]
+        then
+            break
+        fi
+
+        sleep 2
+    done
+
+    if [ "${PUBLISHERS:-0}" -ge 1 ]
+    then
+        echo "PASS: $TOPIC publishers=$PUBLISHERS"
+        return 0
+    fi
+
+    runtime_fail "$TOPIC has no publisher after ${TIMEOUT_SEC}s"
+    return 1
+}
+
+
+# ------------------------------------------------------------
 # Print the overall result and exit.
 #
 #   runtime_finish "NanoPC T6 MUJOCO RUNTIME"
@@ -290,6 +401,6 @@ runtime_finish()
     printf '%s' "$RUNTIME_FAILURES"
     echo
     echo "Check the logs listed above, then stop the partial runtime:"
-    echo "  $RUNTIME_DIR/nanopc_cleanup.sh"
+    echo "  $RUNTIME_CLEANUP_SCRIPT"
     exit 1
 }

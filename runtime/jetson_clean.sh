@@ -9,7 +9,7 @@
 # Strategy:
 #
 #   1. Stop recorded process groups if available.
-#   2. Discover remaining LOCAL project processes.
+#   2. Discover remaining LOCAL Jetson/Gazebo processes.
 #   3. Send SIGINT to exact PIDs.
 #   4. Send SIGTERM only to survivors.
 #   5. Send SIGKILL only to final survivors.
@@ -87,6 +87,7 @@ stop_group()
 {
     NAME="$1"
     FILE="$2"
+    EXPECT="$3"
 
     if [ ! -f "$FILE" ]; then
         return
@@ -122,6 +123,20 @@ stop_group()
     if [ -z "$MEMBERS" ]; then
 
         echo "[INFO] $NAME already stopped"
+
+        rm -f "$FILE"
+
+        return
+    fi
+
+
+    # A stale file can name a PGID that has since been reused by an
+    # unrelated process group. Signal the group only when one of its
+    # members is still the recorded Jetson component.
+    if ! ps -o args= -p "$(echo $MEMBERS | tr ' ' ',')" 2>/dev/null \
+        | grep -Fq -- "$EXPECT"
+    then
+        echo "[WARN] $NAME PGID=$PGID no longer belongs to this runtime; not stopped"
 
         rm -f "$FILE"
 
@@ -196,27 +211,33 @@ stop_group()
 
 stop_group \
     "Perception Fusion" \
-    "$RUNTIME/perception_fusion_node.pgid"
+    "$RUNTIME/perception_fusion_node.pgid" \
+    "perception_fusion_node"
 
 stop_group \
     "YOLO Segmentation" \
-    "$RUNTIME/yolo_segmentation_node.pgid"
+    "$RUNTIME/yolo_segmentation_node.pgid" \
+    "yolo_segmentation_node"
 
 stop_group \
     "Object Detection" \
-    "$RUNTIME/object_detection_node.pgid"
+    "$RUNTIME/object_detection_node.pgid" \
+    "object_detection_node"
 
 stop_group \
     "RTAB-Map" \
-    "$RUNTIME/rtabmap_rgbd.pgid"
+    "$RUNTIME/rtabmap_rgbd.pgid" \
+    "gazebo_rgbd_slam.launch.py"
 
 stop_group \
     "Virtual Jetson Compute" \
-    "$RUNTIME/virtual_jetson_compute.pgid"
+    "$RUNTIME/virtual_jetson_compute.pgid" \
+    "layer02_69_virtual_jetson_compute.launch.py"
 
 stop_group \
     "Gazebo" \
-    "$RUNTIME/jetson_gazebo.pgid"
+    "$RUNTIME/jetson_gazebo.pgid" \
+    "humanoid_mobile_base_world.launch.py"
 
 
 # ============================================================
@@ -249,12 +270,12 @@ output_file = sys.argv[4]
 # Processes explicitly associated with the Jetson/Gazebo
 # runtime.
 #
+# Patterns must not match the NanoPC runtime or the WinDevPC
+# dashboard, which can run on the same machine. In particular,
+# never match on the project root path or on generic names such
+# as "gazebo" or "robot_state_publisher".
+#
 patterns = [
-
-    #
-    # Project-local processes.
-    #
-    root,
 
     #
     # Perception.
@@ -266,18 +287,18 @@ patterns = [
     #
     # Gazebo.
     #
+    "humanoid_mobile_base_world.launch.py",
     "gzserver",
     "gzclient",
-    "gazebo",
     "gazebo_ros_2d_lidar",
     "gazebo_ros_diff_drive",
     "gazebo_ros_imu_sensor",
     "rgbd_camera_controller",
 
     #
-    # Gazebo robot support.
+    # Gazebo robot support. Gazebo's robot_state_publisher is
+    # matched by its exact node name in exact_args below.
     #
-    "robot_state_publisher",
     "spawn_humanoid_mobile_base",
     "spawn_entity.py",
 
@@ -286,13 +307,18 @@ patterns = [
     #
     "layer02_69_virtual_jetson_compute.launch.py",
     "dashboard_virtual_jetson_compute_fixture",
-
-    #
-    # Local ENCOS dashboard observer visible in the current
-    # graph.
-    #
-    "dashboard_encos_decoded_state_observer",
 ]
+
+
+#
+# Whole command-line arguments that must match exactly.
+#
+# The NanoPC and MuJoCo runtimes run their own
+# robot_state_publisher under other node names.
+#
+exact_args = {
+    "__node:=robot_state_publisher",
+}
 
 
 #
@@ -351,6 +377,15 @@ for item in os.listdir("/proc"):
             "rb",
         ).read()
 
+        args = (
+            raw
+            .decode(
+                "utf-8",
+                errors="replace",
+            )
+            .split("\0")
+        )
+
         cmd = (
             raw
             .replace(b"\0", b" ")
@@ -385,7 +420,7 @@ for item in os.listdir("/proc"):
     if any(
         pattern in cmd
         for pattern in patterns
-    ):
+    ) or exact_args.intersection(args):
 
         matches.append(
             (
