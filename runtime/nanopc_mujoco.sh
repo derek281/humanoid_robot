@@ -14,15 +14,30 @@ echo "============================================================"
 echo
 echo "===== 00. ROS ENVIRONMENT ====="
 
-cd /home/member1/robot_project/humanoid_robot/ros2_ws || exit 1
+ROOT=/home/member1/robot_project/humanoid_robot
+WS=$ROOT/ros2_ws
+# Resolved before any cd: BASH_SOURCE may be a relative path.
+RUNTIME_DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+
+cd "$WS" || exit 1
 
 source /opt/ros/humble/setup.bash
 
-if [ -f /home/member1/robot_project/humanoid_robot/ros2_ws/install/setup.bash ]
+if [ -f "$WS/install/setup.bash" ]
 then
-    source /home/member1/robot_project/humanoid_robot/ros2_ws/install/setup.bash
+    source "$WS/install/setup.bash"
 else
-    echo "ERROR: /home/member1/robot_project/humanoid_robot/ros2_ws/install/setup.bash not found."
+    echo "ERROR: $WS/install/setup.bash not found."
+    exit 1
+fi
+
+# The ROS setup files reference unset variables, so this is enabled
+# only after sourcing them.
+set -u
+
+if ! source "$RUNTIME_DIR/runtime_checks.sh"
+then
+    echo "ERROR: $RUNTIME_DIR/runtime_checks.sh could not be loaded."
     exit 1
 fi
 
@@ -33,6 +48,20 @@ export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 echo "ROS_DOMAIN_ID=$ROS_DOMAIN_ID"
 echo "ROS_LOCALHOST_ONLY=$ROS_LOCALHOST_ONLY"
 echo "RMW_IMPLEMENTATION=$RMW_IMPLEMENTATION"
+echo "READY_TIMEOUT_SEC=$READY_TIMEOUT_SEC"
+
+
+# ============================================================
+# 00A. EXISTING RUNTIME CHECK
+# ============================================================
+
+echo
+echo "===== 00A. EXISTING RUNTIME CHECK ====="
+
+runtime_require_clean_domain \
+  /controller_manager \
+  /position_trajectory_safety_gate_node \
+  /motion_action_executor
 
 
 # ============================================================
@@ -61,15 +90,27 @@ echo "  /pelvis_imu_broadcaster/imu"
 setsid ros2 launch \
   humanoid_mujoco \
   asimov_mujoco_position_runtime.launch.py \
-  > /tmp/mujoco_nanopc_full23_can.log \
+  > /tmp/mujoco_nanopc_runtime.log \
   2>&1 &
 
 MUJOCO_PGID=$!
 
 echo "MUJOCO_PGID=$MUJOCO_PGID"
-echo "LOG=/tmp/mujoco_nanopc_full23_can.log"
+echo "LOG=/tmp/mujoco_nanopc_runtime.log"
 
-sleep 8
+echo
+echo "Waiting for /controller_manager..."
+
+# The controllers themselves are spawned 15-21 s after launch and are
+# verified in section 12. Everything below only needs the manager.
+if ! runtime_wait_for_nodes 60 /controller_manager
+then
+    echo
+    echo "ABORT: MuJoCo runtime did not start."
+    echo
+    tail -n 50 /tmp/mujoco_nanopc_runtime.log 2>/dev/null || true
+    runtime_finish "NanoPC T6 MUJOCO RUNTIME"
+fi
 
 
 # ============================================================
@@ -88,7 +129,7 @@ setsid ros2 run \
   bms_driver \
   --ros-args \
   --params-file \
-  /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_bms/config/bms_i2c.yaml \
+  $WS/src/humanoid_bms/config/bms_i2c.yaml \
   > /tmp/humanoid_bms_driver.log \
   2>&1 &
 
@@ -105,7 +146,7 @@ setsid ros2 run \
   bms_supervisor \
   --ros-args \
   --params-file \
-  /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_bms/config/bms_supervisor.yaml \
+  $WS/src/humanoid_bms/config/bms_supervisor.yaml \
   > /tmp/humanoid_bms_supervisor.log \
   2>&1 &
 
@@ -122,34 +163,13 @@ setsid ros2 run \
   power_monitor_node \
   --ros-args \
   --params-file \
-  /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_power_monitor/config/power_monitor.yaml \
+  $WS/src/humanoid_power_monitor/config/power_monitor.yaml \
   > /tmp/humanoid_power_monitor.log \
   2>&1 &
 
 POWER_MONITOR_PGID=$!
 
 echo "POWER_MONITOR_PGID=$POWER_MONITOR_PGID"
-
-
-sleep 2
-
-
-echo
-echo "===== BMS STARTUP CHECK ====="
-
-for NODE in \
-  /bms_driver_node \
-  /bms_supervisor \
-  /power_monitor_node
-do
-    if ros2 node list 2>/dev/null \
-      | grep -Fxq "$NODE"
-    then
-        echo "PASS: $NODE"
-    else
-        echo "WARNING: $NODE not visible"
-    fi
-done
 
 
 echo
@@ -216,7 +236,7 @@ setsid ros2 run \
   kinematic_com_estimator_node \
   --ros-args \
   --params-file \
-  /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/asimov_v1_kinematic_com_estimator.yaml \
+  $WS/src/humanoid_control/config/asimov_v1_kinematic_com_estimator.yaml \
   -p use_sim_time:=true \
   > /tmp/kinematic_com_estimator_mujoco.log \
   2>&1 &
@@ -231,7 +251,7 @@ setsid ros2 run \
   odom_com_fusion_node \
   --ros-args \
   --params-file \
-  /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_control/config/asimov_v1_odom_com_fusion.yaml \
+  $WS/src/humanoid_control/config/asimov_v1_odom_com_fusion.yaml \
   -p use_sim_time:=true \
   > /tmp/odom_com_fusion_mujoco.log \
   2>&1 &
@@ -320,30 +340,6 @@ sleep 1
 
 
 # ============================================================
-# 07A. SAFETY GATE STARTUP CHECK
-# ============================================================
-
-echo
-echo "===== 07A. SAFETY GATE STARTUP CHECK ====="
-
-if ros2 node list 2>/dev/null \
-  | grep -Fxq '/position_trajectory_safety_gate_node'
-then
-    echo "PASS: /position_trajectory_safety_gate_node"
-else
-    echo "WARNING: /position_trajectory_safety_gate_node not visible"
-
-    echo
-    echo "===== SAFETY GATE LOG ====="
-
-    tail -n 100 \
-      /tmp/position_trajectory_safety_gate_mujoco.log \
-      2>/dev/null \
-      || true
-fi
-
-
-# ============================================================
 # 08. MOTION LIBRARY SERVER
 # ============================================================
 
@@ -354,7 +350,7 @@ setsid ros2 run \
   humanoid_motion_library \
   motion_library_server \
   --ros-args \
-  -p database_path:=/home/member1/robot_project/humanoid_robot/data/motion_library.db \
+  -p database_path:=$ROOT/data/motion_library.db \
   > /tmp/humanoid_motion_library_server.log \
   2>&1 &
 
@@ -377,7 +373,7 @@ setsid ros2 run \
   humanoid_motion_library \
   motion_action_executor \
   --ros-args \
-  -p database_path:=/home/member1/robot_project/humanoid_robot/data/motion_library.db \
+  -p database_path:=$ROOT/data/motion_library.db \
   > /tmp/humanoid_motion_action_executor.log \
   2>&1 &
 
@@ -424,32 +420,25 @@ sleep 1
 echo
 echo "===== 11. CRITICAL STARTUP CHECK ====="
 
-for NODE in \
+runtime_wait_for_nodes "$READY_TIMEOUT_SEC" \
   /controller_manager \
+  /humanoid_state_input_router \
+  /humanoid_floating_base_estimator \
+  /humanoid_pipeline_watchdog \
+  /humanoid_state_aggregator \
+  /contact_state_builder_node \
   /kinematic_com_estimator \
   /odom_com_fusion \
   /support_polygon_estimator \
+  /fall_state_detector_node \
   /joint_limit_checker_node \
   /position_trajectory_safety_gate_node \
   /motion_library_server \
   /motion_action_executor \
   /bms_driver_node \
   /bms_supervisor \
-  /power_monitor_node
-do
-    COUNT="$(
-      ros2 node list 2>/dev/null \
-      | grep -Fxc "$NODE" \
-      || true
-    )"
-
-    if [ "$COUNT" = "1" ]
-    then
-        echo "PASS: $NODE count=1"
-    else
-        echo "WARNING: $NODE count=$COUNT"
-    fi
-done
+  /power_monitor_node \
+  || true
 
 
 # ============================================================
@@ -459,7 +448,10 @@ done
 echo
 echo "===== 12. CONTROLLERS ====="
 
-ros2 control list_controllers \
+runtime_wait_for_controllers "$READY_TIMEOUT_SEC" \
+  joint_state_broadcaster \
+  position_trajectory_controller \
+  pelvis_imu_broadcaster \
   || true
 
 
@@ -470,9 +462,8 @@ ros2 control list_controllers \
 echo
 echo "===== 13. PUBLIC ACTION ====="
 
-ros2 action info \
+runtime_wait_for_action "$READY_TIMEOUT_SEC" \
   /humanoid/control/follow_joint_trajectory \
-  2>/dev/null \
   || true
 
 
@@ -483,9 +474,8 @@ ros2 action info \
 echo
 echo "===== 14. INTERNAL JTC ACTION ====="
 
-ros2 action info \
+runtime_wait_for_action "$READY_TIMEOUT_SEC" \
   /position_trajectory_controller/follow_joint_trajectory \
-  2>/dev/null \
   || true
 
 
@@ -506,13 +496,11 @@ timeout 3 ros2 topic echo \
 
 
 # ============================================================
-# STARTUP COMPLETE
+# STARTUP SUMMARY
 # ============================================================
 
 echo
-echo "============================================================"
-echo " NanoPC T6 MUJOCO RUNTIME STARTUP COMPLETE"
-echo "============================================================"
+echo "===== STARTUP SUMMARY ====="
 
 echo
 echo "MuJoCo PGID:"
@@ -582,11 +570,6 @@ echo "Use separate test script for qualification."
 
 echo
 echo "Shutdown:"
-echo "  /home/member1/robot_project/humanoid_robot/runtime/nanopc_cleanup.sh"
+echo "  $RUNTIME_DIR/nanopc_cleanup.sh"
 
-echo
-echo "============================================================"
-echo " STARTUP SCRIPT FINISHED"
-echo "============================================================"
-
-exit 0
+runtime_finish "NanoPC T6 MUJOCO RUNTIME"
