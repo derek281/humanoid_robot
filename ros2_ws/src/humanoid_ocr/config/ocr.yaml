@@ -1,14 +1,12 @@
-
 ocr_node:
-
   ros__parameters:
 
-    input_topic:
-      "/camera/color/image_raw"
+    input_topic: "/camera/color/image_raw"
 
-    output_topic:
-      "/humanoid/perception/ocr/result"
+    status_topic: "/humanoid/perception/ocr/status"
 
-    processing_rate_hz:
-      5.0
+    expected_frame_id: "camera_color_optical_frame"
 
+    status_publish_rate_hz: 1.0
+
+    log_interval_sec: 5.0
