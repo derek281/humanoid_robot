@@ -8,6 +8,14 @@ WS="$ROOT/ros2_ws"
 RUNTIME="$ROOT/dashboard/runtime"
 LOG_DIR="$ROOT/dashboard/logs"
 
+# Resolved before any cd: BASH_SOURCE may be a relative path.
+RUNTIME_DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+RUNTIME_CLEANUP_SCRIPT="$RUNTIME_DIR/jetson_clean.sh"
+
+# Gazebo world loading and CPU model loading are slower than the
+# NanoPC runtime.
+READY_TIMEOUT_SEC="${READY_TIMEOUT_SEC:-120}"
+
 mkdir -p "$RUNTIME"
 mkdir -p "$LOG_DIR"
 
@@ -22,6 +30,12 @@ export HUMANOID_SIMULATION=true
 export HUMANOID_PLATFORM=jetson_virtual
 export HUMANOID_USE_REAL_HARDWARE=false
 
+if ! source "$RUNTIME_DIR/runtime_checks.sh"
+then
+    echo "ERROR: $RUNTIME_DIR/runtime_checks.sh could not be loaded."
+    exit 1
+fi
+
 cd "$WS" || true
 
 OBJECT_MODEL="$WS/src/humanoid_perception/offline_pkg/05_MODELS/yolo26m-objv1-150.pt"
@@ -32,6 +46,44 @@ echo
 echo "============================================================"
 echo " VIRTUAL JETSON + GAZEBO STARTUP"
 echo "============================================================"
+
+
+# ============================================================
+# 00. EXISTING RUNTIME CHECK
+#
+# A new start overwrites the PGID files, after which
+# jetson_clean.sh can no longer stop the old groups.
+# ============================================================
+
+echo
+echo "===== 00. EXISTING RUNTIME CHECK ====="
+
+for PGID_FILE in \
+    "$RUNTIME/jetson_gazebo.pgid" \
+    "$RUNTIME/object_detection_node.pgid" \
+    "$RUNTIME/yolo_segmentation_node.pgid" \
+    "$RUNTIME/perception_fusion_node.pgid"
+do
+    PGID="$(cat "$PGID_FILE" 2>/dev/null || true)"
+
+    if echo "$PGID" | grep -Eq '^[0-9]+$' \
+        && ps -eo pgid= | grep -qx " *$PGID"
+    then
+        echo
+        echo "ABORT: recorded process group $PGID is still running"
+        echo "       ($PGID_FILE)"
+        echo
+        echo "Stop it first:"
+        echo "  $RUNTIME_CLEANUP_SCRIPT"
+        exit 1
+    fi
+done
+
+runtime_require_clean_domain \
+    /gazebo \
+    /object_detection_node \
+    /yolo_segmentation_node \
+    /perception_fusion_node
 
 
 # ============================================================
@@ -95,8 +147,17 @@ start_group \
     "$LOG_DIR/jetson_gazebo.log" \
     "ros2 launch humanoid_gazebo humanoid_mobile_base_world.launch.py"
 
+echo
+echo "Waiting for /gazebo..."
 
-sleep 8
+if ! runtime_wait_for_nodes 60 /gazebo
+then
+    echo
+    echo "ABORT: Gazebo did not start."
+    echo
+    tail -n 50 "$LOG_DIR/jetson_gazebo.log" 2>/dev/null || true
+    runtime_finish "VIRTUAL JETSON + GAZEBO"
+fi
 
 
 # ============================================================
@@ -154,23 +215,52 @@ start_group \
 #     "ros2 launch humanoid_dashboard_bridge layer02_69_virtual_jetson_compute.launch.py"
 
 
+# ============================================================
+# 07. STARTUP CHECK
+#
+# The sensor topics only get publishers once the robot has been
+# spawned and its Gazebo plugins are loaded.
+# ============================================================
+
 echo
-echo "============================================================"
-echo " VIRTUAL JETSON + GAZEBO STARTED"
-echo "============================================================"
+echo "===== 07. STARTUP CHECK ====="
+
+runtime_wait_for_nodes "$READY_TIMEOUT_SEC" \
+    /gazebo \
+    /robot_state_publisher \
+    /object_detection_node \
+    /yolo_segmentation_node \
+    /perception_fusion_node \
+    || true
+
+for TOPIC in \
+    /camera/color/image_raw \
+    /camera/depth/image_raw \
+    /lidar/scan
+do
+    runtime_wait_for_publisher "$READY_TIMEOUT_SEC" "$TOPIC" \
+        || true
+done
+
+
+echo
+echo "===== STARTUP SUMMARY ====="
 
 echo
 echo "Object Detection : ENABLED"
 echo "Segmentation     : ENABLED"
 echo "Perception Fusion: ENABLED"
 echo "Fused JPEG period: 5 seconds"
+echo "RTAB-Map         : DISABLED"
+echo "Jetson telemetry : DISABLED"
 echo
-echo "Startup returns now."
+echo "Logs:"
+echo "  $LOG_DIR"
 echo
 echo "Test:"
-echo "  ./jetson_gazebo_test.sh"
+echo "  $RUNTIME_DIR/jetson_gazebo_test.sh"
 echo
 echo "Stop:"
-echo "  ./jetson_gazebo_cleanup.sh"
-echo "============================================================"
+echo "  $RUNTIME_CLEANUP_SCRIPT"
 
+runtime_finish "VIRTUAL JETSON + GAZEBO"

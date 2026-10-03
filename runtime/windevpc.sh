@@ -22,8 +22,12 @@
 #   09. BMS snapshot bridge
 #   10. NanoPC compute snapshot bridge
 #   11. Jetson compute snapshot bridge
-#   12. ENCOS decoded-state observer
-#   13. FastAPI + React dashboard
+#   12. ENCOS decoded-state observer (runs inside FastAPI)
+#   13. Robot state snapshot bridge
+#   14. Position trajectory client
+#   15. NanoPC joint-state HTTP forwarder
+#   16. NanoPC position-action-state HTTP forwarder
+#   17. FastAPI + React dashboard
 #
 # Dashboard:
 #
@@ -32,6 +36,10 @@
 # No Vite runtime.
 # No port 4173.
 # No duplicate Dashboard bridge implementation.
+#
+# The script refuses to start when a dashboard is already
+# running, then verifies every node and /api/health. It exits
+# non-zero when any startup check fails.
 #
 # Testing:
 #   separate windevpc_test.sh
@@ -52,8 +60,13 @@ BACKEND="$DASHBOARD/backend"
 RUNTIME="$DASHBOARD/runtime"
 LOG_DIR="$DASHBOARD/logs"
 
+FASTAPI_PORT=8000
 FASTAPI_PGID_FILE="$RUNTIME/fastapi_dashboard.pgid"
 FASTAPI_LOG="$LOG_DIR/fastapi_dashboard.log"
+
+# Resolved before any cd: BASH_SOURCE may be a relative path.
+RUNTIME_DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+RUNTIME_CLEANUP_SCRIPT="$RUNTIME_DIR/windevpc_clean.sh"
 
 mkdir -p "$RUNTIME"
 mkdir -p "$LOG_DIR"
@@ -69,6 +82,12 @@ source "$WS/install/setup.bash"
 export ROS_DOMAIN_ID=20
 export ROS_LOCALHOST_ONLY=0
 export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+
+if ! source "$RUNTIME_DIR/runtime_checks.sh"
+then
+    echo "ERROR: $RUNTIME_DIR/runtime_checks.sh could not be loaded."
+    exit 1
+fi
 
 
 echo
@@ -97,12 +116,48 @@ fi
 
 
 # ============================================================
+# EXISTING DASHBOARD CHECK
+#
+# A second position trajectory client would forward every
+# Execute Pose request a second time.
+# ============================================================
+
+# Every bridge below runs as a ROS node of the same name.
+DASHBOARD_NODES=(
+    dashboard_realsense_rgb_snapshot
+    dashboard_realsense_depth_snapshot
+    dashboard_lidar_snapshot_bridge
+    dashboard_perception_snapshot_bridge
+    dashboard_perception_debug_snapshot_bridge
+    dashboard_imu_snapshot_bridge
+    dashboard_microphone_snapshot_bridge
+    dashboard_speaker_snapshot_bridge
+    dashboard_bms_snapshot_bridge
+    dashboard_nanopc_compute_snapshot_bridge
+    dashboard_jetson_compute_snapshot_bridge
+    dashboard_robot_state_snapshot_bridge
+    dashboard_position_trajectory_client
+    dashboard_joint_state_http_forwarder
+    dashboard_position_action_state_http_forwarder
+)
+
+echo
+echo "===== EXISTING DASHBOARD CHECK ====="
+
+runtime_require_free_port \
+    "$FASTAPI_PORT" \
+    "FastAPI dashboard"
+
+runtime_require_clean_domain \
+    "${DASHBOARD_NODES[@]/#//}"
+
+
+# ============================================================
 # HELPER
 #
-# Each component gets a separate process group.
-#
-# This keeps windevpc.sh simple and allows a future
-# windevpc_clean.sh to stop exact owned groups.
+# Each component gets a separate process group and writes its
+# PGID file for diagnostics. windevpc_clean.sh stops components
+# by exact executable name and removes these files.
 # ============================================================
 
 start_ros_group()
@@ -271,13 +326,12 @@ start_ros_group \
 
 # ============================================================
 # 12. ENCOS DECODED STATE OBSERVER
+#
+# Not a separate process. It runs inside the FastAPI backend
+# (dashboard/backend/app/encos_decoded_ros_state_observer.py)
+# and starts on first use by the calibration API, so it is not
+# part of the startup check.
 # ============================================================
-
-start_ros_group \
-    "ENCOS Decoded State Observer" \
-    "dashboard_encos_decoded_state_observer" \
-    "$RUNTIME/dashboard_encos_decoded_state_observer.pgid" \
-    "$LOG_DIR/dashboard_encos_decoded_state_observer.log"
 
 
 # ============================================================
@@ -302,8 +356,14 @@ start_ros_group \
     "$LOG_DIR/dashboard_robot_state_snapshot_bridge.log"
 
 
-# Execute Pose uses this client to forward validated commands to the
-# NanoPC public safety-gate action, /humanoid/control/follow_joint_trajectory.
+# ============================================================
+# 14. POSITION TRAJECTORY CLIENT
+#
+# Execute Pose uses this client to forward validated commands to
+# the NanoPC public safety-gate action:
+#   /humanoid/control/follow_joint_trajectory
+# ============================================================
+
 start_ros_group \
     "Position Trajectory Client" \
     "dashboard_position_trajectory_client" \
@@ -312,14 +372,29 @@ start_ros_group \
 
 
 # ============================================================
-# Give ROS bridges a moment to initialize
+# 15. NANOPC -> WINDEVPC JOINT STATE FORWARDER
 # ============================================================
 
-sleep 2
+start_ros_group \
+    "NanoPC Joint State Forwarder" \
+    "dashboard_joint_state_http_forwarder" \
+    "$RUNTIME/dashboard_joint_state_http_forwarder.pgid" \
+    "$LOG_DIR/dashboard_joint_state_http_forwarder.log"
 
 
 # ============================================================
-# 14. FASTAPI + REACT
+# 16. NANOPC -> WINDEVPC POSITION ACTION STATE FORWARDER
+# ============================================================
+
+start_ros_group \
+    "NanoPC Position Action State Forwarder" \
+    "dashboard_position_action_state_http_forwarder" \
+    "$RUNTIME/dashboard_position_action_state_http_forwarder.pgid" \
+    "$LOG_DIR/dashboard_position_action_state_http_forwarder.log"
+
+
+# ============================================================
+# 17. FASTAPI + REACT
 #
 # React production dist is served through FastAPI.
 #
@@ -330,69 +405,14 @@ sleep 2
 # ============================================================
 
 echo
+echo "===== 17. FASTAPI + REACT ====="
 
-
-# ============================================================
-# NANOPC -> WINDEVPC JOINT STATE FORWARDER
-# ============================================================
-
-echo
-echo "[START] NanoPC Joint State Forwarder"
-
-setsid bash -c "
-    source /opt/ros/humble/setup.bash
-    source '$WS/install/setup.bash'
-
-    export ROS_DOMAIN_ID=20
-    export ROS_LOCALHOST_ONLY=0
-    export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
-
-    exec ros2 run \
-        humanoid_dashboard_bridge \
-        dashboard_joint_state_http_forwarder
-" \
-    > /tmp/dashboard_joint_state_http_forwarder.log \
-    2>&1 &
-
-JOINT_FORWARDER_PID=$!
-
-echo "        starter PID=$JOINT_FORWARDER_PID"
-
-
-# ============================================================
-# NANOPC -> WINDEVPC POSITION ACTION STATE FORWARDER
-# ============================================================
-
-echo
-echo "[START] NanoPC Position Action State Forwarder"
-
-setsid bash -c "
-    source /opt/ros/humble/setup.bash
-    source '$WS/install/setup.bash'
-
-    export ROS_DOMAIN_ID=20
-    export ROS_LOCALHOST_ONLY=0
-    export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
-
-    exec ros2 run \
-        humanoid_dashboard_bridge \
-        dashboard_position_action_state_http_forwarder
-" \
-    > /tmp/dashboard_position_action_state_http_forwarder.log \
-    2>&1 &
-
-POSITION_FORWARDER_PID=$!
-
-echo "        starter PID=$POSITION_FORWARDER_PID"
-
-
-echo
-# ============================================================
+# ------------------------------------------------------------
 # SELECT BACKEND PYTHON
 #
 # Use the venv only when it actually contains both FastAPI
 # and Uvicorn. Otherwise use the system Python environment.
-# ============================================================
+# ------------------------------------------------------------
 
 PYTHON=""
 
@@ -404,24 +424,23 @@ if [ -x "$BACKEND/.venv/bin/python" ]; then
 fi
 
 if [ -z "$PYTHON" ]; then
-    if python3 -c 'import fastapi, uvicorn' /dev/null 2>&1
+    if python3 -c 'import fastapi, uvicorn' >/dev/null 2>&1
     then
         PYTHON="$(command -v python3)"
     fi
-
 fi
 
 
 if [ -z "$PYTHON" ]; then
 
     echo
-    echo "[FAIL] No Python runtime contains FastAPI + Uvicorn."
-    echo
     echo "Checked:"
     echo "  $BACKEND/.venv/bin/python"
     echo "  $(command -v python3)"
     echo
-    echo "FastAPI dashboard was NOT started."
+    runtime_fail "No Python runtime contains FastAPI + Uvicorn; dashboard NOT started"
+
+    FASTAPI_PID=""
 
 else
 
@@ -429,10 +448,8 @@ else
     echo "[INFO] Dashboard Python:"
     echo "       $PYTHON"
 
-fi
-
-
-if [ -n "$PYTHON" ]; then
+    echo
+    echo "[START] FastAPI Dashboard"
 
     setsid bash -c "
         echo \"\$(ps -o pgid= -p \$\$ | tr -d ' ')\" > '$FASTAPI_PGID_FILE'
@@ -443,21 +460,35 @@ if [ -n "$PYTHON" ]; then
             -m uvicorn \
             app.main:app \
             --host 0.0.0.0 \
-            --port 8000
+            --port $FASTAPI_PORT
     " \
         > "$FASTAPI_LOG" \
         2>&1 &
 
-
     FASTAPI_PID=$!
 
-
     echo "        starter PID=$FASTAPI_PID"
+    echo "        LOG=$FASTAPI_LOG"
 
-else
+fi
 
-    FASTAPI_PID=""
 
+# ============================================================
+# 18. STARTUP CHECK
+# ============================================================
+
+echo
+echo "===== 18. STARTUP CHECK ====="
+
+runtime_wait_for_nodes "$READY_TIMEOUT_SEC" \
+    "${DASHBOARD_NODES[@]/#//}" \
+    || true
+
+if [ -n "$PYTHON" ]
+then
+    runtime_wait_for_http "$READY_TIMEOUT_SEC" \
+        "http://127.0.0.1:$FASTAPI_PORT/api/health" \
+        || true
 fi
 
 
@@ -466,13 +497,11 @@ fi
 # ============================================================
 
 echo
-echo "============================================================"
-echo " WINDEVPC STARTED"
-echo "============================================================"
+echo "===== STARTUP SUMMARY ====="
 
 echo
 echo "Dashboard:"
-echo "  http://localhost:8000"
+echo "  http://localhost:$FASTAPI_PORT"
 
 echo
 echo "ROS:"
@@ -501,7 +530,7 @@ echo "  Jetson"
 
 echo
 echo "ENCOS:"
-echo "  decoded-state observer"
+echo "  decoded-state observer (inside FastAPI, starts on first use)"
 
 echo
 echo "Robot State:"
@@ -511,18 +540,32 @@ echo "  floating-base snapshot"
 echo "  /api/robot/state"
 
 echo
+echo "Command path:"
+echo "  position trajectory client"
+echo "      -> /humanoid/control/follow_joint_trajectory"
+
+echo
+echo "NanoPC forwarders:"
+echo "  joint state"
+echo "  position action state"
+
+echo
 echo "Frontend:"
 echo "  React production dist"
 echo "  served by FastAPI"
 
 echo
 echo "Ports:"
-echo "  8000"
+echo "  $FASTAPI_PORT"
 echo "  no 4173"
 
 echo
-echo "This startup script performs NO tests."
-echo "This startup script performs NO cleanup."
-echo
-echo "============================================================"
+echo "Logs:"
+echo "  $LOG_DIR"
 
+echo
+echo "Startup checks only."
+echo "Use windevpc_test.sh for testing."
+echo "Use windevpc_clean.sh for cleanup."
+
+runtime_finish "WINDEVPC"
