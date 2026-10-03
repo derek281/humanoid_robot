@@ -1,0 +1,14 @@
+
+ocr_node:
+
+  ros__parameters:
+
+    input_topic:
+      "/camera/color/image_raw"
+
+    output_topic:
+      "/humanoid/perception/ocr/result"
+
+    processing_rate_hz:
+      5.0
+
