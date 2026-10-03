@@ -12,6 +12,9 @@ echo "============================================================"
 echo
 echo "===== 00. ROS ENVIRONMENT ====="
 
+# Resolved before any cd: BASH_SOURCE may be a relative path.
+RUNTIME_DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+
 cd /home/member1/robot_project/humanoid_robot/ros2_ws
 
 source /opt/ros/humble/setup.bash
@@ -24,6 +27,27 @@ export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 echo "ROS_DOMAIN_ID=$ROS_DOMAIN_ID"
 echo "ROS_LOCALHOST_ONLY=$ROS_LOCALHOST_ONLY"
 echo "RMW_IMPLEMENTATION=$RMW_IMPLEMENTATION"
+
+if ! source "$RUNTIME_DIR/runtime_checks.sh"
+then
+    echo "ERROR: $RUNTIME_DIR/runtime_checks.sh could not be loaded."
+    exit 1
+fi
+
+echo "READY_TIMEOUT_SEC=$READY_TIMEOUT_SEC"
+
+
+# ============================================================
+# 00A. EXISTING RUNTIME CHECK
+# ============================================================
+
+echo
+echo "===== 00A. EXISTING RUNTIME CHECK ====="
+
+runtime_require_clean_domain \
+  /controller_manager \
+  /position_trajectory_safety_gate_node \
+  /motion_action_executor
 
 
 # ============================================================
@@ -92,6 +116,18 @@ ros2 launch \
 echo "ENCOS VCAN ros2_control launcher PID=$!"
 
 sleep 5
+
+echo
+echo "Waiting for /controller_manager..."
+
+if ! runtime_wait_for_nodes 60 /controller_manager
+then
+    echo
+    echo "ABORT: ENCOS ros2_control did not start."
+    echo
+    tail -n 50 /tmp/encos_nanopc_full23_vcan.log 2>/dev/null || true
+    runtime_finish "NanoPC T6 ACTUAL VCAN RUNTIME"
+fi
 
 
 # ============================================================
@@ -618,7 +654,54 @@ echo "NanoPC compute topic=/humanoid/compute/nanopc"
 echo "LOG=/tmp/humanoid_nanopc_compute_monitor.log"
 
 
+# ============================================================
+# 12. CRITICAL STARTUP CHECK
+# ============================================================
+
 echo
-echo "============================================================"
-echo " NanoPC T6 ACTUAL VCAN RUNTIME STARTUP COMPLETE"
-echo "============================================================"
+echo "===== 12. CRITICAL STARTUP CHECK ====="
+
+runtime_wait_for_nodes "$READY_TIMEOUT_SEC" \
+  /controller_manager \
+  /pelvis_imu_broadcaster \
+  /humanoid_state_input_router \
+  /humanoid_floating_base_estimator \
+  /humanoid_pipeline_watchdog \
+  /humanoid_state_aggregator \
+  /contact_state_builder_node \
+  /fall_state_detector_node \
+  /joint_limit_checker_node \
+  /position_trajectory_safety_gate_node \
+  /encos_calibration_runtime_node \
+  /encos_calibration_supervisor \
+  /encos_calibration_diagnostics \
+  /motion_library_server \
+  /motion_action_executor \
+  /bms_driver_node \
+  /bms_supervisor \
+  /power_monitor_node \
+  || true
+
+
+echo
+echo "===== 12A. CONTROLLERS ====="
+
+runtime_wait_for_controllers "$READY_TIMEOUT_SEC" \
+  joint_state_broadcaster \
+  position_trajectory_controller \
+  || true
+
+
+echo
+echo "===== 12B. COMMAND ACTIONS ====="
+
+runtime_wait_for_action "$READY_TIMEOUT_SEC" \
+  /humanoid/control/follow_joint_trajectory \
+  || true
+
+runtime_wait_for_action "$READY_TIMEOUT_SEC" \
+  /position_trajectory_controller/follow_joint_trajectory \
+  || true
+
+
+runtime_finish "NanoPC T6 ACTUAL VCAN RUNTIME"
