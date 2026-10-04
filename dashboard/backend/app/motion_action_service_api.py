@@ -68,7 +68,10 @@ class MotionActionServiceClient:
 
     def __init__(self):
 
-        self._lock = threading.RLock()
+        # Separate locks: a STOP must never wait behind a START that
+        # is still waiting for the executor service or its response.
+        self._start_lock = threading.RLock()
+        self._stop_lock = threading.RLock()
 
         self._context = (
             rclpy.context.Context()
@@ -175,7 +178,7 @@ class MotionActionServiceClient:
         source: str,
     ):
 
-        with self._lock:
+        with self._start_lock:
 
             if not (
                 self._start_client.wait_for_service(
@@ -214,7 +217,7 @@ class MotionActionServiceClient:
         source: str,
     ):
 
-        with self._lock:
+        with self._stop_lock:
 
             if not (
                 self._stop_client.wait_for_service(

@@ -154,7 +154,15 @@ app.add_api_route('/api/motions/position/execute-action', execute_position_actio
 app.add_api_route('/api/ros/position_action_state', receive_position_action_state, methods=['POST'])
 app.add_api_route('/api/motions/position-action-execution/state', get_position_action_execution_state, methods=['GET'])
 app.add_api_route('/api/motions/actions/{action_id}', motion_view.delete_action, methods=['DELETE'])
-app.add_api_route('/api/motions/poses/{pose_id}', motion_view.delete_pose, methods=['DELETE'])
+def delete_motion_pose(pose_id: int):
+    """Permanently delete a pose that no action uses."""
+    try:
+        return motion_view.delete_pose(pose_id)
+    except motion_view.PoseNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except motion_view.PoseDeletionRefusedError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+app.add_api_route('/api/motions/poses/{pose_id}', delete_motion_pose, methods=['DELETE'])
 app.include_router(speaker_router)
 app.include_router(walking_ros_router)
 app.add_api_route('/api/motions/pose-execution/status', pose_execution_status, methods=['GET'])
@@ -777,6 +785,9 @@ from .motion_action_service_api import motion_action_service_status, start_saved
 app.add_api_route('/api/motions/executor/status', motion_action_service_status, methods=['GET'])
 app.add_api_route('/api/motions/actions/{action_id}/start', start_saved_motion_action, methods=['POST'])
 app.add_api_route('/api/motions/actions/stop', stop_saved_motion_action, methods=['POST'])
+from .pose_stability_preview import pose_stability_preview, pose_stability_preview_batch
+app.add_api_route('/api/motions/pose-stability-preview', pose_stability_preview, methods=['POST'])
+app.add_api_route('/api/motions/pose-stability-preview/batch', pose_stability_preview_batch, methods=['POST'])
 from .robot_state_api import robot_state as _robot_state_endpoint_pass16h
 if not any((getattr(route, 'path', None) == '/api/robot/state' for route in app.routes)):
     app.add_api_route('/api/robot/state', _robot_state_endpoint_pass16h, methods=['GET'], name='robot_state')

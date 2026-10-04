@@ -777,9 +777,23 @@ def save_pose(
     )
 
 
+class PoseNotFoundError(ValueError):
+    """The pose does not exist."""
+
+
+class PoseDeletionRefusedError(ValueError):
+    """The pose exists but must not be deleted."""
+
+
 def delete_pose(
     pose_id: int,
 ):
+    """
+    Permanently delete one pose.
+
+    A pose is deleted only when no action uses it: deleting it must never
+    change an action, including the protected default walking actions.
+    """
 
     with _connect_rw() as connection:
 
@@ -789,27 +803,31 @@ def delete_pose(
         )
 
         if pose is None:
-            raise ValueError(
+            raise PoseNotFoundError(
                 f"pose not found: {pose_id}"
             )
 
         if int(
             pose["is_initial"]
         ) == 1:
-            raise ValueError(
-                "initial pose cannot be deleted"
+            raise PoseDeletionRefusedError(
+                f'Pose "{pose["name"]}" is the initial pose '
+                "and cannot be deleted."
             )
 
         references = connection.execute(
             """
             SELECT
-                action_id,
-                sequence
-            FROM action_steps
-            WHERE pose_id = ?
+                s.action_id,
+                s.sequence,
+                a.name AS action_name
+            FROM action_steps AS s
+            JOIN actions AS a
+                ON a.id = s.action_id
+            WHERE s.pose_id = ?
             ORDER BY
-                action_id,
-                sequence
+                s.action_id,
+                s.sequence
             """,
             (
                 int(pose_id),
@@ -817,19 +835,15 @@ def delete_pose(
         ).fetchall()
 
         if references:
-            refs = [
-                {
-                    "action_id":
-                        int(row["action_id"]),
-                    "sequence":
-                        int(row["sequence"]),
-                }
+            uses = ", ".join(
+                f'{row["action_name"]} (pose {int(row["sequence"])})'
                 for row in references
-            ]
+            )
 
-            raise ValueError(
-                "pose is referenced by action steps; "
-                f"references={refs}"
+            raise PoseDeletionRefusedError(
+                f'Pose "{pose["name"]}" is still used by: {uses}. '
+                "Remove it from those actions with × and save them, "
+                "then delete it."
             )
 
         connection.execute(

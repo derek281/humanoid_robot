@@ -51,6 +51,56 @@ export type SafetyStatus = {
   warning: string;
 };
 
+/*
+  Static COM / support-polygon prediction for a pose that has not been
+  executed. Planar coordinates are in metres, x forward and y left, with
+  the origin on the ground under the pelvis.
+*/
+export type PoseStabilityPreview = {
+  ok: true;
+  frame: string;
+  frame_description: string;
+  units: string;
+  support_mode: 'DOUBLE' | 'LEFT' | 'RIGHT' | 'FLIGHT';
+  left_contact: boolean;
+  right_contact: boolean;
+  left_foot_polygon: [number, number][];
+  right_foot_polygon: [number, number][];
+  // Sole samples on the ground, thinned to one per 30 mm cell; empty when lifted.
+  left_contact_points: [number, number][];
+  right_contact_points: [number, number][];
+  support_polygon: [number, number][];
+  support_area_m2: number;
+  com: { x: number; y: number; height: number };
+  com_margin_m: number | null;
+  com_nearest_edge_point: [number, number] | null;
+  // Region at least minimum_com_margin_m inside the support polygon.
+  safe_polygon: [number, number][];
+  minimum_com_margin_m: number;
+  com_margin_ok: boolean;
+  left_foot_clearance_m: number;
+  right_foot_clearance_m: number;
+  pelvis_height_m: number;
+  pelvis_roll_deg: number;
+  pelvis_pitch_deg: number;
+  total_mass_kg: number;
+  zero_assumed_joints: string[];
+  contact_height_tolerance_m: number;
+  sole_height_tolerance_m: number;
+  model: string;
+  assumptions: string[];
+  warnings: string[];
+};
+
+export type PoseStabilityPreviewFailure = {
+  ok: false;
+  error: string;
+};
+
+export type PoseStabilityPreviewResult =
+  | PoseStabilityPreview
+  | PoseStabilityPreviewFailure;
+
 const configured = import.meta.env.VITE_API_BASE as string | undefined;
 const base = configured?.replace(/\/$/, '') ?? '';
 
@@ -95,7 +145,6 @@ export const api = {
       ok: boolean;
       deleted_pose_id: number;
       deleted_pose_name: string;
-      affected_action_ids: number[];
     }>(
       `/api/motions/poses/${id}`,
       {
@@ -254,6 +303,34 @@ export const api = {
         body: JSON.stringify({
           request_id: requestId,
         }),
+      },
+    ),
+
+  poseStabilityPreview: (payload: {
+    joint_names: string[];
+    positions: number[];
+  }) =>
+    request<PoseStabilityPreview>(
+      '/api/motions/pose-stability-preview',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    ),
+
+  poseStabilityPreviewBatch: (poses: {
+    joint_names: string[];
+    positions: number[];
+  }[]) =>
+    request<{
+      ok: boolean;
+      minimum_com_margin_m: number;
+      results: PoseStabilityPreviewResult[];
+    }>(
+      '/api/motions/pose-stability-preview/batch',
+      {
+        method: 'POST',
+        body: JSON.stringify({ poses }),
       },
     ),
 
