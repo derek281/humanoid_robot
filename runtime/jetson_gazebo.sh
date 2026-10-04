@@ -16,6 +16,10 @@ RUNTIME_CLEANUP_SCRIPT="$RUNTIME_DIR/jetson_clean.sh"
 # NanoPC runtime.
 READY_TIMEOUT_SEC="${READY_TIMEOUT_SEC:-120}"
 
+# Under load, `ros2 launch` alone has taken ~55 s before gzserver
+# started, and /gazebo registered ~80 s after the start.
+GAZEBO_START_TIMEOUT_SEC="${GAZEBO_START_TIMEOUT_SEC:-180}"
+
 mkdir -p "$RUNTIME"
 mkdir -p "$LOG_DIR"
 
@@ -148,9 +152,9 @@ start_group \
     "ros2 launch humanoid_gazebo humanoid_mobile_base_world.launch.py"
 
 echo
-echo "Waiting for /gazebo..."
+echo "Waiting for /gazebo (up to ${GAZEBO_START_TIMEOUT_SEC}s)..."
 
-if ! runtime_wait_for_nodes 60 /gazebo
+if ! runtime_wait_for_nodes "$GAZEBO_START_TIMEOUT_SEC" /gazebo
 then
     echo
     echo "ABORT: Gazebo did not start."

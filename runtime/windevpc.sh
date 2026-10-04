@@ -60,7 +60,8 @@ BACKEND="$DASHBOARD/backend"
 RUNTIME="$DASHBOARD/runtime"
 LOG_DIR="$DASHBOARD/logs"
 
-FASTAPI_PORT=8000
+FASTAPI_PORT=8002
+
 FASTAPI_PGID_FILE="$RUNTIME/fastapi_dashboard.pgid"
 FASTAPI_LOG="$LOG_DIR/fastapi_dashboard.log"
 

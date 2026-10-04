@@ -904,6 +904,18 @@ class ActionExecutor(Node):
                 + str(exc)
             )
 
+            # Publish a terminal stage so the Dashboard leaves
+            # SUBMITTING; _clear_active() then drops the request id.
+            self._publish_state(
+                stage="FAILED",
+                reason=(
+                    "trajectory goal submission failed: "
+                    + str(exc)
+                ),
+                active=False,
+                accepted=False,
+            )
+
             self._clear_active()
 
             return

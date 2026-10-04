@@ -1,12 +1,23 @@
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
 
 import { api } from '../api';
+import type {
+  PoseStabilityPreview,
+  PoseStabilityPreviewResult,
+} from '../api';
 import { MujocoLauncher } from '../components/MujocoLauncher';
+import {
+  MARGIN_STATUS_STYLE,
+  PoseMarginChart,
+  marginStatus,
+} from '../components/PoseMarginChart';
+import { SupportPolygonPanel } from '../components/PoseStabilityPreview';
 
 import type {
   ActionStep,
@@ -699,6 +710,201 @@ function isPositionActionTerminalStage(
 }
 
 
+// Walk-pose validation acceptance threshold; the backend reports the same.
+const DEFAULT_MINIMUM_COM_MARGIN_M = 0.010;
+
+// Stability predictions kept per joint-value set before the cache resets.
+const STABILITY_CACHE_LIMIT = 500;
+
+
+/*
+  Cache key of a pose: its joint values, so identical values share one
+  prediction and any edit makes a new one.
+*/
+function poseStabilityKey(
+  pose: Pose,
+): string {
+
+  return JSON.stringify(
+    pose.joints.map(
+      joint => [
+        joint.joint_name,
+        joint.position,
+      ],
+    ),
+  );
+}
+
+
+function stabilityRequest(
+  key: string,
+) {
+
+  const joints =
+    JSON.parse(
+      key,
+    ) as [string, number][];
+
+  return {
+    joint_names:
+      joints.map(
+        ([name]) => name,
+      ),
+    positions:
+      joints.map(
+        ([, position]) => position,
+      ),
+  };
+}
+
+
+/*
+  Readable message from a failed api request.
+
+  request() throws "<status> <body>", where the body is the dashboard
+  error envelope {"ok": false, "error": {"message": ...}}.
+*/
+function apiErrorMessage(
+  error: unknown,
+): string {
+
+  const raw =
+    error instanceof Error
+      ? error.message
+      : String(error);
+
+  try {
+
+    const parsed =
+      JSON.parse(
+        raw.replace(
+          /^\d{3}\s+/,
+          '',
+        ),
+      );
+
+    const message =
+      parsed?.error?.message
+      ??
+      parsed?.detail;
+
+    if (
+      typeof message === 'string'
+      &&
+      message
+    ) {
+      return message;
+    }
+  }
+  catch {
+    // Not a JSON error body.
+  }
+
+  return raw;
+}
+
+
+/*
+  True when the editor shows anything that would execute differently
+  from the saved Action: step order, pose, duration, or any joint
+  position of a pose used by the Action.
+
+  Run executes the SAVED Action from the database, so it must not be
+  offered while the editor differs from it.
+*/
+function hasUnsavedActionChanges(
+  draft: MotionAction | undefined,
+  saved: MotionAction | undefined,
+  poseDrafts: Record<number, Pose>,
+  savedPoses: Pose[],
+): boolean {
+  if (
+    !draft
+    ||
+    !saved
+    ||
+    draft.id !== saved.id
+  ) {
+    return false;
+  }
+
+  if (
+    draft.steps.length
+    !==
+    saved.steps.length
+  ) {
+    return true;
+  }
+
+  const stepsDiffer =
+    draft.steps.some(
+      (
+        step,
+        index,
+      ) =>
+        step.pose_id
+        !==
+        saved.steps[index].pose_id
+        ||
+        step.duration
+        !==
+        saved.steps[index].duration,
+    );
+
+  if (stepsDiffer) {
+    return true;
+  }
+
+  return draft.steps.some(
+    step => {
+      const draftPose =
+        poseDrafts[
+          step.pose_id
+        ];
+
+      const savedPose =
+        savedPoses.find(
+          pose =>
+            pose.id
+            ===
+            step.pose_id,
+        );
+
+      if (
+        !draftPose
+        ||
+        !savedPose
+      ) {
+        return true;
+      }
+
+      const savedPositions =
+        new Map(
+          savedPose.joints.map(
+            joint => [
+              normalizePositionJointName(
+                joint.joint_name,
+              ),
+              joint.position,
+            ],
+          ),
+        );
+
+      // A joint missing from the saved Pose is filled in the editor
+      // from live telemetry, so the saved Pose still differs.
+      return draftPose.joints.some(
+        joint =>
+          savedPositions.get(
+            joint.joint_name,
+          )
+          !==
+          joint.position,
+      );
+    },
+  );
+}
+
+
 function formatJointLimit(
   value: number,
 ): string {
@@ -709,6 +915,62 @@ function formatJointLimit(
         5,
       )
     : '—';
+}
+
+
+/*
+  Static COM margin printed in a pose column header, so every value in
+  the margin chart is also readable without hovering.
+*/
+function ColumnMarginLabel({
+  result,
+  minimumMarginM,
+}: {
+  result: PoseStabilityPreviewResult | null;
+  minimumMarginM: number;
+}) {
+
+  const margin =
+    result?.ok
+      ? result.com_margin_m
+      : null;
+
+  const status =
+    marginStatus(
+      margin,
+      minimumMarginM,
+    );
+
+  return (
+    <div
+      title={
+        result && !result.ok
+          ? result.error
+          : `Static COM stability margin · ${MARGIN_STATUS_STYLE[status].label}`
+      }
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 5,
+        fontSize: 12,
+        marginBottom: 5,
+      }}
+    >
+      <span
+        aria-hidden="true"
+        style={{
+          width: 8,
+          height: 8,
+          borderRadius: '50%',
+          background: MARGIN_STATUS_STYLE[status].color,
+          flex: 'none',
+        }}
+      />
+      {margin === null
+        ? 'margin —'
+        : `${MARGIN_STATUS_STYLE[status].symbol} ${(margin * 1000).toFixed(1)} mm`}
+    </div>
+  );
 }
 
 
@@ -931,6 +1193,441 @@ function PositionActionWorkspace({
 
 
   /*
+    Poses saved in the selected action. The backend refuses to delete a
+    pose that any action uses, so Delete is disabled for these.
+  */
+  const savedActionPoseIds =
+    new Set(
+      sourceAction?.steps.map(
+        step =>
+          step.pose_id,
+      )
+      ??
+      [],
+    );
+
+
+  const unsavedActionChanges =
+    hasUnsavedActionChanges(
+      draftAction,
+      sourceAction,
+      poseDrafts,
+      poses,
+    );
+
+
+  /*
+    Static stability predictions, shared by the per-pose margin chart and
+    the single-pose preview.
+  */
+  const stabilityCache =
+    useRef(
+      new Map<string, PoseStabilityPreviewResult>(),
+    );
+
+  const [
+    stabilityCacheVersion,
+    setStabilityCacheVersion,
+  ] = useState(0);
+
+  const storeStabilityResults = (
+    entries: [string, PoseStabilityPreviewResult][],
+  ) => {
+
+    if (
+      stabilityCache.current.size + entries.length
+      >
+      STABILITY_CACHE_LIMIT
+    ) {
+      stabilityCache.current.clear();
+    }
+
+    for (const [key, result] of entries) {
+      stabilityCache.current.set(key, result);
+    }
+
+    setStabilityCacheVersion(
+      version => version + 1,
+    );
+  };
+
+
+  /*
+    Static COM / support-polygon preview of one pose column.
+
+    It predicts the pose from its joint values without moving the robot,
+    and follows unsaved edits in the matrix.
+  */
+  const [
+    stabilityPreviewIndex,
+    setStabilityPreviewIndex,
+  ] = useState<number | null>(null);
+
+  const [
+    stabilityPreview,
+    setStabilityPreview,
+  ] = useState<PoseStabilityPreview | null>(null);
+
+  const [
+    stabilityPreviewLoading,
+    setStabilityPreviewLoading,
+  ] = useState(false);
+
+  const [
+    stabilityPreviewError,
+    setStabilityPreviewError,
+  ] = useState<string | null>(null);
+
+
+  const stabilityPreviewPose =
+    stabilityPreviewIndex !== null
+    &&
+    draftAction
+      ?
+        poseDrafts[
+          draftAction.steps[
+            stabilityPreviewIndex
+          ]?.pose_id
+        ]
+      :
+        undefined;
+
+
+  // The support panel always shows a pose: the first column by default,
+  // and the nearest existing column when columns are removed.
+  const stabilityStepCount =
+    draftAction?.steps.length
+    ??
+    0;
+
+  useEffect(
+    () => {
+      setStabilityPreviewIndex(
+        current =>
+          stabilityStepCount === 0
+            ? null
+            : current === null
+              ? 0
+              : Math.min(current, stabilityStepCount - 1),
+      );
+    },
+    [
+      stabilityStepCount,
+      stabilityPreviewIndex,
+    ],
+  );
+
+
+  // Request a new preview only when the previewed joint values change.
+  const stabilityPreviewKey =
+    stabilityPreviewPose
+      ?
+        poseStabilityKey(
+          stabilityPreviewPose,
+        )
+      :
+        '';
+
+
+  useEffect(
+    () => {
+
+      if (!stabilityPreviewKey) {
+
+        setStabilityPreview(
+          null,
+        );
+
+        setStabilityPreviewError(
+          null,
+        );
+
+        setStabilityPreviewLoading(
+          false,
+        );
+
+        return;
+      }
+
+
+      const cached =
+        stabilityCache.current.get(
+          stabilityPreviewKey,
+        );
+
+      if (cached?.ok) {
+
+        setStabilityPreview(
+          cached,
+        );
+
+        setStabilityPreviewError(
+          null,
+        );
+
+        setStabilityPreviewLoading(
+          false,
+        );
+
+        return;
+      }
+
+
+      let cancelled =
+        false;
+
+      setStabilityPreviewLoading(
+        true,
+      );
+
+
+      // Debounced, so typing in the matrix does not send every keystroke.
+      const timer =
+        window.setTimeout(
+          async () => {
+
+            try {
+
+              const result =
+                await api.poseStabilityPreview(
+                  stabilityRequest(
+                    stabilityPreviewKey,
+                  ),
+                );
+
+              storeStabilityResults([
+                [
+                  stabilityPreviewKey,
+                  result,
+                ],
+              ]);
+
+              if (!cancelled) {
+
+                setStabilityPreview(
+                  result,
+                );
+
+                setStabilityPreviewError(
+                  null,
+                );
+              }
+            }
+            catch (error) {
+
+              if (!cancelled) {
+
+                setStabilityPreview(
+                  null,
+                );
+
+                setStabilityPreviewError(
+                  error instanceof Error
+                    ? error.message
+                    : String(error),
+                );
+              }
+            }
+            finally {
+
+              if (!cancelled) {
+
+                setStabilityPreviewLoading(
+                  false,
+                );
+              }
+            }
+          },
+          250,
+        );
+
+
+      return () => {
+
+        cancelled =
+          true;
+
+        window.clearTimeout(
+          timer,
+        );
+      };
+    },
+    [
+      stabilityPreviewKey,
+    ],
+  );
+
+
+  /*
+    Per-pose margins for the whole Action. Only poses whose joint values
+    are not cached yet are requested, in one debounced batch.
+  */
+  const [
+    marginLoading,
+    setMarginLoading,
+  ] = useState(false);
+
+  const [
+    marginError,
+    setMarginError,
+  ] = useState<string | null>(null);
+
+
+  const stepPoseKeys =
+    (draftAction?.steps ?? []).map(
+      step => {
+        const pose =
+          poseDrafts[
+            step.pose_id
+          ];
+
+        return pose
+          ? poseStabilityKey(pose)
+          : '';
+      },
+    );
+
+  const stepPoseKeysJoined =
+    JSON.stringify(
+      stepPoseKeys,
+    );
+
+
+  useEffect(
+    () => {
+
+      const missing = [
+        ...new Set(
+          JSON.parse(
+            stepPoseKeysJoined,
+          ) as string[],
+        ),
+      ].filter(
+        key =>
+          key
+          &&
+          !stabilityCache.current.has(key),
+      );
+
+      if (missing.length === 0) {
+
+        setMarginLoading(
+          false,
+        );
+
+        return;
+      }
+
+
+      let cancelled =
+        false;
+
+      setMarginLoading(
+        true,
+      );
+
+
+      const timer =
+        window.setTimeout(
+          async () => {
+
+            try {
+
+              const response =
+                await api.poseStabilityPreviewBatch(
+                  missing.map(
+                    stabilityRequest,
+                  ),
+                );
+
+              // Valid for these joint values even if the Action changed.
+              storeStabilityResults(
+                missing.map(
+                  (
+                    key,
+                    index,
+                  ) => [
+                    key,
+                    response.results[index],
+                  ],
+                ),
+              );
+
+              if (!cancelled) {
+                setMarginError(
+                  null,
+                );
+              }
+            }
+            catch (error) {
+
+              if (!cancelled) {
+                setMarginError(
+                  apiErrorMessage(
+                    error,
+                  ),
+                );
+              }
+            }
+            finally {
+
+              if (!cancelled) {
+                setMarginLoading(
+                  false,
+                );
+              }
+            }
+          },
+          400,
+        );
+
+
+      return () => {
+
+        cancelled =
+          true;
+
+        window.clearTimeout(
+          timer,
+        );
+      };
+    },
+    [
+      stepPoseKeysJoined,
+    ],
+  );
+
+
+  const marginResults =
+    useMemo(
+      () =>
+        (
+          JSON.parse(
+            stepPoseKeysJoined,
+          ) as string[]
+        ).map(
+          key =>
+            (key && stabilityCache.current.get(key))
+            ||
+            null,
+        ),
+      [
+        stepPoseKeysJoined,
+        stabilityCacheVersion,
+      ],
+    );
+
+
+  const minimumComMarginM =
+    marginResults.find(
+      (result): result is PoseStabilityPreview =>
+        Boolean(result?.ok),
+    )?.minimum_com_margin_m
+    ??
+    DEFAULT_MINIMUM_COM_MARGIN_M;
+
+
+  /*
     Layer 05-03.17I
 
     Latest action execution state is cached by FastAPI.
@@ -970,6 +1667,17 @@ function PositionActionWorkspace({
         false;
 
 
+      let timer:
+        number
+        |
+        undefined;
+
+
+      /*
+        Each poll is scheduled 100 ms after the previous one
+        finished, so requests never overlap and responses can
+        never arrive out of order.
+      */
       const poll =
         async () => {
 
@@ -1000,19 +1708,21 @@ function PositionActionWorkspace({
               );
             }
           }
+
+          if (!cancelled) {
+
+            timer =
+              window.setTimeout(
+                () => {
+                  void poll();
+                },
+                100,
+              );
+          }
         };
 
 
       void poll();
-
-
-      const timer =
-        window.setInterval(
-          () => {
-            void poll();
-          },
-          100,
-        );
 
 
       return () => {
@@ -1020,7 +1730,7 @@ function PositionActionWorkspace({
         cancelled =
           true;
 
-        window.clearInterval(
+        window.clearTimeout(
           timer,
         );
       };
@@ -1067,6 +1777,10 @@ function PositionActionWorkspace({
 
       actionSubmitGuard.current =
         false;
+
+      setStabilityPreviewIndex(
+        null,
+      );
 
     },
     [
@@ -1339,6 +2053,17 @@ function PositionActionWorkspace({
     ];
 
 
+    // Keep the preview on the same pose when its column moves.
+    setStabilityPreviewIndex(
+      current =>
+        current === index
+          ? target
+          : current === target
+            ? index
+            : current,
+    );
+
+
     setDraftAction({
       ...draftAction,
 
@@ -1356,6 +2081,19 @@ function PositionActionWorkspace({
     if (!draftAction) {
       return;
     }
+
+
+    // Keep the preview on the same pose; if its column goes, show the
+    // column that takes its place.
+    setStabilityPreviewIndex(
+      current =>
+        current === null
+          ? null
+          : current > index
+            || (current === index && index === draftAction.steps.length - 1)
+            ? Math.max(current - 1, 0)
+            : current,
+    );
 
 
     setDraftAction({
@@ -2261,11 +2999,11 @@ function PositionActionWorkspace({
 
       const confirmed =
         window.confirm(
-          `PERMANENTLY delete pose "${pose.name}"?\n\n`
+          `PERMANENTLY delete pose "${pose.name}" from the pose database?\n\n`
           +
-          'This deletes the pose from the pose database and '
+          'This only succeeds when no saved action uses the pose. '
           +
-          'removes it from EVERY action that uses it.\n\n'
+          'Actions are never changed by this button.\n\n'
           +
           'This is different from ×, which only removes the '
           +
@@ -2328,6 +3066,16 @@ function PositionActionWorkspace({
 
 
         /*
+          Columns may be removed below, so the preview column
+          index would point at a different pose.
+        */
+
+        setStabilityPreviewIndex(
+          null,
+        );
+
+
+        /*
           Remove every occurrence from the currently open
           action as well.
         */
@@ -2367,20 +3115,7 @@ function PositionActionWorkspace({
 
 
         log(
-          `Permanently deleted pose: ${pose.name}`
-          +
-          (
-            result.affected_action_ids.length
-            > 0
-              ?
-                ` · removed from actions: ${
-                  result.affected_action_ids.join(
-                    ', ',
-                  )
-                }`
-              :
-                ''
-          ),
+          `Permanently deleted pose: ${pose.name}`,
         );
 
       }
@@ -2388,12 +3123,18 @@ function PositionActionWorkspace({
         error
       ) {
 
+        const message =
+          apiErrorMessage(
+            error,
+          );
+
         log(
-          `Permanent Delete Pose failed: ${
-            error instanceof Error
-              ? error.message
-              : 'unknown error'
-          }`,
+          `Permanent Delete Pose failed: ${message}`,
+        );
+
+        // The log is on another tab; show the refusal where it happened.
+        window.alert(
+          `Pose "${pose.name}" was not deleted.\n\n${message}`,
         );
       }
     };
@@ -2537,35 +3278,50 @@ function PositionActionWorkspace({
   const stopAction =
     async () => {
 
-
+      /*
+        The executor stops whatever Action is active. Only update
+        this browser's execution session when it owns the run;
+        otherwise the global state shown by STOP is updated by
+        polling.
+      */
       try {
-        setActionExecutionStage(
-          'CANCELING',
-        );
+        if (ownsRunningAction) {
 
-        setActionExecutionReason(
-          'Cancel request submitted',
-        );
+          setActionExecutionStage(
+            'CANCELING',
+          );
+
+          setActionExecutionReason(
+            'Cancel request submitted',
+          );
+        }
 
         await api.stopMotionAction();
 
         log(
-          `STOP requested · request=${activeActionRequestId ?? 'executor-active'}`,
+          `STOP requested · request=${activeActionRequestId ?? latestPositionActionState?.request_id ?? 'executor-active'}`,
         );
       }
       catch (error) {
-        setActionExecutionStage(
-          'CANCEL_FAILED',
-        );
 
-        setActionExecutionReason(
+        const message =
           error instanceof Error
             ? error.message
-            : 'Cancel request failed',
-        );
+            : 'Cancel request failed';
+
+        if (ownsRunningAction) {
+
+          setActionExecutionStage(
+            'CANCEL_FAILED',
+          );
+
+          setActionExecutionReason(
+            message,
+          );
+        }
 
         log(
-          'STOP request failed',
+          `STOP request failed: ${message}`,
         );
       }
     };
@@ -2600,6 +3356,16 @@ function PositionActionWorkspace({
 
 
       if (!draftAction) {
+        return;
+      }
+
+
+      if (unsavedActionChanges) {
+
+        log(
+          'Run Action rejected: unsaved changes. Run executes the saved Action — save first.',
+        );
+
         return;
       }
 
@@ -2895,6 +3661,37 @@ function PositionActionWorkspace({
         latestPositionActionState
       :
         null;
+
+
+  /*
+    STOP follows the GLOBAL executor state, not request ownership.
+
+    A running Action must stay stoppable after a page reload, after
+    another Action is selected, when another browser started it, or
+    when the start request timed out after the executor accepted it.
+  */
+  const globalActionActive =
+    Boolean(
+      latestPositionActionState
+      &&
+      !isPositionActionTerminalStage(
+        latestPositionActionState.stage,
+      )
+    );
+
+
+  const ownsRunningAction =
+    actionExecutionRunning
+    &&
+    Boolean(
+      activeActionRequestId,
+    );
+
+
+  const stopCanceling =
+    actionExecutionStage === 'CANCELING'
+    ||
+    latestPositionActionState?.stage === 'CANCELING';
 
 
   const rawPositionActionStage =
@@ -3384,7 +4181,11 @@ function PositionActionWorkspace({
            ================================================== */}
 
         <main
-          className="motions-premium-workspace"
+          className={
+            draftAction
+              ? 'motions-premium-workspace has-support-panel'
+              : 'motions-premium-workspace'
+          }
           style={{
             minWidth:
               0,
@@ -3543,6 +4344,15 @@ function PositionActionWorkspace({
                       || poseBusy
                       ||
                       actionSubmitGuard.current
+                      ||
+                      unsavedActionChanges
+                    }
+                    title={
+                      unsavedActionChanges
+                        ?
+                          'Unsaved changes — Run executes the saved Action. Save first.'
+                        :
+                          'Run the saved Action'
                     }
                     onClick={() => {
                       void executeAction();
@@ -3553,7 +4363,11 @@ function PositionActionWorkspace({
                         ?
                           '▶ RUNNING...'
                         :
-                          '▶ Run Action'
+                          unsavedActionChanges
+                            ?
+                              '▶ Run Action (save first)'
+                            :
+                              '▶ Run Action'
                     }
                   </button>
 
@@ -3563,15 +4377,26 @@ function PositionActionWorkspace({
                       void stopAction();
                     }}
                     disabled={
-                      !actionExecutionRunning
+                      !(
+                        ownsRunningAction
+                        ||
+                        globalActionActive
+                      )
                       ||
-                      !activeActionRequestId
-                      ||
-                      actionExecutionStage === 'CANCELING'
+                      stopCanceling
+                    }
+                    title={
+                      globalActionActive
+                      &&
+                      !ownsRunningAction
+                        ?
+                          `Stop the running Action: ${latestPositionActionState?.action_name ?? 'unknown'}`
+                        :
+                          'Stop the running Action'
                     }
                   >
                     {
-                      actionExecutionStage === 'CANCELING'
+                      stopCanceling
                         ? '■ CANCELING...'
                         : '■ STOP'
                     }
@@ -3582,7 +4407,7 @@ function PositionActionWorkspace({
               </div>
 
 
-              <div role="status" aria-live="polite" style={{ margin: '12px 0', padding: '12px', border: workspaceBorder, borderRadius: 9 }}>
+              <div className="motions-premium-pose-status" role="status" aria-live="polite" style={{ margin: '12px 0', padding: '12px', border: workspaceBorder, borderRadius: 9 }}>
                 <strong>Pose Status: {poseExecution?.stage ?? 'READY'}</strong>
                 {poseExecution && <div className="hint">{poseExecution.name} · {poseExecution.reason}</div>}
                 {poseGateReason && <div style={{ color: '#fbbf24', marginTop: 6 }}>Motion blocked: {poseGateReason}</div>}
@@ -3758,6 +4583,56 @@ function PositionActionWorkspace({
                 </div>
 
               </div>
+
+
+              <SupportPolygonPanel
+                className="motions-premium-support-panel"
+                poseIndex={stabilityPreviewIndex}
+                poseCount={draftAction.steps.length}
+                poseName={stabilityPreviewPose?.name ?? null}
+                preview={stabilityPreview}
+                loading={stabilityPreviewLoading}
+                error={stabilityPreviewError}
+                onSelectPose={index =>
+                  setStabilityPreviewIndex(
+                    index,
+                  )
+                }
+              />
+
+
+              {draftAction.steps.length > 0 && (
+                <PoseMarginChart
+                  className="motions-premium-margin-chart"
+                  poses={
+                    draftAction.steps.map(
+                      (
+                        step,
+                        index,
+                      ) => ({
+                        index,
+                        name:
+                          poseDrafts[step.pose_id]?.name
+                          ??
+                          `pose ${step.pose_id}`,
+                        result:
+                          marginResults[index]
+                          ??
+                          null,
+                      }),
+                    )
+                  }
+                  minimumMarginM={minimumComMarginM}
+                  selectedIndex={stabilityPreviewIndex}
+                  onSelect={index =>
+                    setStabilityPreviewIndex(
+                      index,
+                    )
+                  }
+                  loading={marginLoading}
+                  error={marginError}
+                />
+              )}
 
 
               {/* --------------------------------------------
@@ -3939,7 +4814,28 @@ function PositionActionWorkspace({
                                     :
                                       ''
                                 }
+                                {
+                                  stabilityPreviewIndex
+                                  ===
+                                  index
+                                    ?
+                                      ' · PREVIEW'
+                                    :
+                                      ''
+                                }
                               </div>
+
+
+                              <ColumnMarginLabel
+                                result={
+                                  marginResults[index]
+                                  ??
+                                  null
+                                }
+                                minimumMarginM={
+                                  minimumComMarginM
+                                }
+                              />
 
 
                               {/*
@@ -4172,6 +5068,35 @@ function PositionActionWorkspace({
 
 
                                 <button
+                                  title="Preview COM and support polygon for this pose (no motion)"
+                                  aria-pressed={
+                                    stabilityPreviewIndex
+                                    ===
+                                    index
+                                  }
+                                  style={
+                                    stabilityPreviewIndex
+                                    ===
+                                    index
+                                      ?
+                                        {
+                                          outline:
+                                            '2px solid currentColor',
+                                        }
+                                      :
+                                        undefined
+                                  }
+                                  onClick={() =>
+                                    setStabilityPreviewIndex(
+                                      index,
+                                    )
+                                  }
+                                >
+                                  ⊙
+                                </button>
+
+
+                                <button
                                   title="Remove pose from this action"
                                   onClick={() =>
                                     removeStep(
@@ -4184,7 +5109,20 @@ function PositionActionWorkspace({
 
 
                                 <button
-                                  title="Permanently delete this pose from the database"
+                                  disabled={
+                                    savedActionPoseIds.has(
+                                      step.pose_id,
+                                    )
+                                  }
+                                  title={
+                                    savedActionPoseIds.has(
+                                      step.pose_id,
+                                    )
+                                      ?
+                                        'This pose is saved in this action, so it cannot be deleted. Remove it with × and Save first; other actions may also use it.'
+                                      :
+                                        'Permanently delete this pose from the database'
+                                  }
                                   onClick={() =>
                                     deletePoseFromDatabase(
                                       step.pose_id,
