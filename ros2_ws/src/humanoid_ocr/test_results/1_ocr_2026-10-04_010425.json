@@ -1,0 +1,417 @@
+{
+  "schema": 1,
+  "test": {
+    "layer": "06-10",
+    "section": "05-04B",
+    "image_name": "1.jpg",
+    "timestamp": "2026-10-04_010425"
+  },
+  "ros": {
+    "input_topic": "/camera/color/image_raw",
+    "rmw_implementation": "rmw_cyclonedds_cpp",
+    "frame_id": "camera_color_optical_frame."
+  },
+  "image": {
+    "width": 683,
+    "height": 824,
+    "encoding": "bgr8",
+    "saved_received_image": "/tmp/ocr_test_1_received.jpg"
+  },
+  "models": {
+    "detection_model": "PP-OCRv5_mobile_det",
+    "detection_model_dir": "/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/PP-OCRv5_mobile_det_infer",
+    "recognition_model": "korean_PP-OCRv5_mobile_rec",
+    "recognition_model_dir": "/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/Ultimate_PP-OCRv5_mobile_rec_infer"
+  },
+  "ocr": {
+    "recognized_line_count": 76,
+    "average_confidence": 0.9049191702353326,
+    "minimum_confidence": 0.411638081073761,
+    "maximum_confidence": 0.9988595247268677,
+    "elapsed_sec": 13.926077604293823,
+    "lines": [
+      {
+        "line_number": 1,
+        "text": "What can you do?",
+        "confidence": 0.9815888404846191
+      },
+      {
+        "line_number": 2,
+        "text": "CAN YOU UNDERSTAND THIS TEXT?",
+        "confidence": 0.9672850370407104
+      },
+      {
+        "line_number": 3,
+        "text": "Jam today, tomorrow, yesterday",
+        "confidence": 0.9917943477630615
+      },
+      {
+        "line_number": 4,
+        "text": "CAN YOU",
+        "confidence": 0.9836183786392212
+      },
+      {
+        "line_number": 5,
+        "text": "a",
+        "confidence": 0.411638081073761
+      },
+      {
+        "line_number": 6,
+        "text": "1.18",
+        "confidence": 0.8448423147201538
+      },
+      {
+        "line_number": 7,
+        "text": "raig Flatman is everynutitionist's nightrare -",
+        "confidence": 0.9544490575790405
+      },
+      {
+        "line_number": 8,
+        "text": "a,b, or",
+        "confidence": 0.8630332946777344
+      },
+      {
+        "line_number": 9,
+        "text": "a fifteer-year-old who never eats anything except",
+        "confidence": 0.9416602849960327
+      },
+      {
+        "line_number": 10,
+        "text": "I How1",
+        "confidence": 0.8899179100990295
+      },
+      {
+        "line_number": 11,
+        "text": "bread and jam but, unbelievably, is perfecty healthy!",
+        "confidence": 0.9580023288726807
+      },
+      {
+        "line_number": 12,
+        "text": "a twc",
+        "confidence": 0.7701491117477417
+      },
+      {
+        "line_number": 13,
+        "text": "Although his diet contains hardly any protein and is 60",
+        "confidence": 0.9657657146453857
+      },
+      {
+        "line_number": 14,
+        "text": "b thn",
+        "confidence": 0.8047707676887512
+      },
+      {
+        "line_number": 15,
+        "text": "percent sugar, he is I.84 meters tal, weighs 69 kilos,",
+        "confidence": 0.9388081431388855
+      },
+      {
+        "line_number": 16,
+        "text": "c fou",
+        "confidence": 0.8877359628677368
+      },
+      {
+        "line_number": 17,
+        "text": "and his parents say he has never been seriously il",
+        "confidence": 0.9338335990905762
+      },
+      {
+        "line_number": 18,
+        "text": "2 Why",
+        "confidence": 0.8376893997192383
+      },
+      {
+        "line_number": 19,
+        "text": "apart from typical childhood ilnesses.",
+        "confidence": 0.9565664529800415
+      },
+      {
+        "line_number": 20,
+        "text": "Craig, or 'Jam Boy,\" as his friends have nickramed",
+        "confidence": 0.9426801800727844
+      },
+      {
+        "line_number": 21,
+        "text": "a Bec",
+        "confidence": 0.8851128816604614
+      },
+      {
+        "line_number": 22,
+        "text": "him, rejects any form of meat, fish, fresh fruit, or",
+        "confidence": 0.9461050629615784
+      },
+      {
+        "line_number": 23,
+        "text": "b Bec",
+        "confidence": 0.7620501518249512
+      },
+      {
+        "line_number": 24,
+        "text": "vegetables. The only time he doesn't eat bread",
+        "confidence": 0.9469294548034668
+      },
+      {
+        "line_number": 25,
+        "text": "c Bec",
+        "confidence": 0.839645266532898
+      },
+      {
+        "line_number": 26,
+        "text": "and jam is for breakfast, when he has chocolate",
+        "confidence": 0.9537880420684814
+      },
+      {
+        "line_number": 27,
+        "text": "3 What",
+        "confidence": 0.9120569229125977
+      },
+      {
+        "line_number": 28,
+        "text": "cereal, and for snaoks, when he occasionally has",
+        "confidence": 0.9550142288208008
+      },
+      {
+        "line_number": 29,
+        "text": "a He",
+        "confidence": 0.9811509251594543
+      },
+      {
+        "line_number": 30,
+        "text": "a slice of chocolate cake He also drinks two",
+        "confidence": 0.9563308358192444
+      },
+      {
+        "line_number": 31,
+        "text": "b He",
+        "confidence": 0.8837249279022217
+      },
+      {
+        "line_number": 32,
+        "text": "pints of low-fat milk a day.",
+        "confidence": 0.9736859202384949
+      },
+      {
+        "line_number": 33,
+        "text": "c He",
+        "confidence": 0.8230584859848022
+      },
+      {
+        "line_number": 34,
+        "text": "Craig's strange diet started when he was",
+        "confidence": 0.9472732543945312
+      },
+      {
+        "line_number": 35,
+        "text": "4 Who's",
+        "confidence": 0.9010468125343323
+      },
+      {
+        "line_number": 36,
+        "text": "four years old As a baby he had refused to eat",
+        "confidence": 0.9693832993507385
+      },
+      {
+        "line_number": 37,
+        "text": "a Thn",
+        "confidence": 0.5862827301025391
+      },
+      {
+        "line_number": 38,
+        "text": "solid food, and rejected everything untl his",
+        "confidence": 0.945103645324707
+      },
+      {
+        "line_number": 39,
+        "text": "father gave him a sugar sandwich when he was",
+        "confidence": 0.9670203924179077
+      },
+      {
+        "line_number": 40,
+        "text": "b Th",
+        "confidence": 0.8752989768981934
+      },
+      {
+        "line_number": 41,
+        "text": "nine months old. He also ate chtocolate spread",
+        "confidence": 0.9697967171669006
+      },
+      {
+        "line_number": 42,
+        "text": "c Th",
+        "confidence": 0.7169052362442017
+      },
+      {
+        "line_number": 43,
+        "text": "sandwiches, and this, with milk, was his diet until he",
+        "confidence": 0.975763201713562
+      },
+      {
+        "line_number": 44,
+        "text": "5 What",
+        "confidence": 0.9630909562110901
+      },
+      {
+        "line_number": 45,
+        "text": "Jadddsmau D uoy paidopy",
+        "confidence": 0.7072306871414185
+      },
+      {
+        "line_number": 46,
+        "text": "was four, when he asked to try jam and started an",
+        "confidence": 0.9705371260643005
+      },
+      {
+        "line_number": 47,
+        "text": "grand",
+        "confidence": 0.9852973818778992
+      },
+      {
+        "line_number": 48,
+        "text": "eleven-year obsession",
+        "confidence": 0.9731242656707764
+      },
+      {
+        "line_number": 49,
+        "text": "3 Mc",
+        "confidence": 0.6043112874031067
+      },
+      {
+        "line_number": 50,
+        "text": "Craig sometimescraves some variety, but every",
+        "confidence": 0.9743121862411499
+      },
+      {
+        "line_number": 51,
+        "text": "b Cle",
+        "confidence": 0.5930227637290955
+      },
+      {
+        "line_number": 52,
+        "text": "timne he ties sormething else he feels sick. Doctors",
+        "confidence": 0.9271460771560669
+      },
+      {
+        "line_number": 53,
+        "text": "believe that his condition may have been caused by",
+        "confidence": 0.9737398624420166
+      },
+      {
+        "line_number": 54,
+        "text": "Th",
+        "confidence": 0.9278243780136108
+      },
+      {
+        "line_number": 55,
+        "text": "choking on splid food when he was a baby. \"They tell",
+        "confidence": 0.917439341545105
+      },
+      {
+        "line_number": 56,
+        "text": "b",
+        "confidence": 0.9642948508262634
+      },
+      {
+        "line_number": 57,
+        "text": "1.19",
+        "confidence": 0.9914981126785278
+      },
+      {
+        "line_number": 58,
+        "text": "me lgrow out ofit.\" says Craig, \"but I don't know if yI)",
+        "confidence": 0.8588367700576782
+      },
+      {
+        "line_number": 59,
+        "text": "reserve",
+        "confidence": 0.9988595247268677
+      },
+      {
+        "line_number": 60,
+        "text": "ever change\" Although Craig's parents eat a normal diet",
+        "confidence": 0.9510884881019592
+      },
+      {
+        "line_number": 61,
+        "text": "inform;",
+        "confidence": 0.9574137926101685
+      },
+      {
+        "line_number": 62,
+        "text": "their farmily meals are made more difficult by the fact",
+        "confidence": 0.948549747467041
+      },
+      {
+        "line_number": 63,
+        "text": "that Craig's sister Amy, 13, is a vegetarian. And evey",
+        "confidence": 0.9645332098007202
+      },
+      {
+        "line_number": 64,
+        "text": "Har",
+        "confidence": 0.9874112010002136
+      },
+      {
+        "line_number": 65,
+        "text": "time they go out for a meal together, they have to call",
+        "confidence": 0.9642550945281982
+      },
+      {
+        "line_number": 66,
+        "text": "Tennis c",
+        "confidence": 0.854703426361084
+      },
+      {
+        "line_number": 67,
+        "text": "in advance~ to find out if they can bring jarm",
+        "confidence": 0.949600875377655
+      },
+      {
+        "line_number": 68,
+        "text": "sandwiches for Craig!",
+        "confidence": 0.9893710017204285
+      },
+      {
+        "line_number": 69,
+        "text": "Name: MA",
+        "confidence": 0.8676329851150513
+      },
+      {
+        "line_number": 70,
+        "text": "a Read the articdle and mark the sentences T (true), F (false)",
+        "confidence": 0.9540833234786987
+      },
+      {
+        "line_number": 71,
+        "text": "Members",
+        "confidence": 0.9601086378097534
+      },
+      {
+        "line_number": 72,
+        "text": "or DS (doesn't say).",
+        "confidence": 0.9905632734298706
+      },
+      {
+        "line_number": 73,
+        "text": "Day:3_",
+        "confidence": 0.7942302227020264
+      },
+      {
+        "line_number": 74,
+        "text": "Time: 4_",
+        "confidence": 0.870888352394104
+      },
+      {
+        "line_number": 75,
+        "text": "1 Craig doesn't eat any protein.",
+        "confidence": 0.944461464881897
+      },
+      {
+        "line_number": 76,
+        "text": "Court nur",
+        "confidence": 0.9960396885871887
+      }
+    ],
+    "paragraph": "What can you do? CAN YOU UNDERSTAND THIS TEXT? Jam today, tomorrow, yesterday CAN YOU a 1.18 raig Flatman is everynutitionist's nightrare - a,b, or a fifteer-year-old who never eats anything except I How1 bread and jam but, unbelievably, is perfecty healthy! a twc Although his diet contains hardly any protein and is 60 b thn percent sugar, he is I.84 meters tal, weighs 69 kilos, c fou and his parents say he has never been seriously il 2 Why apart from typical childhood ilnesses. Craig, or 'Jam Boy,\" as his friends have nickramed a Bec him, rejects any form of meat, fish, fresh fruit, or b Bec vegetables. The only time he doesn't eat bread c Bec and jam is for breakfast, when he has chocolate 3 What cereal, and for snaoks, when he occasionally has a He a slice of chocolate cake He also drinks two b He pints of low-fat milk a day. c He Craig's strange diet started when he was 4 Who's four years old As a baby he had refused to eat a Thn solid food, and rejected everything untl his father gave him a sugar sandwich when he was b Th nine months old. He also ate chtocolate spread c Th sandwiches, and this, with milk, was his diet until he 5 What Jadddsmau D uoy paidopy was four, when he asked to try jam and started an grand eleven-year obsession 3 Mc Craig sometimescraves some variety, but every b Cle timne he ties sormething else he feels sick. Doctors believe that his condition may have been caused by Th choking on splid food when he was a baby. \"They tell b 1.19 me lgrow out ofit.\" says Craig, \"but I don't know if yI) reserve ever change\" Although Craig's parents eat a normal diet inform; their farmily meals are made more difficult by the fact that Craig's sister Amy, 13, is a vegetarian. And evey Har time they go out for a meal together, they have to call Tennis c in advance~ to find out if they can bring jarm sandwiches for Craig! Name: MA a Read the articdle and mark the sentences T (true), F (false) Members or DS (doesn't say). Day:3_ Time: 4_ 1 Craig doesn't eat any protein. Court nur"
+  },
+  "status": "PASS"
+}
