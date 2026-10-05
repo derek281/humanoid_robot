@@ -12,7 +12,7 @@ echo "============================================================"
 # ============================================================
 
 echo
-echo "===== 00. ROS ENVIRONMENT ====="
+echo "===== 00. ROS ENVIRONMENT =====
 
 ROOT=/home/member1/robot_project/humanoid_robot
 WS=$ROOT/ros2_ws
