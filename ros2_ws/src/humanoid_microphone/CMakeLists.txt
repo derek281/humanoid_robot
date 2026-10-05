@@ -175,6 +175,22 @@ target_link_libraries(
   Threads::Threads
 )
 
+
+# =========================================================
+# Audio source selector (XVF3800 | PC -> /stt/audio/input)
+# =========================================================
+
+add_executable(
+  audio_source_selector
+  src/audio_source_selector.cpp
+)
+
+ament_target_dependencies(
+  audio_source_selector
+  rclcpp
+  humanoid_audio_msgs
+)
+
 # =========================================================
 # Install
 # =========================================================
@@ -187,6 +203,7 @@ install(
     microphone_array_supervisor
     microphone_array_acceptance
     pc_microphone_node
+    audio_source_selector
   DESTINATION
     lib/${PROJECT_NAME}
 )

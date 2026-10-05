@@ -1,0 +1,20 @@
+audio_source_selector:
+  ros__parameters:
+
+    # Which microphone stream is relayed to STT: "xvf3800", "pc" or "none".
+    # Change at runtime with:
+    #   ros2 param set /audio_source_selector selected_source pc
+    selected_source: "none"
+
+    # Inputs (read-only after startup).
+    xvf3800_topic: "/microphone_array/audio/asr"
+    pc_topic: "/pc_microphone/audio/asr"
+
+    # Output consumed by STT (read-only after startup).
+    output_topic: "/stt/audio/input"
+
+    # Frame contract; frames that do not match are dropped, never repaired.
+    expected_sample_rate: 16000
+    expected_channels: 1
+    expected_samples_per_channel: 320
+    expected_encoding: "S16_LE"
