@@ -1,0 +1,24 @@
+pc_microphone_node:
+  ros__parameters:
+
+    # Windows microphone forwarded into WSLg.
+    source_device: "RDPSource"
+
+    # Canonical STT format.
+    sample_rate: 16000
+    channels: 1
+    samples_per_frame: 320
+    encoding: "S16_LE"
+
+    # ROS metadata.
+    frame_id: "pc_microphone"
+
+    # Keep PC microphone separate from XVF3800 array topics.
+    output_topic: "/pc_microphone/audio/asr"
+
+    # Reconnect if WSLg/PulseAudio capture disappears.
+    reconnect_delay_ms: 1000
+
+    # Restart parec if it stays alive but delivers no audio for this long
+    # (0 disables).
+    stall_timeout_ms: 3000

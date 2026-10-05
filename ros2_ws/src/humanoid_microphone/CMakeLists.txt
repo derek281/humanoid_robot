@@ -153,6 +153,28 @@ ament_target_dependencies(
 )
 
 
+
+
+# =========================================================
+# WinDevPC WSLg / PulseAudio PC microphone
+# =========================================================
+
+add_executable(
+  pc_microphone_node
+  src/pc_microphone_node.cpp
+)
+
+ament_target_dependencies(
+  pc_microphone_node
+  rclcpp
+  humanoid_audio_msgs
+)
+
+target_link_libraries(
+  pc_microphone_node
+  Threads::Threads
+)
+
 # =========================================================
 # Install
 # =========================================================
@@ -164,6 +186,7 @@ install(
     microphone_array_usb_control_probe
     microphone_array_supervisor
     microphone_array_acceptance
+    pc_microphone_node
   DESTINATION
     lib/${PROJECT_NAME}
 )
