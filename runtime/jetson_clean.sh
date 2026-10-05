@@ -210,6 +210,11 @@ stop_group()
 
 
 stop_group \
+    "Microphone System" \
+    "$RUNTIME/microphone_system.pgid" \
+    "microphone_system.launch.py"
+
+stop_group \
     "Perception Fusion" \
     "$RUNTIME/perception_fusion_node.pgid" \
     "perception_fusion_node"
@@ -307,6 +312,16 @@ patterns = [
     #
     "layer02_69_virtual_jetson_compute.launch.py",
     "dashboard_virtual_jetson_compute_fixture",
+
+    #
+    # Microphone system. Matched by launch file and full executable
+    # path, so the WinDevPC dashboard_microphone_snapshot_bridge is
+    # never matched. parec is not matched: pc_microphone_node stops
+    # and reaps its own parec child.
+    #
+    "microphone_system.launch.py",
+    "lib/humanoid_microphone/pc_microphone_node",
+    "lib/humanoid_microphone/audio_source_selector",
 ]
 
 
@@ -651,6 +666,7 @@ rm -f \
     "$RUNTIME/perception_fusion_node.pgid" \
     "$RUNTIME/rtabmap_rgbd.pgid" \
     "$RUNTIME/virtual_jetson_compute.pgid" \
+    "$RUNTIME/microphone_system.pgid" \
     "$RUNTIME/jetson_gazebo.pid" \
     "$RUNTIME/object_detection_node.pid" \
     "$RUNTIME/yolo_segmentation_node.pid" \

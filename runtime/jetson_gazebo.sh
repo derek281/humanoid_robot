@@ -66,7 +66,8 @@ for PGID_FILE in \
     "$RUNTIME/jetson_gazebo.pgid" \
     "$RUNTIME/object_detection_node.pgid" \
     "$RUNTIME/yolo_segmentation_node.pgid" \
-    "$RUNTIME/perception_fusion_node.pgid"
+    "$RUNTIME/perception_fusion_node.pgid" \
+    "$RUNTIME/microphone_system.pgid"
 do
     PGID="$(cat "$PGID_FILE" 2>/dev/null || true)"
 
@@ -87,7 +88,9 @@ runtime_require_clean_domain \
     /gazebo \
     /object_detection_node \
     /yolo_segmentation_node \
-    /perception_fusion_node
+    /perception_fusion_node \
+    /pc_microphone_node \
+    /audio_source_selector
 
 
 # ============================================================
@@ -198,6 +201,20 @@ start_group \
 
 
 # ============================================================
+# 04B. MICROPHONE SYSTEM
+#
+# PC microphone (WSLg RDPSource) -> audio_source_selector
+# -> /stt/audio/input. No XVF3800 in the virtual Jetson.
+# ============================================================
+
+start_group \
+    "Microphone System (PC)" \
+    "$RUNTIME/microphone_system.pgid" \
+    "$LOG_DIR/microphone_system.log" \
+    "ros2 launch humanoid_microphone microphone_system.launch.py enable_xvf3800:=false enable_pc_microphone:=true enable_selector:=true selected_source:=pc"
+
+
+# ============================================================
 # 05. RTAB-MAP — DISABLED
 # ============================================================
 
@@ -235,12 +252,16 @@ runtime_wait_for_nodes "$READY_TIMEOUT_SEC" \
     /object_detection_node \
     /yolo_segmentation_node \
     /perception_fusion_node \
+    /pc_microphone_node \
+    /audio_source_selector \
     || true
 
 for TOPIC in \
     /camera/color/image_raw \
     /camera/depth/image_raw \
-    /lidar/scan
+    /lidar/scan \
+    /pc_microphone/audio/asr \
+    /stt/audio/input
 do
     runtime_wait_for_publisher "$READY_TIMEOUT_SEC" "$TOPIC" \
         || true
@@ -257,6 +278,9 @@ echo "Perception Fusion: ENABLED"
 echo "Fused JPEG period: 5 seconds"
 echo "RTAB-Map         : DISABLED"
 echo "Jetson telemetry : DISABLED"
+echo "PC microphone    : ENABLED"
+echo "XVF3800          : DISABLED"
+echo "Audio selector   : ENABLED (selected_source=pc -> /stt/audio/input)"
 echo
 echo "Logs:"
 echo "  $LOG_DIR"
