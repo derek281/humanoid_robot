@@ -1,0 +1,36 @@
+face_detector_node:
+  ros__parameters:
+
+    # ----------------------------------------------------------
+    # Camera
+    # ----------------------------------------------------------
+
+    camera_topic: "/camera/color/image_raw"
+
+    # ----------------------------------------------------------
+    # Outputs
+    # ----------------------------------------------------------
+
+    faces_topic: "/humanoid/perception/faces"
+
+    debug_image_topic: "/humanoid/perception/face_detection/image"
+
+    # ----------------------------------------------------------
+    # InsightFace
+    # ----------------------------------------------------------
+
+    model_root: ""
+
+    model_name: "buffalo_l"
+
+    det_size: 640
+
+    detection_threshold: 0.50
+
+    # ----------------------------------------------------------
+    # Runtime
+    # ----------------------------------------------------------
+
+    publish_debug_image: true
+
+    process_every_n_frames: 1
