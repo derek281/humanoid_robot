@@ -119,6 +119,12 @@ class FaceMatcher:
         self._person_rows = {}
         self._display_names = {}
 
+    def invalidate(self, error: str) -> None:
+        """Drop the cached gallery (e.g. the health monitor lost the database)."""
+        with self._lock:
+            self._mark_unavailable(error)
+            self._last_poll = -1e9
+
     def refresh(self, force: bool = False) -> bool:
         """Reload the gallery if the DB revision changed. Returns True on reload."""
         now = time.monotonic()
