@@ -1,780 +1,334 @@
 #!/usr/bin/env python3
+"""ROS 2 wrapper around the SCRFD face detector core (Bundle 2).
 
-import json
+/camera/color/image_raw (sensor_msgs/Image)
+  -> latest-frame buffer (image callback only stores the message)
+  -> rate-limited processing timer: cv_bridge -> SCRFDDetector.detect
+  -> /humanoid/perception/face_detections (FaceDetectionArray)
+  -> optional /humanoid/perception/face_detector/debug_image
+  -> /diagnostics (DiagnosticArray)
+
+Observation only: publishes face geometry and confidence. No identity, no
+database access, and nothing here may authorize robot motion.
+"""
+
+from __future__ import annotations
+
+import threading
 import time
-from typing import Any, Dict, List
-
-import cv2
-import numpy as np
-import rclpy
+from typing import Optional
 
 from cv_bridge import CvBridge
+from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
+from humanoid_perception_msgs.msg import FaceDetection as FaceDetectionMsg
+from humanoid_perception_msgs.msg import FaceDetectionArray
+import rclpy
+from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
+from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
+from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Image
-from std_msgs.msg import String
+
+from humanoid_perception.face_detection_visualizer import draw_face_detections
+from humanoid_perception.scrfd_detector import (
+    DEFAULT_CONFIDENCE_THRESHOLD,
+    DEFAULT_EXECUTION_PROVIDER,
+    DEFAULT_INPUT_HEIGHT,
+    DEFAULT_INPUT_WIDTH,
+    DEFAULT_MINIMUM_FACE_SIZE,
+    DEFAULT_NMS_THRESHOLD,
+    DetectionResult,
+    SCRFDDetector,
+    SCRFDError,
+)
+
+DEFAULT_MODEL_PATH = (
+    '/home/member1/robot_project/offline_packages/models/face_recognition/production/scrfd.onnx')
+DIAGNOSTIC_NAME = 'humanoid_perception/face_detector'
+
+
+def detections_to_msg(header, result: DetectionResult) -> FaceDetectionArray:
+    """Convert a core ``DetectionResult`` into a ``FaceDetectionArray``."""
+    width, height = result.image_width, result.image_height
+    out = FaceDetectionArray()
+    out.header = header
+    out.image_width = width
+    out.image_height = height
+    for det in result.detections:
+        face = FaceDetectionMsg()
+        face.confidence = float(det.confidence)
+        face.bbox = [float(v) for v in det.bbox]
+        face.bbox_normalized = [float(v) for v in det.normalized_bbox(width, height)]
+        face.landmarks = [float(v) for v in det.landmarks.reshape(-1)]
+        face.landmarks_normalized = [
+            float(v) for v in det.normalized_landmarks(width, height).reshape(-1)]
+        out.faces.append(face)
+    out.face_count = len(out.faces)
+    return out
 
 
 class FaceDetectorNode(Node):
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__('face_detector_node')
 
-        # ------------------------------------------------------------
-        # Parameters
-        # ------------------------------------------------------------
+        self.camera_topic = self.declare_parameter(
+            'camera_topic', '/camera/color/image_raw').value
+        self.detections_topic = self.declare_parameter(
+            'detections_topic', '/humanoid/perception/face_detections').value
+        self.debug_image_topic = self.declare_parameter(
+            'debug_image_topic', '/humanoid/perception/face_detector/debug_image').value
+        self.model_path = self.declare_parameter('model_path', DEFAULT_MODEL_PATH).value
+        self.input_width = int(self.declare_parameter('input_width', DEFAULT_INPUT_WIDTH).value)
+        self.input_height = int(
+            self.declare_parameter('input_height', DEFAULT_INPUT_HEIGHT).value)
+        self.confidence_threshold = float(self.declare_parameter(
+            'confidence_threshold', DEFAULT_CONFIDENCE_THRESHOLD).value)
+        self.nms_threshold = float(
+            self.declare_parameter('nms_threshold', DEFAULT_NMS_THRESHOLD).value)
+        self.minimum_face_size = float(self.declare_parameter(
+            'minimum_face_size', DEFAULT_MINIMUM_FACE_SIZE).value)
+        self.execution_provider = self.declare_parameter(
+            'execution_provider', DEFAULT_EXECUTION_PROVIDER).value
+        self.intra_op_num_threads = int(
+            self.declare_parameter('intra_op_num_threads', 0).value)
+        self.publish_debug_image = bool(
+            self.declare_parameter('publish_debug_image', False).value)
+        self.max_processing_rate_hz = float(
+            self.declare_parameter('max_processing_rate_hz', 5.0).value)
+        self.camera_qos_best_effort = bool(
+            self.declare_parameter('camera_qos_best_effort', False).value)
+        self.camera_timeout_sec = float(
+            self.declare_parameter('camera_timeout_sec', 3.0).value)
+        self.diagnostics_period_sec = float(
+            self.declare_parameter('diagnostics_period_sec', 1.0).value)
+        self.status_log_period_sec = float(
+            self.declare_parameter('status_log_period_sec', 10.0).value)
 
-        self.declare_parameter(
-            'camera_topic',
-            '/camera/color/image_raw'
-        )
-
-        self.declare_parameter(
-            'faces_topic',
-            '/humanoid/perception/faces'
-        )
-
-        self.declare_parameter(
-            'debug_image_topic',
-            '/humanoid/perception/face_detection/image'
-        )
-
-        self.declare_parameter(
-            'model_root',
-            ''
-        )
-
-        self.declare_parameter(
-            'model_name',
-            'buffalo_l'
-        )
-
-        self.declare_parameter(
-            'det_size',
-            640
-        )
-
-        self.declare_parameter(
-            'detection_threshold',
-            0.50
-        )
-
-        self.declare_parameter(
-            'publish_debug_image',
-            True
-        )
-
-        self.declare_parameter(
-            'process_every_n_frames',
-            1
-        )
-
-        # ------------------------------------------------------------
-        # Read parameters
-        # ------------------------------------------------------------
-
-        self.camera_topic = (
-            self.get_parameter('camera_topic')
-            .get_parameter_value()
-            .string_value
-        )
-
-        self.faces_topic = (
-            self.get_parameter('faces_topic')
-            .get_parameter_value()
-            .string_value
-        )
-
-        self.debug_image_topic = (
-            self.get_parameter('debug_image_topic')
-            .get_parameter_value()
-            .string_value
-        )
-
-        self.model_root = (
-            self.get_parameter('model_root')
-            .get_parameter_value()
-            .string_value
-        )
-
-        self.model_name = (
-            self.get_parameter('model_name')
-            .get_parameter_value()
-            .string_value
-        )
-
-        self.det_size = (
-            self.get_parameter('det_size')
-            .get_parameter_value()
-            .integer_value
-        )
-
-        self.detection_threshold = (
-            self.get_parameter('detection_threshold')
-            .get_parameter_value()
-            .double_value
-        )
-
-        self.publish_debug_image = (
-            self.get_parameter('publish_debug_image')
-            .get_parameter_value()
-            .bool_value
-        )
-
-        self.process_every_n_frames = max(
-            1,
-            self.get_parameter('process_every_n_frames')
-            .get_parameter_value()
-            .integer_value
-        )
-
-        # ------------------------------------------------------------
-        # Runtime state
-        # ------------------------------------------------------------
+        if self.max_processing_rate_hz <= 0.0:
+            raise ValueError('max_processing_rate_hz must be > 0')
 
         self.bridge = CvBridge()
+        self._lock = threading.Lock()
+        self._latest_msg: Optional[Image] = None
+        self._last_frame_monotonic: Optional[float] = None
 
-        self.frame_count = 0
-        self.processed_frame_count = 0
+        # Counters / status (read by diagnostics; written under _lock).
+        self.frames_received = 0
+        self.frames_processed = 0
+        self.frames_dropped = 0          # superseded before processing (throttle)
+        self.conversion_failures = 0
+        self.inference_failures = 0
+        self.last_face_count = 0
+        self.last_result: Optional[DetectionResult] = None
+        self.last_error = ''
+        self.last_input_size = ''
+        self.model_error = ''
+        self._last_status_log = time.monotonic()
+        self._processed_times = []
 
-        self.last_log_time = time.monotonic()
-
-        self.face_app = None
-
-        # ------------------------------------------------------------
-        # Initialize detector
-        # ------------------------------------------------------------
-
-        self._initialize_detector()
-
-        # ------------------------------------------------------------
-        # Publishers
-        # ------------------------------------------------------------
-
-        self.faces_publisher = self.create_publisher(
-            String,
-            self.faces_topic,
-            10
-        )
-
-        self.debug_image_publisher = self.create_publisher(
-            Image,
-            self.debug_image_topic,
-            10
-        )
-
-        # ------------------------------------------------------------
-        # Subscriber
-        # ------------------------------------------------------------
-
-        self.image_subscription = self.create_subscription(
-            Image,
-            self.camera_topic,
-            self._image_callback,
-            10
-        )
-
-        self.get_logger().info(
-            '============================================================'
-        )
-
-        self.get_logger().info(
-            'HUMANOID FACE DETECTOR NODE STARTED'
-        )
-
-        self.get_logger().info(
-            f'camera_topic={self.camera_topic}'
-        )
-
-        self.get_logger().info(
-            f'faces_topic={self.faces_topic}'
-        )
-
-        self.get_logger().info(
-            f'debug_image_topic={self.debug_image_topic}'
-        )
-
-        self.get_logger().info(
-            f'model_name={self.model_name}'
-        )
-
-        self.get_logger().info(
-            f'model_root={self.model_root or "DEFAULT"}'
-        )
-
-        self.get_logger().info(
-            f'det_size={self.det_size}'
-        )
-
-        self.get_logger().info(
-            f'detection_threshold={self.detection_threshold}'
-        )
-
-        self.get_logger().info(
-            f'process_every_n_frames={self.process_every_n_frames}'
-        )
-
-        self.get_logger().info(
-            '============================================================'
-        )
-
-    # ================================================================
-    # Detector initialization
-    # ================================================================
-
-    def _initialize_detector(self):
-
+        self.detector: Optional[SCRFDDetector] = None
         try:
-            import insightface
-            from insightface.app import FaceAnalysis
-
-            self.get_logger().info(
-                'InsightFace import PASS'
+            self.detector = SCRFDDetector(
+                self.model_path,
+                input_width=self.input_width,
+                input_height=self.input_height,
+                confidence_threshold=self.confidence_threshold,
+                nms_threshold=self.nms_threshold,
+                minimum_face_size=self.minimum_face_size,
+                execution_provider=self.execution_provider,
+                intra_op_num_threads=self.intra_op_num_threads,
             )
+        except (SCRFDError, ValueError) as exc:
+            self.model_error = f'{type(exc).__name__}: {exc}'
+            self.get_logger().error(f'SCRFD model load FAILED: {self.model_error}')
 
-            kwargs = {
-                'name': self.model_name,
-                'providers': [
-                    'CPUExecutionProvider'
-                ],
-            }
-
-            if self.model_root:
-                kwargs['root'] = self.model_root
-
-            self.get_logger().info(
-                'Creating InsightFace FaceAnalysis...'
-            )
-
-            self.face_app = FaceAnalysis(
-                **kwargs
-            )
-
-            self.face_app.prepare(
-                ctx_id=-1,
-                det_size=(
-                    self.det_size,
-                    self.det_size,
-                )
-            )
-
-            self.get_logger().info(
-                'SCRFD detector initialization PASS'
-            )
-
-        except Exception as exc:
-
-            self.get_logger().error(
-                'SCRFD detector initialization FAIL: '
-                f'{type(exc).__name__}: {exc}'
-            )
-
-            self.face_app = None
-
-    # ================================================================
-    # Image callback
-    # ================================================================
-
-    def _image_callback(
-        self,
-        msg: Image
-    ):
-
-        self.frame_count += 1
-
-        if (
-            self.frame_count
-            % self.process_every_n_frames
-            != 0
-        ):
-            return
-
-        if self.face_app is None:
-
-            self.get_logger().error(
-                'Detector is unavailable.'
-            )
-
-            return
-
-        try:
-
-            frame = self.bridge.imgmsg_to_cv2(
-                msg,
-                desired_encoding='bgr8'
-            )
-
-        except Exception as exc:
-
-            self.get_logger().error(
-                'cv_bridge conversion failed: '
-                f'{type(exc).__name__}: {exc}'
-            )
-
-            return
-
-        if frame is None:
-
-            self.get_logger().warning(
-                'Received empty image frame.'
-            )
-
-            return
-
-        start_time = time.perf_counter()
-
-        try:
-
-            detected_faces = self.face_app.get(
-                frame
-            )
-
-        except Exception as exc:
-
-            self.get_logger().error(
-                'Face detection inference failed: '
-                f'{type(exc).__name__}: {exc}'
-            )
-
-            return
-
-        inference_ms = (
-            time.perf_counter() - start_time
-        ) * 1000.0
-
-        self.processed_frame_count += 1
-
-        detections = self._convert_faces(
-            detected_faces,
-            frame.shape
-        )
-
-        self._publish_detections(
-            msg,
-            detections,
-            inference_ms,
-            frame.shape
-        )
-
+        self.detections_pub = self.create_publisher(
+            FaceDetectionArray, self.detections_topic, 10)
+        self.debug_pub = None
         if self.publish_debug_image:
+            self.debug_pub = self.create_publisher(Image, self.debug_image_topic, 1)
+        self.diagnostics_pub = self.create_publisher(DiagnosticArray, '/diagnostics', 10)
 
-            self._publish_debug_image(
-                msg,
-                frame,
-                detections
-            )
-
-        self._log_runtime_status(
-            detections,
-            inference_ms
+        camera_qos = QoSProfile(
+            history=HistoryPolicy.KEEP_LAST,
+            depth=1,
+            reliability=(ReliabilityPolicy.BEST_EFFORT if self.camera_qos_best_effort
+                         else ReliabilityPolicy.RELIABLE),
         )
-
-    # ================================================================
-    # Convert InsightFace output
-    # ================================================================
-
-    def _convert_faces(
-        self,
-        faces,
-        frame_shape
-    ) -> List[Dict[str, Any]]:
-
-        frame_height = int(
-            frame_shape[0]
-        )
-
-        frame_width = int(
-            frame_shape[1]
-        )
-
-        output = []
-
-        for face_index, face in enumerate(
-            faces
-        ):
-
-            score = float(
-                getattr(
-                    face,
-                    'det_score',
-                    0.0
-                )
-            )
-
-            if (
-                score
-                < self.detection_threshold
-            ):
-                continue
-
-            bbox = np.asarray(
-                face.bbox,
-                dtype=np.float32
-            )
-
-            if bbox.size != 4:
-                continue
-
-            x1 = float(
-                np.clip(
-                    bbox[0],
-                    0,
-                    frame_width - 1
-                )
-            )
-
-            y1 = float(
-                np.clip(
-                    bbox[1],
-                    0,
-                    frame_height - 1
-                )
-            )
-
-            x2 = float(
-                np.clip(
-                    bbox[2],
-                    0,
-                    frame_width - 1
-                )
-            )
-
-            y2 = float(
-                np.clip(
-                    bbox[3],
-                    0,
-                    frame_height - 1
-                )
-            )
-
-            landmarks = []
-
-            kps = getattr(
-                face,
-                'kps',
-                None
-            )
-
-            if kps is not None:
-
-                for point in kps:
-
-                    landmarks.append({
-                        'x': float(point[0]),
-                        'y': float(point[1]),
-                    })
-
-            detection = {
-
-                'detection_index':
-                    len(output),
-
-                'bbox': {
-                    'x1': x1,
-                    'y1': y1,
-                    'x2': x2,
-                    'y2': y2,
-
-                    'width':
-                        max(
-                            0.0,
-                            x2 - x1
-                        ),
-
-                    'height':
-                        max(
-                            0.0,
-                            y2 - y1
-                        ),
-                },
-
-                'center': {
-                    'x':
-                        (x1 + x2)
-                        / 2.0,
-
-                    'y':
-                        (y1 + y2)
-                        / 2.0,
-                },
-
-                'score': score,
-
-                'landmarks':
-                    landmarks,
-            }
-
-            output.append(
-                detection
-            )
-
-        return output
-
-    # ================================================================
-    # Publish detection JSON
-    # ================================================================
-
-    def _publish_detections(
-        self,
-        image_msg,
-        detections,
-        inference_ms,
-        frame_shape
-    ):
-
-        payload = {
-
-            'schema': 1,
-
-            'source': {
-                'node':
-                    self.get_name(),
-
-                'camera_topic':
-                    self.camera_topic,
-            },
-
-            'header': {
-                'stamp': {
-                    'sec':
-                        int(
-                            image_msg
-                            .header
-                            .stamp
-                            .sec
-                        ),
-
-                    'nanosec':
-                        int(
-                            image_msg
-                            .header
-                            .stamp
-                            .nanosec
-                        ),
-                },
-
-                'frame_id':
-                    image_msg
-                    .header
-                    .frame_id,
-            },
-
-            'image': {
-                'width':
-                    int(
-                        frame_shape[1]
-                    ),
-
-                'height':
-                    int(
-                        frame_shape[0]
-                    ),
-            },
-
-            'detector': {
-                'model_name':
-                    self.model_name,
-
-                'det_size':
-                    self.det_size,
-
-                'threshold':
-                    self.detection_threshold,
-
-                'inference_ms':
-                    round(
-                        inference_ms,
-                        3
-                    ),
-            },
-
-            'face_count':
-                len(detections),
-
-            'faces':
-                detections,
-        }
-
-        msg = String()
-
-        msg.data = json.dumps(
-            payload,
-            separators=(',', ':')
-        )
-
-        self.faces_publisher.publish(
-            msg
-        )
-
-    # ================================================================
-    # Debug image
-    # ================================================================
-
-    def _publish_debug_image(
-        self,
-        source_msg,
-        frame,
-        detections
-    ):
-
-        debug_frame = frame.copy()
-
-        for detection in detections:
-
-            bbox = detection['bbox']
-
-            x1 = int(
-                round(
-                    bbox['x1']
-                )
-            )
-
-            y1 = int(
-                round(
-                    bbox['y1']
-                )
-            )
-
-            x2 = int(
-                round(
-                    bbox['x2']
-                )
-            )
-
-            y2 = int(
-                round(
-                    bbox['y2']
-                )
-            )
-
-            score = detection[
-                'score'
-            ]
-
-            cv2.rectangle(
-                debug_frame,
-                (x1, y1),
-                (x2, y2),
-                (0, 255, 0),
-                2
-            )
-
-            cv2.putText(
-                debug_frame,
-                f'face {score:.2f}',
-                (
-                    x1,
-                    max(
-                        20,
-                        y1 - 10
-                    )
-                ),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.6,
-                (0, 255, 0),
-                2,
-                cv2.LINE_AA
-            )
-
-            for point in detection[
-                'landmarks'
-            ]:
-
-                px = int(
-                    round(
-                        point['x']
-                    )
-                )
-
-                py = int(
-                    round(
-                        point['y']
-                    )
-                )
-
-                cv2.circle(
-                    debug_frame,
-                    (px, py),
-                    3,
-                    (0, 0, 255),
-                    -1
-                )
+        # Image callback and processing run in separate groups so slow
+        # inference never blocks frame reception or diagnostics.
+        self._rx_group = MutuallyExclusiveCallbackGroup()
+        self._work_group = MutuallyExclusiveCallbackGroup()
+        self.create_subscription(
+            Image, self.camera_topic, self._image_callback, camera_qos,
+            callback_group=self._rx_group)
+        self.create_timer(
+            1.0 / self.max_processing_rate_hz, self._process_latest,
+            callback_group=self._work_group)
+        self.create_timer(
+            self.diagnostics_period_sec, self._publish_diagnostics,
+            callback_group=self._rx_group)
+
+        state = 'LOADED' if self.detector else 'NOT LOADED'
+        self.get_logger().info(
+            f'face_detector_node started: model {state} ({self.model_path}), '
+            f'provider={self.detector.execution_provider if self.detector else "n/a"}, '
+            f'input={self.input_width}x{self.input_height}, '
+            f'conf={self.confidence_threshold}, nms={self.nms_threshold}, '
+            f'min_face={self.minimum_face_size}px, rate<={self.max_processing_rate_hz}Hz, '
+            f'camera={self.camera_topic}, out={self.detections_topic}, '
+            f'debug_image={"on" if self.publish_debug_image else "off"}')
+
+    # ------------------------------------------------------------------
+    # Callbacks
+    # ------------------------------------------------------------------
+
+    def _image_callback(self, msg: Image) -> None:
+        with self._lock:
+            if self._latest_msg is not None:
+                self.frames_dropped += 1
+            self._latest_msg = msg
+            self.frames_received += 1
+            self._last_frame_monotonic = time.monotonic()
+
+    def _process_latest(self) -> None:
+        with self._lock:
+            msg, self._latest_msg = self._latest_msg, None
+        if msg is None or self.detector is None:
+            return
 
         try:
+            frame = self.bridge.imgmsg_to_cv2(msg, desired_encoding='bgr8')
+        except Exception as exc:  # cv_bridge raises several exception types
+            self._record_failure('conversion', f'cv_bridge ({msg.encoding}): {exc}')
+            return
 
-            output_msg = (
-                self.bridge.cv2_to_imgmsg(
-                    debug_frame,
-                    encoding='bgr8'
-                )
-            )
+        try:
+            result = self.detector.detect(frame)
+        except Exception as exc:  # never let one bad frame kill the node
+            self._record_failure('inference', f'{type(exc).__name__}: {exc}')
+            return
 
-            output_msg.header = (
-                source_msg.header
-            )
-
-            self.debug_image_publisher.publish(
-                output_msg
-            )
-
-        except Exception as exc:
-
-            self.get_logger().warning(
-                'Debug image publication failed: '
-                f'{type(exc).__name__}: {exc}'
-            )
-
-    # ================================================================
-    # Runtime diagnostics
-    # ================================================================
-
-    def _log_runtime_status(
-        self,
-        detections,
-        inference_ms
-    ):
+        self.detections_pub.publish(detections_to_msg(msg.header, result))
 
         now = time.monotonic()
+        with self._lock:
+            self.frames_processed += 1
+            self.last_result = result
+            self.last_face_count = len(result.detections)
+            self.last_input_size = f'{result.image_width}x{result.image_height}'
+            self.last_error = ''
+            self._processed_times = [t for t in self._processed_times if now - t < 5.0] + [now]
 
-        if (
-            now
-            - self.last_log_time
-            < 5.0
-        ):
-            return
+        if self.debug_pub is not None and self.debug_pub.get_subscription_count() > 0:
+            self._publish_debug(msg, frame, result)
 
-        self.last_log_time = now
+        if now - self._last_status_log >= self.status_log_period_sec:
+            self._last_status_log = now
+            self.get_logger().info(
+                f'frames rx={self.frames_received} processed={self.frames_processed} '
+                f'dropped={self.frames_dropped} faces={self.last_face_count} '
+                f'total={result.timing.total_ms:.1f}ms '
+                f'(inference {result.timing.inference_ms:.1f}ms) '
+                f'input={self.last_input_size}')
 
-        self.get_logger().info(
-            'Face detector running: '
-            f'frames={self.frame_count}, '
-            f'processed={self.processed_frame_count}, '
-            f'faces={len(detections)}, '
-            f'inference={inference_ms:.1f} ms'
-        )
+    def _record_failure(self, kind: str, message: str) -> None:
+        with self._lock:
+            if kind == 'conversion':
+                self.conversion_failures += 1
+            else:
+                self.inference_failures += 1
+            self.last_error = f'{kind}: {message}'
+        self.get_logger().error(
+            f'face detection {kind} failure: {message}', throttle_duration_sec=5.0)
+
+    def _publish_debug(self, msg: Image, frame, result: DetectionResult) -> None:
+        try:
+            annotated = draw_face_detections(
+                frame, result.detections,
+                status_text=(f'faces={len(result.detections)} '
+                             f'{result.timing.total_ms:.0f}ms'))
+            out = self.bridge.cv2_to_imgmsg(annotated, encoding='bgr8')
+            out.header = msg.header
+            self.debug_pub.publish(out)
+        except Exception as exc:
+            self.get_logger().warning(
+                f'debug image publish failed: {exc}', throttle_duration_sec=5.0)
+
+    # ------------------------------------------------------------------
+    # Diagnostics
+    # ------------------------------------------------------------------
+
+    def _publish_diagnostics(self) -> None:
+        now = time.monotonic()
+        with self._lock:
+            last_frame = self._last_frame_monotonic
+            result = self.last_result
+            rate = len([t for t in self._processed_times if now - t < 5.0]) / 5.0
+            values = {
+                'model_loaded': str(self.detector is not None),
+                'model_path': self.model_path,
+                'execution_provider': (
+                    self.detector.execution_provider if self.detector else 'n/a'),
+                'detector_input_size': f'{self.input_width}x{self.input_height}',
+                'camera_topic': self.camera_topic,
+                'input_image_size': self.last_input_size or 'n/a',
+                'frames_received': str(self.frames_received),
+                'frames_processed': str(self.frames_processed),
+                'frames_dropped_by_throttle': str(self.frames_dropped),
+                'conversion_failures': str(self.conversion_failures),
+                'inference_failures': str(self.inference_failures),
+                'current_face_count': str(self.last_face_count),
+                'max_processing_rate_hz': f'{self.max_processing_rate_hz:.2f}',
+                'measured_processing_rate_hz': f'{rate:.2f}',
+                'last_total_latency_ms': f'{result.timing.total_ms:.1f}' if result else 'n/a',
+                'last_inference_latency_ms': (
+                    f'{result.timing.inference_ms:.1f}' if result else 'n/a'),
+                'seconds_since_last_frame': (
+                    f'{now - last_frame:.2f}' if last_frame is not None else 'never'),
+                'last_error': self.last_error or 'none',
+            }
+            last_error = self.last_error
+
+        status = DiagnosticStatus()
+        status.name = DIAGNOSTIC_NAME
+        status.hardware_id = 'scrfd'
+        if self.detector is None:
+            status.level = DiagnosticStatus.ERROR
+            status.message = f'model not loaded: {self.model_error}'
+        elif last_frame is None:
+            status.level = DiagnosticStatus.WARN
+            status.message = f'no frames received on {self.camera_topic}'
+        elif now - last_frame > self.camera_timeout_sec:
+            status.level = DiagnosticStatus.WARN
+            status.message = f'camera stale ({now - last_frame:.1f}s since last frame)'
+        elif last_error:
+            status.level = DiagnosticStatus.WARN
+            status.message = f'last frame failed: {last_error}'
+        else:
+            status.level = DiagnosticStatus.OK
+            status.message = f'OK: {values["current_face_count"]} face(s)'
+        status.values = [KeyValue(key=k, value=v) for k, v in values.items()]
+
+        array = DiagnosticArray()
+        array.header.stamp = self.get_clock().now().to_msg()
+        array.status = [status]
+        self.diagnostics_pub.publish(array)
 
 
-def main(args=None):
-
-    rclpy.init(
-        args=args
-    )
-
+def main(args=None) -> None:
+    rclpy.init(args=args)
     node = FaceDetectorNode()
-
+    executor = MultiThreadedExecutor(num_threads=2)
+    executor.add_node(node)
     try:
-
-        rclpy.spin(
-            node
-        )
-
-    except KeyboardInterrupt:
-
+        executor.spin()
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
-
     finally:
-
+        executor.shutdown()
         node.destroy_node()
-
         if rclpy.ok():
             rclpy.shutdown()
 
