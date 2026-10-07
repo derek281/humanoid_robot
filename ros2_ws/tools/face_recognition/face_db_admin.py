@@ -108,7 +108,8 @@ def cmd_enroll_image(db, args):
         embedder, quality_config=ENROLLMENT_QUALITY)[0]
     service = FaceEnrollmentService(db, embedder.model_id, embedder.model_sha256,
                                     args.conflict_threshold, source_robot=args.robot)
-    outcome = service.enroll(args.person_id, sample, source_camera=f'image:{Path(args.image).name}',
+    outcome = service.enroll(args.person_id, sample,
+                             source_camera=f'image:{Path(args.image).name}',
                              requested_by=args.requested_by,
                              override_conflict=args.override_conflict)
     print_json({'result': outcome.code, 'message': outcome.message,
