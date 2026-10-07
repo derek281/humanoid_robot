@@ -1,36 +1,53 @@
+# Bundle 2 - SCRFD face detector (WSL2 test environment, CPU only).
+# Observation only: this node never authorizes robot motion.
 face_detector_node:
   ros__parameters:
 
     # ----------------------------------------------------------
-    # Camera
+    # Topics
     # ----------------------------------------------------------
-
     camera_topic: "/camera/color/image_raw"
+    detections_topic: "/humanoid/perception/face_detections"
+    debug_image_topic: "/humanoid/perception/face_detector/debug_image"
+
+    # RELIABLE matches the current fake camera; best effort is also
+    # compatible with RELIABLE publishers if the network drops frames.
+    camera_qos_best_effort: false
 
     # ----------------------------------------------------------
-    # Outputs
+    # SCRFD model (det_10g via canonical production link)
     # ----------------------------------------------------------
+    model_path: "/home/member1/robot_project/offline_packages/models/face_recognition/production/scrfd.onnx"
+    execution_provider: "CPUExecutionProvider"
+    input_width: 640
+    input_height: 640
 
-    faces_topic: "/humanoid/perception/faces"
-
-    debug_image_topic: "/humanoid/perception/face_detection/image"
-
-    # ----------------------------------------------------------
-    # InsightFace
-    # ----------------------------------------------------------
-
-    model_root: ""
-
-    model_name: "buffalo_l"
-
-    det_size: 640
-
-    detection_threshold: 0.50
+    # ONNX Runtime intra-op threads; 0 = ORT default (all cores).
+    # Measured on this WSL2 host (16 cores), full pipeline:
+    #   0 -> ~110 ms, 4 -> ~157 ms, 2 -> ~204 ms per frame.
+    intra_op_num_threads: 4
 
     # ----------------------------------------------------------
-    # Runtime
+    # Filtering
     # ----------------------------------------------------------
+    confidence_threshold: 0.50
+    nms_threshold: 0.40
+    # Shorter bbox side in source pixels; conservative for initial testing.
+    minimum_face_size: 8.0
 
+    # ----------------------------------------------------------
+    # CPU load
+    # ----------------------------------------------------------
+    # Upper bound on detector rate; the newest frame is processed and
+    # older unprocessed frames are dropped. Camera rate is unaffected.
+    max_processing_rate_hz: 5.0
+
+    # Debug image is only rendered when this is true AND a subscriber exists.
     publish_debug_image: true
 
-    process_every_n_frames: 1
+    # ----------------------------------------------------------
+    # Health
+    # ----------------------------------------------------------
+    camera_timeout_sec: 3.0
+    diagnostics_period_sec: 1.0
+    status_log_period_sec: 10.0
