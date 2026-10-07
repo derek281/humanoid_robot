@@ -142,9 +142,33 @@ def test_one_bad_frame_does_not_flip_identity():
     stab = IdentityStabilizer()
     for _ in range(5):
         stab.update(known('alice'))
-    assert stab.update(unknown()).state == STABLE_KNOWN
+    assert stab.update(unknown()).state == STABLE_KNOWN        # one weak UNKNOWN
+    assert stab.update(known('alice')).person_id == 'alice'
     assert stab.update(known('bob')).person_id == 'alice'      # one weak alternative
     assert stab.current.state == STABLE_KNOWN
+
+
+def test_consecutive_contradictions_drop_held_name():
+    # Track swap: another face now occupies alice's track.
+    stab = IdentityStabilizer()
+    for _ in range(8):
+        stab.update(known('alice'))
+    assert stab.update(unknown()).person_id == 'alice'         # one: still held
+    dropped = stab.update(unknown())                           # two in a row: drop
+    assert dropped.state != STABLE_KNOWN and dropped.person_id == ''
+    assert stab.observation_count == 2
+    # The new face must earn its own identity from scratch.
+    stab.update(known('bob'))
+    assert stab.current.state != STABLE_KNOWN
+
+
+def test_contradiction_release_can_be_disabled():
+    stab = IdentityStabilizer(StabilizerConfig(max_consecutive_contradictions=0))
+    for _ in range(8):
+        stab.update(known('alice'))
+    stab.update(unknown())
+    stab.update(unknown())
+    assert stab.current.person_id == 'alice'
 
 
 def test_identity_flicker_is_suppressed():
@@ -242,3 +266,5 @@ def test_invalid_stabilizer_config_rejected():
         StabilizerConfig(history_size=3, min_known_votes=5)
     with pytest.raises(ValueError):
         StabilizerConfig(min_vote_ratio=0.0)
+    with pytest.raises(ValueError):
+        StabilizerConfig(max_consecutive_contradictions=1)     # one frame must not drop

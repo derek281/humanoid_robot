@@ -1,0 +1,103 @@
+# Bundles 3-8 - face observation layer (WSL2 test environment, CPU only).
+#
+# Observation/context only. Nothing here authorizes robot motion; the
+# trajectory interlock remains joint-limit status only.
+face_recognition_node:
+  ros__parameters:
+
+    # ----------------------------------------------------------
+    # Topics
+    # ----------------------------------------------------------
+    detections_topic: "/humanoid/perception/face_detections"
+    camera_topic: "/camera/color/image_raw"
+    observations_topic: "/humanoid/perception/face_observations"
+    readiness_topic: "/humanoid/perception/face_readiness"
+    debug_image_topic: "/humanoid/perception/face/debug_image"
+    # Debug image is drawn only when true AND someone subscribes. It shows names.
+    publish_debug_image: false
+    camera_qos_best_effort: false
+    # Camera frames kept for pairing with detections by exact header stamp.
+    image_buffer_size: 10
+
+    # Audit/source identifiers written with enrollments.
+    robot_id: "asimov"
+    camera_id: "head_color"
+
+    # ----------------------------------------------------------
+    # ArcFace (w600k_r50 via canonical production link)
+    # ----------------------------------------------------------
+    arcface_model_path: "/home/member1/robot_project/offline_packages/models/face_recognition/production/arcface.onnx"
+    # Readiness is BLOCKED unless the model file matches this SHA256.
+    expected_arcface_sha256: "4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43"
+    execution_provider: "CPUExecutionProvider"
+    intra_op_num_threads: 2
+    # Input is fixed by the model: [N, 3, 112, 112], RGB, (x - 127.5) / 127.5.
+
+    # ----------------------------------------------------------
+    # Shared multi-robot identity database
+    # ----------------------------------------------------------
+    database_path: "/home/member1/robot_project/shared/face_recognition/database/face_identity.db"
+    # false: a missing database is reported as BLOCKED, never silently re-created.
+    create_database_if_missing: false
+    revision_poll_interval_sec: 1.0
+    database_check_interval_sec: 2.0
+    database_integrity_interval_sec: 600.0
+
+    # ----------------------------------------------------------
+    # Recognition policy - PROVISIONAL, UNCALIBRATED (no FAR/FRR study yet)
+    # ----------------------------------------------------------
+    # Raised from 0.50: different people on the test image set reached
+    # 0.53-0.64 similarity. Fail-closed preference: false UNKNOWN is safer
+    # than a false name. Still a guess until FAR/FRR calibration.
+    recognition_threshold: 0.65
+    margin_threshold: 0.08
+    thresholds_calibrated: false
+    person_score_policy: "max"            # max | mean_top2
+    duplicate_conflict_threshold: 0.50    # enrollment duplicate-identity check
+    recognition_min_face_size_px: 32.0
+    enrollment_min_face_size_px: 48.0
+    enrollment_min_quality_score: 0.55
+
+    # ----------------------------------------------------------
+    # CPU load
+    # ----------------------------------------------------------
+    # Stable tracks are re-checked at most this often; unstable tracks on
+    # every detector frame. Detector rate itself is set in face_detector.yaml.
+    stable_recognition_interval_sec: 1.0
+    unstable_recognition_interval_sec: 0.0
+    max_recognitions_per_frame: 4
+    enrollment_sample_max_age_sec: 2.0
+
+    # ----------------------------------------------------------
+    # Tracking
+    # ----------------------------------------------------------
+    tracker_iou_threshold: 0.30
+    tracker_max_center_distance: 0.60
+    tracker_max_size_ratio: 2.5
+    tracker_max_missed_frames: 5
+    tracker_min_hits_to_activate: 2
+
+    # ----------------------------------------------------------
+    # Temporal identity stabilization
+    # ----------------------------------------------------------
+    stabilizer_history_size: 10
+    stabilizer_min_observations: 3
+    stabilizer_min_known_votes: 3
+    stabilizer_min_vote_ratio: 0.70
+    stabilizer_min_mean_similarity: 0.50
+    stabilizer_min_unknown_votes: 3
+    stabilizer_release_vote_ratio: 0.40
+    stabilizer_conflict_min_votes: 2
+    # Drop a held name after this many consecutive contradicting checks
+    # (track swap protection). 0 = off; never 1 (one bad frame must not flip).
+    stabilizer_max_consecutive_contradictions: 2
+
+    # ----------------------------------------------------------
+    # Integrity / readiness (fail-closed)
+    # ----------------------------------------------------------
+    duplicate_max_iou: 0.30
+    input_timeout_sec: 3.0
+    reset_identities_when_blocked: true
+    allow_identity_when_degraded: false
+    readiness_period_sec: 1.0
+    model_check_interval_sec: 10.0
