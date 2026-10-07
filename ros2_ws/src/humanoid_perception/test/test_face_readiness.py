@@ -1,6 +1,5 @@
 """Bundle 7 tests: identity integrity + readiness gate (+ pipeline gating)."""
 
-from pathlib import Path
 import shutil
 import sqlite3
 
@@ -333,7 +332,8 @@ def test_explicit_enrollment_selection_errors(system):
     run(system, [('A', 100, 100), ('B', 600, 100)])
     assert system['pipeline'].enroll(person).code == MULTIPLE_FACES
     track_id = system['pipeline'].visible_track_ids()[0]
-    assert system['pipeline'].enroll(person, track_id=track_id).code == ENROLLED
+    outcome = system['pipeline'].enroll(person, track_id=track_id)
+    assert outcome.code == ENROLLED and outcome.track_id == track_id
 
 
 def test_stable_tracks_are_not_re_recognized_every_frame(system):
@@ -343,3 +343,24 @@ def test_stable_tracks_are_not_re_recognized_every_frame(system):
     run(system, [('B', 100, 100)], frames=3)                   # becomes STABLE_UNKNOWN
     counts = [run(system, [('B', 100, 100)]).timing.recognitions for _ in range(10)]
     assert sum(counts) == 2                                    # 0.2 s frames, 1 s interval
+
+
+def test_in_place_face_swap_drops_name_quickly(system):
+    """Another person appears where a named person was (same track_id)."""
+    pipeline = system['pipeline']
+    pipeline.config = PipelineConfig(**{**pipeline.config.__dict__,
+                                        'stable_recognition_interval_sec': 1.0})
+    person = enroll_a(system)
+    named = run(system, [('A', 100, 100)], frames=4).observations[0]
+    assert named.person_id == person
+    track_id = named.track_id
+    names = []
+    for _ in range(10):                                        # 0.2 s per frame
+        obs = run(system, [('B', 100, 100)]).observations[0]
+        assert obs.track_id == track_id                        # tracker kept the track
+        names.append(obs.person_id)
+    # Held at most until the next slow re-check (<= 1 s), then dropped within
+    # two fast re-checks, and never again.
+    first_clear = names.index('')
+    assert first_clear <= 7
+    assert all(n == '' for n in names[first_clear:])

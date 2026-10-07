@@ -24,6 +24,7 @@ setup(
                 "launch/object_detection.launch.py",
                 "launch/fake_camera_object_detection.launch.py",
                 "launch/face_detector.launch.py",
+                "launch/face_perception.launch.py",
             ],
         ),
         (
@@ -33,6 +34,7 @@ setup(
                 "config/fake_camera.yaml",
                 "config/object_detection.yaml",
                 "config/face_detector.yaml",
+                "config/face_recognition.yaml",
             ],
         ),
     ],
@@ -55,6 +57,7 @@ setup(
             "perception_runtime_manager_node = humanoid_perception.perception_runtime_manager_node:main",
             'save_segmentation_image_once = humanoid_perception.save_segmentation_image_once:main',
             'face_detector_node = humanoid_perception.face_detector_node:main',
+            'face_recognition_node = humanoid_perception.face_recognition_node:main',
 
         ],
     },

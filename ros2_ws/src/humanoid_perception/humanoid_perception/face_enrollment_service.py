@@ -57,6 +57,7 @@ class EnrollmentOutcome:
     conflict_similarity: float = 0.0
     quality_score: float = 0.0
     database_revision: int = -1
+    track_id: int = 0                 # set by the caller that selected the face
 
     @property
     def success(self) -> bool:

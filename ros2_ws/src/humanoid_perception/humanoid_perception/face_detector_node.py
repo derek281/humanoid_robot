@@ -14,6 +14,7 @@ database access, and nothing here may authorize robot motion.
 
 from __future__ import annotations
 
+import signal
 import threading
 import time
 from typing import Optional
@@ -327,10 +328,14 @@ def main(args=None) -> None:
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
-        executor.shutdown()
+        # Ctrl+C and `ros2 launch` both deliver SIGINT; a second one must not
+        # interrupt cleanup half way.
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        # Bounded: after SIGINT invalidates the context an in-flight callback
+        # may never report completion, and an unbounded wait hangs shutdown.
+        executor.shutdown(timeout_sec=2.0)
         node.destroy_node()
-        if rclpy.ok():
-            rclpy.shutdown()
+        rclpy.try_shutdown()
 
 
 if __name__ == '__main__':

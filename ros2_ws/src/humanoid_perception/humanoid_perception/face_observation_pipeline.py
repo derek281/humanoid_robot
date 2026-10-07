@@ -49,7 +49,8 @@ from humanoid_perception.face_quality import (
 from humanoid_perception.face_readiness import (
     BLOCKED, DatabaseHealthMonitor, evaluate_readiness, ModelIntegrityMonitor,
     ReadinessInputs, ReadinessStatus)
-from humanoid_perception.face_recognition_policy import RecognitionDecision, RecognitionPolicy
+from humanoid_perception.face_recognition_policy import (
+    KNOWN, RecognitionDecision, RecognitionPolicy)
 from humanoid_perception.face_tracker import FaceTrack, FaceTracker, TrackedDetection, \
     TrackerConfig
 from humanoid_perception.identity_stabilizer import (
@@ -239,9 +240,18 @@ class FaceObservationPipeline:
         last = track.data.get('last_recognition')
         if last is None:
             return True
-        state = self._stabilizer(track).current.state
+        stabilizer = self._stabilizer(track)
+        state = stabilizer.current.state
+        decision = track.data.get('decision')
+        # Re-verify immediately when the latest check disagreed with (or could
+        # not confirm) the stable identity, instead of waiting the slow interval.
+        doubt_known = state == STABLE_KNOWN and (
+            decision is None or stabilizer.contradicts_stable(decision))
+        doubt_unknown = (state == STABLE_UNKNOWN and decision is not None
+                         and decision.state == KNOWN)
+        in_doubt = doubt_known or doubt_unknown
         interval = (self.config.stable_recognition_interval_sec
-                    if state in (STABLE_KNOWN, STABLE_UNKNOWN)
+                    if state in (STABLE_KNOWN, STABLE_UNKNOWN) and not in_doubt
                     else self.config.unstable_recognition_interval_sec)
         return now - last >= interval
 
@@ -412,7 +422,7 @@ class FaceObservationPipeline:
                 requested_by=requested_by, override_conflict=override_conflict)
             if outcome.success and self.matcher is not None:
                 self.matcher.refresh(force=True)
-            return outcome
+            return replace(outcome, track_id=track.track_id)
 
     def visible_track_ids(self) -> List[int]:
         with self._lock:

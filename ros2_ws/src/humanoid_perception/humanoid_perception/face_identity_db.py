@@ -227,13 +227,20 @@ class FaceIdentityDB:
     """Thread-safe handle on the shared SQLite identity database."""
 
     def __init__(self, path: str = DEFAULT_DATABASE_PATH, create: bool = True,
-                 busy_timeout_ms: int = 5000) -> None:
+                 busy_timeout_ms: int = 5000, open_now: bool = True) -> None:
+        """Open (or, with ``create``, initialize) the database.
+
+        ``open_now=False`` defers opening to the first ``reopen()``, so a
+        long-running node can start, report the database as unavailable and
+        retry instead of failing at construction.
+        """
         self.path = str(Path(path).expanduser())
         self.create = create
         self.busy_timeout_ms = int(busy_timeout_ms)
         self._lock = threading.RLock()
         self._conn: Optional[sqlite3.Connection] = None
-        self.open()
+        if open_now:
+            self.open()
 
     # ------------------------------------------------------------------
     # Connection management

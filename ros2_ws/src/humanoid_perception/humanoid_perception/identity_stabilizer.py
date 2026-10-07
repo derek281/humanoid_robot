@@ -16,8 +16,11 @@ consistent:
 
 Hysteresis: once STABLE_KNOWN, a track keeps its identity while that
 person's vote ratio stays >= release_vote_ratio, so one weak UNKNOWN frame
-cannot overwrite it. Decisions that are not evidence about the face
-(database unavailable, model mismatch, invalid embedding) are ignored.
+cannot overwrite it. But max_consecutive_contradictions (default 2)
+consecutive contradicting observations drop the name immediately, so a track
+swap (another person in the same place) cannot keep the old name.
+Decisions that are not evidence about the face (database unavailable, model
+mismatch, invalid embedding) are ignored.
 """
 
 from __future__ import annotations
@@ -46,6 +49,11 @@ class StabilizerConfig:
     min_unknown_votes: int = 3
     release_vote_ratio: float = 0.40
     conflict_min_votes: int = 2
+    # A STABLE_KNOWN identity held only by hysteresis is dropped after this
+    # many CONSECUTIVE contradicting observations (track swap / person
+    # stepped into another's place). 0 disables. Must be >= 2 so one bad
+    # frame never flips or drops an identity.
+    max_consecutive_contradictions: int = 2
 
     def __post_init__(self):
         if self.history_size < 1 or self.min_observations < 1:
@@ -56,6 +64,8 @@ class StabilizerConfig:
             raise ValueError('vote ratios must be in (0, 1]')
         if self.conflict_min_votes < 1:
             raise ValueError('conflict_min_votes must be >= 1')
+        if self.max_consecutive_contradictions == 1 or self.max_consecutive_contradictions < 0:
+            raise ValueError('max_consecutive_contradictions must be 0 (off) or >= 2')
 
 
 @dataclass(frozen=True)
@@ -111,7 +121,25 @@ class IdentityStabilizer:
                 known=known, person_id=decision.person_id if known else '',
                 similarity=float(decision.best_score) if known else 0.0))
             self._current = self._evaluate()
+            self._release_if_contradicted()
         return self._current
+
+    def contradicts_stable(self, decision: RecognitionDecision) -> bool:
+        """True if ``decision`` disagrees with the current STABLE_KNOWN identity."""
+        return (self._current.state == STABLE_KNOWN
+                and (decision.state != KNOWN or decision.person_id != self._current.person_id))
+
+    def _release_if_contradicted(self) -> None:
+        limit = self.config.max_consecutive_contradictions
+        if not limit or self._current.state != STABLE_KNOWN or len(self._history) < limit:
+            return
+        person_id = self._current.person_id
+        recent = list(self._history)[-limit:]
+        if all(not o.known or o.person_id != person_id for o in recent):
+            # Keep only the contradicting evidence; the name must be re-earned.
+            self._history = deque(recent, maxlen=self.config.history_size)
+            self._current = StableIdentity(UNRESOLVED)
+            self._current = self._evaluate()
 
     def _evaluate(self) -> StableIdentity:
         cfg = self.config

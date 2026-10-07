@@ -32,7 +32,9 @@ from humanoid_perception.face_matcher import (
 )
 
 
-PROVISIONAL_RECOGNITION_THRESHOLD = 0.50   # UNCALIBRATED
+# UNCALIBRATED. Raised from 0.50 after live validation: on the WSL test image
+# set, different people reached 0.53-0.64 cosine similarity with w600k_r50.
+PROVISIONAL_RECOGNITION_THRESHOLD = 0.65
 PROVISIONAL_MARGIN_THRESHOLD = 0.08        # UNCALIBRATED
 
 KNOWN = 'KNOWN'
