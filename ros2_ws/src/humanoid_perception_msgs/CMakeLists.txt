@@ -9,6 +9,11 @@ find_package(std_msgs REQUIRED)
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/FaceDetection.msg"
   "msg/FaceDetectionArray.msg"
+  "srv/CreateFacePerson.srv"
+  "srv/EnrollFace.srv"
+  "srv/SetFacePersonEnabled.srv"
+  "srv/RevokeFaceEmbedding.srv"
+  "srv/GetFaceDatabaseInfo.srv"
   DEPENDENCIES
     std_msgs
 )

@@ -1,0 +1,9 @@
+# Enable or disable an identity. Disabled identities are never recognized.
+string person_id
+bool enabled
+string reason
+string requested_by
+---
+bool success
+int64 database_revision
+string message
