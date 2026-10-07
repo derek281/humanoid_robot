@@ -1,0 +1,23 @@
+# Explicitly enroll ONE face sample of an existing person from the current
+# camera view. Faces are never enrolled automatically.
+#
+# track_id = 0 selects the only visible face; the request fails when zero or
+# several faces are visible. Call repeatedly (3-10 times, varying pose and
+# lighting slightly) to enroll several samples.
+string person_id
+uint32 track_id
+# Set true only after reviewing a DUPLICATE_CONFLICT result.
+bool override_conflict
+string requested_by
+---
+bool success
+# ENROLLED, PERSON_NOT_FOUND, PERSON_DISABLED, NO_FACE, MULTIPLE_FACES,
+# TRACK_NOT_FOUND, SAMPLE_TOO_OLD, LOW_QUALITY, INVALID_EMBEDDING,
+# MODEL_MISMATCH, DUPLICATE_CONFLICT, DATABASE_ERROR
+string result_code
+string embedding_id
+string conflicting_person_id
+float32 conflict_similarity
+float32 quality_score
+int64 database_revision
+string message
