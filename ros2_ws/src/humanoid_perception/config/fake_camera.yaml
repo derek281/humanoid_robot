@@ -7,6 +7,6 @@ fake_camera_node:
 
     publish_rate_hz: 10.0
 
-    output_topic: "/camera/color/image_raw"
+    output_topic: "/camera/waist/color/image_raw"
 
     frame_id: "camera_color_optical_frame"
