@@ -215,6 +215,12 @@ stop_group \
     "microphone_system.launch.py"
 
 stop_group \
+    "Perception Runtime Manager" \
+    "$RUNTIME/perception_runtime_manager.pgid" \
+    "perception_runtime_manager_node"
+
+
+stop_group \
     "Perception Fusion" \
     "$RUNTIME/perception_fusion_node.pgid" \
     "perception_fusion_node"
