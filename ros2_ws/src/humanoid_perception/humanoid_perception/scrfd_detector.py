@@ -29,6 +29,9 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import cv2
 import numpy as np
 
+from humanoid_perception.onnx_session import create_session
+from humanoid_perception.onnx_session import ModelLoadError as _BaseModelLoadError
+
 
 FEATURE_STRIDES: Tuple[int, ...] = (8, 16, 32)
 NUM_ANCHORS = 2
@@ -66,7 +69,7 @@ class InvalidImageError(SCRFDError, ValueError):
     """Input image is missing, empty or not an HxWx3 uint8 BGR array."""
 
 
-class ModelLoadError(SCRFDError):
+class ModelLoadError(SCRFDError, _BaseModelLoadError):
     """The ONNX model or execution provider could not be loaded/validated."""
 
 
@@ -501,28 +504,9 @@ class SCRFDDetector:
     @staticmethod
     def _create_session(model_path: str, provider: str, intra_op_num_threads: int):
         try:
-            import onnxruntime as ort
-        except ImportError as exc:
-            raise ModelLoadError(f'onnxruntime is not importable: {exc}') from exc
-
-        if not Path(model_path).is_file():
-            raise ModelLoadError(f'model file not found: {model_path}')
-        available = ort.get_available_providers()
-        if provider not in available:
-            raise ModelLoadError(
-                f'execution provider {provider} not available (available: {available})')
-
-        options = ort.SessionOptions()
-        # Dynamic-shape outputs trigger benign VerifyOutputSizes warnings for
-        # non-640 inputs; keep only errors in the log.
-        options.log_severity_level = 3
-        if intra_op_num_threads > 0:
-            options.intra_op_num_threads = intra_op_num_threads
-            options.inter_op_num_threads = 1
-        try:
-            return ort.InferenceSession(model_path, sess_options=options, providers=[provider])
-        except Exception as exc:
-            raise ModelLoadError(f'failed to load {model_path}: {exc}') from exc
+            return create_session(model_path, provider, intra_op_num_threads)
+        except _BaseModelLoadError as exc:
+            raise ModelLoadError(str(exc)) from exc
 
     @staticmethod
     def _validate_model_io(session) -> Tuple[str, List[str]]:
