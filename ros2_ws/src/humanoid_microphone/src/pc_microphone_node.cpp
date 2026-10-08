@@ -1,4 +1,4 @@
-// PC microphone node (WinDevPC / WSLg).
+cleae// PC microphone node (WinDevPC / WSLg).
 //
 // Captures the Windows PC microphone that WSLg exposes through PulseAudio
 // (source "RDPSource") with a dedicated, PID-owned `parec` child process and
