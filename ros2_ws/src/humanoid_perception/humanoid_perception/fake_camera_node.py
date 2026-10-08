@@ -49,7 +49,7 @@ class FakeCameraNode(Node):
 
         self.declare_parameter(
             "publish_rate_hz",
-            20.0,
+            2.0,
         )
 
         self.declare_parameter(
