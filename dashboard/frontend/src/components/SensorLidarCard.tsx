@@ -10,18 +10,8 @@ import {
   type LidarScan,
   type LidarStatus,
 } from "../lidarApi";
+import { API_BASE } from "../apiBase";
 
-const API_BASE =
-  (
-    import.meta.env.VITE_API_BASE
-    ??
-    import.meta.env.VITE_API_BASE_URL
-    ??
-    "http://127.0.0.1:8000"
-  ).replace(
-    /\/$/,
-    "",
-  );
 
 const DISPLAY_RANGES_M = [40, 20, 10, 5] as const;
 const VIEW_SIZE = 560;

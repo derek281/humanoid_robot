@@ -1,3 +1,4 @@
+import { API_BASE } from './apiBase';
 export {};
 
 /*
@@ -31,8 +32,6 @@ type LiveMotorResponse = {
   observer_error?: string | null;
 };
 
-const API_BASE =
-  `${window.location.protocol}//${window.location.hostname}:8000`;
 
 const STYLE_ID =
   'calibration-direction-live-style-v1';
