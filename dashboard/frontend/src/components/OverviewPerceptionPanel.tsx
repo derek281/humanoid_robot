@@ -8,10 +8,8 @@ import { getRealSenseRgbFrameUrl } from "../realsenseRgbApi";
 import { PerceptionResultBanner } from "./PerceptionResultBanner";
 import { buildObjectDetectionSentence } from "../perceptionResultText";
 import { UnifiedPerceptionPanel } from "./UnifiedPerceptionPanel";
+import { API_BASE } from "../apiBase";
 
-const API_BASE =
-  import.meta.env.VITE_API_BASE ??
-  "http://localhost:8000";
 
 
 interface Detection {

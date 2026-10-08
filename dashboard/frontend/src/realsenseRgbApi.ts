@@ -1,6 +1,4 @@
-const API_BASE =
-  import.meta.env.VITE_API_BASE ??
-  "http://127.0.0.1:8000";
+import { API_BASE } from "./apiBase";
 
 
 export interface RealSenseRgbStatus {
@@ -11,6 +9,7 @@ export interface RealSenseRgbStatus {
   width?: number;
   height?: number;
   encoding?: string;
+  source_topic?: string;
 
   simulation_only: boolean;
   physical_camera: boolean;
