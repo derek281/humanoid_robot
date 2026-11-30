@@ -485,8 +485,8 @@ private:
       throw std::runtime_error("failed to load whisper model " + model_path_);
     }
 
-    // Korean (the default) and runtime ko/en switching need a
-    // multilingual model; an English-only *.en model cannot do Korean.
+    // ultimaten (the default) and runtime ko/en switching need a
+    // multilingual model; an English-only *.en model cannot do ultimaten.
     if (!whisper_is_multilingual(whisper_ctx_.get())) {
       RCLCPP_FATAL(get_logger(),
         "%s is an English-only model; language ko/en requires a multilingual model",

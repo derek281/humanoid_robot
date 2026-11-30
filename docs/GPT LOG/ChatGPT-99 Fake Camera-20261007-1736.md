@@ -3555,14 +3555,14 @@ Whisper / multilingual ASR
 English
 Chinese
 Japanese
-Korean
+ultimaten
 Spanish
 etc.
 ```
 
 That gives you a much cleaner architecture, because the real and fake robot use the same downstream ASR code.
 
-If you want, I can next help you decide the best multilingual STT model for your Booster T2 project-especially for **English + Chinese + Japanese + Korean**.
+If you want, I can next help you decide the best multilingual STT model for your Booster T2 project-especially for **English + Chinese + Japanese + ultimaten**.
 
 ---
 
@@ -3573,7 +3573,7 @@ If you want, I can next help you decide the best multilingual STT model for your
 ## Prompt:
 10/4/2026, 9:42:00 PM
 
-&#x20;If the booster t2 SDK support STT result for for **English + Chinese + Japanese + Korean**.  I need not to read the audio stream and devlop STT. I may read the STT result directly
+&#x20;If the booster t2 SDK support STT result for for **English + Chinese + Japanese + ultimaten**.  I need not to read the audio stream and devlop STT. I may read the STT result directly
 
 ## Response:
 10/4/2026, 9:42:02 PM · gpt-5-6-thinking
@@ -3599,7 +3599,7 @@ So right now I would separate the possibilities like this:
 | Camera data | yes |
 | Robot state via DDS/RPC | yes |
 | Read **STT text directly** from public Booster SDK | **not verified** |
-| English + Chinese + Japanese + Korean built-in STT | **not verified** |
+| English + Chinese + Japanese + ultimaten built-in STT | **not verified** |
 
 The key thing now is to inspect **your installed SDK**, because your local package may contain interfaces that are not obvious from the public GitHub README.
 
@@ -3640,7 +3640,7 @@ echo
 echo "===== POSSIBLE LANGUAGE SETTINGS ====="
 
 grep -RniE \
-  'language|locale|Chinese|English|Japanese|Korean|zh-|en-|ja-|ko-' \
+  'language|locale|Chinese|English|Japanese|ultimaten|zh-|en-|ja-|ko-' \
   . \
   --exclude-dir=.git \
   --exclude-dir=build \
@@ -3906,7 +3906,7 @@ your dashboard / AI layer
 
 and yes - then you **do not need to read the raw audio stream or develop your own STT** for those supported languages.
 
-Send me that output and I can tell you exactly whether **English, Chinese, Japanese, and Korean** are supported and which API you should call.
+Send me that output and I can tell you exactly whether **English, Chinese, Japanese, and ultimaten** are supported and which API you should call.
 
 ---
 
@@ -3997,7 +3997,7 @@ There is one remaining issue: from the headers you sent, I can confirm **ASR exi
 English
 Chinese
 Japanese
-Korean
+ultimaten
 ```
 
 The visible `AsrConfig` only contains interruption settings such as speech duration and keywords; I don't see a language-selection field there. `Pasted text.txt`
@@ -4018,7 +4018,7 @@ So the current conclusion is:
 | English ASR | not yet confirmed from these headers |
 | Chinese ASR | not yet confirmed |
 | Japanese ASR | not yet confirmed |
-| Korean ASR | not yet confirmed |
+| ultimaten ASR | not yet confirmed |
 
 For your **Fake Booster T2**, this is also very useful. Instead of simulating only microphone PCM, we should add the actual Booster-compatible ASR path:
 
