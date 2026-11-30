@@ -1,0 +1,103 @@
+LAYER 06-10 — SECTION 05-04B
+OCR TEST RESULT FOR 1.jpg
+======================================================================
+
+timestamp: 2026-10-04_010425
+input_topic: /camera/color/image_raw
+received_image: /tmp/ocr_test_1_received.jpg
+width: 683
+height: 824
+encoding: bgr8
+frame_id: camera_color_optical_frame.
+detection_model: PP-OCRv5_mobile_det
+recognition_model: korean_PP-OCRv5_mobile_rec
+recognized_line_count: 76
+ocr_elapsed_sec: 13.926
+average_confidence: 0.9049
+minimum_confidence: 0.4116
+maximum_confidence: 0.9989
+
+======================================================================
+RECOGNIZED LINES
+======================================================================
+001: What can you do? (confidence=0.9816)
+002: CAN YOU UNDERSTAND THIS TEXT? (confidence=0.9673)
+003: Jam today, tomorrow, yesterday (confidence=0.9918)
+004: CAN YOU (confidence=0.9836)
+005: a (confidence=0.4116)
+006: 1.18 (confidence=0.8448)
+007: raig Flatman is everynutitionist's nightrare - (confidence=0.9544)
+008: a,b, or (confidence=0.8630)
+009: a fifteer-year-old who never eats anything except (confidence=0.9417)
+010: I How1 (confidence=0.8899)
+011: bread and jam but, unbelievably, is perfecty healthy! (confidence=0.9580)
+012: a twc (confidence=0.7701)
+013: Although his diet contains hardly any protein and is 60 (confidence=0.9658)
+014: b thn (confidence=0.8048)
+015: percent sugar, he is I.84 meters tal, weighs 69 kilos, (confidence=0.9388)
+016: c fou (confidence=0.8877)
+017: and his parents say he has never been seriously il (confidence=0.9338)
+018: 2 Why (confidence=0.8377)
+019: apart from typical childhood ilnesses. (confidence=0.9566)
+020: Craig, or 'Jam Boy," as his friends have nickramed (confidence=0.9427)
+021: a Bec (confidence=0.8851)
+022: him, rejects any form of meat, fish, fresh fruit, or (confidence=0.9461)
+023: b Bec (confidence=0.7621)
+024: vegetables. The only time he doesn't eat bread (confidence=0.9469)
+025: c Bec (confidence=0.8396)
+026: and jam is for breakfast, when he has chocolate (confidence=0.9538)
+027: 3 What (confidence=0.9121)
+028: cereal, and for snaoks, when he occasionally has (confidence=0.9550)
+029: a He (confidence=0.9812)
+030: a slice of chocolate cake He also drinks two (confidence=0.9563)
+031: b He (confidence=0.8837)
+032: pints of low-fat milk a day. (confidence=0.9737)
+033: c He (confidence=0.8231)
+034: Craig's strange diet started when he was (confidence=0.9473)
+035: 4 Who's (confidence=0.9010)
+036: four years old As a baby he had refused to eat (confidence=0.9694)
+037: a Thn (confidence=0.5863)
+038: solid food, and rejected everything untl his (confidence=0.9451)
+039: father gave him a sugar sandwich when he was (confidence=0.9670)
+040: b Th (confidence=0.8753)
+041: nine months old. He also ate chtocolate spread (confidence=0.9698)
+042: c Th (confidence=0.7169)
+043: sandwiches, and this, with milk, was his diet until he (confidence=0.9758)
+044: 5 What (confidence=0.9631)
+045: Jadddsmau D uoy paidopy (confidence=0.7072)
+046: was four, when he asked to try jam and started an (confidence=0.9705)
+047: grand (confidence=0.9853)
+048: eleven-year obsession (confidence=0.9731)
+049: 3 Mc (confidence=0.6043)
+050: Craig sometimescraves some variety, but every (confidence=0.9743)
+051: b Cle (confidence=0.5930)
+052: timne he ties sormething else he feels sick. Doctors (confidence=0.9271)
+053: believe that his condition may have been caused by (confidence=0.9737)
+054: Th (confidence=0.9278)
+055: choking on splid food when he was a baby. "They tell (confidence=0.9174)
+056: b (confidence=0.9643)
+057: 1.19 (confidence=0.9915)
+058: me lgrow out ofit." says Craig, "but I don't know if yI) (confidence=0.8588)
+059: reserve (confidence=0.9989)
+060: ever change" Although Craig's parents eat a normal diet (confidence=0.9511)
+061: inform; (confidence=0.9574)
+062: their farmily meals are made more difficult by the fact (confidence=0.9485)
+063: that Craig's sister Amy, 13, is a vegetarian. And evey (confidence=0.9645)
+064: Har (confidence=0.9874)
+065: time they go out for a meal together, they have to call (confidence=0.9643)
+066: Tennis c (confidence=0.8547)
+067: in advance~ to find out if they can bring jarm (confidence=0.9496)
+068: sandwiches for Craig! (confidence=0.9894)
+069: Name: MA (confidence=0.8676)
+070: a Read the articdle and mark the sentences T (true), F (false) (confidence=0.9541)
+071: Members (confidence=0.9601)
+072: or DS (doesn't say). (confidence=0.9906)
+073: Day:3_ (confidence=0.7942)
+074: Time: 4_ (confidence=0.8709)
+075: 1 Craig doesn't eat any protein. (confidence=0.9445)
+076: Court nur (confidence=0.9960)
+
+======================================================================
+RECOGNIZED TEXT
+======================================================================
+What can you do? CAN YOU UNDERSTAND THIS TEXT? Jam today, tomorrow, yesterday CAN YOU a 1.18 raig Flatman is everynutitionist's nightrare - a,b, or a fifteer-year-old who never eats anything except I How1 bread and jam but, unbelievably, is perfecty healthy! a twc Although his diet contains hardly any protein and is 60 b thn percent sugar, he is I.84 meters tal, weighs 69 kilos, c fou and his parents say he has never been seriously il 2 Why apart from typical childhood ilnesses. Craig, or 'Jam Boy," as his friends have nickramed a Bec him, rejects any form of meat, fish, fresh fruit, or b Bec vegetables. The only time he doesn't eat bread c Bec and jam is for breakfast, when he has chocolate 3 What cereal, and for snaoks, when he occasionally has a He a slice of chocolate cake He also drinks two b He pints of low-fat milk a day. c He Craig's strange diet started when he was 4 Who's four years old As a baby he had refused to eat a Thn solid food, and rejected everything untl his father gave him a sugar sandwich when he was b Th nine months old. He also ate chtocolate spread c Th sandwiches, and this, with milk, was his diet until he 5 What Jadddsmau D uoy paidopy was four, when he asked to try jam and started an grand eleven-year obsession 3 Mc Craig sometimescraves some variety, but every b Cle timne he ties sormething else he feels sick. Doctors believe that his condition may have been caused by Th choking on splid food when he was a baby. "They tell b 1.19 me lgrow out ofit." says Craig, "but I don't know if yI) reserve ever change" Although Craig's parents eat a normal diet inform; their farmily meals are made more difficult by the fact that Craig's sister Amy, 13, is a vegetarian. And evey Har time they go out for a meal together, they have to call Tennis c in advance~ to find out if they can bring jarm sandwiches for Craig! Name: MA a Read the articdle and mark the sentences T (true), F (false) Members or DS (doesn't say). Day:3_ Time: 4_ 1 Craig doesn't eat any protein. Court nur
