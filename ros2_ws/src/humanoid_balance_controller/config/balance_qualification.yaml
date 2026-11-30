@@ -1,0 +1,25 @@
+balance_controller:
+
+  mode: standing_only
+
+
+  dcm_feedback_gain:
+
+    x: 1.0
+
+    y: 1.0
+
+
+  com:
+
+    nominal_height: 0.85
+
+
+  safety:
+
+    max_position_offset: 0.05
+
+
+  joints:
+
+    command_count: 23

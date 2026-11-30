@@ -1,0 +1,134 @@
+standing_position_balance_node:
+  ros__parameters:
+
+    use_sim_time: false
+
+    update_rate_hz: 100.0
+
+    joint_state_topic: "/joint_states"
+    imu_topic: "/pelvis_imu_broadcaster/imu"
+
+    contact_topic: "/humanoid/state/contact"
+
+    candidate_topic: "/humanoid/control/standing_position_reference_candidate"
+    status_topic: "/humanoid/control/standing_position_balance_status"
+
+    control_mode: "HOLD"
+
+    enable_balance: false
+
+    initial_state: "INIT"
+
+    allow_active_state: true
+
+    automatic_fault_recovery: true
+
+    fault_recovery_require_valid_inputs: true
+
+    active_require_double_support: true
+
+    roll_error_deadband_rad: 0.001
+    roll_error_limit_rad: 0.25
+
+    pitch_error_deadband_rad: 0.001
+    pitch_error_limit_rad: 0.25
+
+    roll_kp: 0.20
+    roll_kd: 0.02
+    roll_control_output_limit_rad: 0.05
+
+    pitch_kp: 0.20
+    pitch_kd: 0.02
+    pitch_control_output_limit_rad: 0.05
+
+    combined_control_limit_rad: 0.06
+
+    ankle_roll_strategy_enabled: true
+    ankle_roll_gain: 0.50
+    ankle_roll_correction_limit_rad: 0.03
+
+    ankle_pitch_strategy_enabled: true
+    ankle_pitch_gain: 0.50
+    ankle_pitch_correction_limit_rad: 0.03
+
+    hip_roll_strategy_enabled: true
+    hip_roll_gain: 0.25
+    hip_roll_correction_limit_rad: 0.02
+
+    hip_pitch_strategy_enabled: true
+    hip_pitch_gain: 0.25
+    hip_pitch_correction_limit_rad: 0.02
+
+    knee_compensation_enabled: true
+    knee_pitch_gain: -0.125
+    knee_correction_limit_rad: 0.015
+
+    final_balance_correction_limit_rad: 0.03
+    require_finite_candidate_positions: true
+
+
+
+
+
+
+
+
+
+
+
+
+
+    require_joint_state: true
+    require_imu: true
+    require_contact: true
+
+    joint_state_timeout_sec: 1.00
+    imu_timeout_sec: 1.00
+    contact_timeout_sec: 1.00
+    minimum_contact_confidence: 0.50
+
+    initialize_from_measured_position: true
+
+    initialize_orientation_reference_from_measured: true
+
+    initialization_require_double_support: true
+    initialization_require_stationary: true
+
+    initialization_minimum_contact_confidence: 0.50
+
+
+    command_joints:
+      - left_hip_yaw_joint
+      - left_hip_roll_joint
+      - left_hip_pitch_joint
+      - left_knee_joint
+      - left_ankle_pitch_joint
+      - left_ankle_roll_joint
+
+      - right_hip_yaw_joint
+      - right_hip_roll_joint
+      - right_hip_pitch_joint
+      - right_knee_joint
+      - right_ankle_pitch_joint
+      - right_ankle_roll_joint
+
+      - left_shoulder_pitch_joint
+      - left_shoulder_roll_joint
+      - left_shoulder_yaw_joint
+      - left_elbow_joint
+
+      - right_shoulder_pitch_joint
+      - right_shoulder_roll_joint
+      - right_shoulder_yaw_joint
+      - right_elbow_joint
+
+      - neck_yaw_joint
+      - neck_pitch_joint
+      - waist_yaw_joint
+
+    publish_candidate_in_hold: true
+
+    candidate_time_from_start_sec: 0.05
+
+    max_abs_correction_rad: 0.0
+

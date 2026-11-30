@@ -1,0 +1,2821 @@
+#!/usr/bin/env python3
+
+import json
+import math
+from typing import Dict, List, Optional
+
+import rclpy
+from rclpy.node import Node
+
+from sensor_msgs.msg import JointState, Imu
+from std_msgs.msg import String
+from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
+from humanoid_control_msgs.msg import ContactState
+
+
+BALANCE_STATE_INIT = 'INIT'
+BALANCE_STATE_HOLD = 'HOLD'
+BALANCE_STATE_ACTIVE = 'ACTIVE'
+BALANCE_STATE_FAULT = 'FAULT'
+
+
+COMMAND_JOINTS = [
+    'left_hip_yaw_joint',
+    'left_hip_roll_joint',
+    'left_hip_pitch_joint',
+    'left_knee_joint',
+    'left_ankle_pitch_joint',
+    'left_ankle_roll_joint',
+
+    'right_hip_yaw_joint',
+    'right_hip_roll_joint',
+    'right_hip_pitch_joint',
+    'right_knee_joint',
+    'right_ankle_pitch_joint',
+    'right_ankle_roll_joint',
+
+    'left_shoulder_pitch_joint',
+    'left_shoulder_roll_joint',
+    'left_shoulder_yaw_joint',
+    'left_elbow_joint',
+
+    'right_shoulder_pitch_joint',
+    'right_shoulder_roll_joint',
+    'right_shoulder_yaw_joint',
+    'right_elbow_joint',
+
+    'neck_yaw_joint',
+    'neck_pitch_joint',
+    'waist_yaw_joint',
+]
+
+
+def quaternion_to_roll_pitch(x: float, y: float, z: float, w: float):
+    sinr_cosp = 2.0 * (w * x + y * z)
+    cosr_cosp = 1.0 - 2.0 * (x * x + y * y)
+    roll = math.atan2(sinr_cosp, cosr_cosp)
+
+    sinp = 2.0 * (w * y - z * x)
+
+    if abs(sinp) >= 1.0:
+        pitch = math.copysign(math.pi / 2.0, sinp)
+    else:
+        pitch = math.asin(sinp)
+
+    return roll, pitch
+
+
+class StandingPositionBalanceNode(Node):
+
+    def __init__(self):
+        super().__init__('standing_position_balance_node')
+
+        self.declare_parameter('update_rate_hz', 100.0)
+
+        self.declare_parameter(
+            'joint_state_topic',
+            '/joint_states'
+        )
+
+        self.declare_parameter(
+            'imu_topic',
+            '/pelvis_imu_broadcaster/imu'
+        )
+
+        self.declare_parameter(
+            'contact_topic',
+            '/humanoid/state/contact'
+        )
+
+        self.declare_parameter(
+            'candidate_topic',
+            '/humanoid/control/standing_position_reference_candidate'
+        )
+
+        self.declare_parameter(
+            'status_topic',
+            '/humanoid/control/standing_position_balance_status'
+        )
+
+        self.declare_parameter(
+            'control_mode',
+            'HOLD'
+        )
+
+        self.declare_parameter(
+            'enable_balance',
+            False
+        )
+
+
+        self.declare_parameter(
+            'initial_state',
+            'INIT'
+        )
+
+        self.declare_parameter(
+            'allow_active_state',
+            True
+        )
+
+        self.declare_parameter(
+            'automatic_fault_recovery',
+            True
+        )
+
+        self.declare_parameter(
+            'fault_recovery_require_valid_inputs',
+            True
+        )
+
+        self.declare_parameter(
+            'active_require_double_support',
+            True
+        )
+
+
+        self.declare_parameter(
+            'roll_error_deadband_rad',
+            0.001
+        )
+
+        self.declare_parameter(
+            'roll_error_limit_rad',
+            0.25
+        )
+
+
+        self.declare_parameter(
+            'pitch_error_deadband_rad',
+            0.001
+        )
+
+        self.declare_parameter(
+            'pitch_error_limit_rad',
+            0.25
+        )
+
+
+        self.declare_parameter(
+            'roll_kp',
+            0.20
+        )
+
+        self.declare_parameter(
+            'roll_kd',
+            0.02
+        )
+
+        self.declare_parameter(
+            'roll_control_output_limit_rad',
+            0.05
+        )
+
+
+        self.declare_parameter(
+            'pitch_kp',
+            0.20
+        )
+
+        self.declare_parameter(
+            'pitch_kd',
+            0.02
+        )
+
+        self.declare_parameter(
+            'pitch_control_output_limit_rad',
+            0.05
+        )
+
+
+        self.declare_parameter(
+            'combined_control_limit_rad',
+            0.06
+        )
+
+
+        self.declare_parameter(
+            'ankle_roll_strategy_enabled',
+            True
+        )
+
+        self.declare_parameter(
+            'ankle_roll_gain',
+            0.50
+        )
+
+        self.declare_parameter(
+            'ankle_roll_correction_limit_rad',
+            0.03
+        )
+
+
+        self.declare_parameter(
+            'ankle_pitch_strategy_enabled',
+            True
+        )
+
+        self.declare_parameter(
+            'ankle_pitch_gain',
+            0.50
+        )
+
+        self.declare_parameter(
+            'ankle_pitch_correction_limit_rad',
+            0.03
+        )
+
+
+        self.declare_parameter(
+            'hip_roll_strategy_enabled',
+            True
+        )
+
+        self.declare_parameter(
+            'hip_roll_gain',
+            0.25
+        )
+
+        self.declare_parameter(
+            'hip_roll_correction_limit_rad',
+            0.02
+        )
+
+
+        self.declare_parameter(
+            'hip_pitch_strategy_enabled',
+            True
+        )
+
+        self.declare_parameter(
+            'hip_pitch_gain',
+            0.25
+        )
+
+        self.declare_parameter(
+            'hip_pitch_correction_limit_rad',
+            0.02
+        )
+
+        self.declare_parameter(
+            'joint_state_timeout_sec',
+            0.10
+        )
+
+        self.declare_parameter(
+            'imu_timeout_sec',
+            0.10
+        )
+
+        self.declare_parameter(
+            'contact_timeout_sec',
+            0.25
+        )
+
+        self.declare_parameter(
+            'minimum_contact_confidence',
+            0.50
+        )
+
+        self.declare_parameter(
+            'initialization_require_double_support',
+            True
+        )
+
+        self.declare_parameter(
+            'initialization_require_stationary',
+            True
+        )
+
+        self.declare_parameter(
+            'initialization_minimum_contact_confidence',
+            0.50
+        )
+
+
+        self.declare_parameter(
+            'candidate_time_from_start_sec',
+            0.05
+        )
+
+        self.declare_parameter(
+            'max_abs_correction_rad',
+            0.0
+        )
+
+        self.command_joints = COMMAND_JOINTS
+
+        self.latest_joint_state: Optional[JointState] = None
+        self.latest_imu: Optional[Imu] = None
+        self.latest_contact: Optional[ContactState] = None
+
+        self.last_joint_state_time = None
+        self.last_imu_time = None
+        self.last_contact_time = None
+
+        self.initialized = False
+
+        self.q_actual: Dict[str, float] = {}
+        self.q_nominal: Dict[str, float] = {}
+        self.q_reference: Dict[str, float] = {}
+
+        self.joint_state_error = 'NOT_RECEIVED'
+        self.joint_state_missing_joints: List[str] = []
+        self.joint_state_duplicate_joints: List[str] = []
+        self.joint_state_nonfinite_joints: List[str] = []
+        self.joint_state_message_joint_count = 0
+
+        self.roll = 0.0
+        self.pitch = 0.0
+        self.roll_rate = 0.0
+        self.pitch_rate = 0.0
+
+        self.roll_reference = 0.0
+        self.pitch_reference = 0.0
+
+        self.roll_error_raw_rad = 0.0
+        self.roll_error_filtered_rad = 0.0
+
+        self.roll_error_deadband_active = False
+        self.roll_error_saturated = False
+
+
+        self.pitch_error_raw_rad = 0.0
+        self.pitch_error_filtered_rad = 0.0
+
+        self.pitch_error_deadband_active = False
+        self.pitch_error_saturated = False
+
+
+        self.roll_control_p_term_rad = 0.0
+        self.roll_control_d_term_rad = 0.0
+
+        self.roll_control_output_unclamped_rad = 0.0
+        self.roll_control_output_rad = 0.0
+
+        self.roll_control_output_saturated = False
+
+
+        self.pitch_control_p_term_rad = 0.0
+        self.pitch_control_d_term_rad = 0.0
+
+        self.pitch_control_output_unclamped_rad = 0.0
+        self.pitch_control_output_rad = 0.0
+
+        self.pitch_control_output_saturated = False
+
+
+        self.combined_roll_output_rad = 0.0
+        self.combined_pitch_output_rad = 0.0
+
+        self.combined_control_norm_unclamped_rad = 0.0
+        self.combined_control_norm_rad = 0.0
+
+        self.combined_control_scale = 1.0
+        self.combined_control_saturated = False
+
+
+        self.left_ankle_roll_correction_rad = 0.0
+        self.right_ankle_roll_correction_rad = 0.0
+
+        self.ankle_roll_strategy_saturated = False
+        self.ankle_roll_strategy_active = False
+
+
+        self.left_ankle_pitch_correction_rad = 0.0
+        self.right_ankle_pitch_correction_rad = 0.0
+
+        self.ankle_pitch_strategy_saturated = False
+        self.ankle_pitch_strategy_active = False
+
+
+        self.left_hip_roll_correction_rad = 0.0
+        self.right_hip_roll_correction_rad = 0.0
+
+        self.hip_roll_strategy_saturated = False
+        self.hip_roll_strategy_active = False
+
+
+        self.left_hip_pitch_correction_rad = 0.0
+        self.right_hip_pitch_correction_rad = 0.0
+
+        self.hip_pitch_strategy_saturated = False
+        self.hip_pitch_strategy_active = False
+
+        self.orientation_reference_initialized = False
+        self.nominal_reference_initialized = False
+
+        self.initialization_reason = 'WAITING_FOR_VALID_INPUTS'
+
+
+        self.balance_state = BALANCE_STATE_INIT
+        self.previous_balance_state = BALANCE_STATE_INIT
+
+        self.balance_state_reason = 'NODE_START'
+
+        self.balance_requested = False
+
+        self.balance_state_transition_count = 0
+
+        self.fault_latched = False
+
+        self.imu_error = 'NOT_RECEIVED'
+        self.imu_quaternion_norm = 0.0
+        self.imu_orientation_valid = False
+        self.imu_angular_velocity_valid = False
+
+        self.contact_error = 'NOT_RECEIVED'
+        self.contact_valid = False
+
+        self.support_mode = 0
+
+        self.left_contact = False
+        self.right_contact = False
+
+        self.left_contact_confidence = 0.0
+        self.right_contact_confidence = 0.0
+
+        self.contact_estimate_valid = False
+        self.contact_synchronized_inputs = False
+        self.pelvis_stationary = False
+
+        self.contact_status_message = ''
+
+        joint_topic = self.get_parameter(
+            'joint_state_topic'
+        ).value
+
+        imu_topic = self.get_parameter(
+            'imu_topic'
+        ).value
+
+        contact_topic = self.get_parameter(
+            'contact_topic'
+        ).value
+
+        candidate_topic = self.get_parameter(
+            'candidate_topic'
+        ).value
+
+        status_topic = self.get_parameter(
+            'status_topic'
+        ).value
+
+        self.create_subscription(
+            JointState,
+            joint_topic,
+            self.joint_state_callback,
+            20,
+        )
+
+        self.create_subscription(
+            Imu,
+            imu_topic,
+            self.imu_callback,
+            20,
+        )
+
+        self.create_subscription(
+            ContactState,
+            contact_topic,
+            self.contact_callback,
+            20,
+        )
+
+        self.candidate_pub = self.create_publisher(
+            JointTrajectory,
+            candidate_topic,
+            10,
+        )
+
+        self.status_pub = self.create_publisher(
+            String,
+            status_topic,
+            10,
+        )
+
+        update_rate = float(
+            self.get_parameter(
+                'update_rate_hz'
+            ).value
+        )
+
+        if update_rate <= 0.0:
+            update_rate = 100.0
+
+        self.create_timer(
+            1.0 / update_rate,
+            self.update,
+        )
+
+        self.get_logger().info(
+            'standing_position_balance_node started in HOLD mode'
+        )
+
+        self.get_logger().info(
+            'Balance corrections are DISABLED'
+        )
+
+    def joint_state_callback(self, msg: JointState):
+
+        now = self.get_clock().now()
+
+        self.latest_joint_state = msg
+        self.last_joint_state_time = now
+
+        self.joint_state_message_joint_count = len(msg.name)
+
+        self.joint_state_missing_joints = []
+        self.joint_state_duplicate_joints = []
+        self.joint_state_nonfinite_joints = []
+
+        #
+        # Basic array validation.
+        #
+        if len(msg.name) == 0:
+            self.joint_state_error = 'EMPTY_MESSAGE'
+            return
+
+        if len(msg.name) != len(msg.position):
+            self.joint_state_error = 'NAME_POSITION_SIZE_MISMATCH'
+            return
+
+        #
+        # Reject duplicate joint names.
+        #
+        seen = set()
+        duplicates = []
+
+        for name in msg.name:
+            if name in seen:
+                duplicates.append(name)
+            else:
+                seen.add(name)
+
+        if duplicates:
+            self.joint_state_duplicate_joints = sorted(
+                set(duplicates)
+            )
+            self.joint_state_error = 'DUPLICATE_JOINT_NAMES'
+            return
+
+        #
+        # Build name-based state map.
+        #
+        state = {
+            name: float(position)
+            for name, position in zip(
+                msg.name,
+                msg.position
+            )
+        }
+
+        #
+        # Verify all 23 command joints are present.
+        #
+        missing = [
+            joint
+            for joint in self.command_joints
+            if joint not in state
+        ]
+
+        if missing:
+            self.joint_state_missing_joints = missing
+            self.joint_state_error = 'MISSING_COMMAND_JOINTS'
+            return
+
+        #
+        # Reject NaN and +/-Inf.
+        #
+        nonfinite = [
+            joint
+            for joint in self.command_joints
+            if not math.isfinite(state[joint])
+        ]
+
+        if nonfinite:
+            self.joint_state_nonfinite_joints = nonfinite
+            self.joint_state_error = 'NONFINITE_POSITION'
+            return
+
+        #
+        # Extract exactly the 23 command joints in the
+        # contract-defined JTC order.
+        #
+        self.q_actual = {
+            joint: state[joint]
+            for joint in self.command_joints
+        }
+
+        self.joint_state_error = 'OK'
+
+        #
+        # Do not initialize the complete standing reference
+        # here.
+        #
+        # 05-06.07 requires joint state + IMU + valid
+        # double-support contact before freezing the
+        # nominal standing reference.
+        #
+
+
+    def imu_callback(self, msg: Imu):
+
+        now = self.get_clock().now()
+
+        self.latest_imu = msg
+        self.last_imu_time = now
+
+        self.imu_error = 'VALIDATING'
+        self.imu_orientation_valid = False
+        self.imu_angular_velocity_valid = False
+
+        q = msg.orientation
+
+        quaternion_values = [
+            float(q.x),
+            float(q.y),
+            float(q.z),
+            float(q.w),
+        ]
+
+        #
+        # Reject NaN / Inf quaternion components.
+        #
+        if not all(
+            math.isfinite(value)
+            for value in quaternion_values
+        ):
+            self.imu_error = 'NONFINITE_QUATERNION'
+            return
+
+        norm_sq = sum(
+            value * value
+            for value in quaternion_values
+        )
+
+        self.imu_quaternion_norm = math.sqrt(norm_sq)
+
+        #
+        # A zero quaternion is invalid.
+        #
+        if self.imu_quaternion_norm < 1.0e-9:
+            self.imu_error = 'ZERO_QUATERNION'
+            return
+
+        #
+        # Normalize quaternion before Euler conversion.
+        #
+        qx = quaternion_values[0] / self.imu_quaternion_norm
+        qy = quaternion_values[1] / self.imu_quaternion_norm
+        qz = quaternion_values[2] / self.imu_quaternion_norm
+        qw = quaternion_values[3] / self.imu_quaternion_norm
+
+        self.roll, self.pitch = (
+            quaternion_to_roll_pitch(
+                qx,
+                qy,
+                qz,
+                qw,
+            )
+        )
+
+        if not (
+            math.isfinite(self.roll)
+            and math.isfinite(self.pitch)
+        ):
+            self.imu_error = 'NONFINITE_ORIENTATION'
+            return
+
+        self.imu_orientation_valid = True
+
+        wx = float(msg.angular_velocity.x)
+        wy = float(msg.angular_velocity.y)
+
+        if not (
+            math.isfinite(wx)
+            and math.isfinite(wy)
+        ):
+            self.imu_error = 'NONFINITE_ANGULAR_VELOCITY'
+            return
+
+        self.roll_rate = wx
+        self.pitch_rate = wy
+
+        self.imu_angular_velocity_valid = True
+
+        self.imu_error = 'OK'
+
+
+    def contact_callback(self, msg: ContactState):
+
+        now = self.get_clock().now()
+
+        self.latest_contact = msg
+        self.last_contact_time = now
+
+        self.contact_error = 'VALIDATING'
+        self.contact_valid = False
+
+        self.support_mode = int(
+            msg.support_mode
+        )
+
+        self.left_contact = bool(
+            msg.left_contact
+        )
+
+        self.right_contact = bool(
+            msg.right_contact
+        )
+
+        self.left_contact_confidence = float(
+            msg.left_contact_confidence
+        )
+
+        self.right_contact_confidence = float(
+            msg.right_contact_confidence
+        )
+
+        self.contact_estimate_valid = bool(
+            msg.estimate_valid
+        )
+
+        self.contact_synchronized_inputs = bool(
+            msg.synchronized_inputs
+        )
+
+        self.pelvis_stationary = bool(
+            msg.pelvis_stationary
+        )
+
+        self.contact_status_message = str(
+            msg.status_message
+        )
+
+        #
+        # Reject non-finite confidence values.
+        #
+        if not (
+            math.isfinite(
+                self.left_contact_confidence
+            )
+            and math.isfinite(
+                self.right_contact_confidence
+            )
+        ):
+            self.contact_error = (
+                'NONFINITE_CONTACT_CONFIDENCE'
+            )
+            return
+
+        #
+        # Contact estimator itself must declare
+        # the estimate valid.
+        #
+        if not self.contact_estimate_valid:
+            self.contact_error = (
+                'ESTIMATE_INVALID'
+            )
+            return
+
+        #
+        # Inputs used by the contact estimator must
+        # be synchronized.
+        #
+        if not self.contact_synchronized_inputs:
+            self.contact_error = (
+                'INPUTS_NOT_SYNCHRONIZED'
+            )
+            return
+
+        minimum_confidence = float(
+            self.get_parameter(
+                'minimum_contact_confidence'
+            ).value
+        )
+
+        #
+        # For a foot declared in contact, require
+        # adequate confidence.
+        #
+        if (
+            self.left_contact
+            and self.left_contact_confidence
+            < minimum_confidence
+        ):
+            self.contact_error = (
+                'LEFT_CONTACT_LOW_CONFIDENCE'
+            )
+            return
+
+        if (
+            self.right_contact
+            and self.right_contact_confidence
+            < minimum_confidence
+        ):
+            self.contact_error = (
+                'RIGHT_CONTACT_LOW_CONFIDENCE'
+            )
+            return
+
+        self.contact_valid = True
+        self.contact_error = 'OK'
+
+
+    def input_age(
+        self,
+        timestamp
+    ) -> Optional[float]:
+
+        if timestamp is None:
+            return None
+
+        dt_ns = (
+            self.get_clock().now()
+            - timestamp
+        ).nanoseconds
+
+        return float(dt_ns) * 1e-9
+
+    def update_roll_error_estimate(self):
+
+        #
+        # Roll error is meaningful only after
+        # bumpless orientation reference capture.
+        #
+        if not self.orientation_reference_initialized:
+
+            self.roll_error_raw_rad = 0.0
+            self.roll_error_filtered_rad = 0.0
+
+            self.roll_error_deadband_active = False
+            self.roll_error_saturated = False
+
+            return
+
+        raw_error = (
+            float(self.roll_reference)
+            - float(self.roll)
+        )
+
+        if not math.isfinite(raw_error):
+
+            self.roll_error_raw_rad = 0.0
+            self.roll_error_filtered_rad = 0.0
+
+            self.roll_error_deadband_active = False
+            self.roll_error_saturated = False
+
+            return
+
+        self.roll_error_raw_rad = raw_error
+
+        deadband = abs(
+            float(
+                self.get_parameter(
+                    'roll_error_deadband_rad'
+                ).value
+            )
+        )
+
+        limit = abs(
+            float(
+                self.get_parameter(
+                    'roll_error_limit_rad'
+                ).value
+            )
+        )
+
+        #
+        # Deadband:
+        #
+        # Preserve zero around the nominal standing pose
+        # so IMU numerical noise does not later create
+        # unnecessary ankle/hip activity.
+        #
+        if abs(raw_error) <= deadband:
+
+            filtered_error = 0.0
+            self.roll_error_deadband_active = True
+
+        else:
+
+            #
+            # Remove the deadband offset continuously:
+            #
+            # e_db = sign(e) * (|e| - deadband)
+            #
+            filtered_error = math.copysign(
+                abs(raw_error) - deadband,
+                raw_error,
+            )
+
+            self.roll_error_deadband_active = False
+
+        #
+        # Diagnostic/error limiting.
+        #
+        # This is NOT yet a joint correction limit.
+        #
+        if limit > 0.0:
+
+            limited_error = max(
+                -limit,
+                min(
+                    limit,
+                    filtered_error,
+                ),
+            )
+
+        else:
+            limited_error = filtered_error
+
+        self.roll_error_saturated = (
+            abs(limited_error - filtered_error)
+            > 1.0e-12
+        )
+
+        self.roll_error_filtered_rad = (
+            limited_error
+        )
+
+
+    def update_pitch_error_estimate(self):
+
+        #
+        # Pitch error is meaningful only after
+        # orientation reference initialization.
+        #
+        if not self.orientation_reference_initialized:
+
+            self.pitch_error_raw_rad = 0.0
+            self.pitch_error_filtered_rad = 0.0
+
+            self.pitch_error_deadband_active = False
+            self.pitch_error_saturated = False
+
+            return
+
+        raw_error = (
+            float(self.pitch_reference)
+            - float(self.pitch)
+        )
+
+        if not math.isfinite(raw_error):
+
+            self.pitch_error_raw_rad = 0.0
+            self.pitch_error_filtered_rad = 0.0
+
+            self.pitch_error_deadband_active = False
+            self.pitch_error_saturated = False
+
+            return
+
+        self.pitch_error_raw_rad = raw_error
+
+        deadband = abs(
+            float(
+                self.get_parameter(
+                    'pitch_error_deadband_rad'
+                ).value
+            )
+        )
+
+        limit = abs(
+            float(
+                self.get_parameter(
+                    'pitch_error_limit_rad'
+                ).value
+            )
+        )
+
+        #
+        # Deadband.
+        #
+        if abs(raw_error) <= deadband:
+
+            filtered_error = 0.0
+            self.pitch_error_deadband_active = True
+
+        else:
+
+            filtered_error = math.copysign(
+                abs(raw_error) - deadband,
+                raw_error,
+            )
+
+            self.pitch_error_deadband_active = False
+
+        #
+        # Diagnostic pitch-error limit.
+        #
+        if limit > 0.0:
+
+            limited_error = max(
+                -limit,
+                min(
+                    limit,
+                    filtered_error,
+                ),
+            )
+
+        else:
+            limited_error = filtered_error
+
+        self.pitch_error_saturated = (
+            abs(limited_error - filtered_error)
+            > 1.0e-12
+        )
+
+        self.pitch_error_filtered_rad = (
+            limited_error
+        )
+
+
+    def update_roll_pd_controller(self):
+
+        #
+        # Section 05-06.11:
+        #
+        # Compute roll PD output only.
+        #
+        # DO NOT apply this output to joints yet.
+        #
+        self.roll_control_p_term_rad = 0.0
+        self.roll_control_d_term_rad = 0.0
+
+        self.roll_control_output_unclamped_rad = 0.0
+        self.roll_control_output_rad = 0.0
+
+        self.roll_control_output_saturated = False
+
+        #
+        # Controller output is computed only while ACTIVE.
+        #
+        if self.balance_state != BALANCE_STATE_ACTIVE:
+            return
+
+        if not self.orientation_reference_initialized:
+            return
+
+        if not self.imu_orientation_valid:
+            return
+
+        if not self.imu_angular_velocity_valid:
+            return
+
+        kp = float(
+            self.get_parameter(
+                'roll_kp'
+            ).value
+        )
+
+        kd = float(
+            self.get_parameter(
+                'roll_kd'
+            ).value
+        )
+
+        output_limit = abs(
+            float(
+                self.get_parameter(
+                    'roll_control_output_limit_rad'
+                ).value
+            )
+        )
+
+        #
+        # P term:
+        #
+        # e_phi = phi_ref - phi
+        #
+        p_term = (
+            kp
+            * self.roll_error_filtered_rad
+        )
+
+        #
+        # D term:
+        #
+        # desired roll rate = 0
+        #
+        # rate error = -roll_rate
+        #
+        d_term = (
+            -kd
+            * self.roll_rate
+        )
+
+        if not (
+            math.isfinite(p_term)
+            and math.isfinite(d_term)
+        ):
+            return
+
+        raw_output = (
+            p_term
+            + d_term
+        )
+
+        if not math.isfinite(raw_output):
+            return
+
+        if output_limit > 0.0:
+
+            output = max(
+                -output_limit,
+                min(
+                    output_limit,
+                    raw_output,
+                ),
+            )
+
+        else:
+
+            output = raw_output
+
+        self.roll_control_p_term_rad = p_term
+        self.roll_control_d_term_rad = d_term
+
+        self.roll_control_output_unclamped_rad = (
+            raw_output
+        )
+
+        self.roll_control_output_rad = output
+
+        self.roll_control_output_saturated = (
+            abs(output - raw_output)
+            > 1.0e-12
+        )
+
+
+    def update_pitch_pd_controller(self):
+
+        #
+        # Section 05-06.12:
+        #
+        # Compute pitch PD output only.
+        #
+        # DO NOT apply this output to joints yet.
+        #
+        self.pitch_control_p_term_rad = 0.0
+        self.pitch_control_d_term_rad = 0.0
+
+        self.pitch_control_output_unclamped_rad = 0.0
+        self.pitch_control_output_rad = 0.0
+
+        self.pitch_control_output_saturated = False
+
+        #
+        # Only calculate while ACTIVE.
+        #
+        if self.balance_state != BALANCE_STATE_ACTIVE:
+            return
+
+        if not self.orientation_reference_initialized:
+            return
+
+        if not self.imu_orientation_valid:
+            return
+
+        if not self.imu_angular_velocity_valid:
+            return
+
+        kp = float(
+            self.get_parameter(
+                'pitch_kp'
+            ).value
+        )
+
+        kd = float(
+            self.get_parameter(
+                'pitch_kd'
+            ).value
+        )
+
+        output_limit = abs(
+            float(
+                self.get_parameter(
+                    'pitch_control_output_limit_rad'
+                ).value
+            )
+        )
+
+        #
+        # P:
+        #
+        # e_theta = theta_ref - theta
+        #
+        p_term = (
+            kp
+            * self.pitch_error_filtered_rad
+        )
+
+        #
+        # D:
+        #
+        # desired pitch rate = 0
+        #
+        # rate error = -pitch_rate
+        #
+        d_term = (
+            -kd
+            * self.pitch_rate
+        )
+
+        if not (
+            math.isfinite(p_term)
+            and math.isfinite(d_term)
+        ):
+            return
+
+        raw_output = (
+            p_term
+            + d_term
+        )
+
+        if not math.isfinite(raw_output):
+            return
+
+        if output_limit > 0.0:
+
+            output = max(
+                -output_limit,
+                min(
+                    output_limit,
+                    raw_output,
+                ),
+            )
+
+        else:
+
+            output = raw_output
+
+        self.pitch_control_p_term_rad = p_term
+        self.pitch_control_d_term_rad = d_term
+
+        self.pitch_control_output_unclamped_rad = (
+            raw_output
+        )
+
+        self.pitch_control_output_rad = (
+            output
+        )
+
+        self.pitch_control_output_saturated = (
+            abs(output - raw_output)
+            > 1.0e-12
+        )
+
+
+    def update_combined_balance_controller(self):
+
+        #
+        # Section 05-06.13:
+        #
+        # Combine validated roll and pitch PD outputs.
+        #
+        # Still diagnostic-only.
+        #
+        self.combined_roll_output_rad = 0.0
+        self.combined_pitch_output_rad = 0.0
+
+        self.combined_control_norm_unclamped_rad = 0.0
+        self.combined_control_norm_rad = 0.0
+
+        self.combined_control_scale = 1.0
+        self.combined_control_saturated = False
+
+        if self.balance_state != BALANCE_STATE_ACTIVE:
+            return
+
+        roll_output = float(
+            self.roll_control_output_rad
+        )
+
+        pitch_output = float(
+            self.pitch_control_output_rad
+        )
+
+        if not (
+            math.isfinite(roll_output)
+            and math.isfinite(pitch_output)
+        ):
+            return
+
+        raw_norm = math.hypot(
+            roll_output,
+            pitch_output,
+        )
+
+        if not math.isfinite(raw_norm):
+            return
+
+        limit = abs(
+            float(
+                self.get_parameter(
+                    'combined_control_limit_rad'
+                ).value
+            )
+        )
+
+        scale = 1.0
+
+        if (
+            limit > 0.0
+            and raw_norm > limit
+            and raw_norm > 1.0e-12
+        ):
+            scale = (
+                limit
+                / raw_norm
+            )
+
+        combined_roll = (
+            roll_output
+            * scale
+        )
+
+        combined_pitch = (
+            pitch_output
+            * scale
+        )
+
+        combined_norm = math.hypot(
+            combined_roll,
+            combined_pitch,
+        )
+
+        self.combined_roll_output_rad = (
+            combined_roll
+        )
+
+        self.combined_pitch_output_rad = (
+            combined_pitch
+        )
+
+        self.combined_control_norm_unclamped_rad = (
+            raw_norm
+        )
+
+        self.combined_control_norm_rad = (
+            combined_norm
+        )
+
+        self.combined_control_scale = (
+            scale
+        )
+
+        self.combined_control_saturated = (
+            scale < (1.0 - 1.0e-12)
+        )
+
+
+    def update_ankle_roll_strategy(self):
+
+        #
+        # Reset each cycle.
+        #
+        self.left_ankle_roll_correction_rad = 0.0
+        self.right_ankle_roll_correction_rad = 0.0
+
+        self.ankle_roll_strategy_saturated = False
+        self.ankle_roll_strategy_active = False
+
+        #
+        # Keep q_reference equal to nominal outside ACTIVE.
+        #
+        if self.q_nominal:
+            self.q_reference = dict(
+                self.q_nominal
+            )
+
+        if self.balance_state != BALANCE_STATE_ACTIVE:
+            return
+
+        enabled = bool(
+            self.get_parameter(
+                'ankle_roll_strategy_enabled'
+            ).value
+        )
+
+        if not enabled:
+            return
+
+        if not self.q_nominal:
+            return
+
+        gain = float(
+            self.get_parameter(
+                'ankle_roll_gain'
+            ).value
+        )
+
+        limit = abs(
+            float(
+                self.get_parameter(
+                    'ankle_roll_correction_limit_rad'
+                ).value
+            )
+        )
+
+        raw_correction = (
+            gain
+            * float(
+                self.combined_roll_output_rad
+            )
+        )
+
+        if not math.isfinite(raw_correction):
+            return
+
+        if limit > 0.0:
+
+            correction = max(
+                -limit,
+                min(
+                    limit,
+                    raw_correction,
+                ),
+            )
+
+        else:
+
+            correction = raw_correction
+
+        self.ankle_roll_strategy_saturated = (
+            abs(
+                correction
+                - raw_correction
+            )
+            > 1.0e-12
+        )
+
+        #
+        # Initial ankle-roll strategy:
+        #
+        # same-sign correction to both ankle-roll joints.
+        #
+        self.left_ankle_roll_correction_rad = (
+            correction
+        )
+
+        self.right_ankle_roll_correction_rad = (
+            correction
+        )
+
+        self.ankle_roll_strategy_active = True
+
+        #
+        # Candidate reference is always constructed from
+        # the frozen nominal pose plus the bounded
+        # balance correction.
+        #
+        self.q_reference = dict(
+            self.q_nominal
+        )
+
+        self.q_reference[
+            'left_ankle_roll_joint'
+        ] = (
+            self.q_nominal[
+                'left_ankle_roll_joint'
+            ]
+            + correction
+        )
+
+        self.q_reference[
+            'right_ankle_roll_joint'
+        ] = (
+            self.q_nominal[
+                'right_ankle_roll_joint'
+            ]
+            + correction
+        )
+
+
+    def update_ankle_pitch_strategy(self):
+
+        self.left_ankle_pitch_correction_rad = 0.0
+        self.right_ankle_pitch_correction_rad = 0.0
+
+        self.ankle_pitch_strategy_saturated = False
+        self.ankle_pitch_strategy_active = False
+
+        if self.balance_state != BALANCE_STATE_ACTIVE:
+            return
+
+        enabled = bool(
+            self.get_parameter(
+                'ankle_pitch_strategy_enabled'
+            ).value
+        )
+
+        if not enabled:
+            return
+
+        if not self.q_nominal:
+            return
+
+        gain = float(
+            self.get_parameter(
+                'ankle_pitch_gain'
+            ).value
+        )
+
+        limit = abs(
+            float(
+                self.get_parameter(
+                    'ankle_pitch_correction_limit_rad'
+                ).value
+            )
+        )
+
+        raw_correction = (
+            gain
+            * float(
+                self.combined_pitch_output_rad
+            )
+        )
+
+        if not math.isfinite(raw_correction):
+            return
+
+        if limit > 0.0:
+
+            correction = max(
+                -limit,
+                min(
+                    limit,
+                    raw_correction,
+                ),
+            )
+
+        else:
+
+            correction = raw_correction
+
+        self.ankle_pitch_strategy_saturated = (
+            abs(
+                correction
+                - raw_correction
+            )
+            > 1.0e-12
+        )
+
+        self.left_ankle_pitch_correction_rad = (
+            correction
+        )
+
+        self.right_ankle_pitch_correction_rad = (
+            correction
+        )
+
+        self.ankle_pitch_strategy_active = True
+
+        #
+        # IMPORTANT:
+        #
+        # Do NOT reset q_reference here.
+        #
+        # The ankle-roll strategy may already have
+        # modified q_reference during this cycle.
+        #
+        self.q_reference[
+            'left_ankle_pitch_joint'
+        ] = (
+            self.q_nominal[
+                'left_ankle_pitch_joint'
+            ]
+            + correction
+        )
+
+        self.q_reference[
+            'right_ankle_pitch_joint'
+        ] = (
+            self.q_nominal[
+                'right_ankle_pitch_joint'
+            ]
+            + correction
+        )
+
+
+    def update_hip_roll_strategy(self):
+
+        self.left_hip_roll_correction_rad = 0.0
+        self.right_hip_roll_correction_rad = 0.0
+
+        self.hip_roll_strategy_saturated = False
+        self.hip_roll_strategy_active = False
+
+        if self.balance_state != BALANCE_STATE_ACTIVE:
+            return
+
+        enabled = bool(
+            self.get_parameter(
+                'hip_roll_strategy_enabled'
+            ).value
+        )
+
+        if not enabled:
+            return
+
+        if not self.q_nominal:
+            return
+
+        gain = float(
+            self.get_parameter(
+                'hip_roll_gain'
+            ).value
+        )
+
+        limit = abs(
+            float(
+                self.get_parameter(
+                    'hip_roll_correction_limit_rad'
+                ).value
+            )
+        )
+
+        raw_correction = (
+            gain
+            * float(
+                self.combined_roll_output_rad
+            )
+        )
+
+        if not math.isfinite(raw_correction):
+            return
+
+        if limit > 0.0:
+
+            correction = max(
+                -limit,
+                min(
+                    limit,
+                    raw_correction,
+                ),
+            )
+
+        else:
+
+            correction = raw_correction
+
+        self.hip_roll_strategy_saturated = (
+            abs(
+                correction
+                - raw_correction
+            )
+            > 1.0e-12
+        )
+
+        self.left_hip_roll_correction_rad = (
+            correction
+        )
+
+        self.right_hip_roll_correction_rad = (
+            correction
+        )
+
+        self.hip_roll_strategy_active = True
+
+        #
+        # Do NOT reset q_reference here.
+        #
+        # q_reference already contains the ankle
+        # corrections from this control cycle.
+        #
+        self.q_reference[
+            'left_hip_roll_joint'
+        ] = (
+            self.q_nominal[
+                'left_hip_roll_joint'
+            ]
+            + correction
+        )
+
+        self.q_reference[
+            'right_hip_roll_joint'
+        ] = (
+            self.q_nominal[
+                'right_hip_roll_joint'
+            ]
+            + correction
+        )
+
+
+    def update_hip_pitch_strategy(self):
+
+        self.left_hip_pitch_correction_rad = 0.0
+        self.right_hip_pitch_correction_rad = 0.0
+
+        self.hip_pitch_strategy_saturated = False
+        self.hip_pitch_strategy_active = False
+
+        if self.balance_state != BALANCE_STATE_ACTIVE:
+            return
+
+        enabled = bool(
+            self.get_parameter(
+                'hip_pitch_strategy_enabled'
+            ).value
+        )
+
+        if not enabled:
+            return
+
+        if not self.q_nominal:
+            return
+
+        gain = float(
+            self.get_parameter(
+                'hip_pitch_gain'
+            ).value
+        )
+
+        limit = abs(
+            float(
+                self.get_parameter(
+                    'hip_pitch_correction_limit_rad'
+                ).value
+            )
+        )
+
+        raw_correction = (
+            gain
+            * float(
+                self.combined_pitch_output_rad
+            )
+        )
+
+        if not math.isfinite(raw_correction):
+            return
+
+        if limit > 0.0:
+
+            correction = max(
+                -limit,
+                min(
+                    limit,
+                    raw_correction,
+                ),
+            )
+
+        else:
+
+            correction = raw_correction
+
+        self.hip_pitch_strategy_saturated = (
+            abs(
+                correction
+                - raw_correction
+            )
+            > 1.0e-12
+        )
+
+        self.left_hip_pitch_correction_rad = (
+            correction
+        )
+
+        self.right_hip_pitch_correction_rad = (
+            correction
+        )
+
+        self.hip_pitch_strategy_active = True
+
+        #
+        # Do NOT reset q_reference.
+        #
+        # Previous strategies have already written their
+        # candidate corrections during this control cycle.
+        #
+        self.q_reference[
+            'left_hip_pitch_joint'
+        ] = (
+            self.q_nominal[
+                'left_hip_pitch_joint'
+            ]
+            + correction
+        )
+
+        self.q_reference[
+            'right_hip_pitch_joint'
+        ] = (
+            self.q_nominal[
+                'right_hip_pitch_joint'
+            ]
+            + correction
+        )
+
+
+    def set_balance_state(
+        self,
+        new_state: str,
+        reason: str,
+    ):
+
+        valid_states = {
+            BALANCE_STATE_INIT,
+            BALANCE_STATE_HOLD,
+            BALANCE_STATE_ACTIVE,
+            BALANCE_STATE_FAULT,
+        }
+
+        if new_state not in valid_states:
+            return
+
+        if new_state == self.balance_state:
+            self.balance_state_reason = reason
+            return
+
+        self.previous_balance_state = (
+            self.balance_state
+        )
+
+        self.balance_state = new_state
+        self.balance_state_reason = reason
+
+        self.balance_state_transition_count += 1
+
+        self.get_logger().info(
+            'Balance state transition: '
+            f'{self.previous_balance_state} '
+            f'-> {self.balance_state} '
+            f'({reason})'
+        )
+
+    def update_balance_state_machine(
+        self,
+        joint_valid: bool,
+        imu_valid: bool,
+        contact_valid: bool,
+    ):
+
+        all_inputs_valid = (
+            joint_valid
+            and imu_valid
+            and contact_valid
+        )
+
+        #
+        # INIT
+        #
+        if self.balance_state == BALANCE_STATE_INIT:
+
+            if (
+                all_inputs_valid
+                and self.initialized
+            ):
+                self.set_balance_state(
+                    BALANCE_STATE_HOLD,
+                    'INITIALIZATION_COMPLETE',
+                )
+
+            return
+
+        #
+        # Any runtime input failure while initialized
+        # forces balance logic into FAULT.
+        #
+        if not all_inputs_valid:
+
+            self.fault_latched = True
+
+            self.set_balance_state(
+                BALANCE_STATE_FAULT,
+                'REQUIRED_INPUT_INVALID',
+            )
+
+            return
+
+        #
+        # FAULT
+        #
+        if self.balance_state == BALANCE_STATE_FAULT:
+
+            automatic_recovery = bool(
+                self.get_parameter(
+                    'automatic_fault_recovery'
+                ).value
+            )
+
+            if (
+                automatic_recovery
+                and all_inputs_valid
+                and self.initialized
+            ):
+                self.fault_latched = False
+
+                self.set_balance_state(
+                    BALANCE_STATE_HOLD,
+                    'FAULT_RECOVERED',
+                )
+
+            return
+
+        #
+        # Determine whether ACTIVE is requested.
+        #
+        self.balance_requested = bool(
+            self.get_parameter(
+                'enable_balance'
+            ).value
+        )
+
+        #
+        # HOLD
+        #
+        if self.balance_state == BALANCE_STATE_HOLD:
+
+            if not self.balance_requested:
+                return
+
+            allow_active = bool(
+                self.get_parameter(
+                    'allow_active_state'
+                ).value
+            )
+
+            if not allow_active:
+                return
+
+            require_double_support = bool(
+                self.get_parameter(
+                    'active_require_double_support'
+                ).value
+            )
+
+            if (
+                require_double_support
+                and not (
+                    self.left_contact
+                    and self.right_contact
+                )
+            ):
+                return
+
+            self.set_balance_state(
+                BALANCE_STATE_ACTIVE,
+                'BALANCE_REQUESTED',
+            )
+
+            return
+
+        #
+        # ACTIVE
+        #
+        if self.balance_state == BALANCE_STATE_ACTIVE:
+
+            if not self.balance_requested:
+
+                self.set_balance_state(
+                    BALANCE_STATE_HOLD,
+                    'BALANCE_DISABLED',
+                )
+
+                return
+
+            require_double_support = bool(
+                self.get_parameter(
+                    'active_require_double_support'
+                ).value
+            )
+
+            if (
+                require_double_support
+                and not (
+                    self.left_contact
+                    and self.right_contact
+                )
+            ):
+                self.set_balance_state(
+                    BALANCE_STATE_HOLD,
+                    'DOUBLE_SUPPORT_LOST',
+                )
+
+
+    def try_initialize_nominal_reference(
+        self,
+        joint_valid: bool,
+        imu_valid: bool,
+        contact_valid: bool,
+    ):
+
+        if self.initialized:
+            return
+
+        if not joint_valid:
+            self.initialization_reason = (
+                'WAITING_FOR_JOINT_STATE'
+            )
+            return
+
+        if not imu_valid:
+            self.initialization_reason = (
+                'WAITING_FOR_IMU'
+            )
+            return
+
+        if not contact_valid:
+            self.initialization_reason = (
+                'WAITING_FOR_CONTACT'
+            )
+            return
+
+        require_double_support = bool(
+            self.get_parameter(
+                'initialization_require_double_support'
+            ).value
+        )
+
+        if require_double_support:
+
+            if not (
+                self.left_contact
+                and self.right_contact
+            ):
+                self.initialization_reason = (
+                    'WAITING_FOR_DOUBLE_SUPPORT'
+                )
+                return
+
+        require_stationary = bool(
+            self.get_parameter(
+                'initialization_require_stationary'
+            ).value
+        )
+
+        if (
+            require_stationary
+            and not self.pelvis_stationary
+        ):
+            self.initialization_reason = (
+                'WAITING_FOR_STATIONARY_PELVIS'
+            )
+            return
+
+        minimum_confidence = float(
+            self.get_parameter(
+                'initialization_minimum_contact_confidence'
+            ).value
+        )
+
+        if (
+            self.left_contact_confidence
+            < minimum_confidence
+            or self.right_contact_confidence
+            < minimum_confidence
+        ):
+            self.initialization_reason = (
+                'WAITING_FOR_CONTACT_CONFIDENCE'
+            )
+            return
+
+        #
+        # Freeze nominal measured standing pose.
+        #
+        self.q_nominal = dict(
+            self.q_actual
+        )
+
+        self.q_reference = dict(
+            self.q_nominal
+        )
+
+        #
+        # Freeze actual measured standing pelvis orientation.
+        #
+        self.roll_reference = float(
+            self.roll
+        )
+
+        self.pitch_reference = float(
+            self.pitch
+        )
+
+        self.nominal_reference_initialized = True
+        self.orientation_reference_initialized = True
+
+        self.initialized = True
+
+        self.initialization_reason = 'OK'
+
+        self.get_logger().info(
+            'Bumpless standing reference initialized: '
+            'q_nominal := q_actual, '
+            'roll_ref := roll_actual, '
+            'pitch_ref := pitch_actual'
+        )
+
+
+    def publish_candidate(self):
+
+        if not self.initialized:
+            return
+
+        msg = JointTrajectory()
+
+        msg.joint_names = list(
+            self.command_joints
+        )
+
+        point = JointTrajectoryPoint()
+
+        point.positions = [
+            self.q_reference[joint]
+            for joint in self.command_joints
+        ]
+
+        point.velocities = [
+            0.0
+            for _ in self.command_joints
+        ]
+
+        point.accelerations = [
+            0.0
+            for _ in self.command_joints
+        ]
+
+        duration = float(
+            self.get_parameter(
+                'candidate_time_from_start_sec'
+            ).value
+        )
+
+        sec = int(duration)
+        nanosec = int(
+            (duration - sec) * 1e9
+        )
+
+        point.time_from_start.sec = sec
+        point.time_from_start.nanosec = nanosec
+
+        msg.points.append(point)
+
+        self.candidate_pub.publish(msg)
+
+    def publish_status(
+        self,
+        joint_valid: bool,
+        imu_valid: bool,
+        contact_valid: bool,
+    ):
+
+        status = {
+            'schema': 1,
+
+            'mode':
+                self.balance_state,
+
+            'previous_mode':
+                self.previous_balance_state,
+
+            'balance_enabled':
+                bool(
+                    self.balance_state
+                    == BALANCE_STATE_ACTIVE
+                ),
+
+            'balance_requested':
+                self.balance_requested,
+
+            'balance_state_reason':
+                self.balance_state_reason,
+
+            'balance_state_transition_count':
+                self.balance_state_transition_count,
+
+            'fault_latched':
+                self.fault_latched,
+
+            'initialized':
+                bool(self.initialized),
+
+            'nominal_reference_initialized':
+                self.nominal_reference_initialized,
+
+            'orientation_reference_initialized':
+                self.orientation_reference_initialized,
+
+            'initialization_reason':
+                self.initialization_reason,
+
+            'roll_reference_rad':
+                self.roll_reference,
+
+            'pitch_reference_rad':
+                self.pitch_reference,
+
+            'roll_error_rad':
+                self.roll_error_raw_rad,
+
+            'roll_error_raw_rad':
+                self.roll_error_raw_rad,
+
+            'roll_error_filtered_rad':
+                self.roll_error_filtered_rad,
+
+            'roll_error_deg':
+                math.degrees(
+                    self.roll_error_raw_rad
+                ),
+
+            'roll_error_filtered_deg':
+                math.degrees(
+                    self.roll_error_filtered_rad
+                ),
+
+            'roll_error_deadband_rad':
+                float(
+                    self.get_parameter(
+                        'roll_error_deadband_rad'
+                    ).value
+                ),
+
+            'roll_error_limit_rad':
+                float(
+                    self.get_parameter(
+                        'roll_error_limit_rad'
+                    ).value
+                ),
+
+            'roll_error_deadband_active':
+                self.roll_error_deadband_active,
+
+            'roll_error_saturated':
+                self.roll_error_saturated,
+
+            'pitch_error_rad':
+                self.pitch_error_raw_rad,
+
+            'pitch_error_raw_rad':
+                self.pitch_error_raw_rad,
+
+            'pitch_error_filtered_rad':
+                self.pitch_error_filtered_rad,
+
+            'pitch_error_deg':
+                math.degrees(
+                    self.pitch_error_raw_rad
+                ),
+
+            'pitch_error_filtered_deg':
+                math.degrees(
+                    self.pitch_error_filtered_rad
+                ),
+
+            'pitch_error_deadband_rad':
+                float(
+                    self.get_parameter(
+                        'pitch_error_deadband_rad'
+                    ).value
+                ),
+
+            'pitch_error_limit_rad':
+                float(
+                    self.get_parameter(
+                        'pitch_error_limit_rad'
+                    ).value
+                ),
+
+            'pitch_error_deadband_active':
+                self.pitch_error_deadband_active,
+
+            'pitch_error_saturated':
+                self.pitch_error_saturated,
+
+
+            'roll_kp':
+                float(
+                    self.get_parameter(
+                        'roll_kp'
+                    ).value
+                ),
+
+            'roll_kd':
+                float(
+                    self.get_parameter(
+                        'roll_kd'
+                    ).value
+                ),
+
+            'roll_control_p_term_rad':
+                self.roll_control_p_term_rad,
+
+            'roll_control_d_term_rad':
+                self.roll_control_d_term_rad,
+
+            'roll_control_output_unclamped_rad':
+                self.roll_control_output_unclamped_rad,
+
+            'roll_control_output_rad':
+                self.roll_control_output_rad,
+
+            'roll_control_output_limit_rad':
+                float(
+                    self.get_parameter(
+                        'roll_control_output_limit_rad'
+                    ).value
+                ),
+
+            'roll_control_output_saturated':
+                self.roll_control_output_saturated,
+
+            'roll_control_applied_to_joints':
+                False,
+
+
+            'pitch_kp':
+                float(
+                    self.get_parameter(
+                        'pitch_kp'
+                    ).value
+                ),
+
+            'pitch_kd':
+                float(
+                    self.get_parameter(
+                        'pitch_kd'
+                    ).value
+                ),
+
+            'pitch_control_p_term_rad':
+                self.pitch_control_p_term_rad,
+
+            'pitch_control_d_term_rad':
+                self.pitch_control_d_term_rad,
+
+            'pitch_control_output_unclamped_rad':
+                self.pitch_control_output_unclamped_rad,
+
+            'pitch_control_output_rad':
+                self.pitch_control_output_rad,
+
+            'pitch_control_output_limit_rad':
+                float(
+                    self.get_parameter(
+                        'pitch_control_output_limit_rad'
+                    ).value
+                ),
+
+            'pitch_control_output_saturated':
+                self.pitch_control_output_saturated,
+
+            'pitch_control_applied_to_joints':
+                False,
+
+
+            'combined_roll_output_rad':
+                self.combined_roll_output_rad,
+
+            'combined_pitch_output_rad':
+                self.combined_pitch_output_rad,
+
+            'combined_control_norm_unclamped_rad':
+                self.combined_control_norm_unclamped_rad,
+
+            'combined_control_norm_rad':
+                self.combined_control_norm_rad,
+
+            'combined_control_limit_rad':
+                float(
+                    self.get_parameter(
+                        'combined_control_limit_rad'
+                    ).value
+                ),
+
+            'combined_control_scale':
+                self.combined_control_scale,
+
+            'combined_control_saturated':
+                self.combined_control_saturated,
+
+            'combined_control_applied_to_joints':
+                False,
+
+
+            'ankle_roll_strategy_enabled':
+                bool(
+                    self.get_parameter(
+                        'ankle_roll_strategy_enabled'
+                    ).value
+                ),
+
+            'ankle_roll_strategy_active':
+                self.ankle_roll_strategy_active,
+
+            'ankle_roll_gain':
+                float(
+                    self.get_parameter(
+                        'ankle_roll_gain'
+                    ).value
+                ),
+
+            'ankle_roll_correction_limit_rad':
+                float(
+                    self.get_parameter(
+                        'ankle_roll_correction_limit_rad'
+                    ).value
+                ),
+
+            'left_ankle_roll_correction_rad':
+                self.left_ankle_roll_correction_rad,
+
+            'right_ankle_roll_correction_rad':
+                self.right_ankle_roll_correction_rad,
+
+            'ankle_roll_strategy_saturated':
+                self.ankle_roll_strategy_saturated,
+
+            'ankle_roll_strategy_applied_to_candidate':
+                self.ankle_roll_strategy_active,
+
+
+            'ankle_pitch_strategy_enabled':
+                bool(
+                    self.get_parameter(
+                        'ankle_pitch_strategy_enabled'
+                    ).value
+                ),
+
+            'ankle_pitch_strategy_active':
+                self.ankle_pitch_strategy_active,
+
+            'ankle_pitch_gain':
+                float(
+                    self.get_parameter(
+                        'ankle_pitch_gain'
+                    ).value
+                ),
+
+            'ankle_pitch_correction_limit_rad':
+                float(
+                    self.get_parameter(
+                        'ankle_pitch_correction_limit_rad'
+                    ).value
+                ),
+
+            'left_ankle_pitch_correction_rad':
+                self.left_ankle_pitch_correction_rad,
+
+            'right_ankle_pitch_correction_rad':
+                self.right_ankle_pitch_correction_rad,
+
+            'ankle_pitch_strategy_saturated':
+                self.ankle_pitch_strategy_saturated,
+
+            'ankle_pitch_strategy_applied_to_candidate':
+                self.ankle_pitch_strategy_active,
+
+
+            'hip_roll_strategy_enabled':
+                bool(
+                    self.get_parameter(
+                        'hip_roll_strategy_enabled'
+                    ).value
+                ),
+
+            'hip_roll_strategy_active':
+                self.hip_roll_strategy_active,
+
+            'hip_roll_gain':
+                float(
+                    self.get_parameter(
+                        'hip_roll_gain'
+                    ).value
+                ),
+
+            'hip_roll_correction_limit_rad':
+                float(
+                    self.get_parameter(
+                        'hip_roll_correction_limit_rad'
+                    ).value
+                ),
+
+            'left_hip_roll_correction_rad':
+                self.left_hip_roll_correction_rad,
+
+            'right_hip_roll_correction_rad':
+                self.right_hip_roll_correction_rad,
+
+            'hip_roll_strategy_saturated':
+                self.hip_roll_strategy_saturated,
+
+            'hip_roll_strategy_applied_to_candidate':
+                self.hip_roll_strategy_active,
+
+
+            'hip_pitch_strategy_enabled':
+                bool(
+                    self.get_parameter(
+                        'hip_pitch_strategy_enabled'
+                    ).value
+                ),
+
+            'hip_pitch_strategy_active':
+                self.hip_pitch_strategy_active,
+
+            'hip_pitch_gain':
+                float(
+                    self.get_parameter(
+                        'hip_pitch_gain'
+                    ).value
+                ),
+
+            'hip_pitch_correction_limit_rad':
+                float(
+                    self.get_parameter(
+                        'hip_pitch_correction_limit_rad'
+                    ).value
+                ),
+
+            'left_hip_pitch_correction_rad':
+                self.left_hip_pitch_correction_rad,
+
+            'right_hip_pitch_correction_rad':
+                self.right_hip_pitch_correction_rad,
+
+            'hip_pitch_strategy_saturated':
+                self.hip_pitch_strategy_saturated,
+
+            'hip_pitch_strategy_applied_to_candidate':
+                self.hip_pitch_strategy_active,
+
+            'joint_state_valid':
+                bool(joint_valid),
+
+            'joint_state_error':
+                self.joint_state_error,
+
+            'joint_state_message_joint_count':
+                self.joint_state_message_joint_count,
+
+            'command_joint_count':
+                len(self.command_joints),
+
+            'joint_state_missing_joints':
+                self.joint_state_missing_joints,
+
+            'joint_state_duplicate_joints':
+                self.joint_state_duplicate_joints,
+
+            'joint_state_nonfinite_joints':
+                self.joint_state_nonfinite_joints,
+
+            'imu_valid':
+                bool(imu_valid),
+
+            'imu_error':
+                self.imu_error,
+
+            'imu_orientation_valid':
+                self.imu_orientation_valid,
+
+            'imu_angular_velocity_valid':
+                self.imu_angular_velocity_valid,
+
+            'imu_quaternion_norm':
+                self.imu_quaternion_norm,
+
+            'roll_rad':
+                self.roll,
+
+            'pitch_rad':
+                self.pitch,
+
+            'roll_deg':
+                math.degrees(self.roll),
+
+            'pitch_deg':
+                math.degrees(self.pitch),
+
+            'roll_rate_rad_s':
+                self.roll_rate,
+
+            'pitch_rate_rad_s':
+                self.pitch_rate,
+
+            'command_joint_count':
+                len(self.command_joints),
+
+            'roll_rad':
+                self.roll,
+
+            'pitch_rad':
+                self.pitch,
+
+            'roll_rate_rad_s':
+                self.roll_rate,
+
+            'pitch_rate_rad_s':
+                self.pitch_rate,
+
+            'contact_valid':
+                bool(contact_valid),
+
+            'contact_error':
+                self.contact_error,
+
+            'support_mode':
+                self.support_mode,
+
+            'left_contact':
+                self.left_contact,
+
+            'right_contact':
+                self.right_contact,
+
+            'left_contact_confidence':
+                self.left_contact_confidence,
+
+            'right_contact_confidence':
+                self.right_contact_confidence,
+
+            'contact_estimate_valid':
+                self.contact_estimate_valid,
+
+            'contact_synchronized_inputs':
+                self.contact_synchronized_inputs,
+
+            'pelvis_stationary':
+                self.pelvis_stationary,
+
+            'contact_status_message':
+                self.contact_status_message,
+
+            'contact_used_for_command_authorization':
+                False,
+
+            'max_abs_correction_rad':
+                max(
+                    abs(
+                        self.left_ankle_roll_correction_rad
+                    ),
+                    abs(
+                        self.right_ankle_roll_correction_rad
+                    ),
+                    abs(
+                        self.left_ankle_pitch_correction_rad
+                    ),
+                    abs(
+                        self.right_ankle_pitch_correction_rad
+                    ),
+                    abs(
+                        self.left_hip_roll_correction_rad
+                    ),
+                    abs(
+                        self.right_hip_roll_correction_rad
+                    ),
+                    abs(
+                        self.left_hip_pitch_correction_rad
+                    ),
+                    abs(
+                        self.right_hip_pitch_correction_rad
+                    ),
+                ),
+
+            'candidate_is_command':
+                False,
+
+            'direct_jtc_output':
+                False,
+        }
+
+        msg = String()
+        msg.data = json.dumps(
+            status,
+            separators=(',', ':'),
+        )
+
+        self.status_pub.publish(msg)
+
+    def update(self):
+
+        joint_age = self.input_age(
+            self.last_joint_state_time
+        )
+
+        imu_age = self.input_age(
+            self.last_imu_time
+        )
+
+        contact_age = self.input_age(
+            self.last_contact_time
+        )
+
+        joint_timeout = float(
+            self.get_parameter(
+                'joint_state_timeout_sec'
+            ).value
+        )
+
+        imu_timeout = float(
+            self.get_parameter(
+                'imu_timeout_sec'
+            ).value
+        )
+
+        contact_timeout = float(
+            self.get_parameter(
+                'contact_timeout_sec'
+            ).value
+        )
+
+        joint_valid = (
+            joint_age is not None
+            and joint_age <= joint_timeout
+            and self.joint_state_error == 'OK'
+            and len(self.q_actual)
+            == len(self.command_joints)
+        )
+
+        imu_valid = (
+            imu_age is not None
+            and imu_age <= imu_timeout
+            and self.imu_error == 'OK'
+            and self.imu_orientation_valid
+            and self.imu_angular_velocity_valid
+        )
+
+        contact_valid = (
+            contact_age is not None
+            and contact_age <= contact_timeout
+            and self.contact_error == 'OK'
+            and self.contact_valid
+        )
+
+        self.try_initialize_nominal_reference(
+            joint_valid,
+            imu_valid,
+            contact_valid,
+        )
+
+        self.update_balance_state_machine(
+            joint_valid,
+            imu_valid,
+            contact_valid,
+        )
+
+        self.update_roll_error_estimate()
+        self.update_pitch_error_estimate()
+
+        self.update_roll_pd_controller()
+        self.update_pitch_pd_controller()
+
+        self.update_combined_balance_controller()
+        self.update_ankle_roll_strategy()
+        self.update_ankle_pitch_strategy()
+        self.update_hip_roll_strategy()
+        self.update_hip_pitch_strategy()
+
+        if (
+            self.initialized
+            and joint_valid
+            and imu_valid
+            and contact_valid
+            and self.balance_state in (
+                BALANCE_STATE_HOLD,
+                BALANCE_STATE_ACTIVE,
+            )
+        ):
+            #
+            # 05-06.03:
+            # HOLD ONLY.
+            #
+            # No balance law is applied.
+            #
+            # q_ref remains equal to the
+            # initial measured standing pose.
+            #
+            self.publish_candidate()
+
+        self.publish_status(
+            joint_valid,
+            imu_valid,
+            contact_valid,
+        )
+
+
+def main(args=None):
+
+    rclpy.init(args=args)
+
+    node = StandingPositionBalanceNode()
+
+    try:
+        rclpy.spin(node)
+
+    except KeyboardInterrupt:
+        pass
+
+    finally:
+
+        node.destroy_node()
+
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    main()

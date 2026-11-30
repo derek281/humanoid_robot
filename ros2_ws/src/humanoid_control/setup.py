@@ -20,6 +20,13 @@ setup(
 
     data_files=[
         (
+            'share/' + package_name + '/config',
+            [
+            'config/standing_position_balance_contract.yaml',
+            'config/standing_position_balance.yaml',
+            ],
+        ),
+        (
             "share/ament_index/resource_index/packages",
             [
                 "resource/" + package_name,

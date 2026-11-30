@@ -1,0 +1,111 @@
+schema_version: 1
+
+layer:
+  id: "05-06.29"
+  name: "Positive Roll Disturbance Test"
+
+environment:
+  simulator: "MUJOCO"
+  standing_only: true
+  fixed_foot: true
+  stepping_allowed: false
+
+control_architecture:
+  command_joint_count: 23
+  final_controller: "position_trajectory_controller"
+  controller_type: "joint_trajectory_controller/JointTrajectoryController"
+
+  balance_output_type: "JOINT_TRAJECTORY_CANDIDATE"
+  candidate_is_command: false
+  direct_jtc_output: false
+
+  public_action:
+    "/humanoid/control/follow_joint_trajectory"
+
+  internal_controller_action:
+    "/position_trajectory_controller/follow_joint_trajectory"
+
+  required_internal_jtc_client:
+    "/position_trajectory_safety_gate_node"
+
+authorization:
+  policy: "JOINT_LIMIT_ONLY"
+
+  joint_limit_required: true
+
+  estop_affects_software_authorization: false
+  fall_affects_software_authorization: false
+  thermal_affects_software_authorization: false
+  power_affects_software_authorization: false
+  shutdown_affects_software_authorization: false
+  contact_affects_software_authorization: false
+  diagnostics_affect_software_authorization: false
+
+initial_condition:
+  required_balance_mode: "ACTIVE"
+  command_source_name: "STANDING_BALANCE"
+  command_source_selected: true
+
+  joint_state_valid: true
+  imu_valid: true
+  contact_valid: true
+  double_support_required: true
+  balance_diagnostic_level: "OK"
+
+  joint_limit_status: "OK"
+  joint_limit_interlock_authorized: true
+
+disturbance:
+  mechanism: "MUJOCO_EXTERNAL_WRENCH"
+  body_name: "pelvis_link"
+
+  axis: "ROLL_X"
+  direction: "POSITIVE"
+
+  target_roll_excursion_rad: 0.03
+  detection_error_rad: 0.01
+
+  allow_direct_pose_teleport: false
+  allow_imu_spoofing: false
+
+expected_signs:
+  error_definition:
+    "roll_error = roll_reference - measured_roll"
+
+  positive_physical_roll_requires:
+    measured_roll_relative_to_reference: "POSITIVE"
+    roll_error_sign: "NEGATIVE"
+
+  required_control_response:
+    roll_control_output_sign: "NEGATIVE"
+
+strategies:
+  ankle_roll_required: true
+  hip_roll_required: true
+
+recovery:
+  maximum_abs_roll_error_rad: 0.01
+  timeout_sec: 5.0
+
+acceptance:
+  require_disturbance_detected: true
+  require_roll_error_sign_correct: true
+  require_control_sign_correct: true
+  require_recovery: true
+
+  require_joint_limit_ok: true
+  allow_joint_limit_warning: false
+  allow_joint_limit_violation: false
+
+  require_candidate_valid: true
+  require_reference_generator_valid: true
+  require_reference_limiter_valid: true
+  require_candidate_position_envelope_valid: true
+
+  allow_balance_fault: false
+  allow_nonfinite_values: false
+
+production_policy:
+  changes_motor_authorization_policy: false
+  changes_jtc_ownership: false
+  test_only_simulator_disturbance: true

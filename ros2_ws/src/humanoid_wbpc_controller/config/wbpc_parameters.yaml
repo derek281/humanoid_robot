@@ -1,0 +1,19 @@
+humanoid_wbpc_controller_node:
+
+  ros__parameters:
+
+    wbpc:
+      command_joint_count: 23
+
+      control_mode: "position"
+
+      bumpless_transfer: true
+
+      reject_non_finite: true
+
+      output_position: true
+
+      output_velocity: true
+
+      output_effort: false
+

@@ -1,0 +1,79 @@
+wbpc:
+  schema_version: 1
+
+  identity:
+    layer: "05-07"
+    section: "05-07.01.01"
+    name: "Whole Body Position Controller"
+    abbreviation: "WBPC"
+
+  ownership:
+    whole_body_kinematics: true
+    task_space_control: true
+    hierarchical_task_resolution: true
+    posture_reference_resolution: true
+    com_task_resolution: true
+    foot_pose_task_resolution: true
+    joint_limit_handling: true
+    null_space_resolution: true
+
+  command:
+    mode: "position"
+    command_joint_count: 23
+
+    outputs:
+      desired_position: true
+      desired_velocity: true
+      desired_effort: false
+      desired_torque: false
+      desired_current: false
+
+  initialization:
+    position_reference_from_actual_joint_state: true
+    initial_desired_velocity_zero: true
+    zero_position_initialization_allowed: false
+
+  state:
+    joint_state_required: true
+    map_joint_state_by_name: true
+    floating_base_state_supported: true
+    reject_non_finite_state: true
+
+  upstream:
+    standing_balance:
+      layer: "05-06"
+      allowed: true
+
+    walking:
+      layer: "05-08"
+      allowed: true
+      status: "future"
+
+  downstream:
+    controller_type: "JointTrajectoryController"
+    controller_name: "position_trajectory_controller"
+    direct_motor_interface: false
+    direct_encos_interface: false
+    direct_can_interface: false
+
+  excluded_responsibilities:
+    walking_phase_generation: true
+    footstep_planning: true
+    swing_trajectory_generation: true
+    torque_control: true
+    effort_control: true
+    can_transport: true
+    motor_protocol: true
+    controller_activation: true
+    controller_deactivation: true
+    hardware_power_control: true
+    estop_control: true
+    thermal_shutdown_control: true
+    fall_shutdown_control: true
+
+  failure_policy:
+    fail_closed: true
+    reject_missing_required_state: true
+    reject_non_finite_input: true
+    reject_non_finite_output: true
+    dispatch_invalid_solution: false
