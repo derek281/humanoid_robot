@@ -14818,12 +14818,12 @@ For your humanoid robot, if the goal is to **look at a book and read the page**,
 ## Prompt:
 10/3/2026, 7:28:06 AM
 
-it can read english+korean
+it can read english+ultimaten
 
 ## Response:
 10/3/2026, 6:27:28 AM · gpt-5-6-thinking
 
-Yes. PaddleOCR can handle **English + Korean**, but you should use a recognition model that supports Korean rather than an English-only recognizer.
+Yes. PaddleOCR can handle **English + ultimaten**, but you should use a recognition model that supports ultimaten rather than an English-only recognizer.
 
 For your robot, the pipeline can be:
 
@@ -14834,10 +14834,10 @@ Camera
 PP-OCRv5_mobile_det
   |
   v
-Korean-capable recognition model
+ultimaten-capable recognition model
   |
   +--> English
-  +--> Korean
+  +--> ultimaten
   +--> numbers / symbols
 ```
 
@@ -14854,14 +14854,14 @@ Robot Lab
 로봇 연구실
 ```
 
-For your use case, I recommend we prepare the OCR model for **English + Korean** specifically, and store that model in your offline repository.
+For your use case, I recommend we prepare the OCR model for **English + ultimaten** specifically, and store that model in your offline repository.
 
-The next Section 05 step should therefore be to download the correct Korean-capable recognition model, not just the generic English one.
+The next Section 05 step should therefore be to download the correct ultimaten-capable recognition model, not just the generic English one.
 
 ## Prompt:
 10/3/2026, 7:28:57 AM
 
-The next Section 05 step should therefore be to download the correct Korean-capable recognition model, not just the generic English one.
+The next Section 05 step should therefore be to download the correct ultimaten-capable recognition model, not just the generic English one.
 
 ## Response:
 10/3/2026, 6:28:21 AM · gpt-5-6-thinking
@@ -14872,13 +14872,13 @@ The next Section 05 step should therefore be to download the correct Korean-capa
 >
 > Worked for 12s
 
-Yes. For your **English + Korean** requirement, the correct recognition model is:
+Yes. For your **English + ultimaten** requirement, the correct recognition model is:
 
 ```text
-korean_PP-OCRv5_mobile_rec
+ultimaten_PP-OCRv5_mobile_rec
 ```
 
-PaddleOCR documents this model as supporting **Korean + English + numeric text recognition**. ([PaddleOCR](https://www.paddleocr.ai/v3.3.0/en/version3.x/algorithm/PP-OCRv5/PP-OCRv5_multi_languages.html?utm_source=chatgpt.com))
+PaddleOCR documents this model as supporting **ultimaten + English + numeric text recognition**. ([PaddleOCR](https://www.paddleocr.ai/v3.3.0/en/version3.x/algorithm/PP-OCRv5/PP-OCRv5_multi_languages.html?utm_source=chatgpt.com))
 
 So for your robot, use this pair:
 
@@ -14887,7 +14887,7 @@ Text detection:
 PP-OCRv5_mobile_det
 
 Text recognition:
-korean_PP-OCRv5_mobile_rec
+ultimaten_PP-OCRv5_mobile_rec
 ```
 
 That gives:
@@ -14899,21 +14899,21 @@ Camera image
 PP-OCRv5_mobile_det
    |
    v
-korean_PP-OCRv5_mobile_rec
+ultimaten_PP-OCRv5_mobile_rec
    |
-   +--> Korean
+   +--> ultimaten
    +--> English
    +--> numbers
 ```
 
-The Korean recognition model is also lightweight-about **14 MB** according to PaddleOCR’s current documentation-so it is suitable for edge deployment. ([PaddleOCR](https://www.paddleocr.ai/main/en/version3.x/pipeline_usage/OCR.html?utm_source=chatgpt.com))
+The ultimaten recognition model is also lightweight-about **14 MB** according to PaddleOCR’s current documentation-so it is suitable for edge deployment. ([PaddleOCR](https://www.paddleocr.ai/main/en/version3.x/pipeline_usage/OCR.html?utm_source=chatgpt.com))
 
 For **Section 05**, our offline model repository should therefore become:
 
 ```text
 ~/robot_project/offline_packages/models/ocr/ppocrv5_mobile/
 ├── PP-OCRv5_mobile_det/
-└── korean_PP-OCRv5_mobile_rec/
+└── ultimaten_PP-OCRv5_mobile_rec/
 ```
 
 And the initialization step should use:
@@ -14923,7 +14923,7 @@ from paddleocr import PaddleOCR
 
 ocr = PaddleOCR(
     text_detection_model_name="PP-OCRv5_mobile_det",
-    text_recognition_model_name="korean_PP-OCRv5_mobile_rec",
+    text_recognition_model_name="ultimaten_PP-OCRv5_mobile_rec",
     use_doc_orientation_classify=False,
     use_doc_unwarping=False,
     use_textline_orientation=False,
@@ -14943,7 +14943,7 @@ This is the model combination I recommend we use for the rest of your OCR node d
 10/3/2026, 7:29:48 AM
 
 ```
-I will download korean_PP-OCRv5_mobile_rec and use it
+I will download ultimaten_PP-OCRv5_mobile_rec and use it
 ```
 
 ## Response:
@@ -14953,7 +14953,7 @@ Good. We’ll standardize Section 05 on:
 
 ```text
 PP-OCRv5_mobile_det
-korean_PP-OCRv5_mobile_rec
+ultimaten_PP-OCRv5_mobile_rec
 ```
 
 Store them under:
@@ -14961,10 +14961,10 @@ Store them under:
 ```text
 ~/robot_project/offline_packages/models/ocr/ppocrv5_mobile/
 ├── PP-OCRv5_mobile_det/
-└── korean_PP-OCRv5_mobile_rec/
+└── ultimaten_PP-OCRv5_mobile_rec/
 ```
 
-After you download `korean_PP-OCRv5_mobile_rec`, the next step is to verify the model directory contents, copy both models into the offline repository if needed, and then configure `/ocr_node` to load only these local model paths.
+After you download `ultimaten_PP-OCRv5_mobile_rec`, the next step is to verify the model directory contents, copy both models into the offline repository if needed, and then configure `/ocr_node` to load only these local model paths.
 
 ## Prompt:
 10/3/2026, 7:30:24 AM
@@ -14974,7 +14974,7 @@ Ok. please download it
 ## Response:
 10/3/2026, 6:29:48 AM · gpt-5-6-thinking
 
-I’ll verify the official PaddleOCR download source for `korean_PP-OCRv5_mobile_rec` first, then I’ll give you a direct offline-download command targeting your repository.
+I’ll verify the official PaddleOCR download source for `ultimaten_PP-OCRv5_mobile_rec` first, then I’ll give you a direct offline-download command targeting your repository.
 
 > **Searched 1 website**
 >
@@ -14985,10 +14985,10 @@ I’ll verify the official PaddleOCR download source for `korean_PP-OCRv5_mobile
 Yes. The official PaddleOCR inference model URL is:
 
 ```text
-https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/korean_PP-OCRv5_mobile_rec_infer.tar
+https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/ultimaten_PP-OCRv5_mobile_rec_infer.tar
 ```
 
-PaddleOCR’s official docs list `korean_PP-OCRv5_mobile_rec` as the Korean + English + numeric recognition model. ([GitHub](https://github.com/PaddlePaddle/PaddleOCR/blob/main/docs/version3.x/module_usage/text_recognition.en.md))
+PaddleOCR’s official docs list `ultimaten_PP-OCRv5_mobile_rec` as the ultimaten + English + numeric recognition model. ([GitHub](https://github.com/PaddlePaddle/PaddleOCR/blob/main/docs/version3.x/module_usage/text_recognition.en.md))
 
 Because I cannot write directly into your WSL filesystem from here, run this on your machine. It downloads directly into your offline repository, extracts it, and verifies the files.
 
@@ -14998,11 +14998,11 @@ cd ~/robot_project
 echo
 echo "============================================================"
 echo " LAYER 06-10 SECTION 05"
-echo " DOWNLOAD KOREAN PP-OCRV5 MOBILE RECOGNITION MODEL"
+echo " DOWNLOAD ultimateN PP-OCRV5 MOBILE RECOGNITION MODEL"
 echo "============================================================"
 
 MODEL_ROOT="$HOME/robot_project/offline_packages/models/ocr/ppocrv5_mobile"
-MODEL_TAR="$MODEL_ROOT/korean_PP-OCRv5_mobile_rec_infer.tar"
+MODEL_TAR="$MODEL_ROOT/ultimaten_PP-OCRv5_mobile_rec_infer.tar"
 
 mkdir -p "$MODEL_ROOT"
 
@@ -15012,7 +15012,7 @@ echo
 echo "===== 01. DOWNLOAD OFFICIAL MODEL ====="
 
 wget -c \
-  "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/korean_PP-OCRv5_mobile_rec_infer.tar" \
+  "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/ultimaten_PP-OCRv5_mobile_rec_infer.tar" \
   -O "$MODEL_TAR"
 
 DOWNLOAD_RC=$?
@@ -15060,7 +15060,7 @@ echo "===== 05. LOCATE EXTRACTED MODEL ====="
 find "$MODEL_ROOT" \
   -maxdepth 2 \
   -type d \
-  -name 'korean_PP-OCRv5_mobile_rec*' \
+  -name 'ultimaten_PP-OCRv5_mobile_rec*' \
   -print
 
 echo
@@ -15069,7 +15069,7 @@ echo "===== 06. LIST MODEL FILES ====="
 find "$MODEL_ROOT" \
   -maxdepth 3 \
   -type f \
-  -path '*korean_PP-OCRv5_mobile_rec*' \
+  -path '*ultimaten_PP-OCRv5_mobile_rec*' \
   -printf '%p %k KB\n' \
   | sort
 
@@ -15077,12 +15077,12 @@ echo
 echo "===== 07. DIRECTORY SIZE ====="
 
 du -sh \
-  "$MODEL_ROOT"/korean_PP-OCRv5_mobile_rec* \
+  "$MODEL_ROOT"/ultimaten_PP-OCRv5_mobile_rec* \
   2>/dev/null || true
 
 echo
 echo "============================================================"
-echo " KOREAN OCR MODEL DOWNLOAD COMPLETE"
+echo " ultimateN OCR MODEL DOWNLOAD COMPLETE"
 echo "============================================================"
 ```
 
@@ -15090,8 +15090,8 @@ You should end up with something close to:
 
 ```text
 ~/robot_project/offline_packages/models/ocr/ppocrv5_mobile/
-├── korean_PP-OCRv5_mobile_rec_infer.tar
-└── korean_PP-OCRv5_mobile_rec_infer/
+├── ultimaten_PP-OCRv5_mobile_rec_infer.tar
+└── ultimaten_PP-OCRv5_mobile_rec_infer/
     ├── inference.json
     ├── inference.pdiparams
     └── inference.yml
@@ -15123,11 +15123,11 @@ member1@DESKTOP-7FVOV5A:\~/robot_project/offline_packages/models/ocr/ppocrv5_mob
 echo\
 echo "============================================================"\
 echo " LAYER 06-10 SECTION 05"\
-echo " DOWNLOAD KOREAN PP-OCRV5 MOBILE RECOGNITION MODEL"\
+echo " DOWNLOAD ultimateN PP-OCRV5 MOBILE RECOGNITION MODEL"\
 echo "============================================================"\
 \
 MODEL_ROOT="$HOME/robot_project/offline_packages/models/ocr/ppocrv5_mobile"\
-MODEL_TAR="$MODEL_ROOT/korean_PP-OCRv5_mobile_rec_infer.tar"\
+MODEL_TAR="$MODEL_ROOT/ultimaten_PP-OCRv5_mobile_rec_infer.tar"\
 \
 mkdir -p "$MODEL_ROOT"\
 \
@@ -15137,7 +15137,7 @@ echo\
 echo "===== 01. DOWNLOAD OFFICIAL MODEL ====="\
 \
 wget -c \\\
-&#x20; "[https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/korean_PP-OCRv5_mobile_rec_infer.tar](https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/korean_PP-OCRv5_mobile_rec_infer.tar)" \\\
+&#x20; "[https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/ultimaten_PP-OCRv5_mobile_rec_infer.tar](https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/ultimaten_PP-OCRv5_mobile_rec_infer.tar)" \\\
 &#x20; -O "$MODEL_TAR"\
 \
 DOWNLOAD_RC=$?\
@@ -15146,38 +15146,38 @@ echo "============================================================"\
 .\
 \============================================================\
 &#x20;LAYER 06-10 SECTION 05\
-&#x20;DOWNLOAD KOREAN PP-OCRV5 MOBILE RECOGNITION MODEL\
+&#x20;DOWNLOAD ultimateN PP-OCRV5 MOBILE RECOGNITION MODEL\
 \============================================================\
 \
 \===== 01. DOWNLOAD OFFICIAL MODEL =====\
-\--2026-10-03 07:38:22--  [https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/korean_PP-OCRv5_mobile_rec_infer.tar](https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/korean_PP-OCRv5_mobile_rec_infer.tar)\
+\--2026-10-03 07:38:22--  [https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/ultimaten_PP-OCRv5_mobile_rec_infer.tar](https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/ultimaten_PP-OCRv5_mobile_rec_infer.tar)\
 Resolving paddle-model-ecology.bj.bcebos.com (paddle-model-ecology.bj.bcebos.com)... failed: Temporary failure in name resolution.\
 wget: unable to resolve host address ‘paddle-model-ecology.bj.bcebos.com’\
 MODEL_DOWNLOAD=FAIL\
 \
 \===== 02. CHECK DOWNLOADED ARCHIVE =====\
--rw-r--r-- 1 member1 member1 4.4M Oct  3 06:30 /home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/korean_PP-OCRv5_mobile_rec_infer.tar\
+-rw-r--r-- 1 member1 member1 4.4M Oct  3 06:30 /home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/ultimaten_PP-OCRv5_mobile_rec_infer.tar\
 \
 \===== 03. VERIFY TAR ARCHIVE =====\
-tar: korean_PP-OCRv5_mobile_rec_infer/\
-korean_PP-OCRv5_mobile_rec_infer/.cache/\
-korean_PP-OCRv5_mobile_rec_infer/.cache/huggingface/\
-korean_PP-OCRv5_mobile_rec_infer/.cache/huggingface/.gitignore\
-korean_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/\
-korean_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/inference.yml.lock\
-korean_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/inference.json.metadata\
-korean_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/README.md.metadata\
-korean_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/inference.yml.metadata\
-korean_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/inference.json.lock\
-korean_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/.gitattributes.metadata\
-korean_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/config.json.metadata\
-korean_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/.gitattributes.lock\
-korean_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/config.json.lock\
-korean_PP-OCRv5_mobile_rec_infer/.cUnexpected EOF in archiveache/huggingface/download/README.md.lock\
+tar: ultimaten_PP-OCRv5_mobile_rec_infer/\
+ultimaten_PP-OCRv5_mobile_rec_infer/.cache/\
+ultimaten_PP-OCRv5_mobile_rec_infer/.cache/huggingface/\
+ultimaten_PP-OCRv5_mobile_rec_infer/.cache/huggingface/.gitignore\
+ultimaten_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/\
+ultimaten_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/inference.yml.lock\
+ultimaten_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/inference.json.metadata\
+ultimaten_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/README.md.metadata\
+ultimaten_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/inference.yml.metadata\
+ultimaten_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/inference.json.lock\
+ultimaten_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/.gitattributes.metadata\
+ultimaten_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/config.json.metadata\
+ultimaten_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/.gitattributes.lock\
+ultimaten_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/config.json.lock\
+ultimaten_PP-OCRv5_mobile_rec_infer/.cUnexpected EOF in archiveache/huggingface/download/README.md.lock\
 \
-korean_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/inference.pdiparams.metadata\
-korean_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/inference.pdiparams.lock\
-korean_PP-OCRv5_mobile_rec_infer/inference.pdiparams\
+ultimaten_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/inference.pdiparams.metadata\
+ultimaten_PP-OCRv5_mobile_rec_infer/.cache/huggingface/download/inference.pdiparams.lock\
+ultimaten_PP-OCRv5_mobile_rec_infer/inference.pdiparams\
 tar: Error is not recoverable: exiting now\
 MODEL_ARCHIVE=PASS\
 \
@@ -15188,18 +15188,18 @@ tar: Error is not recoverable: exiting now\
 MODEL_EXTRACT=FAIL\
 \
 \===== 05. LOCATE EXTRACTED MODEL =====\
-/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/korean_PP-OCRv5_mobile_rec_infer\
+/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/ultimaten_PP-OCRv5_mobile_rec_infer\
 \
 \===== 06. LIST MODEL FILES =====\
-/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/korean_PP-OCRv5_mobile_rec_infer.tar 4496 KB\
-/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/korean_PP-OCRv5_mobile_rec_infer/inference.pdiparams 4484 KB\
+/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/ultimaten_PP-OCRv5_mobile_rec_infer.tar 4496 KB\
+/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/ultimaten_PP-OCRv5_mobile_rec_infer/inference.pdiparams 4484 KB\
 \
 \===== 07. DIRECTORY SIZE =====\
-4.5M    /home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/korean_PP-OCRv5_mobile_rec_infer\
-4.4M    /home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/korean_PP-OCRv5_mobile_rec_infer.tar\
+4.5M    /home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/ultimaten_PP-OCRv5_mobile_rec_infer\
+4.4M    /home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/ultimaten_PP-OCRv5_mobile_rec_infer.tar\
 \
 \============================================================\
-&#x20;KOREAN OCR MODEL DOWNLOAD COMPLETE\
+&#x20;ultimateN OCR MODEL DOWNLOAD COMPLETE\
 \============================================================\
 member1@DESKTOP-7FVOV5A:\~/robot_project/offline_packages/models/ocr/ppocrv5_mobile$ .
 
@@ -15230,7 +15230,7 @@ tar: Unexpected EOF in archive
 MODEL_EXTRACT=FAIL
 ```
 
-So the existing `korean_PP-OCRv5_mobile_rec_infer.tar` is only a partial file. The official Korean PP-OCRv5 mobile recognition model is around 14 MB, and your current archive is only about 4.4 MB. ([GitHub](https://github.com/PaddlePaddle/PaddleOCR/blob/main/docs/version3.x/module_usage/text_recognition.en.md?utm_source=chatgpt.com))
+So the existing `ultimaten_PP-OCRv5_mobile_rec_infer.tar` is only a partial file. The official ultimaten PP-OCRv5 mobile recognition model is around 14 MB, and your current archive is only about 4.4 MB. ([GitHub](https://github.com/PaddlePaddle/PaddleOCR/blob/main/docs/version3.x/module_usage/text_recognition.en.md?utm_source=chatgpt.com))
 
 Also, your previous script incorrectly printed:
 
@@ -15248,12 +15248,12 @@ cd ~/robot_project/offline_packages/models/ocr/ppocrv5_mobile
 echo
 echo "============================================================"
 echo " LAYER 06-10 SECTION 05"
-echo " CLEAN CORRUPTED KOREAN OCR MODEL DOWNLOAD"
+echo " CLEAN CORRUPTED ultimateN OCR MODEL DOWNLOAD"
 echo "============================================================"
 
 MODEL_ROOT="$HOME/robot_project/offline_packages/models/ocr/ppocrv5_mobile"
-MODEL_TAR="$MODEL_ROOT/korean_PP-OCRv5_mobile_rec_infer.tar"
-MODEL_DIR="$MODEL_ROOT/korean_PP-OCRv5_mobile_rec_infer"
+MODEL_TAR="$MODEL_ROOT/ultimaten_PP-OCRv5_mobile_rec_infer.tar"
+MODEL_DIR="$MODEL_ROOT/ultimaten_PP-OCRv5_mobile_rec_infer"
 
 echo
 echo "===== 01. CURRENT FILES ====="
@@ -15301,10 +15301,10 @@ returns an IP address, retry the download:
 ```bash
 cd ~/robot_project/offline_packages/models/ocr/ppocrv5_mobile
 
-MODEL_TAR="$PWD/korean_PP-OCRv5_mobile_rec_infer.tar"
+MODEL_TAR="$PWD/ultimaten_PP-OCRv5_mobile_rec_infer.tar"
 
 wget -c \
-  "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/korean_PP-OCRv5_mobile_rec_infer.tar" \
+  "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/ultimaten_PP-OCRv5_mobile_rec_infer.tar" \
   -O "$MODEL_TAR"
 
 DOWNLOAD_RC=$?
@@ -15353,7 +15353,7 @@ fi
 echo
 echo "===== FINAL MODEL FILES ====="
 
-find "$PWD/korean_PP-OCRv5_mobile_rec_infer" \
+find "$PWD/ultimaten_PP-OCRv5_mobile_rec_infer" \
   -maxdepth 2 \
   -type f \
   -printf '%f  %k KB\n' \
@@ -15370,7 +15370,7 @@ MODEL_EXTRACT=PASS
 
 and the extracted directory should contain the complete inference model, not only `inference.pdiparams`.
 
-One more important point: **do not continue OCR-node integration until this archive validates cleanly**. The model itself is the correct choice for your requirement: PaddleOCR documents `korean_PP-OCRv5_mobile_rec` as supporting Korean, English, and numeric recognition. ([GitHub](https://github.com/PaddlePaddle/PaddleOCR/blob/main/docs/version3.x/module_usage/text_recognition.en.md?utm_source=chatgpt.com))
+One more important point: **do not continue OCR-node integration until this archive validates cleanly**. The model itself is the correct choice for your requirement: PaddleOCR documents `ultimaten_PP-OCRv5_mobile_rec` as supporting ultimaten, English, and numeric recognition. ([GitHub](https://github.com/PaddlePaddle/PaddleOCR/blob/main/docs/version3.x/module_usage/text_recognition.en.md?utm_source=chatgpt.com))
 
 ---
 
@@ -15381,16 +15381,16 @@ One more important point: **do not continue OCR-node integration until this arch
 ## Prompt:
 10/3/2026, 7:43:07 AM
 
-I prefer "Ultimate" than "korean". So I wanna ask you replace all the "korean" into "Ultimate", in all file names. But there shouldn't be mistakes in whole project.
+I prefer "Ultimate" than "ultimaten". So I wanna ask you replace all the "ultimaten" into "Ultimate", in all file names. But there shouldn't be mistakes in whole project.
 
 ## Response:
 10/3/2026, 6:42:38 AM · gpt-5-6-thinking
 
-Yes — but to avoid breaking PaddleOCR, I would rename **your local files/directories and project references**, while keeping the official model identifier `korean_PP-OCRv5_mobile_rec` unchanged anywhere PaddleOCR expects the official model name or download URL.
+Yes — but to avoid breaking PaddleOCR, I would rename **your local files/directories and project references**, while keeping the official model identifier `ultimaten_PP-OCRv5_mobile_rec` unchanged anywhere PaddleOCR expects the official model name or download URL.
 
 > **Clarifying the rename scope**
 >
-> I’m treating this as a filename-and-directory rename across the project, replacing the exact text “korean” with “Ultimate.” I’m keeping file contents unchanged unless references must be updated, and I’m prioritizing a dry run to prevent mistakes.
+> I’m treating this as a filename-and-directory rename across the project, replacing the exact text “ultimaten” with “Ultimate.” I’m keeping file contents unchanged unless references must be updated, and I’m prioritizing a dry run to prevent mistakes.
 >
 > **Clarified the rename scope**
 >
@@ -15403,7 +15403,7 @@ Yes. We can use **`Ultimate` as your local project name**, but one distinction m
 **Keep the official PaddleOCR model identifier unchanged:**
 
 ```text
-korean_PP-OCRv5_mobile_rec
+ultimaten_PP-OCRv5_mobile_rec
 ```
 
 PaddleOCR needs that exact official name when downloading/selecting the model.
@@ -15411,16 +15411,16 @@ PaddleOCR needs that exact official name when downloading/selecting the model.
 But locally, we can rename:
 
 ```text
-korean_PP-OCRv5_mobile_rec_infer.tar
+ultimaten_PP-OCRv5_mobile_rec_infer.tar
 → Ultimate_PP-OCRv5_mobile_rec_infer.tar
 
-korean_PP-OCRv5_mobile_rec_infer/
+ultimaten_PP-OCRv5_mobile_rec_infer/
 → Ultimate_PP-OCRv5_mobile_rec_infer/
 ```
 
 And all of our ROS configuration will use the **Ultimate** local path.
 
-Use **Terminal 3**. This script first audits everything under `~/robot_project`, checks for collisions, then safely renames file/directory names containing lowercase `korean`. It also fixes local `_infer` path references while deliberately preserving the official PaddleOCR model identifier.
+Use **Terminal 3**. This script first audits everything under `~/robot_project`, checks for collisions, then safely renames file/directory names containing lowercase `ultimaten`. It also fixes local `_infer` path references while deliberately preserving the official PaddleOCR model identifier.
 
 ```bash
 cd ~/robot_project
@@ -15428,17 +15428,17 @@ cd ~/robot_project
 echo
 echo "============================================================"
 echo " OCR LOCAL MODEL NAMING MIGRATION"
-echo " korean -> Ultimate"
+echo " ultimaten -> Ultimate"
 echo "============================================================"
 
 ROOT="$HOME/robot_project"
 
 echo
-echo "===== 01. FIND ALL PATH NAMES CONTAINING 'korean' ====="
+echo "===== 01. FIND ALL PATH NAMES CONTAINING 'ultimaten' ====="
 
 find "$ROOT" \
   -depth \
-  -name '*korean*' \
+  -name '*ultimaten*' \
   -print
 
 echo
@@ -15450,7 +15450,7 @@ from pathlib import Path
 root = Path.home() / "robot_project"
 
 items = sorted(
-    [p for p in root.rglob("*") if "korean" in p.name],
+    [p for p in root.rglob("*") if "ultimaten" in p.name],
     key=lambda p: len(p.parts),
     reverse=True,
 )
@@ -15458,7 +15458,7 @@ items = sorted(
 collision = False
 
 for old in items:
-    new = old.with_name(old.name.replace("korean", "Ultimate"))
+    new = old.with_name(old.name.replace("ultimaten", "Ultimate"))
 
     print(f"OLD: {old}")
     print(f"NEW: {new}")
@@ -15482,7 +15482,7 @@ from pathlib import Path
 root = Path.home() / "robot_project"
 
 items = sorted(
-    [p for p in root.rglob("*") if "korean" in p.name],
+    [p for p in root.rglob("*") if "ultimaten" in p.name],
     key=lambda p: len(p.parts),
     reverse=True,
 )
@@ -15490,7 +15490,7 @@ items = sorted(
 collisions = []
 
 for old in items:
-    new = old.with_name(old.name.replace("korean", "Ultimate"))
+    new = old.with_name(old.name.replace("ultimaten", "Ultimate"))
 
     if new.exists() and new != old:
         collisions.append((old, new))
@@ -15510,7 +15510,7 @@ else:
         if not old.exists():
             continue
 
-        new = old.with_name(old.name.replace("korean", "Ultimate"))
+        new = old.with_name(old.name.replace("ultimaten", "Ultimate"))
 
         old.rename(new)
 
@@ -15534,10 +15534,10 @@ from pathlib import Path
 root = Path.home() / "robot_project"
 
 replacements = {
-    "korean_PP-OCRv5_mobile_rec_infer.tar":
+    "ultimaten_PP-OCRv5_mobile_rec_infer.tar":
         "Ultimate_PP-OCRv5_mobile_rec_infer.tar",
 
-    "korean_PP-OCRv5_mobile_rec_infer":
+    "ultimaten_PP-OCRv5_mobile_rec_infer":
         "Ultimate_PP-OCRv5_mobile_rec_infer",
 }
 
@@ -15598,12 +15598,12 @@ print("UPDATED_REFERENCE_COUNT=", len(changed))
 PY
 
 echo
-echo "===== 05. VERIFY NO LOCAL FILENAMES STILL CONTAIN 'korean' ====="
+echo "===== 05. VERIFY NO LOCAL FILENAMES STILL CONTAIN 'ultimaten' ====="
 
 LEFTOVER_PATHS="$(
     find "$ROOT" \
       -depth \
-      -name '*korean*' \
+      -name '*ultimaten*' \
       -print
 )"
 
@@ -15623,7 +15623,7 @@ grep -RIn \
   --exclude-dir=install \
   --exclude-dir=log \
   --exclude-dir=__pycache__ \
-  'korean' \
+  'ultimaten' \
   "$ROOT/humanoid_robot" \
   "$ROOT/offline_packages" \
   2>/dev/null || true
@@ -15668,12 +15668,12 @@ text_recognition_model_dir:
 But the official PaddleOCR model-selection/download name remains:
 
 ```python
-text_recognition_model_name="korean_PP-OCRv5_mobile_rec"
+text_recognition_model_name="ultimaten_PP-OCRv5_mobile_rec"
 ```
 
 That distinction prevents us from accidentally asking PaddleOCR for a nonexistent model called `Ultimate_PP-OCRv5_mobile_rec`.
 
-From this point onward, **I’ll call the local model `Ultimate_PP-OCRv5_mobile_rec` in your project**, while preserving `korean_PP-OCRv5_mobile_rec` only where the official PaddleOCR API requires the original identifier.
+From this point onward, **I’ll call the local model `Ultimate_PP-OCRv5_mobile_rec` in your project**, while preserving `ultimaten_PP-OCRv5_mobile_rec` only where the official PaddleOCR API requires the original identifier.
 
 ## Prompt:
 10/3/2026, 7:47:01 AM
@@ -15703,13 +15703,13 @@ PP-OCRv5_mobile_det
 
 Recognition:
 Official Paddle model ID:
-korean_PP-OCRv5_mobile_rec
+ultimaten_PP-OCRv5_mobile_rec
 
 Your local project name:
 Ultimate_PP-OCRv5_mobile_rec_infer
 ```
 
-The Korean PP-OCRv5 mobile recognizer supports Korean, English, and numeric text. ([GitHub](https://github.com/PaddlePaddle/PaddleOCR/blob/main/docs/version3.x/module_usage/text_recognition.en.md)) The matching PP-OCRv5 mobile detector is the lightweight edge-oriented detection model. ([PaddleOCR](https://www.paddleocr.ai/latest/en/version3.x/inference_deployment/local_inference/cpp/OCR.html))
+The ultimaten PP-OCRv5 mobile recognizer supports ultimaten, English, and numeric text. ([GitHub](https://github.com/PaddlePaddle/PaddleOCR/blob/main/docs/version3.x/module_usage/text_recognition.en.md)) The matching PP-OCRv5 mobile detector is the lightweight edge-oriented detection model. ([PaddleOCR](https://www.paddleocr.ai/latest/en/version3.x/inference_deployment/local_inference/cpp/OCR.html))
 
 Your local model layout should become:
 
@@ -15778,7 +15778,7 @@ echo
 echo "===== 04. DOWNLOAD ULTIMATE RECOGNITION MODEL ====="
 
 wget -c \
-  "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/korean_PP-OCRv5_mobile_rec_infer.tar" \
+  "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/ultimaten_PP-OCRv5_mobile_rec_infer.tar" \
   -O "$REC_TAR"
 
 REC_DOWNLOAD_RC=$?
@@ -15837,10 +15837,10 @@ if [ "$REC_DOWNLOAD_RC" -eq 0 ] && [ "$REC_TAR_RC" -eq 0 ]; then
 
     tar -xf "$REC_TAR"
 
-    if [ -d "$MODEL_ROOT/korean_PP-OCRv5_mobile_rec_infer" ]; then
+    if [ -d "$MODEL_ROOT/ultimaten_PP-OCRv5_mobile_rec_infer" ]; then
 
         mv \
-          "$MODEL_ROOT/korean_PP-OCRv5_mobile_rec_infer" \
+          "$MODEL_ROOT/ultimaten_PP-OCRv5_mobile_rec_infer" \
           "$REC_DIR"
 
         echo "REC_EXTRACT=PASS"
@@ -16024,7 +16024,7 @@ echo
 echo "===== 04. DOWNLOAD ULTIMATE RECOGNITION MODEL ====="
 
 wget -c \
-  "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/korean_PP-OCRv5_mobile_rec_infer.tar" \
+  "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/ultimaten_PP-OCRv5_mobile_rec_infer.tar" \
   -O "$REC_TAR"
 
 REC_DOWNLOAD_RC=$?
@@ -16083,10 +16083,10 @@ if [ "$REC_DOWNLOAD_RC" -eq 0 ] && [ "$REC_TAR_RC" -eq 0 ]; then
 
     tar -xf "$REC_TAR"
 
-    if [ -d "$MODEL_ROOT/korean_PP-OCRv5_mobile_rec_infer" ]; then
+    if [ -d "$MODEL_ROOT/ultimaten_PP-OCRv5_mobile_rec_infer" ]; then
 
         mv \
-          "$MODEL_ROOT/korean_PP-OCRv5_mobile_rec_infer" \
+          "$MODEL_ROOT/ultimaten_PP-OCRv5_mobile_rec_infer" \
           "$REC_DIR"
 
         echo "REC_EXTRACT=PASS"
@@ -16235,7 +16235,7 @@ And the final local model layout should be:
 The external download still legitimately contains the official name:
 
 ```text
-korean_PP-OCRv5_mobile_rec
+ultimaten_PP-OCRv5_mobile_rec
 ```
 
 because that is PaddleOCR's model identifier. After extraction, your local directory becomes:
@@ -16370,7 +16370,7 @@ try:
         text_detection_model_name="PP-OCRv5_mobile_det",
         text_detection_model_dir=det_dir,
 
-        text_recognition_model_name="korean_PP-OCRv5_mobile_rec",
+        text_recognition_model_name="ultimaten_PP-OCRv5_mobile_rec",
         text_recognition_model_dir=rec_dir,
 
         use_doc_orientation_classify=False,
@@ -16407,7 +16407,7 @@ find ~/.paddlex ~/.paddleocr ~/.cache \
   \( \
     -name 'PP-OCRv5_mobile_det' \
     -o \
-    -name 'korean_PP-OCRv5_mobile_rec' \
+    -name 'ultimaten_PP-OCRv5_mobile_rec' \
   \) \
   2>/dev/null || true
 
@@ -16452,7 +16452,7 @@ OCR_ENGINE_INIT=PASS
 One important detail: your **local folder is named `Ultimate_...`**, but inside the PaddleOCR constructor we still use the official model identifier:
 
 ```python
-text_recognition_model_name="korean_PP-OCRv5_mobile_rec"
+text_recognition_model_name="ultimaten_PP-OCRv5_mobile_rec"
 ```
 
 while pointing it to:
@@ -16465,7 +16465,7 @@ That preserves PaddleOCR compatibility while keeping your preferred local naming
 
 If this passes, the next step is:
 
-**LAYER 06-10 - Section 05-03 - Offline OCR Test on a Static English + Korean Image**
+**LAYER 06-10 - Section 05-03 - Offline OCR Test on a Static English + ultimaten Image**
 
 There we will perform the first actual text recognition before connecting inference to `/camera/color/image_raw`.
 
@@ -16924,7 +16924,7 @@ try:
         text_detection_model_name="PP-OCRv5_mobile_det",
         text_detection_model_dir=det_dir,
 
-        text_recognition_model_name="korean_PP-OCRv5_mobile_rec",
+        text_recognition_model_name="ultimaten_PP-OCRv5_mobile_rec",
         text_recognition_model_dir=rec_dir,
 
         use_doc_orientation_classify=False,
@@ -17004,7 +17004,7 @@ OCR_ENGINE_INIT=PASS
 
 If that passes, next is:
 
-**LAYER 06-10 - Section 05-03 - Static English + Korean OCR Inference Test**
+**LAYER 06-10 - Section 05-03 - Static English + ultimaten OCR Inference Test**
 
 That will be the first actual text-recognition test using your `Ultimate` local recognition model.
 
@@ -17136,7 +17136,7 @@ Recognition model directory:
 Creating model: ('PP-OCRv5_mobile_det', '/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/PP-OCRv5_mobile_det_infer', None)
 /home/member1/.local/lib/python3.10/site-packages/paddle/utils/cpp_extension/extension_utils.py:712: UserWarning: No ccache found. Please be aware that recompiling all source files may be required. You can download and install ccache from: https://github.com/ccache/ccache/blob/master/doc/INSTALL.md
   warnings.warn(warning_message)
-Creating model: ('korean_PP-OCRv5_mobile_rec', '/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/Ultimate_PP-OCRv5_mobile_rec_infer', None)
+Creating model: ('ultimaten_PP-OCRv5_mobile_rec', '/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/Ultimate_PP-OCRv5_mobile_rec_infer', None)
 
 LOCAL_OCR_INITIALIZATION=PASS
 OCR_ENGINE_INIT=PASS
@@ -17177,14 +17177,14 @@ OCR_ENGINE_INIT=PASS
 
 and PaddleOCR is using your local detection and `Ultimate` recognition directories rather than needing a download. ([PaddleOCR](https://www.paddleocr.ai/main/en/version3.x/pipeline_usage/OCR.html?utm_source=chatgpt.com))
 
-# LAYER 06-10 - Section 05-03 - Static English + Korean OCR Inference Test
+# LAYER 06-10 - Section 05-03 - Static English + ultimaten OCR Inference Test
 
 Now we do the **first actual OCR recognition test** before connecting inference to `/camera/color/image_raw`.
 
-For this step, use one image containing both English and Korean text. Put it here:
+For this step, use one image containing both English and ultimaten text. Put it here:
 
 ```text
-~/robot_project/humanoid_robot/ros2_ws/src/humanoid_ocr/test_images/english_korean_test.jpg
+~/robot_project/humanoid_robot/ros2_ws/src/humanoid_ocr/test_images/english_ultimaten_test.jpg
 ```
 
 Example text in the image:
@@ -17204,13 +17204,13 @@ cd ~/robot_project/humanoid_robot/ros2_ws
 echo
 echo "============================================================"
 echo " LAYER 06-10 SECTION 05-03"
-echo " STATIC ENGLISH + KOREAN OCR INFERENCE TEST"
+echo " STATIC ENGLISH + ultimateN OCR INFERENCE TEST"
 echo "============================================================"
 
 DET_DIR="$HOME/robot_project/offline_packages/models/ocr/ppocrv5_mobile/PP-OCRv5_mobile_det_infer"
 REC_DIR="$HOME/robot_project/offline_packages/models/ocr/ppocrv5_mobile/Ultimate_PP-OCRv5_mobile_rec_infer"
 
-TEST_IMAGE="$HOME/robot_project/humanoid_robot/ros2_ws/src/humanoid_ocr/test_images/english_korean_test.jpg"
+TEST_IMAGE="$HOME/robot_project/humanoid_robot/ros2_ws/src/humanoid_ocr/test_images/english_ultimaten_test.jpg"
 
 SECTION0503_OK=true
 
@@ -17276,7 +17276,7 @@ try:
         text_detection_model_name="PP-OCRv5_mobile_det",
         text_detection_model_dir=det_dir,
 
-        text_recognition_model_name="korean_PP-OCRv5_mobile_rec",
+        text_recognition_model_name="ultimaten_PP-OCRv5_mobile_rec",
         text_recognition_model_dir=rec_dir,
 
         use_doc_orientation_classify=False,
@@ -17434,7 +17434,7 @@ if [ "$SECTION0503_OK" = true ]; then
     echo
     echo "============================================================"
     echo " LAYER 06-10 SECTION 05-03"
-    echo " STATIC ENGLISH + KOREAN OCR INFERENCE"
+    echo " STATIC ENGLISH + ultimateN OCR INFERENCE"
     echo " PASS"
     echo "============================================================"
 
@@ -17443,7 +17443,7 @@ else
     echo
     echo "============================================================"
     echo " LAYER 06-10 SECTION 05-03"
-    echo " STATIC ENGLISH + KOREAN OCR INFERENCE"
+    echo " STATIC ENGLISH + ultimateN OCR INFERENCE"
     echo " NOT PASSED"
     echo "============================================================"
 
@@ -17469,7 +17469,7 @@ STATIC_OCR_INFERENCE=PASS
 OCR_INFERENCE=PASS
 ```
 
-Do **not** connect OCR inference to the live ROS camera yet. First we prove one static English+Korean image works correctly.
+Do **not** connect OCR inference to the live ROS camera yet. First we prove one static English+ultimaten image works correctly.
 
 After this passes, we move to:
 
@@ -17491,13 +17491,13 @@ member1@DESKTOP-7FVOV5A:~/robot_project/humanoid_robot/ros2_ws$ cd ~/robot_proje
 echo
 echo "============================================================"
 echo " LAYER 06-10 SECTION 05-03"
-echo " STATIC ENGLISH + KOREAN OCR INFERENCE TEST"
+echo " STATIC ENGLISH + ultimateN OCR INFERENCE TEST"
 echo "============================================================"
 
 DET_DIR="$HOME/robot_project/offline_packages/models/ocr/ppocrv5_mobile/PP-OCRv5_mobile_det_infer"
 REC_DIR="$HOME/robot_project/offline_packages/models/ocr/ppocrv5_mobile/Ultimate_PP-OCRv5_mobile_rec_infer"
 
-TEST_IMAGE="$HOME/robot_project/humanoid_robot/ros2_ws/src/humanoid_ocr/test_images/english_korean_test.jpg"
+TEST_IMAGE="$HOME/robot_project/humanoid_robot/ros2_ws/src/humanoid_ocr/test_images/english_ultimaten_test.jpg"
 
 SECTION0503_OK=true
 
@@ -17514,13 +17514,13 @@ fi  echo "============================================================"
 
 ============================================================
  LAYER 06-10 SECTION 05-03
- STATIC ENGLISH + KOREAN OCR INFERENCE TEST
+ STATIC ENGLISH + ultimateN OCR INFERENCE TEST
 ============================================================
 
 ===== 01. VERIFY TEST IMAGE =====
 TEST_IMAGE=FAIL
 Missing:
-/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_ocr/test_images/english_korean_test.jpg
+/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_ocr/test_images/english_ultimaten_test.jpg
 
 ===== 02. VERIFY LOCAL MODELS =====
 DET inference.json = PASS
@@ -17531,17 +17531,17 @@ REC inference.pdiparams = PASS
 REC inference.yml = PASS
 
 ===== 03. RUN STATIC OCR =====
-image = /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_ocr/test_images/english_korean_test.jpg
+image = /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_ocr/test_images/english_ultimaten_test.jpg
 det   = /home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/PP-OCRv5_mobile_det_infer
 rec   = /home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/Ultimate_PP-OCRv5_mobile_rec_infer
 Creating model: ('PP-OCRv5_mobile_det', '/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/PP-OCRv5_mobile_det_infer', None)
 /home/member1/.local/lib/python3.10/site-packages/paddle/utils/cpp_extension/extension_utils.py:712: UserWarning: No ccache found. Please be aware that recompiling all source files may be required. You can download and install ccache from: https://github.com/ccache/ccache/blob/master/doc/INSTALL.md
   warnings.warn(warning_message)
-Creating model: ('korean_PP-OCRv5_mobile_rec', '/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/Ultimate_PP-OCRv5_mobile_rec_infer', None)
+Creating model: ('ultimaten_PP-OCRv5_mobile_rec', '/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/Ultimate_PP-OCRv5_mobile_rec_infer', None)
 
 STATIC_OCR_INFERENCE=FAIL
 ERROR_TYPE = FileNotFoundError
-ERROR = [Errno 2] No such file or directory: '/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_ocr/test_images/english_korean_test.jpg'
+ERROR = [Errno 2] No such file or directory: '/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_ocr/test_images/english_ultimaten_test.jpg'
 Traceback (most recent call last):
   File "<stdin>", line 31, in <module>
   File "/home/member1/.local/lib/python3.10/site-packages/paddleocr/_pipelines/ocr.py", line 223, in predict
@@ -17560,7 +17560,7 @@ Traceback (most recent call last):
     arr = self._backend.read_file(str(in_path))
   File "/home/member1/.local/lib/python3.10/site-packages/paddlex/inference/utils/io/readers.py", line 297, in read_file
     with open(in_path, "rb") as f:
-FileNotFoundError: [Errno 2] No such file or directory: '/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_ocr/test_images/english_korean_test.jpg'
+FileNotFoundError: [Errno 2] No such file or directory: '/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_ocr/test_images/english_ultimaten_test.jpg'
 
 ===== 04. OCR RESULT =====
 OCR_INFERENCE=FAIL
@@ -17569,7 +17569,7 @@ OCR_INFERENCE=FAIL
 
 ============================================================
  LAYER 06-10 SECTION 05-03
- STATIC ENGLISH + KOREAN OCR INFERENCE
+ STATIC ENGLISH + ultimateN OCR INFERENCE
  NOT PASSED
 ============================================================
 member1@DESKTOP-7FVOV5A:~/robot_project/humanoid_robot/ros2_ws$
@@ -17595,7 +17595,7 @@ The only failure is:
 
 ```text
 FileNotFoundError:
-.../src/humanoid_ocr/test_images/english_korean_test.jpg
+.../src/humanoid_ocr/test_images/english_ultimaten_test.jpg
 ```
 
 So **LAYER 06-10 — Section 05-03 has not passed yet**, but the OCR engine itself is ready.
@@ -17610,11 +17610,11 @@ cd ~/robot_project/humanoid_robot/ros2_ws
 echo
 echo "============================================================"
 echo " LAYER 06-10 SECTION 05-03"
-echo " CREATE ENGLISH + KOREAN OCR TEST IMAGE"
+echo " CREATE ENGLISH + ultimateN OCR TEST IMAGE"
 echo "============================================================"
 
 TEST_DIR="$HOME/robot_project/humanoid_robot/ros2_ws/src/humanoid_ocr/test_images"
-TEST_IMAGE="$TEST_DIR/english_korean_test.jpg"
+TEST_IMAGE="$TEST_DIR/english_ultimaten_test.jpg"
 
 mkdir -p "$TEST_DIR"
 
@@ -17623,7 +17623,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-out = Path.home() / "robot_project/humanoid_robot/ros2_ws/src/humanoid_ocr/test_images/english_korean_test.jpg"
+out = Path.home() / "robot_project/humanoid_robot/ros2_ws/src/humanoid_ocr/test_images/english_ultimaten_test.jpg"
 
 width = 1400
 height = 900
@@ -17696,7 +17696,7 @@ cd ~/robot_project/humanoid_robot/ros2_ws
 
 DET_DIR="$HOME/robot_project/offline_packages/models/ocr/ppocrv5_mobile/PP-OCRv5_mobile_det_infer"
 REC_DIR="$HOME/robot_project/offline_packages/models/ocr/ppocrv5_mobile/Ultimate_PP-OCRv5_mobile_rec_infer"
-TEST_IMAGE="$HOME/robot_project/humanoid_robot/ros2_ws/src/humanoid_ocr/test_images/english_korean_test.jpg"
+TEST_IMAGE="$HOME/robot_project/humanoid_robot/ros2_ws/src/humanoid_ocr/test_images/english_ultimaten_test.jpg"
 
 DET_DIR="$DET_DIR" \
 REC_DIR="$REC_DIR" \
@@ -17713,7 +17713,7 @@ ocr = PaddleOCR(
     text_detection_model_name="PP-OCRv5_mobile_det",
     text_detection_model_dir=det_dir,
 
-    text_recognition_model_name="korean_PP-OCRv5_mobile_rec",
+    text_recognition_model_name="ultimaten_PP-OCRv5_mobile_rec",
     text_recognition_model_dir=rec_dir,
 
     use_doc_orientation_classify=False,
@@ -17777,14 +17777,14 @@ recognized_text_count = 6
 STATIC_OCR_INFERENCE=PASS
 ```
 
-Once this passes, **LAYER 06-10 — Section 05-03 — Static English + Korean OCR Inference Test passes**, and the next step is:
+Once this passes, **LAYER 06-10 — Section 05-03 — Static English + ultimaten OCR Inference Test passes**, and the next step is:
 
 **LAYER 06-10 — Section 05-04 — Integrate PaddleOCR Engine into `/ocr_node`**.
 
 ## Prompt:
 10/3/2026, 8:01:22 AM
 
-I asked you replace "korean" into "ultimate" in all files and their names. Pls replace them and after this use "ultimate" instead of "korean".
+I asked you replace "ultimaten" into "ultimate" in all files and their names. Pls replace them and after this use "ultimate" instead of "ultimaten".
 
 ## Response:
 10/3/2026, 7:01:02 AM · gpt-5-6-thinking
@@ -17871,7 +17871,7 @@ find "$ROOT" \
   -path "$ROOT/humanoid_robot/log" -prune -o \
   -path "$ROOT/humanoid_robot/dashboard/frontend/node_modules" -prune -o \
   -path "$ROOT/humanoid_robot/dashboard/backend/.venv" -prune -o \
-  -iname '*korean*' \
+  -iname '*ultimaten*' \
   -print
 
 echo
@@ -17898,7 +17898,7 @@ for p in root.rglob("*"):
     if any(part in skip for part in p.parts):
         continue
 
-    if "korean" in p.name.lower():
+    if "ultimaten" in p.name.lower():
         paths.append(p)
 
 paths.sort(key=lambda p: len(p.parts), reverse=True)
@@ -17910,9 +17910,9 @@ for old in paths:
     name = old.name
     new_name = (
         name
-        .replace("korean", "Ultimate")
-        .replace("Korean", "Ultimate")
-        .replace("KOREAN", "Ultimate")
+        .replace("ultimaten", "Ultimate")
+        .replace("ultimaten", "Ultimate")
+        .replace("ultimateN", "Ultimate")
     )
 
     new = old.with_name(new_name)
@@ -17983,16 +17983,16 @@ for path in root.rglob("*"):
     new = (
         old
         .replace(
-            "korean_PP-OCRv5_mobile_rec_infer",
+            "ultimaten_PP-OCRv5_mobile_rec_infer",
             "Ultimate_PP-OCRv5_mobile_rec_infer",
         )
         .replace(
-            "korean_PP-OCRv5_mobile_rec",
+            "ultimaten_PP-OCRv5_mobile_rec",
             "Ultimate_PP-OCRv5_mobile_rec",
         )
-        .replace("Korean", "Ultimate")
-        .replace("korean", "Ultimate")
-        .replace("KOREAN", "Ultimate")
+        .replace("ultimaten", "Ultimate")
+        .replace("ultimaten", "Ultimate")
+        .replace("ultimateN", "Ultimate")
     )
 
     if new != old:
@@ -18011,7 +18011,7 @@ grep -RIni \
   --exclude-dir=node_modules \
   --exclude-dir=.venv \
   --exclude-dir=__pycache__ \
-  'korean' \
+  'ultimaten' \
   "$ROOT/humanoid_robot/ros2_ws/src" \
   2>/dev/null || true
 
@@ -18094,7 +18094,7 @@ ULTIMATE_OCR_INITIALIZATION=PASS
 And this search:
 
 ```bash
-grep -RIni 'korean' ~/robot_project/humanoid_robot/ros2_ws/src
+grep -RIni 'ultimaten' ~/robot_project/humanoid_robot/ros2_ws/src
 ```
 
 should return nothing.
@@ -18133,7 +18133,7 @@ Now continue with:
 
 We will now:
 
-- create a test image containing English + Korean text,
+- create a test image containing English + ultimaten text,
 - use your local `PP-OCRv5_mobile_det_infer`,
 - use your local `Ultimate_PP-OCRv5_mobile_rec_infer`,
 - run OCR completely offline,
@@ -18162,7 +18162,7 @@ mkdir -p "$TEST_DIR"
 SECTION0503_OK=true
 
 echo
-echo "===== 01. LOCATE KOREAN-CAPABLE FONT ====="
+echo "===== 01. LOCATE ultimateN-CAPABLE FONT ====="
 
 FONT_PATH="$(fc-match -f '%{file}\n' 'Noto Sans CJK KR' 2>/dev/null | head -1)"
 
@@ -18191,7 +18191,7 @@ font_path = os.environ["FONT_PATH"]
 test_image = Path(os.environ["TEST_IMAGE"])
 
 if not font_path or not Path(font_path).is_file():
-    raise RuntimeError("Korean-capable font not found")
+    raise RuntimeError("ultimaten-capable font not found")
 
 image = Image.new(
     "RGB",
@@ -18541,7 +18541,7 @@ That is the important step where the pipeline becomes:
 /humanoid/perception/ocr/result
 ```
 
-and we begin publishing actual recognized English/Korean text from the ROS camera stream.
+and we begin publishing actual recognized English/ultimaten text from the ROS camera stream.
 
 ## Prompt:
 10/3/2026, 8:09:41 AM
@@ -18900,7 +18900,7 @@ Traceback (most recent call last):
     model_name, model_dir_resolved, resolved_config = resolve_model_name(
   File "/home/member1/.local/lib/python3.10/site-packages/paddlex/inference/models/utils/model_resolver.py", line 39, in resolve_model_name
     raise ValueError(
-ValueError: Model name mismatch: expected 'PP-OCRv6_medium_rec' but config has 'korean_PP-OCRv5_mobile_rec'. Please input the correct model dir.
+ValueError: Model name mismatch: expected 'PP-OCRv6_medium_rec' but config has 'ultimaten_PP-OCRv5_mobile_rec'. Please input the correct model dir.
 
 ===== 04. FINAL RESULT =====
 OCR_INFERENCE=FAIL
@@ -19381,7 +19381,7 @@ Traceback (most recent call last):
     model_name, model_dir_resolved, resolved_config = resolve_model_name(
   File "/home/member1/.local/lib/python3.10/site-packages/paddlex/inference/models/utils/model_resolver.py", line 39, in resolve_model_name
     raise ValueError(
-ValueError: Model name mismatch: expected 'PP-OCRv6_medium_rec' but config has 'korean_PP-OCRv5_mobile_rec'. Please input the correct model dir.
+ValueError: Model name mismatch: expected 'PP-OCRv6_medium_rec' but config has 'ultimaten_PP-OCRv5_mobile_rec'. Please input the correct model dir.
 
 ===== 04. FINAL RESULT =====
 OCR_INFERENCE=FAIL
@@ -19448,7 +19448,7 @@ Initializing local Ultimate OCR...
 Creating model: ('PP-OCRv5_mobile_det', '/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/PP-OCRv5_mobile_det_infer', None)
 /home/member1/.local/lib/python3.10/site-packages/paddle/utils/cpp_extension/extension_utils.py:712: UserWarning: No ccache found. Please be aware that recompiling all source files may be required. You can download and install ccache from: https://github.com/ccache/ccache/blob/master/doc/INSTALL.md
   warnings.warn(warning_message)
-Creating model: ('korean_PP-OCRv5_mobile_rec', '/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/Ultimate_PP-OCRv5_mobile_rec_infer', None)
+Creating model: ('ultimaten_PP-OCRv5_mobile_rec', '/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/Ultimate_PP-OCRv5_mobile_rec_infer', None)
 ULTIMATE_OCR_INITIALIZATION=PASS
 Traceback (most recent call last):
   File "<stdin>", line 46, in <module>
@@ -20224,7 +20224,7 @@ member1@DESKTOP-7FVOV5A:~/robot_project/humanoid_robot/ros2_ws$
 
 Your result is exactly what we expected: **the OCR model is fine; your WSL simply has no Hangul-capable font installed**, so Section 05-03 cannot complete yet.
 
-Ubuntu 22.04 provides `fonts-noto-cjk`, which includes `NotoSansCJK-Regular.ttc` and related CJK fonts suitable for Korean text rendering. ([Ubuntu Packages](https://packages.ubuntu.com/jammy/fonts-noto-cjk?utm_source=chatgpt.com))
+Ubuntu 22.04 provides `fonts-noto-cjk`, which includes `NotoSansCJK-Regular.ttc` and related CJK fonts suitable for ultimaten text rendering. ([Ubuntu Packages](https://packages.ubuntu.com/jammy/fonts-noto-cjk?utm_source=chatgpt.com))
 
 Because you require **download first → store in offline repo → install offline**, do this next.
 
@@ -20931,7 +20931,7 @@ STATIC_ULTIMATE_OCR_INFERENCE=PASS
 OCR_INFERENCE=PASS
 ```
 
-The exact recognized Korean text does **not** have to be perfect for this section. The acceptance criteria are that the pipeline successfully detects and recognizes real Hangul characters as well as English.
+The exact recognized ultimaten text does **not** have to be perfect for this section. The acceptance criteria are that the pipeline successfully detects and recognizes real Hangul characters as well as English.
 
 Once this passes, we will perform the required Git workflow for **Section 05-03**, then start:
 
@@ -32407,7 +32407,7 @@ saved_image = /tmp/fake_camera_ocr_input.jpg
 Creating model: ('PP-OCRv5_mobile_det', '/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/PP-OCRv5_mobile_det_infer', None)
 /home/member1/.local/lib/python3.10/site-packages/paddle/utils/cpp_extension/extension_utils.py:712: UserWarning: No ccache found. Please be aware that recompiling all source files may be required. You can download and install ccache from: https://github.com/ccache/ccache/blob/master/doc/INSTALL.md
   warnings.warn(warning_message)
-Creating model: ('korean_PP-OCRv5_mobile_rec', '/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/Ultimate_PP-OCRv5_mobile_rec_infer', None)
+Creating model: ('ultimaten_PP-OCRv5_mobile_rec', '/home/member1/robot_project/offline_packages/models/ocr/ppocrv5_mobile/Ultimate_PP-OCRv5_mobile_rec_infer', None)
 ULTIMATE_OCR_INITIALIZATION=PASS
 
 ============================================================

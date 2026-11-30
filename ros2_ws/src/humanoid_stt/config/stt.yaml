@@ -36,7 +36,7 @@ stt_node:
     whisper_beam_size: 1
 
     # Encoder context (0 = full 30 s window). 768 (15.4 s) halved the time
-    # (1428 vs 2973 ms) but changed one Korean result (가시오 -> 가세요);
+    # (1428 vs 2973 ms) but changed one ultimaten result (가시오 -> 가세요);
     # 512 and below degraded more. Must cover max_utterance_ms / 20.
     whisper_audio_ctx: 0
 

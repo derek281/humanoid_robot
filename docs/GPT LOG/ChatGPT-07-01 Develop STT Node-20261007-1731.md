@@ -1924,7 +1924,7 @@ I want to small.ko
 >
 > Worked for 5s
 
-For Korean, use the **multilingual `small` model**, not `small.en`.
+For ultimaten, use the **multilingual `small` model**, not `small.en`.
 
 There is no standard Whisper model named `small.ko`. The model is:
 
@@ -1932,13 +1932,13 @@ There is no standard Whisper model named `small.ko`. The model is:
 ggml-small.bin
 ```
 
-and you select Korean with:
+and you select ultimaten with:
 
 ```text
 language = ko
 ```
 
-Whisper’s language table includes `ko` for Korean, and the `small` model is multilingual. ([GitHub](https://github.com/ggml-org/whisper.cpp/blob/master/src/whisper.cpp?utm_source=chatgpt.com))
+Whisper’s language table includes `ko` for ultimaten, and the `small` model is multilingual. ([GitHub](https://github.com/ggml-org/whisper.cpp/blob/master/src/whisper.cpp?utm_source=chatgpt.com))
 
 So for your offline package library, use:
 
@@ -1977,19 +1977,19 @@ stt_node:
 That gives you:
 
 ```text
-Korean speech
+ultimaten speech
     ↓
 /stt/audio/input
     ↓
 Whisper small multilingual
     language = ko
     ↓
-Korean text
+ultimaten text
     ↓
 /stt/transcript
 ```
 
-If you also want the robot to understand **both Korean and English**, we can later set Whisper to automatic language detection instead of forcing `ko`.
+If you also want the robot to understand **both ultimaten and English**, we can later set Whisper to automatic language detection instead of forcing `ko`.
 
 ---
 
@@ -2000,7 +2000,7 @@ If you also want the robot to understand **both Korean and English**, we can lat
 ## Prompt:
 10/5/2026, 4:11:22 AM
 
-understand **both Korean and English**  ,OK
+understand **both ultimaten and English**  ,OK
 
 ## Response:
 10/5/2026, 4:11:24 AM · gpt-5-6-thinking
@@ -2016,7 +2016,7 @@ and configure Whisper for **automatic language detection**, not fixed `ko`.
 Your target behavior becomes:
 
 ```text
-Korean speech ─┐
+ultimaten speech ─┐
                ├── /stt/audio/input
 English speech ┘
                      ↓
@@ -2043,7 +2043,7 @@ stt_node:
 Meaning:
 
 ```text
-Korean input  → Korean transcript
+ultimaten input  → ultimaten transcript
 English input → English transcript
 ```
 
@@ -2089,7 +2089,7 @@ We now know the ROS side is ready and there is no STT engine installed yet.
 
 # LAYER 02-06-STT.02 - OFFLINE WHISPER.CPP + MULTILINGUAL SMALL MODEL DOWNLOAD
 
-For Korean + English, download the multilingual model:
+For ultimaten + English, download the multilingual model:
 
 ```text
 ggml-small.bin
@@ -2251,7 +2251,7 @@ translate = false
 so:
 
 ```text
-Korean → Korean text
+ultimaten → ultimaten text
 English → English text
 ```
 
@@ -2633,7 +2633,7 @@ Model:
     ggml-small.bin
 
 Expected:
-    Korean speech  -> Korean text
+    ultimaten speech  -> ultimaten text
     English speech -> English text
 ```
 
@@ -2643,7 +2643,7 @@ The following section will be:
 
 **LAYER 02-06-STT.04 - OFFLINE WHISPER AUDIO FILE TRANSCRIPTION VALIDATION**
 
-There we will generate or capture a local 16 kHz mono WAV and verify both Korean and English transcription before connecting whisper.cpp to `/stt_node`.
+There we will generate or capture a local 16 kHz mono WAV and verify both ultimaten and English transcription before connecting whisper.cpp to `/stt_node`.
 
 ## Prompt:
 10/5/2026, 4:16:46 AM
@@ -2657,7 +2657,7 @@ There we will generate or capture a local 16 kHz mono WAV and verify both Korean
 
 One correction before we continue: the previous “model load smoke test” used `--help`, so Whisper parsed the model path but did **not actually load and infer with the model**. Your CLI correctly shows `language=auto` and the multilingual model path, but real model loading still needs to be validated with audio. `Pasted text.txt`
 
-# LAYER 02-06-STT.04 - KOREAN + ENGLISH OFFLINE TRANSCRIPTION VALIDATION
+# LAYER 02-06-STT.04 - ultimateN + ENGLISH OFFLINE TRANSCRIPTION VALIDATION
 
 We will now prove the complete path:
 
@@ -2676,7 +2676,7 @@ whisper-cli
         ↓
 automatic language detection
         ├── English → English text
-        └── Korean  → Korean text
+        └── ultimaten  → ultimaten text
 ```
 
 No STT node modification yet. No CUDA yet. No new packages.
@@ -2700,7 +2700,7 @@ TEST_DIR=/tmp/humanoid_stt_test
 mkdir -p "$TEST_DIR"
 
 EN_WAV="$TEST_DIR/english.wav"
-KO_WAV="$TEST_DIR/korean.wav"
+KO_WAV="$TEST_DIR/ultimaten.wav"
 
 echo
 echo "============================================================"
@@ -2710,7 +2710,7 @@ echo "============================================================"
 
 echo
 echo "============================================================"
-echo " LAYER 02-06-STT.04 - KOREAN + ENGLISH TRANSCRIPTION VALIDATION"
+echo " LAYER 02-06-STT.04 - ultimateN + ENGLISH TRANSCRIPTION VALIDATION"
 echo "============================================================"
 
 echo
@@ -2893,11 +2893,11 @@ echo "english_whisper_rc=$EN_RC"
 
 echo
 echo "============================================================"
-echo " KOREAN CAPTURE"
+echo " ultimateN CAPTURE"
 echo "============================================================"
 echo
 echo "When ready, press ENTER."
-echo "Then speak KOREAN clearly for about 6 seconds."
+echo "Then speak ultimateN clearly for about 6 seconds."
 read -r
 
 rm -f "$KO_WAV"
@@ -2920,7 +2920,7 @@ CAPTURE_SECONDS = 6.0
 class Recorder(Node):
 
     def __init__(self):
-        super().__init__('stt_korean_capture')
+        super().__init__('stt_ultimaten_capture')
 
         self.samples = array.array('h')
         self.frames = 0
@@ -3006,7 +3006,7 @@ rclpy.shutdown()
 PY
 
 echo
-echo "===== 06. KOREAN WAV CONTRACT ====="
+echo "===== 06. ultimateN WAV CONTRACT ====="
 
 python3 - "$KO_WAV" <<'PY'
 import sys
@@ -3030,7 +3030,7 @@ with wave.open(path, 'rb') as wf:
 PY
 
 echo
-echo "===== 07. KOREAN WHISPER TRANSCRIPTION ====="
+echo "===== 07. ultimateN WHISPER TRANSCRIPTION ====="
 
 "$WHISPER_CLI" \
   -m "$MODEL" \
@@ -3038,12 +3038,12 @@ echo "===== 07. KOREAN WHISPER TRANSCRIPTION ====="
   -l auto \
   -nt \
   -t 8 \
-  2>&1 | tee "$TEST_DIR/korean_result.txt"
+  2>&1 | tee "$TEST_DIR/ultimaten_result.txt"
 
 KO_RC=${PIPESTATUS[0]}
 
 echo
-echo "korean_whisper_rc=$KO_RC"
+echo "ultimaten_whisper_rc=$KO_RC"
 
 echo
 echo "===== 08. RESULT FILES ====="
@@ -3052,7 +3052,7 @@ ls -lh \
   "$EN_WAV" \
   "$KO_WAV" \
   "$TEST_DIR/english_result.txt" \
-  "$TEST_DIR/korean_result.txt"
+  "$TEST_DIR/ultimaten_result.txt"
 
 echo
 echo "===== 09. TRANSCRIPTION SUMMARY ====="
@@ -3065,10 +3065,10 @@ grep -vE \
   | tail -n 20
 
 echo
-echo "----- KOREAN -----"
+echo "----- ultimateN -----"
 grep -vE \
   '^(whisper_|ggml_|system_info|main:|$)' \
-  "$TEST_DIR/korean_result.txt" \
+  "$TEST_DIR/ultimaten_result.txt" \
   | tail -n 20
 
 echo
@@ -3076,7 +3076,7 @@ echo "===== 10. FINAL STATUS ====="
 
 if [ "$EN_RC" -eq 0 ] && [ "$KO_RC" -eq 0 ]; then
     echo "english_inference = PASS"
-    echo "korean_inference  = PASS"
+    echo "ultimaten_inference  = PASS"
     echo "whisper_model     = LOADED AND EXECUTED"
 else
     echo "STT inference validation = FAIL"
@@ -3092,7 +3092,7 @@ For the English test, say something simple such as:
 
 > “Hello, this is an English speech recognition test.”
 
-For Korean, something like:
+For ultimaten, something like:
 
 > “안녕하세요. 이것은 한국어 음성 인식 테스트입니다.”
 
@@ -3104,16 +3104,16 @@ English:
     language detected as English
     recognizable English transcript
 
-Korean:
+ultimaten:
     same ggml-small.bin model loads
-    language detected as Korean
-    recognizable Korean transcript
+    language detected as ultimaten
+    recognizable ultimaten transcript
 
 Both:
     whisper return code = 0
 ```
 
-If successful, we have proven something important: **one single multilingual `ggml-small.bin` model can handle both Korean and English without switching models.**
+If successful, we have proven something important: **one single multilingual `ggml-small.bin` model can handle both ultimaten and English without switching models.**
 
 After this passes, the next section will be **LAYER 02-06-STT.05 - LIVE `/stt_node` WHISPER ENGINE INTEGRATION**, where we stop using temporary WAV files and connect the C++ `humanoid_stt` node directly to the whisper.cpp library.
 
@@ -3125,7 +3125,7 @@ After this passes, the next section will be **LAYER 02-06-STT.05 - LIVE `/stt_no
 ## Response:
 10/5/2026, 4:19:20 AM · gpt-5-6-thinking
 
-**Previous section passed: LAYER 02-06-STT.04 - KOREAN + ENGLISH OFFLINE TRANSCRIPTION VALIDATION.**
+**Previous section passed: LAYER 02-06-STT.04 - ultimateN + ENGLISH OFFLINE TRANSCRIPTION VALIDATION.**
 
 This is a strong PASS. Your single multilingual `ggml-small.bin` model successfully handled both languages:
 
@@ -3135,13 +3135,13 @@ English:
   transcript = "Go forward! Go forward!"
   return code = 0
 
-Korean:
+ultimaten:
   auto-detected language = ko
   transcript = "앞으로 가시오 앞으로 가시오"
   return code = 0
 ```
 
-The canonical `/stt/audio/input` stream was also valid at 16 kHz, mono, 320 samples/frame, `S16_LE`, and came from `pc_microphone`. `Pasted text.txt` The English and Korean captures both completed without rejected frames. `Pasted text.txt` `Pasted text.txt`
+The canonical `/stt/audio/input` stream was also valid at 16 kHz, mono, 320 samples/frame, `S16_LE`, and came from `pc_microphone`. `Pasted text.txt` The English and ultimaten captures both completed without rejected frames. `Pasted text.txt` `Pasted text.txt`
 
 One important observation: your current whisper.cpp build is **CPU-only**. It attempted GPU initialization, but reported `no GPU found`; inference still passed correctly on CPU. `Pasted text.txt`
 
@@ -3194,7 +3194,7 @@ WHISPER_MODEL=~/robot_project/offline_packages/stt/models/ggml-small.bin
 echo
 echo "============================================================"
 echo " PREVIOUS SECTION PASSED"
-echo " LAYER 02-06-STT.04 - KOREAN + ENGLISH TRANSCRIPTION VALIDATION"
+echo " LAYER 02-06-STT.04 - ultimateN + ENGLISH TRANSCRIPTION VALIDATION"
 echo "============================================================"
 
 echo
@@ -3763,7 +3763,7 @@ stt_node:
     model_path: "/home/member1/robot_project/offline_packages/stt/models/ggml-small.bin"
 
     # Multilingual automatic detection:
-    # Korean -> Korean text
+    # ultimaten -> ultimaten text
     # English -> English text
     language: "auto"
 
@@ -3975,7 +3975,7 @@ Speak:
 Go forward.
 ```
 
-and then Korean:
+and then ultimaten:
 
 ```text
 앞으로 가시오.
@@ -4018,7 +4018,7 @@ WHISPER_MODEL=~/robot_project/offline_packages/stt/models/ggml-small.bin
 echo
 echo "============================================================"
 echo " PREVIOUS SECTION PASSED"
-echo " LAYER 02-06-STT.04 — KOREAN + ENGLISH TRANSCRIPTION VALIDATION"
+echo " LAYER 02-06-STT.04 — ultimateN + ENGLISH TRANSCRIPTION VALIDATION"
 echo "============================================================"
 
 echo
@@ -4038,7 +4038,7 @@ git status --shortT STATUS ====="====================================="s/ggml-sm
 
 ============================================================
  PREVIOUS SECTION PASSED
- LAYER 02-06-STT.04 — KOREAN + ENGLISH TRANSCRIPTION VALIDATION
+ LAYER 02-06-STT.04 — ultimateN + ENGLISH TRANSCRIPTION VALIDATION
 ============================================================
 
 ============================================================
@@ -4108,7 +4108,7 @@ So we need to restore the missing step first.
 
 ## Previous section passed
 
-**LAYER 02-06-STT.04 — KOREAN + ENGLISH TRANSCRIPTION VALIDATION**
+**LAYER 02-06-STT.04 — ultimateN + ENGLISH TRANSCRIPTION VALIDATION**
 
 ## Current section
 
@@ -4131,7 +4131,7 @@ WHISPER_BUILD="$WHISPER_ROOT/build"
 echo
 echo "============================================================"
 echo " PREVIOUS SECTION PASSED"
-echo " LAYER 02-06-STT.04 — KOREAN + ENGLISH TRANSCRIPTION VALIDATION"
+echo " LAYER 02-06-STT.04 — ultimateN + ENGLISH TRANSCRIPTION VALIDATION"
 echo "============================================================"
 
 echo
@@ -4684,7 +4684,7 @@ stt_node:
 
     model_path: "/home/member1/robot_project/offline_packages/stt/models/ggml-small.bin"
 
-    # Automatically recognize Korean or English.
+    # Automatically recognize ultimaten or English.
     language: "auto"
 
     recognition_window_seconds: 5.0
@@ -4950,7 +4950,7 @@ libggml-cpu.so
 
 Do **not** start `/stt_node` yet if any of those checks fail.
 
-Once this passes, we continue with **LAYER 02-06-STT.05B — LIVE ROS 2 WHISPER RUNTIME VALIDATION**, where we will actually launch `/stt_node`, speak Korean and English, and inspect `/stt/transcript` and `/stt/status`.
+Once this passes, we continue with **LAYER 02-06-STT.05B — LIVE ROS 2 WHISPER RUNTIME VALIDATION**, where we will actually launch `/stt_node`, speak ultimaten and English, and inspect `/stt/transcript` and `/stt/status`.
 
 ## Prompt:
 10/5/2026, 4:25:10 AM
@@ -6170,7 +6170,7 @@ Got it - ignore Jetson for now. We continue only with the **WinDevPC / WSL STT d
 
 ## Previous section passed
 
-**LAYER 02-06-STT.04 - KOREAN + ENGLISH OFFLINE TRANSCRIPTION VALIDATION**
+**LAYER 02-06-STT.04 - ultimateN + ENGLISH OFFLINE TRANSCRIPTION VALIDATION**
 
 Your next unfinished step is still:
 
@@ -6201,7 +6201,7 @@ WHISPER_BUILD="$WHISPER_ROOT/build"
 echo
 echo "============================================================"
 echo " PREVIOUS SECTION PASSED"
-echo " LAYER 02-06-STT.04 - KOREAN + ENGLISH TRANSCRIPTION VALIDATION"
+echo " LAYER 02-06-STT.04 - ultimateN + ENGLISH TRANSCRIPTION VALIDATION"
 echo "============================================================"
 
 echo
@@ -6742,7 +6742,7 @@ stt_node:
 
     model_path: "/home/member1/robot_project/offline_packages/stt/models/ggml-small.bin"
 
-    # Automatically detect Korean / English.
+    # Automatically detect ultimaten / English.
     language: "auto"
 
     recognition_window_seconds: 5.0
@@ -7032,7 +7032,7 @@ whisper.cpp
 /stt/transcript
 ```
 
-with both **English and Korean speech**.
+with both **English and ultimaten speech**.
 
 ## Prompt:
 10/5/2026, 4:34:46 AM
@@ -7076,7 +7076,7 @@ Whisper model loads              PASS/FAIL
 /stt/audio/input subscription    PASS/FAIL
 frames accepted                  PASS/FAIL
 English transcription            PASS/FAIL
-Korean transcription             PASS/FAIL
+ultimaten transcription             PASS/FAIL
 /stt/status                      PASS/FAIL
 ```
 
@@ -7093,7 +7093,7 @@ export ROS_LOCALHOST_ONLY=0
 
 STT_LOG=/tmp/humanoid_stt_node.log
 EN_RESULT=/tmp/humanoid_stt_english.txt
-KO_RESULT=/tmp/humanoid_stt_korean.txt
+KO_RESULT=/tmp/humanoid_stt_ultimaten.txt
 
 rm -f \
   "$STT_LOG" \
@@ -7288,7 +7288,7 @@ echo "english_echo_rc=$EN_RC"
 
 echo
 echo "============================================================"
-echo " KOREAN LIVE TEST"
+echo " ultimateN LIVE TEST"
 echo "============================================================"
 echo
 echo "When ready, press ENTER."
@@ -7311,19 +7311,19 @@ timeout 25 ros2 topic echo \
 KO_ECHO_PID=$!
 
 echo
-echo "Listening for Korean transcript..."
+echo "Listening for ultimaten transcript..."
 echo
 
 wait "$KO_ECHO_PID"
 KO_RC=$?
 
 echo
-echo "===== 15. KOREAN RESULT ====="
+echo "===== 15. ultimateN RESULT ====="
 
 cat "$KO_RESULT"
 
 echo
-echo "korean_echo_rc=$KO_RC"
+echo "ultimaten_echo_rc=$KO_RC"
 
 echo
 echo "===== 16. FINAL STT STATUS ====="
@@ -7388,7 +7388,7 @@ echo "process_ok=$PROCESS_OK"
 echo "node_ok=$NODE_OK"
 echo "input_subscription_count=$SUB_COUNT"
 echo "english_echo_rc=$EN_RC"
-echo "korean_echo_rc=$KO_RC"
+echo "ultimaten_echo_rc=$KO_RC"
 echo "runtime_log_ok=$LOG_OK"
 
 echo
@@ -7396,7 +7396,7 @@ echo "----- ENGLISH TRANSCRIPT -----"
 cat "$EN_RESULT"
 
 echo
-echo "----- KOREAN TRANSCRIPT -----"
+echo "----- ultimateN TRANSCRIPT -----"
 cat "$KO_RESULT"
 
 echo
@@ -7457,7 +7457,7 @@ The English result should be approximately:
 data: Go forward. Go forward.
 ```
 
-and Korean:
+and ultimaten:
 
 ```text
 data: 앞으로 가시오. 앞으로 가시오.
@@ -8614,7 +8614,7 @@ stt_node:
 
     model_path: "/home/member1/robot_project/offline_packages/stt/models/ggml-small.bin"
 
-    # Korean + English automatic recognition.
+    # ultimaten + English automatic recognition.
     language: "auto"
 
     # i7-10700F physical cores.
@@ -8894,7 +8894,7 @@ And `/stt/status` should eventually report counters similar to:
 
 The `350` threshold is only a starting value. Your real microphone noise floor determines the correct value, so **do not randomly change it yet** if the VAD misses speech or triggers on silence-we'll use the observed RMS values to tune it.
 
-After this passes, the next section is **LAYER 02-06-STT.07 - VAD THRESHOLD CALIBRATION + KOREAN/ENGLISH UTTERANCE VALIDATION**, where we'll measure silence RMS versus speech RMS and make the trigger robust instead of relying on a guessed threshold.
+After this passes, the next section is **LAYER 02-06-STT.07 - VAD THRESHOLD CALIBRATION + ultimateN/ENGLISH UTTERANCE VALIDATION**, where we'll measure silence RMS versus speech RMS and make the trigger robust instead of relying on a guessed threshold.
 
 ## Prompt:
 10/5/2026, 4:37:05 AM
@@ -8910,7 +8910,7 @@ next sectino
 
 Now we should stop guessing the VAD threshold and calibrate it from your actual microphone signal.
 
-# LAYER 02-06-STT.07 - VAD THRESHOLD CALIBRATION + KOREAN / ENGLISH VALIDATION
+# LAYER 02-06-STT.07 - VAD THRESHOLD CALIBRATION + ultimateN / ENGLISH VALIDATION
 
 This section will measure:
 
@@ -8925,7 +8925,7 @@ Then it will test both:
 
 ```text
 English utterance
-Korean utterance
+ultimaten utterance
 ```
 
 against the calibrated threshold.
@@ -9398,7 +9398,7 @@ if [ "$BUILD_RC" -eq 0 ]; then
 
     echo
     echo "============================================================"
-    echo " KOREAN UTTERANCE TEST"
+    echo " ultimateN UTTERANCE TEST"
     echo "============================================================"
     echo
     echo "Press ENTER."
@@ -9423,11 +9423,11 @@ if [ "$BUILD_RC" -eq 0 ]; then
     KO_RC=$?
 
     echo
-    echo "===== KOREAN RESULT ====="
+    echo "===== ultimateN RESULT ====="
 
     cat "$KO_RESULT"
 
-    echo "korean_rc=$KO_RC"
+    echo "ultimaten_rc=$KO_RC"
 
     echo
     echo "===== 11. STATUS ====="
@@ -9474,7 +9474,7 @@ if [ "$BUILD_RC" -eq 0 ]; then
 
     echo "recommended_threshold=$THRESHOLD"
     echo "english_rc=$EN_RC"
-    echo "korean_rc=$KO_RC"
+    echo "ultimaten_rc=$KO_RC"
 
     if \
       [ "$EN_RC" -eq 0 ] && \
@@ -9540,7 +9540,7 @@ next section
 
 ## Previous section passed
 
-**LAYER 02-06-STT.07 - VAD THRESHOLD CALIBRATION + KOREAN / ENGLISH VALIDATION**
+**LAYER 02-06-STT.07 - VAD THRESHOLD CALIBRATION + ultimateN / ENGLISH VALIDATION**
 
 Now we improve the transcript interface so downstream AI can tell **what was said, which language Whisper detected, and whether the result is new or a duplicate**.
 
@@ -10318,7 +10318,7 @@ You should get something close to:
 data: '{"schema":1,"text":"Go forward.","language":"en","language_probability":0.000,"duration_sec":1.820,"source_frame_id":"pc_microphone","duplicate":false}'
 ```
 
-For Korean:
+For ultimaten:
 
 ```text
 data: '{"schema":1,"text":"앞으로 가시오.","language":"ko","language_probability":0.000,"duration_sec":1.950,"source_frame_id":"pc_microphone","duplicate":false}'
@@ -12326,7 +12326,7 @@ The model is the multilingual Whisper small model.
 Required language behavior:
 
 ```text
-Korean speech  -> Korean transcript
+ultimaten speech  -> ultimaten transcript
 English speech -> English transcript
 ```
 
@@ -12347,7 +12347,7 @@ Validated offline transcription results include:
 English:
 Go forward! Go forward!
 
-Korean:
+ultimaten:
 앞으로 가시오 앞으로 가시오
 ```
 
@@ -12355,7 +12355,7 @@ Whisper correctly auto-detected:
 
 ```text
 English -> en
-Korean  -> ko
+ultimaten  -> ko
 ```
 
 Current whisper.cpp build is CPU-only.
@@ -13401,7 +13401,7 @@ and recognizable English text.
 
 ---
 
-## 6. Korean
+## 6. ultimaten
 
 Say:
 
@@ -13415,7 +13415,7 @@ Expected:
 language = ko
 ```
 
-and recognizable Korean text.
+and recognizable ultimaten text.
 
 ---
 
@@ -13587,7 +13587,7 @@ The STT subsystem is complete only when:
 ```text
 audio input              PASS
 English recognition      PASS
-Korean recognition       PASS
+ultimaten recognition       PASS
 auto language detection  PASS
 VAD                      PASS
 final result contract    PASS
@@ -13741,9 +13741,9 @@ I checked Claude’s work and the latest runtime evidence. The STT implementatio
 
 Claude created `humanoid_stt` from scratch on branch `feature/layer0801_STT_node`, and the package builds successfully with `humanoid_stt stt_node`; Whisper/GGML libraries resolve correctly through the configured RUNPATH. `Pasted text.txt`
 
-The implementation also passed the prerecorded English/Korean regression tests, including Korean `"앞으로 가시오"` with `language="ko"` and English `"Go forward!"` with `language="en"`. Diagnostics ran at about 1 Hz and shutdown was clean. `Pasted text.txt`
+The implementation also passed the prerecorded English/ultimaten regression tests, including ultimaten `"앞으로 가시오"` with `language="ko"` and English `"Go forward!"` with `language="en"`. Diagnostics ran at about 1 Hz and shutdown was clean. `Pasted text.txt`
 
-But **live microphone English/Korean is not yet qualified**. Claude explicitly reported that those tests still require you to speak into the real PC microphone. `Pasted text.txt`
+But **live microphone English/ultimaten is not yet qualified**. Claude explicitly reported that those tests still require you to speak into the real PC microphone. `Pasted text.txt`
 
 More importantly, the latest check found:
 
@@ -13888,7 +13888,7 @@ Then your English result should look approximately like:
 }
 ```
 
-and Korean:
+and ultimaten:
 
 ```json
 {
@@ -13899,7 +13899,7 @@ and Korean:
 }
 ```
 
-One thing I want to verify after this: Claude changed language detection to effectively choose between **English and Korean candidates** because unrestricted Whisper auto-detection misclassified short English commands. That is sensible for your stated requirement, but it means this STT is now effectively **KO/EN auto-selection**, not unrestricted multilingual auto-detection.
+One thing I want to verify after this: Claude changed language detection to effectively choose between **English and ultimaten candidates** because unrestricted Whisper auto-detection misclassified short English commands. That is sensible for your stated requirement, but it means this STT is now effectively **KO/EN auto-selection**, not unrestricted multilingual auto-detection.
 
 Send me the output of this live test. Then I’ll give you the final **PASS/FAIL qualification for the STT node**.
 
@@ -14157,7 +14157,7 @@ Then after saying **“Go forward.”**, allow about 6–7 seconds because Claud
 }
 ```
 
-Then Korean:
+Then ultimaten:
 
 ```json
 {
@@ -14212,7 +14212,7 @@ Your observed **20-30 seconds** is likely the sum of several delays:
 - If you speak again before the first inference finishes, the queue grows.
 - CPU-only `ggml-small.bin` is relatively heavy on the i7-10700F.
 
-The biggest win is to **stop doing a separate language-detection pass**. Since you only need English + Korean, the faster design is:
+The biggest win is to **stop doing a separate language-detection pass**. Since you only need English + ultimaten, the faster design is:
 
 ```text id="9ap1vy"
 VAD
@@ -15219,11 +15219,11 @@ This is an offline project.
 
 After build, verify GPU libraries exist and run a direct whisper test.
 
-Use the existing English/Korean WAV files if present:
+Use the existing English/ultimaten WAV files if present:
 
 ```text
 /tmp/humanoid_stt_test/english.wav
-/tmp/humanoid_stt_test/korean.wav
+/tmp/humanoid_stt_test/ultimaten.wav
 ```
 
 Run GPU whisper-cli with FIXED language.
@@ -15234,7 +15234,7 @@ English:
 language = en
 ```
 
-Korean:
+ultimaten:
 
 ```text
 language = ko
@@ -15695,7 +15695,7 @@ language = en
 language_mode = fixed
 ```
 
-Korean configuration:
+ultimaten configuration:
 
 ```yaml
 language: "ko"
@@ -15714,7 +15714,7 @@ language = ko
 language_mode = fixed
 ```
 
-Do NOT auto-switch between English and Korean within one fixed-language run.
+Do NOT auto-switch between English and ultimaten within one fixed-language run.
 
 That is intentional.
 
@@ -15728,7 +15728,7 @@ If language is configured:
 en
 ```
 
-and the user speaks Korean, incorrect transcription is acceptable.
+and the user speaks ultimaten, incorrect transcription is acceptable.
 
 The STT node is NOT responsible for detecting the language.
 
@@ -15738,7 +15738,7 @@ Similarly:
 ko
 ```
 
-means the recognizer is expected to process Korean.
+means the recognizer is expected to process ultimaten.
 
 The higher-level application will choose the active language.
 
@@ -15868,7 +15868,7 @@ Do not destroy CPU build.
 
 Validate direct whisper-cli GPU execution.
 
-Measure English and Korean timings with fixed language.
+Measure English and ultimaten timings with fixed language.
 
 ---
 
@@ -15972,7 +15972,7 @@ queue size <= 1
 
 ---
 
-# PHASE 7 - KOREAN LATENCY
+# PHASE 7 - ultimateN LATENCY
 
 Configure:
 
@@ -16019,7 +16019,7 @@ GPU visible                  PASS/FAIL
 CUDA whisper build           PASS/FAIL
 GPU actually used            PASS/FAIL
 fixed English                PASS/FAIL
-fixed Korean                 PASS/FAIL
+fixed ultimaten                 PASS/FAIL
 single inference pass        PASS/FAIL
 VAD hysteresis               PASS/FAIL
 queue <= 1                   PASS/FAIL
@@ -16122,7 +16122,7 @@ I will use the CPU. but I will predefine language, the default language is ko
 ## Response:
 10/5/2026, 6:21:52 AM · gpt-5-6-thinking
 
-Then simplify the design: **CPU only, fixed/predefined language, default = Korean (`ko`)**.
+Then simplify the design: **CPU only, fixed/predefined language, default = ultimaten (`ko`)**.
 
 The key optimization is to remove all automatic language detection and any second language-detection pass. Keep one Whisper transcription pass per utterance.
 
@@ -16136,7 +16136,7 @@ Important change:
 
 - I will continue using CPU, not GPU.
 - The speaking language will be PREDEFINED.
-- Default language is Korean:
+- Default language is ultimaten:
 
 ```text
 ko
@@ -16310,7 +16310,7 @@ ko
 en
 ```
 
-Korean default:
+ultimaten default:
 
 ```yaml
 language: "ko"
@@ -16831,7 +16831,7 @@ speech-end -> final latency
 
 ---
 
-# IMPORTANT TEST 1 - DEFAULT KOREAN
+# IMPORTANT TEST 1 - DEFAULT ultimateN
 
 Do not pass a language override.
 
@@ -16853,7 +16853,7 @@ Say:
 Expected:
 
 ```text
-Korean transcript
+ultimaten transcript
 language = ko
 ```
 
@@ -17086,7 +17086,7 @@ CPU-only execution                PASS/FAIL
 VAD hysteresis                    PASS/FAIL
 Queue limit = 1                   PASS/FAIL
 Latest-pending policy             PASS/FAIL
-Korean live recognition           PASS/FAIL
+ultimaten live recognition           PASS/FAIL
 English live recognition          PASS/FAIL
 Input timeout/recovery            PASS/FAIL
 Clean shutdown                    PASS/FAIL
@@ -17160,7 +17160,7 @@ CPU
 Key requirements:
 
 ```text
-default Korean
+default ultimaten
 optional English
 no auto language detection
 no second language pass
