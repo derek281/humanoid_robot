@@ -1,0 +1,64 @@
+{
+  "timestamp_utc": "2026-10-07T19:49:50+00:00",
+  "host": "DESKTOP-IOVG473",
+  "cpu_count": 16,
+  "image": "src/humanoid_perception/offline_pkg/06_TEST_IMAGES/test6.jpg",
+  "image_size": [
+    1200,
+    675
+  ],
+  "faces_per_frame": 1,
+  "gallery_persons": 200,
+  "gallery_embeddings": 996,
+  "scrfd_threads": 4,
+  "arcface_threads": 2,
+  "iterations": 50,
+  "warmup": 5,
+  "recognition_forced_every_frame": true,
+  "known_decisions": 50,
+  "latency_ms": {
+    "detection": {
+      "mean": 168.195,
+      "p50": 169.246,
+      "p95": 199.865,
+      "max": 215.719
+    },
+    "tracking": {
+      "mean": 0.089,
+      "p50": 0.079,
+      "p95": 0.127,
+      "max": 0.199
+    },
+    "alignment": {
+      "mean": 0.626,
+      "p50": 0.599,
+      "p95": 0.863,
+      "max": 0.964
+    },
+    "arcface": {
+      "mean": 173.506,
+      "p50": 172.443,
+      "p95": 195.764,
+      "max": 205.054
+    },
+    "matching": {
+      "mean": 2.481,
+      "p50": 1.677,
+      "p95": 4.982,
+      "max": 5.42
+    },
+    "pipeline_total": {
+      "mean": 177.834,
+      "p50": 177.632,
+      "p95": 200.447,
+      "max": 212.305
+    },
+    "end_to_end": {
+      "mean": 346.063,
+      "p50": 346.959,
+      "p95": 384.663,
+      "max": 396.558
+    }
+  },
+  "approx_fps_end_to_end": 2.89
+}

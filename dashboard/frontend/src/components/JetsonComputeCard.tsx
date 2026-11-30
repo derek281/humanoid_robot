@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { API_BASE } from "../apiBase";
 
 type JetsonTelemetry = {
   ok?: boolean;
@@ -31,7 +32,6 @@ type JetsonTelemetry = {
   physical_transport?: boolean;
 };
 
-const API_BASE = "http://localhost:8000";
 
 function clamp(value: number, min = 0, max = 100) {
   return Math.min(max, Math.max(min, value));

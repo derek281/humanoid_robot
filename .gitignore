@@ -1,7 +1,5 @@
 # =========================
-
 # ROS 2 / colcon build outputs
-
 # =========================
 
 build/
@@ -13,18 +11,14 @@ ros2_ws/install/
 ros2_ws/log/
 
 # =========================
-
 # Python generated files
-
 # =========================
 
 **pycache**/
 *.py[cod]
 
 # =========================
-
 # Python virtual environments
-
 # =========================
 
 .venv/
@@ -33,27 +27,21 @@ venv/
 env/
 
 # =========================
-
 # IDE
-
 # =========================
 
 .vscode/
 .idea/
 
 # =========================
-
 # OS metadata
-
 # =========================
 
 .DS_Store
 Thumbs.db
 
 # =========================
-
 # MuJoCo / training outputs
-
 # =========================
 
 checkpoints/
@@ -67,18 +55,14 @@ videos/
 *.pgid
 
 # =========================
-
 # Isaac Sim generated files
-
 # =========================
 
 .cache/
 .omniverse/
 
 # =========================
-
 # Temporary / backup files
-
 # =========================
 
 *.tmp
@@ -91,11 +75,9 @@ videos/
 
 repair*
 course_backups/
-
+docs/
 # =========================
-
 # Vendor / third-party files
-
 # =========================
 
 vendor/

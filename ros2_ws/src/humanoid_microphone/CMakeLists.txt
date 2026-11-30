@@ -153,6 +153,44 @@ ament_target_dependencies(
 )
 
 
+
+
+# =========================================================
+# WinDevPC WSLg / PulseAudio PC microphone
+# =========================================================
+
+add_executable(
+  pc_microphone_node
+  src/pc_microphone_node.cpp
+)
+
+ament_target_dependencies(
+  pc_microphone_node
+  rclcpp
+  humanoid_audio_msgs
+)
+
+target_link_libraries(
+  pc_microphone_node
+  Threads::Threads
+)
+
+
+# =========================================================
+# Audio source selector (XVF3800 | PC -> /stt/audio/input)
+# =========================================================
+
+add_executable(
+  audio_source_selector
+  src/audio_source_selector.cpp
+)
+
+ament_target_dependencies(
+  audio_source_selector
+  rclcpp
+  humanoid_audio_msgs
+)
+
 # =========================================================
 # Install
 # =========================================================
@@ -164,6 +202,8 @@ install(
     microphone_array_usb_control_probe
     microphone_array_supervisor
     microphone_array_acceptance
+    pc_microphone_node
+    audio_source_selector
   DESTINATION
     lib/${PROJECT_NAME}
 )

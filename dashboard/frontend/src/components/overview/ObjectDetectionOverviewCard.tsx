@@ -1,30 +1,54 @@
 import { useEffect, useState } from "react";
 
-const API_BASE =
-  import.meta.env.VITE_API_BASE ??
-  `http://${window.location.hostname}:8000`;
+import {
+  getRealSenseRgbFrameUrl,
+  getRealSenseRgbStatus,
+  type RealSenseRgbStatus,
+} from "../../realsenseRgbApi";
+
+const FRAME_REFRESH_MS = 200;
+const STATUS_REFRESH_MS = 1000;
+const EXPECTED_TOPIC = "/camera/color/image_raw";
 
 export function ObjectDetectionOverviewCard() {
   const [token, setToken] = useState(Date.now());
-  const [live, setLive] = useState(false);
+  const [status, setStatus] = useState<RealSenseRgbStatus | null>(null);
 
   useEffect(() => {
-    const timer = window.setInterval(
-      () => setToken(Date.now()),
-      200,
-    );
+    let active = true;
 
-    return () => window.clearInterval(timer);
+    const poll = async () => {
+      try {
+        const next = await getRealSenseRgbStatus();
+        if (active) setStatus(next);
+      } catch {
+        if (active) setStatus(null);
+      }
+    };
+
+    void poll();
+    const statusTimer = window.setInterval(() => void poll(), STATUS_REFRESH_MS);
+    const frameTimer = window.setInterval(() => setToken(Date.now()), FRAME_REFRESH_MS);
+
+    return () => {
+      active = false;
+      window.clearInterval(statusTimer);
+      window.clearInterval(frameTimer);
+    };
   }, []);
+
+  // LIVE only when the backend reports a fresh snapshot. The frame endpoint
+  // serves an offline placeholder PNG when there is none, so "the image
+  // loaded" is not evidence of a live camera.
+  const live = status?.ok === true && status.online === true;
+  const frameUrl = getRealSenseRgbFrameUrl();
 
   return (
     <section className="overview-media-card premium-sensor-suite-card">
       <img
         className="overview-media-image"
-        src={`${API_BASE}/api/realsense/rgb/frame?t=${token}`}
-        alt="Object detection stream"
-        onLoad={() => setLive(true)}
-        onError={() => setLive(false)}
+        src={live ? `${frameUrl}?t=${token}` : frameUrl}
+        alt="Color image stream"
       />
 
       <div className="overview-media-gradient" />
@@ -41,7 +65,7 @@ export function ObjectDetectionOverviewCard() {
       </div>
 
       <div className="overview-media-bottom">
-        <span>/camera/color/image_raw</span>
+        <span>{status?.source_topic ?? EXPECTED_TOPIC}</span>
         <span>ROS 2 · DDS</span>
       </div>
     </section>

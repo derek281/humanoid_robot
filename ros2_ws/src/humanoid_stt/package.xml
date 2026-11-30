@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>humanoid_stt</name>
+  <version>0.1.0</version>
+
+  <description>
+    Offline speech-to-text node for the humanoid robot. Consumes the
+    canonical /stt/audio/input AudioFrame stream and runs whisper.cpp
+    in-process (CPU) to publish final transcripts and diagnostics.
+  </description>
+
+  <maintainer email="gazebo@example.com">member1</maintainer>
+
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>rclcpp</depend>
+  <depend>std_msgs</depend>
+  <depend>humanoid_audio_msgs</depend>
+
+  <!-- whisper.cpp is linked from a local build (see CMakeLists.txt,
+       WHISPER_ROOT); it is not a rosdep package. -->
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

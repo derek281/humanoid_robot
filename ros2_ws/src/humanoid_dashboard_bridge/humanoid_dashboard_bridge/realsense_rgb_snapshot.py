@@ -1,7 +1,7 @@
 """Dashboard 02-61 virtual RealSense RGB PNG snapshot bridge.
 
 Input:
-  /camera/color/image_raw
+  /camera/color/image_raw   (rgb8 or bgr8; bgr8 is converted to RGB)
 
 Output files:
   /tmp/humanoid_dashboard/realsense_rgb.png
@@ -215,6 +215,99 @@ def encode_rgb8_png(
     )
 
 
+SUPPORTED_ENCODINGS=(
+    "rgb8",
+    "bgr8",
+)
+
+
+def to_packed_rgb8(
+    width: int,
+    height: int,
+    step: int,
+    encoding: str,
+    data: bytes,
+) -> bytes:
+    """Return tightly packed RGB8 bytes from an rgb8/bgr8 Image payload.
+
+    Honors row padding (step > width * 3) and swaps channels for bgr8,
+    which is what most camera drivers and the fake camera publish.
+    """
+
+    if encoding not in SUPPORTED_ENCODINGS:
+
+        raise ValueError(
+            f"unsupported encoding {encoding!r}; "
+            f"expected one of {SUPPORTED_ENCODINGS}"
+        )
+
+
+    row_bytes=(
+        width
+        *
+        3
+    )
+
+
+    if step < row_bytes:
+
+        raise ValueError(
+            f"invalid step {step} for width {width}"
+        )
+
+
+    if len(
+        data
+    ) < step * height:
+
+        raise ValueError(
+            f"image payload too short: "
+            f"expected={step * height}, actual={len(data)}"
+        )
+
+
+    if step == row_bytes:
+
+        packed=bytes(
+            data[
+                :row_bytes * height
+            ]
+        )
+
+    else:
+
+        packed=b"".join(
+            bytes(
+                data[
+                    row * step:row * step + row_bytes
+                ]
+            )
+            for row in range(
+                height
+            )
+        )
+
+
+    if encoding == "rgb8":
+
+        return packed
+
+
+    rgb=bytearray(
+        len(
+            packed
+        )
+    )
+
+    rgb[0::3]=packed[2::3]
+    rgb[1::3]=packed[1::3]
+    rgb[2::3]=packed[0::3]
+
+    return bytes(
+        rgb
+    )
+
+
 def atomic_write(
     path: Path,
     payload: bytes,
@@ -238,9 +331,10 @@ def atomic_write(
 
         handle.flush()
 
-        os.fsync(
-            handle.fileno()
-        )
+    # No fsync: os.replace() already guarantees readers see either the old
+    # or the new complete file, and a live preview in /tmp needs no crash
+    # durability. On WSL2 fsync costs ~0.6 s per file, which capped the
+    # dashboard stream at ~1 frame/s.
 
 
     os.replace(
@@ -269,6 +363,22 @@ class RealSenseRgbSnapshot(Node):
         self._frame_count=0
 
         self._last_log_time=0.0
+
+        self._last_write_time=0.0
+
+        self._last_reject_log_time=0.0
+
+        self._rejected_count=0
+
+
+        # The dashboard polls the frame at ~5 Hz; encoding every camera
+        # frame (often 15-30 Hz) to PNG only burns CPU.
+        self._max_write_rate_hz=float(
+            self.declare_parameter(
+                "max_write_rate_hz",
+                5.0,
+            ).value
+        )
 
 
         self._subscription=(
@@ -315,11 +425,22 @@ class RealSenseRgbSnapshot(Node):
 
         try:
 
-            if message.encoding != "rgb8":
+            now=time.monotonic()
 
-                raise ValueError(
-                    "RGB snapshot requires rgb8"
-                )
+            if (
+                self._max_write_rate_hz > 0.0
+                and
+                now
+                -
+                self._last_write_time
+                <
+                1.0
+                /
+                self._max_write_rate_hz
+            ):
+
+                return
+
 
 
             if (
@@ -337,8 +458,22 @@ class RealSenseRgbSnapshot(Node):
                 )
 
 
-            payload=bytes(
-                message.data
+            payload=to_packed_rgb8(
+                int(
+                    message.width
+                ),
+                int(
+                    message.height
+                ),
+                int(
+                    message.step
+                ),
+                str(
+                    message.encoding
+                ),
+                bytes(
+                    message.data
+                ),
             )
 
 
@@ -360,6 +495,8 @@ class RealSenseRgbSnapshot(Node):
 
 
             self._frame_count += 1
+
+            self._last_write_time=now
 
 
             metadata={
@@ -386,6 +523,9 @@ class RealSenseRgbSnapshot(Node):
                     ),
 
                 "encoding":
+                    "rgb8",
+
+                "source_encoding":
                     str(
                         message.encoding
                     ),
@@ -458,13 +598,22 @@ class RealSenseRgbSnapshot(Node):
 
         except Exception as exc:
 
-            self.get_logger().warning(
-                "RGB snapshot rejected: "
-                +
-                str(
-                    exc
+            self._rejected_count += 1
+
+            now=time.monotonic()
+
+            if now - self._last_reject_log_time >= 5.0:
+
+                self._last_reject_log_time=now
+
+                self.get_logger().warning(
+                    "RGB snapshot rejected "
+                    f"(total={self._rejected_count}): "
+                    +
+                    str(
+                        exc
+                    )
                 )
-            )
 
 
 def main(

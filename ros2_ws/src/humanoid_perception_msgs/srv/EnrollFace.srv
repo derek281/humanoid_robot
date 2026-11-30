@@ -1,0 +1,28 @@
+# Explicitly enroll ONE face sample of an existing person from the current
+# camera view. Faces are never enrolled automatically.
+#
+# track_id = 0 selects the only visible face; the request fails when zero or
+# several faces are visible. Prefer an explicit track_id taken from
+# /humanoid/perception/face_observations: the scene can change between the
+# operator's decision and the call. Call repeatedly (3-10 times, varying pose and
+# lighting slightly) to enroll several samples.
+string person_id
+uint32 track_id
+# Set true only after reviewing a DUPLICATE_CONFLICT result.
+bool override_conflict
+string requested_by
+---
+bool success
+# Track whose latest face sample was used. Verify it against
+# /humanoid/perception/face_observations before acting on a conflict.
+uint32 track_id
+# ENROLLED, PERSON_NOT_FOUND, PERSON_DISABLED, NO_FACE, MULTIPLE_FACES,
+# TRACK_NOT_FOUND, SAMPLE_TOO_OLD, LOW_QUALITY, INVALID_EMBEDDING,
+# MODEL_MISMATCH, DUPLICATE_CONFLICT, DATABASE_ERROR
+string result_code
+string embedding_id
+string conflicting_person_id
+float32 conflict_similarity
+float32 quality_score
+int64 database_revision
+string message

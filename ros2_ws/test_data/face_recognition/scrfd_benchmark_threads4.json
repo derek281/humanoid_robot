@@ -1,0 +1,56 @@
+{
+  "timestamp_utc": "2026-10-07T16:01:37+00:00",
+  "host": "DESKTOP-IOVG473",
+  "cpu_count": 16,
+  "image": "src/humanoid_perception/offline_pkg/06_TEST_IMAGES/test15.jpg",
+  "image_size": [
+    1200,
+    675
+  ],
+  "detector": {
+    "model_path": "/home/member1/robot_project/offline_packages/models/face_recognition/production/scrfd.onnx",
+    "execution_provider": "CPUExecutionProvider",
+    "input_size": "640x640",
+    "confidence_threshold": 0.5,
+    "nms_threshold": 0.4,
+    "minimum_face_size": 8.0
+  },
+  "intra_op_num_threads": 4,
+  "warmup": 10,
+  "iterations": 50,
+  "face_counts_observed": [
+    1
+  ],
+  "latency_ms": {
+    "preprocess": {
+      "mean": 5.333,
+      "p50": 5.086,
+      "p95": 6.888,
+      "min": 3.571,
+      "max": 8.557
+    },
+    "inference": {
+      "mean": 150.855,
+      "p50": 153.041,
+      "p95": 182.617,
+      "min": 95.208,
+      "max": 189.937
+    },
+    "decode_nms": {
+      "mean": 0.703,
+      "p50": 0.638,
+      "p95": 0.975,
+      "min": 0.453,
+      "max": 1.144
+    },
+    "total": {
+      "mean": 156.891,
+      "p50": 158.488,
+      "p95": 189.239,
+      "min": 99.983,
+      "max": 197.299
+    }
+  },
+  "approx_fps_mean": 6.37,
+  "approx_fps_p95": 5.28
+}

@@ -1,0 +1,8 @@
+# Permanently disable one enrolled face sample (kept for audit, never matched).
+string embedding_id
+string reason
+string requested_by
+---
+bool success
+int64 database_revision
+string message

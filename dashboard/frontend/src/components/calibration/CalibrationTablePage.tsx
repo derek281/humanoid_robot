@@ -9,9 +9,9 @@ import type {
   CalibrationTableResponse,
 } from "../../calibrationDataModel";
 import "../../styles/pages/calibrationTable.css";
+import { API_BASE } from "../../apiBase";
 
 type LivePosition = { rawPositionRad: number | null; fresh: boolean };
-const API_BASE = `${window.location.protocol}//${window.location.hostname}:8000`;
 
 function mapped(row: CalibrationJointRecord): boolean {
   return row.can_number !== null && row.motor_id !== null;

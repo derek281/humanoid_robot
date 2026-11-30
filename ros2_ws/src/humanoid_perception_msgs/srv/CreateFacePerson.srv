@@ -1,0 +1,12 @@
+# Explicitly create a new identity in the shared face database.
+# person_id is generated (random, machine-independent); it is never derived
+# from display_name.
+string display_name
+# Optional JSON object with extra metadata ("" = {}).
+string metadata_json
+string requested_by
+---
+bool success
+string person_id
+int64 database_revision
+string message

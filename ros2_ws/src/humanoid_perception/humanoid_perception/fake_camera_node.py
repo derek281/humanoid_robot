@@ -44,12 +44,12 @@ class FakeCameraNode(Node):
 
         self.declare_parameter(
             "image_hold_sec",
-            3.0,
+            20.0,
         )
 
         self.declare_parameter(
             "publish_rate_hz",
-            10.0,
+            2.0,
         )
 
         self.declare_parameter(
@@ -98,7 +98,7 @@ class FakeCameraNode(Node):
 
         if self.image_hold_sec <= 0.0:
 
-            self.image_hold_sec = 3.0
+            self.image_hold_sec = 20.0
 
 
         if self.publish_rate_hz <= 0.0:

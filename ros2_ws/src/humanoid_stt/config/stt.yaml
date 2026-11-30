@@ -1,0 +1,63 @@
+stt_node:
+  ros__parameters:
+
+    # Canonical, hardware-independent input (published by
+    # /audio_source_selector). Never a microphone topic directly.
+    input_topic: "/stt/audio/input"
+
+    # Outputs.
+    transcript_topic: "/stt/transcript"     # plain final text
+    result_topic: "/stt/result"             # structured JSON (compatibility)
+    final_topic: "/stt/final"               # structured JSON (downstream AI)
+    partial_topic: "/stt/partial"           # reserved; silent (no partial decoding)
+
+    status_topic: "/stt/status"
+    diagnostics_topic: "/stt/diagnostics"
+
+    # Multilingual whisper small model. Startup fails if it is missing.
+    model_path: "/home/member1/robot_project/offline_packages/stt/models/ggml-small.bin"
+
+    # Fixed recognition language: "ko" (default) or "en". No automatic
+    # detection. Runtime switch (no model reload):
+    #   ros2 param set /stt_node language en
+    language: "ko"
+
+    # CPU-only whisper.cpp build on the PC.
+    use_gpu: false
+
+    # Measured 2026-10-05 on the i7-10700F, fixed "ko", greedy, 1.1 s
+    # utterance: 6 threads 3986 ms, 8 threads 3215-5323 ms, 10 threads
+    # 2922-2973 ms (most consistent), 12 threads 2690-10252 ms (erratic),
+    # 16 threads 3155 ms.
+    whisper_threads: 10
+
+    # 1 = greedy. Beam 5 gave identical transcripts and was ~5% slower
+    # (3365 vs 3215 ms); the encoder dominates the cost.
+    whisper_beam_size: 1
+
+    # Encoder context (0 = full 30 s window). 768 (15.4 s) halved the time
+    # (1428 vs 2973 ms) but changed one ultimaten result (가시오 -> 가세요);
+    # 512 and below degraded more. Must cover max_utterance_ms / 20.
+    whisper_audio_ctx: 0
+
+    # RMS-energy VAD with hysteresis, on raw PCM16 values (0..32767).
+    # Start needs vad_start_rms_threshold for vad_start_ms; speech then
+    # continues while RMS >= vad_continue_rms_threshold. Live room
+    # background reached 347..920 while speech reached 1552..15237.
+    vad_start_rms_threshold: 700.0
+    vad_continue_rms_threshold: 200.0
+    vad_start_ms: 100
+    vad_end_silence_ms: 400
+    vad_pre_roll_ms: 300
+
+    min_utterance_ms: 400
+    max_utterance_ms: 15000
+
+    duplicate_suppression_seconds: 2.0
+
+    input_timeout_sec: 2.0
+    diagnostics_period_sec: 1.0
+
+    # One recognition active + at most this many pending. A newer
+    # utterance replaces an older pending one (latest speech wins).
+    max_recognition_queue: 1

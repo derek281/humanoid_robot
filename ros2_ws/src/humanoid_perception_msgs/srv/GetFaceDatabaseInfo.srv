@@ -1,0 +1,17 @@
+# Read-only summary of the shared face database (no embeddings are returned).
+---
+bool success
+string database_path
+uint32 schema_version
+int64 database_revision
+uint32 person_count
+uint32 enabled_person_count
+uint32 embedding_count
+uint32 enabled_embedding_count
+string runtime_model_id
+string runtime_model_sha256
+string[] person_ids
+string[] display_names
+bool[] person_enabled
+uint32[] enabled_embedding_counts
+string message
