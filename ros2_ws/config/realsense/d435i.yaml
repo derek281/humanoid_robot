@@ -1,0 +1,31 @@
+enable_color: true
+rgb_camera.color_profile: "1280,720,30"
+rgb_camera.color_format: "RGB8"
+
+enable_depth: true
+depth_module.depth_profile: "848,480,30"
+depth_module.depth_format: "Z16"
+
+enable_infra: false
+enable_infra1: false
+enable_infra2: false
+
+enable_gyro: true
+enable_accel: true
+unite_imu_method: 2
+
+enable_sync: true
+
+align_depth.enable: true
+
+pointcloud.enable: false
+
+publish_tf: true
+tf_publish_rate: 0.0
+
+initial_reset: false
+
+wait_for_device_timeout: -1.0
+reconnect_timeout: 6.0
+
+accelerate_gpu_with_glsl: false
