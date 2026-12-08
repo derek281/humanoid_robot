@@ -5,17 +5,16 @@ It deliberately **does not reimplement Intel's camera driver**: the official
 `realsense2_camera` node remains the hardware driver, while this package freezes the humanoid
 camera contract, launch/configuration, health semantics, reset wrapper, and acceptance gate.
 
-## 1. Copy into the robot workspace
+## 1. Open the robot workspace
 
 ```bash
-cd ~/robot_project/humanoid_robot/src
-cp -a /path/to/humanoid_realsense .
+cd ~/robot_project/humanoid_robot/ros2_ws
+source /opt/ros/humble/setup.bash
 ```
 
 ## 2. Install dependencies
 
-Install a ROS 2 distribution supported by the current RealSense wrapper, then install/build a
-matching `librealsense2` + `realsense2_camera` pair. Do not mix multiple librealsense installs.
+This workspace vendors `realsense2_camera`. Its [CMake configuration](../realsense-ros/realsense2_camera/CMakeLists.txt) requires librealsense **2.59.0 or later**. Make the matching SDK available to CMake before building. The WSL build for this chapter used SDK 2.59.2 staged under `ros2_ws/build/_realsense_sdk`. On the Jetson, use an SDK built for its architecture.
 
 Verify the camera first:
 
@@ -23,15 +22,24 @@ Verify the camera first:
 rs-enumerate-devices
 ```
 
+On WSL, if you use the staged SDK, run the following from `ros2_ws` after sourcing Humble and before building. Keep the staged SDK directory because the built camera library links to it.
+
+```bash
+export CMAKE_PREFIX_PATH="$PWD/build/_realsense_sdk/opt/ros/humble${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}"
+```
+
 ## 3. Build
 
 ```bash
-cd ~/robot_project/humanoid_robot
-rosdep install --from-paths src --ignore-src -r -y
-colcon build --symlink-install --packages-select humanoid_realsense
+cd ~/robot_project/humanoid_robot/ros2_ws
+source /opt/ros/humble/setup.bash
+PYTHONNOUSERSITE=1 colcon build --symlink-install --packages-up-to humanoid_realsense
 source install/setup.bash
+ros2 pkg prefix realsense2_camera
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q src/humanoid_realsense/test/test_contract.py
 ```
 
+All eight contract tests passed. A localhost ROS test fed synthetic color, depth, aligned depth, and camera-info messages to the installed supervisor. Health went from healthy to unhealthy when aligned depth stopped and returned to healthy when it resumed.
 ## 4. Discover and lock the physical camera
 
 ```bash
@@ -126,9 +134,6 @@ USB transport, Z16 depth, D435i IMU, 30 FPS simultaneous RGB/depth usage, calibr
 and depth-quality constraints. The current upstream ROS wrapper defines the ROS 2 launch
 parameters, topics, diagnostics, TF, reset service, alignment, and point-cloud behavior.
 
-## 10. Closure warning
+## 10. Physical acceptance
 
-This package is implementation-complete as a software scaffold, but **Layer 02-03 is not closed**
-until tested on the robot's real camera and host. The deterministic runtime gate validates ROS
-interfaces; it does not substitute for USB, thermal, mounting, calibration, or physical depth-
-quality qualification.
+Live camera and Jetson qualification remains pending. Follow the [Chapter 01-03 camera acceptance procedure](../../../README.md#chapter-01-03-live-camera-acceptance) to verify USB detection and live streams. Record stream stability and recovery, mounting, calibration, and depth quality against the physical setup.

@@ -45,7 +45,7 @@ A dash in the completed column means no completed work was verified for that cha
 | --- | --- | --- | --- |
 | **02-01** | `encos_driver` | Eight protocol tests passed. The standalone launch is installed. The full-23 offline check kept the controller manager available and reported invalid feedback for all 23 actuators. [Driver](ros2_ws/src/encos_driver/README.md) | Verify live CAN feedback and qualify the physical motors. |
 | **02-02** | Non-ENCOS actuator driver | Reference registry validated for 25 joints. The validator works from a relocated checkout and returns a failing exit code for invalid input. [Actuator inventory](#chapter-02-02-non-encos-actuator-inventory) | Identify a physical non-ENCOS actuator and verify its protocol before implementing its driver. |
-| **02-03** | `realsense_camera_node` | Vendored RealSense driver builds. The camera contract and BMS test run passed 17 checks combined. [Camera tests](ros2_ws/src/humanoid_realsense/test/test_contract.py) | Live camera qualification. |
+| **02-03** | `realsense2_camera` and `humanoid_realsense` | The installed driver links against SDK 2.59.2. All eight camera contract tests passed. A synthetic ROS test verified that the supervisor reports healthy streams, detects stale aligned depth, and recovers when it returns. [Driver build and verification](ros2_ws/src/humanoid_realsense/README.md) | Qualify live camera streams and recovery on the Jetson. |
 | **02-04** | `lidar_driver_node` | LiDAR driver integration exists. | Physical scan acceptance. |
 | **02-05** | `imu_driver_node` | IMU driver integration exists. | Physical IMU input acceptance. |
 | **02-06** | `mic_array_driver_node` | Microphone drivers build. | Live audio and sound-direction qualification. |
