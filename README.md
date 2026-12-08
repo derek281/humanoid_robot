@@ -63,7 +63,7 @@ A dash in the completed column means no completed work was verified for that cha
 | Chapter | Component | Completed or implemented | Pending |
 | --- | --- | --- | --- |
 | **03-01** | `humanoid_state_aggregator` | The package rebuilt and all 154 state-processing tests passed with localhost DDS. MuJoCo produced synchronized 25-joint state and healthy diagnostics. [State aggregation checks](#chapter-03-01-state-aggregation-checks) | Verify synchronization and diagnostics with the physical joint and IMU publishers. |
-| **03-02** | `robot_state_publisher` | The 25-joint TF pipeline was accepted at **03-02.18**. [Acceptance marker](ros2_ws/src/humanoid_state_processing/evidence/layer_03_02/LAYER_03_02_TF_ACCEPTED) | — |
+| **03-02** | `robot_state_publisher` | A fresh fixed-base MuJoCo audit passed all **21 checks** with 25 articulated transforms and 200 matching state timestamps. [TF verification](#chapter-03-02-articulated-tf-verification) · [Prior acceptance](ros2_ws/src/humanoid_state_processing/evidence/layer_03_02/LAYER_03_02_TF_ACCEPTED) | Rerun floating-base TF acceptance with a pose inside the validated limits. |
 | **03-03** | `state_estimator_node` | Floating-base state estimation is implemented. | End-to-end state estimation qualification. |
 | **03-04** | `contact_state_builder_node` | Deterministic contact checks passed. | Resolve the raw-source publisher timeout and rerun **03-04.29**. [Closure report](ros2_ws/src/humanoid_contact_estimation/docs/03-04.29_COMPLETE_CLOSURE/03-04.29_FINAL_SUMMARY.json) |
 | **03-05** | `power_monitor_node` | Power monitoring is implemented. | Physical-system acceptance. |
@@ -1124,6 +1124,47 @@ python3 src/humanoid_state_processing/tools/verify_layer_03_01_20_live_integrati
 ```
 
 The verifier checks synchronized state and healthy diagnostics and returns a failing exit code when acceptance fails. The physical runtime uses the system clock. A standalone aggregator is only needed for this check when the active launch has no aggregator.
+
+## Chapter 03-02 articulated TF verification
+
+The TF adapter converts valid synchronized state into `/humanoid/state/joint_states_validated`. The articulated `robot_state_publisher` consumes that topic with the ASIMOV URDF and publishes transforms rooted at `pelvis_link`.
+
+To check the adapter and TF with synthetic state, source the built workspace in both terminals and use an isolated ROS domain:
+
+```bash
+export ROS_DOMAIN_ID=91 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+
+# Terminal A
+ros2 launch humanoid_state_processing asimov_validated_tf_pipeline.launch.py \
+  input_topic:=/test/humanoid/state/synchronized \
+  validated_joint_states_topic:=/test/humanoid/state/joint_states_validated
+
+# Terminal B, with the same ROS settings
+CONTRACT="$(ros2 pkg prefix humanoid_description)/share/humanoid_description/config/asimov_urdf_joint_frame_contract.json"
+ros2 run humanoid_state_processing test_humanoid_state_to_joint_state --contract "$CONTRACT"
+ros2 run humanoid_state_processing test_asimov_validated_tf_pipeline --contract "$CONTRACT"
+```
+
+The synthetic run verified canonical joint ordering, rejection of stale or unsynchronized state, and all **25 articulated transforms**.
+
+For a live audit, use the same isolated ROS settings in each terminal and start the fixed-base MuJoCo sensor fixture, the aggregator, and the validated TF pipeline. Run the audit from `ros2_ws` once validated joint states are publishing. Write the report to a separate directory so the prior acceptance evidence stays available.
+
+```bash
+# Terminal A
+ros2 launch humanoid_mujoco asimov_mujoco_fixed_base_sensors.launch.py
+
+# Terminal B
+ros2 launch humanoid_state_processing humanoid_state_aggregator.launch.py use_sim_time:=true
+
+# Terminal C
+ros2 launch humanoid_state_processing asimov_validated_tf_pipeline.launch.py use_sim_time:=true
+
+# Terminal D, from ros2_ws
+TF_EVIDENCE="$(mktemp -d /tmp/layer-03-02-evidence.XXXXXX)"
+python3 src/humanoid_state_processing/tools/finalize_layer_03_02_tf.py --evidence-dir "$TF_EVIDENCE"
+```
+
+The fixed-base run passed **21 checks** and observed all **25 articulated transforms**. It matched 200 synchronized and validated state timestamps at approximately 20 Hz. The verifier returns exit 1 and writes a rejection report if a check fails. In the floating-base run, the adapter rejected `left_ankle_pitch_joint` at about **−0.350 rad** against the validated lower limit of **−0.300 rad**.
 
 ---
 
