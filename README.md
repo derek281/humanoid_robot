@@ -15,7 +15,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **00-01** | `humanoid_description` | Robot description, URDF, and meshes are in place. | — |
 | **00-02** | `humanoid_common` | Shared YAML and contracts exist across packages. | Verify the standalone `humanoid_common` package scope. |
 | **00-03** | Runtime startup | The dashboard and NanoPC MuJoCo entry points are documented under `runtime/`. Bash syntax checks passed. The MuJoCo position launch published 25 joint states and shut down cleanly in an isolated ROS test. | Verify the full startup and cleanup scripts on the target machines. |
-| **00-04** | `rosbag2_logger_node` | Recorded ROS bags are available. | Dedicated logger node. |
+| **00-04** | ROS bag recording | `runtime/rosbag.sh` records, inspects, and replays ROS bags. An isolated ROS test verified clean recording shutdown and replay of five joint-state samples. | — |
 | **00-05** | `dataset_builder_node` | — | Rosbag-to-dataset builder. |
 | **00-06** | `simulation_bridge_node` | MuJoCo model, interface, and restart checks passed. [Audit](ros2_ws/audit/layer_00_06/a01_evidence_matrix.md) · [Restart evidence](ros2_ws/audit/layer_00_06/c01_shutdown_restart_report.log) | Final C03 acceptance report. |
 | **00-07** | Docker / Dev Container | Dockerfiles exist for the Dev PC, NanoPC, and Jetson. | Clean deployment verification. |
@@ -221,6 +221,28 @@ bash runtime/nanopc_mujoco.sh
 ```
 
 To stop the NanoPC runtime, run `bash runtime/nanopc_cleanup.sh` from the project root on the same machine.
+
+## 2.3 Record and replay a ROS bag
+
+From the project root, start recording after the publisher is running. Press **Ctrl+C** to finish recording and write the bag metadata. Use a new output directory for each recording.
+
+```bash
+bash runtime/rosbag.sh record /tmp/robot-joint-states /joint_states
+bash runtime/rosbag.sh info /tmp/robot-joint-states
+```
+
+Recording defaults to ROS domain 20. Playback defaults to localhost on domain 21 so you can inspect the bag in a separate ROS graph. Start the listener before playing the bag.
+
+```bash
+# Terminal A
+source /opt/ros/humble/setup.bash
+ROS_DOMAIN_ID=21 ROS_LOCALHOST_ONLY=1 ros2 topic echo /joint_states sensor_msgs/msg/JointState
+
+# Terminal B
+ROS_DOMAIN_ID=21 ROS_LOCALHOST_ONLY=1 bash runtime/rosbag.sh play /tmp/robot-joint-states /joint_states
+```
+
+Omit the topic list to record or replay the default telemetry set, which includes `/joint_states`, `/pelvis_imu_broadcaster/imu`, `/clock`, `/tf`, and `/tf_static`. Pass other topic names explicitly when recording and replaying them.
 
 ---
 
