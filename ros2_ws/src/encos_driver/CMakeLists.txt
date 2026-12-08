@@ -202,6 +202,7 @@ ament_export_dependencies(
 
 install(
   FILES
+    launch/encos_driver.launch.py
     launch/encos_nanopc_full23.launch.py
   
     launch/encos_nanopc_full23_can.launch.py

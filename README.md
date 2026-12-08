@@ -43,7 +43,7 @@ A dash in the completed column means no completed work was verified for that cha
 
 | Chapter | Component | Completed or implemented | Pending |
 | --- | --- | --- | --- |
-| **02-01** | `robstride_driver_node` | The checkout implements ENCOS. [Driver](ros2_ws/src/encos_driver/README.md) | Reconcile the roadmap's RobStride label and qualify physical motors. |
+| **02-01** | `encos_driver` | Eight protocol tests passed. The standalone launch is installed. The full-23 offline check kept the controller manager available and reported invalid feedback for all 23 actuators. [Driver](ros2_ws/src/encos_driver/README.md) | Verify live CAN feedback and qualify the physical motors. |
 | **02-02** | `generic_actuator_driver_node` | — | Verify standalone generic-actuator driver coverage. |
 | **02-03** | `realsense_camera_node` | Vendored RealSense driver builds. The camera contract and BMS test run passed 17 checks combined. [Camera tests](ros2_ws/src/humanoid_realsense/test/test_contract.py) | Live camera qualification. |
 | **02-04** | `lidar_driver_node` | LiDAR driver integration exists. | Physical scan acceptance. |
@@ -639,26 +639,22 @@ ROS 2 hardware plugin:
 encos_driver/EncosSystemInterface
 ```
 
-The real robot is planned to use:
+The full-23 position runtime uses two USB-CAN adapters. The trajectory controller claims 23 **position** command interfaces. The ENCOS plugin exposes position, velocity, and additional feedback through `ros2_control`. It uses the [compiled motor map](ros2_ws/src/encos_driver/include/encos_driver/encos_motor_map.hpp) and loads joint direction and offset from the [calibration file](data/calibration/encos_calibration.yaml). The separate `encos_driver_node` uses `robot1_2usbcan.yaml` by default for the topic-based impedance path.
 
-```text
-2 × USB-CAN adapters
+## Chapter 02-01 driver acceptance
+
+Build and test the driver from the ROS workspace:
+
+```bash
+cd ~/robot_project/humanoid_robot/ros2_ws
+source /opt/ros/humble/setup.bash
+PYTHONNOUSERSITE=1 colcon build --symlink-install --packages-up-to encos_driver
+source install/setup.bash
+colcon test --packages-select encos_driver
+colcon test-result --test-result-base build/encos_driver --verbose
 ```
 
-Example configuration:
-
-```text
-robot1_2usbcan.yaml
-```
-
-The driver accepts:
-
-```text
-desired position
-desired velocity
-```
-
-and should preserve velocity information from the JointTrajectoryController.
+The protocol suite checks encoding, decoding, and fault handling without a motor. Use the [ENCOS runtime guide](ros2_ws/src/encos_driver/README.md) for VCAN and for inspecting an already-running physical NanoPC session. Physical acceptance requires fresh feedback from the intended motor addresses. A running controller manager can also indicate offline mode.
 
 ---
 
