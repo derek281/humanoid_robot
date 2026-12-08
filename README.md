@@ -29,7 +29,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **01-03** | RealSense D435i / D455 | Jetson camera acceptance procedure documented. All eight camera contract tests passed and the installed acceptance launch resolved. [Camera acceptance](#chapter-01-03-live-camera-acceptance) | Run live USB and RGB-D checks with the camera connected to the Jetson. |
 | **01-04** | SLAMTEC LPX-T1M4 LiDAR | The course entry matches the configured LPX-T1M4. A virtual run received 20 scans and a healthy supervisor result. [LiDAR acceptance](#chapter-01-04-live-lidar-acceptance) | Confirm the physical model and verify live scans on the Jetson. |
 | **01-05** | Pelvis IMU | The MicroStrain GX5-25 acceptance procedure is documented. A virtual run received 250 samples at 248.3 Hz with a healthy supervisor. [IMU acceptance](#chapter-01-05-live-imu-acceptance) | Verify the physical device, mounting orientation, and live IMU stream on the NanoPC. |
-| **01-06** | ReSpeaker microphone array | ReSpeaker XVF3800 integration is documented. | Live microphone-to-STT verification. |
+| **01-06** | ReSpeaker XVF3800 microphone array | The virtual hardware acceptance passed after five consecutive healthy supervisor reports. [Microphone acceptance](#chapter-01-06-live-microphone-acceptance) | Verify USB and ALSA detection, live audio, and direction of arrival on the Jetson. Live microphone-to-STT verification is also pending. |
 | **01-07** | Speaker | Speaker output is represented in the system. | Physical speaker acceptance. |
 | **01-08** | Wrist force/torque sensor | — | Verify wrist force/torque hardware. |
 | **01-09** | Fingertip tactile sensors | — | Verify fingertip tactile hardware. |
@@ -1321,6 +1321,29 @@ Dashboard:
 ```text
 /api/microphone/telemetry
 ```
+
+## Chapter 01-06 live microphone acceptance
+
+Connect the ReSpeaker XVF3800 to the Jetson. Confirm that it appears in the USB inventory and that ALSA lists the capture device. The [physical microphone configuration](ros2_ws/src/humanoid_microphone/config/microphone_broadcaster.yaml) expects USB ID `2886:001a` and ALSA device `hw:CARD=ReSpeaker,DEV=0`.
+
+```bash
+lsusb
+arecord -l
+```
+
+From the built ROS workspace, run the standalone microphone acceptance launch on a local ROS domain. Close any other process using the same capture device first.
+
+```bash
+cd ~/robot_project/humanoid_robot/ros2_ws
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=91 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+ros2 launch humanoid_microphone microphone_physical_acceptance.launch.py
+```
+
+Look for `LAYER 02-06 MICROPHONE ACCEPTANCE: PASS` and five consecutive healthy reports. The [supervisor](ros2_ws/src/humanoid_microphone/config/microphone_supervisor.yaml) checks the configured ROS stream contract, including 16 kHz PCM audio and a target rate of 50 frames per second. The acceptance launch shuts down after the check.
+
+To check the live direction-of-arrival response, start `ros2 launch humanoid_microphone microphone_production.launch.py`. In another terminal with the same ROS settings, run `ros2 topic echo /microphone_array/doa` and speak from two distinct positions. Record whether the reported direction changes with the source.
 
 ---
 
