@@ -88,7 +88,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **05-02** | `joint_state_broadcaster` | MuJoCo verified one publisher per joint-state topic, 25 joints with 75 state interfaces, and two state-only wrists. [Joint-state verification](#chapter-05-02-joint-state-broadcaster-verification) | Whole-robot hardware acceptance. |
 | **05-03** | `joint_trajectory_controller` | MuJoCo rejected a partial goal and completed a 23-joint position goal through the public action. The measured elbow return error was under 0.001 rad. [Trajectory verification](#chapter-05-03-joint-trajectory-controller-verification) | Physical ENCOS motion acceptance. |
 | **05-04** | `hand_controller_node` | Candidate trajectory preview for six planned finger joints per hand. [Hand controller](#chapter-05-04-hand-controller) | Articulated simulation model, grasp presets, actuator qualification, and hardware execution. |
-| **05-05** | `whole_body_controller_node` | Whole-body control implementation and simulation tooling exist. | End-to-end whole-body qualification. |
+| **05-05** | Whole-body controller | Live MuJoCo standing inputs produced solved WBC cycles and internal 23-joint trajectory candidates. [Whole-body verification](#chapter-05-05-whole-body-controller-verification) | Closed-loop whole-body motion and physical ENCOS qualification. |
 | **05-06** | `balance_controller_node` | Standing balance implementation and simulation tooling exist. | End-to-end balance qualification. |
 | **05-07** | `walking_controller_node` | WBPC package builds and contains walking-related qualification tooling. | End-to-end gait, footstep, and physical walking acceptance. |
 
@@ -805,6 +805,28 @@ ros2 topic pub --once /humanoid/hand/left/trajectory_request trajectory_msgs/msg
 ```
 
 An invalid request logs a rejection and publishes no candidate. Physical execution requires qualified actuators and limits, live hand feedback, and the safety validation specified in the hand design contract.
+
+## Chapter 05-05 whole-body controller verification
+
+The Chapter 05-05 validator in `humanoid_control` reads synchronized body state, floating-base estimates, and foot contact. It solves the standing whole-body quadratic program and constructs a 23-joint position trajectory internally. The validator publishes diagnostics and has no actuator publishers.
+
+Start the Chapter 05-01 MuJoCo position launch and the Layer 03 state and contact pipelines in separate terminals with the same isolated ROS settings. The validator's Python environment needs Pinocchio, NumPy, SciPy, and OSQP.
+
+```bash
+ros2 launch humanoid_state_estimation asimov_complete_layer03_pipeline.launch.py \
+  input_profile:=mujoco use_sim_time:=true
+ros2 launch humanoid_contact_estimation contact_state_builder.launch.py use_sim_time:=true
+```
+
+From the repository root in another terminal, start the validator on that ROS domain.
+
+```bash
+bash runtime/wbc_mujoco_validation.sh
+```
+
+Inspect `/diagnostics` for `layer05-05/wbc_mujoco_standing_validation`. A successful cycle reports `computation_status=COMPUTATION_ONLY_OK`, `solver_status=solved`, and advancing `qp_accepted_count` and `trajectory_built_count`. If the state becomes stale or incomplete, check the diagnostic message for the rejected input and verify that the acceptance counters stop advancing.
+
+The chapter run recorded nine accepted QP cycles in double support. Stopping the state pipeline resulted in `COMPUTATION_BLOCKED` with no further accepted solutions or trajectories. All 22 WBC self-tests passed.
 
 ---
 
