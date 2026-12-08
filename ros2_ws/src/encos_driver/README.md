@@ -1,116 +1,75 @@
-# encos_driver — Robot1 ENCOS V1.19 Hardware Backend
+# encos_driver — Robot1 ENCOS V1.19 hardware backend
 
-This ROS 2 Humble package is the physical ENCOS backend for Robot1.
+This ROS 2 Humble package connects Robot1's ENCOS actuators to ROS through SocketCAN. It provides the motor driver for course Chapter 02-01 and supports the physical actuators covered in Chapter 01-01.
 
-## Production data path
+## Robot1 position-control runtime
 
-```text
-/humanoid/control/joint_impedance_safe
-  humanoid_control_msgs/msg/JointImpedanceCommand
-                    |
-                    v
-             encos_driver_node
-                    |
-       ENCOS hybrid CAN frames
-                    |
-                 can0
-                    |
-              23 ENCOS motors
-                    |
-             CAN feedback
-                    |
-             encos_driver_node
-                    |
-                    v
-/joint/state
-  sensor_msgs/msg/JointState
-```
-
-The hardware path does **not** use `mujoco_joint_impedance_servo_node`. ENCOS force-position hybrid mode already carries Kp, Kd, target position, target speed, and feed-forward torque; the ENCOS drive closes that embedded loop.
-
-## Production topics
-
-Subscribes:
-
-- `/humanoid/control/joint_impedance_safe`
-
-Publishes:
-
-- `/joint/state` — all configured Robot1 joints
-- `/encos/actuator_states`
-- `/encos/driver_state`
-- `/encos/can_bus_states`
-- `/encos/fault_events`
-- `/diagnostics`
-
-## Maintenance services
-
-- `/encos/query_actuator`
-- `/encos/recover_faults`
-- `/encos/set_zero`
-- `/encos/set_can_id`
-- `/encos/set_communication_mode`
-
-Maintenance changes require the configured motors to be disabled; zero/ID/mode writes are guarded and the core applies the ENCOS >500 ms post-setting quiet interval.
-
-## USB-CAN profile
-
-Use Classic CAN at **1 Mbit/s**. Reduce the application update rate, not the physical CAN bitrate.
-
-The supplied all-23-on-one-adapter commissioning profile is:
+`runtime/nanopc_actual_can.sh` launches [encos_nanopc_full23_can.launch.py](launch/encos_nanopc_full23_can.launch.py). The launch starts `ros2_control_node`, which runs as `/controller_manager` and loads the `encos_driver/EncosSystemInterface` hardware plugin.
 
 ```text
-control_rate_hz:       50
-state_publish_rate_hz: 25
-tx_inter_frame_gap_us: 250
+position_trajectory_controller
+    → EncosSystemInterface
+    → SocketCAN can0 and can1
+    → 23 ENCOS motors
+
+ENCOS feedback
+    → EncosSystemInterface
+    → joint_state_broadcaster
+    → /joint_states and /dynamic_joint_states
 ```
 
-Use `config/robot1_single_usbcan_50hz.yaml` first. This is a slow commissioning profile, not a final dynamic-walking transport design.
+The controller commands position for 23 joints. The broadcaster configuration adds two state-only wrist joints. The hardware plugin exposes position, velocity, current, raw feedback, temperature, communication status, and fault information.
 
-## Motion is blocked by default
+| Configuration | Purpose |
+| --- | --- |
+| [Full-23 URDF](config/encos_nanopc_full23.urdf) | Selects the hardware plugin, calibration file, and command and state interfaces |
+| [Active motor map](include/encos_driver/encos_motor_map.hpp) | Defines the joint-to-(bus, motor ID) mapping, with 12 motors on `can0` and 11 on `can1` |
+| [Calibration file](../../../data/calibration/encos_calibration.yaml) | Stores the joint calibration records. The hardware plugin loads direction and position offset from this file |
+| [Controller configuration](config/encos_nanopc_full23_controllers.yaml) and [trajectory parameters](config/encos_nanopc_full23_jtc.yaml) | Define the joint-state broadcaster and position trajectory controller |
 
-The real Robot1 YAML files ship with:
+An actuator address consists of its **bus and motor ID**. The same numeric ID can appear on both buses. Robot1 uses Classic CAN at **1 Mbit/s**.
 
-```yaml
-limits_verified: false
-torque_constants_verified: false
-```
+If the CAN backend fails to start, the hardware plugin can leave `/controller_manager` active in offline mode with invalid feedback and motor output inhibited. A visible controller manager alone cannot verify motor connectivity. On a running installation, inspect controller state and check the per-joint `communication_online` and `feedback_fresh` fields in `/dynamic_joint_states`.
 
-Before physical motion, enter the exact ENCOS model/ranges for each actuator plus direction, zero, joint limits, torque/current limits, and torque constant.
+## Build and test
 
-## Build
+Run from a Bash terminal on a ROS 2 Humble host:
 
 ```bash
-source /opt/ros/humble/setup.bash
 cd ~/robot_project/humanoid_robot/ros2_ws
-colcon build --symlink-install --packages-up-to encos_driver
+source /opt/ros/humble/setup.bash
+PYTHONNOUSERSITE=1 colcon build --symlink-install --packages-up-to encos_driver
 source install/setup.bash
+colcon test --packages-select encos_driver
+colcon test-result --test-result-base build/encos_driver --verbose
 ```
 
-Check the existing Robot1 command schema before build/testing:
+The registered protocol suite covers eight ENCOS V1.19 cases and runs without motor hardware.
+
+## Runtime entry points
+
+Use the project scripts from the repository root. Choose one runtime per ROS domain.
+
+| Script | Purpose |
+| --- | --- |
+| [`runtime/nanopc_actual_vcan.sh`](../../../runtime/nanopc_actual_vcan.sh) | Runs the virtual ENCOS fixture on `vcan0` and `vcan1` |
+| [`runtime/nanopc_actual_can.sh`](../../../runtime/nanopc_actual_can.sh) | Starts the Robot1 runtime on the physical NanoPC with its SocketCAN interfaces |
+| [`runtime/nanopc_cleanup.sh`](../../../runtime/nanopc_cleanup.sh) | Stops the NanoPC runtime |
+
+With either runtime already running, source the workspace and use ROS domain 20 to inspect it:
 
 ```bash
-ros2 interface show humanoid_control_msgs/msg/JointImpedanceCommand
+source ~/robot_project/humanoid_robot/ros2_ws/install/setup.bash
+export ROS_DOMAIN_ID=20
+ros2 control list_controllers
+ros2 topic echo /joint_states --once
+ros2 topic echo /dynamic_joint_states --once
 ```
 
-The adapter header `include/encos_driver/robot1_impedance_adapter.hpp` supports the field aliases documented in the top-level README.
+## Standalone lifecycle driver
 
-## Start
+[`encos_driver.launch.py`](launch/encos_driver.launch.py) starts the separate `/encos_driver_node` lifecycle executable for the topic-based impedance path. Its default parameters come from [robot1_2usbcan.yaml](config/robot1_2usbcan.yaml). The [single-adapter commissioning profile](config/robot1_single_usbcan_50hz.yaml) configures 50 Hz control, 25 Hz state publication, and a 250 µs transmit gap. These profiles configure the standalone node. The full-23 position runtime uses the hardware plugin configuration above.
 
-```bash
-sudo ~/robot_project/humanoid_robot/ros2_ws/src/encos_driver/tools/setup_socketcan_usb.sh can0
+The node subscribes to `/humanoid/control/joint_impedance_safe` and publishes `/joint/state`, `/encos/actuator_states`, `/encos/driver_state`, `/encos/can_bus_states`, `/encos/fault_events`, and `/diagnostics`.
 
-ros2 launch encos_driver encos_driver.launch.py \
-  params_file:=~/robot_project/humanoid_robot/ros2_ws/src/encos_driver/config/robot1_single_usbcan_50hz.yaml
-
-ros2 lifecycle set /encos_driver_node configure
-ros2 lifecycle set /encos_driver_node activate
-```
-
-Then inspect:
-
-```bash
-ros2 topic echo /joint/state --once
-ros2 topic echo /encos/driver_state --once
-ros2 topic echo /diagnostics --once
-```
+Its maintenance services are `/encos/query_actuator`, `/encos/recover_faults`, `/encos/set_zero`, `/encos/set_can_id`, and `/encos/set_communication_mode`. The supplied standalone physical profiles leave `limits_verified` and `torque_constants_verified` false. The motion and maintenance checks use the node's own configuration and actuator state.
