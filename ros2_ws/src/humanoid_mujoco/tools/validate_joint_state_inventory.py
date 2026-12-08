@@ -6,8 +6,9 @@ This script checks expected joints and state/command interfaces exposed by
 ROS 2 hardware interface discovery and by incoming /joint_states and
 /dynamic_joint_states messages.
 """
-import re
+import argparse
 import math
+import re
 import subprocess
 import sys
 import time
@@ -66,7 +67,7 @@ EXPECTED_STATE_JOINTS = [
 ]
 
 
-# Joints that are expected to have effort command interfaces available.
+# Joints that are expected to have the selected command interface available.
 EXPECTED_COMMAND_JOINTS = [
     # Left leg
     "left_hip_pitch_joint",
@@ -105,7 +106,7 @@ EXPECTED_COMMAND_JOINTS = [
 ]
 
 
-# Joints that are only expected in state reporting and do not have effort command interfaces.
+# Joints that are only expected in state reporting.
 EXPECTED_STATE_ONLY_JOINTS = {
     "left_wrist_yaw_joint",
     "right_wrist_yaw_joint",
@@ -224,7 +225,7 @@ def parse_hardware_interfaces(text):
     return state_interfaces, command_interfaces
 
 
-def audit_hardware_interfaces(text):
+def audit_hardware_interfaces(text, command_interface="effort"):
     """Audit hardware interfaces and return any inventory validation errors."""
     errors = []
 
@@ -277,29 +278,20 @@ def audit_hardware_interfaces(text):
                 + ", ".join(missing_interfaces)
             )
 
-    effort_commands = []
-
-    for entry in command_interfaces:
-        name = entry["name"]
-
-        if not name.endswith("/effort"):
-            continue
-
-        resource_name = name.rsplit("/", 1)[0]
-
-        if not resource_name.endswith("_joint"):
-            continue
-
-        effort_commands.append(entry)
+    selected_commands = [
+        entry
+        for entry in command_interfaces
+        if entry["name"].endswith(f"/{command_interface}")
+    ]
 
     actual_command_joints = {
         entry["name"].rsplit("/", 1)[0]
-        for entry in effort_commands
+        for entry in selected_commands
     }
 
     if len(actual_command_joints) != 23:
         errors.append(
-            "Expected 23 normalized effort command joints, "
+            f"Expected 23 {command_interface} command joints, "
             f"got {len(actual_command_joints)}"
         )
 
@@ -315,23 +307,27 @@ def audit_hardware_interfaces(text):
 
     if missing_command_joints:
         errors.append(
-            "Missing expected effort command joints: "
+            f"Missing expected {command_interface} command joints: "
             + ", ".join(missing_command_joints)
         )
 
     if extra_command_joints:
         errors.append(
-            "Unexpected effort command joints: "
+            f"Unexpected {command_interface} command joints: "
             + ", ".join(extra_command_joints)
         )
 
-    for entry in effort_commands:
+    for entry in selected_commands:
         if not entry["available"]:
             errors.append(
                 f"Command interface is not available: {entry['name']}"
             )
 
-    actual_state_only = actual_state_joints - actual_command_joints
+    joints_with_commands = {
+        entry["name"].rsplit("/", 1)[0]
+        for entry in command_interfaces
+    }
+    actual_state_only = actual_state_joints - joints_with_commands
 
     if actual_state_only != EXPECTED_STATE_ONLY_JOINTS:
         errors.append(
@@ -508,6 +504,13 @@ def audit_dynamic_joint_state_message(msg):
         msg.joint_names,
         msg.interface_values,
     ):
+        if resource_name in dynamic_map:
+            errors.append(f"Duplicate dynamic state resource: {resource_name}")
+        interface_names = interface_value.interface_names
+        if len(interface_names) != len(interface_value.values):
+            errors.append(f"{resource_name}: interface name/value length mismatch")
+        if len(set(interface_names)) != len(interface_names):
+            errors.append(f"{resource_name}: duplicate dynamic state interface")
         dynamic_map[resource_name] = dict(
             zip(
                 interface_value.interface_names,
@@ -579,6 +582,15 @@ def audit_dynamic_joint_state_message(msg):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--command-interface",
+        choices=("effort", "position"),
+        default="effort",
+        help="expected command interface for the 23 actuated joints (default: effort)",
+    )
+    args = parser.parse_args()
+
     print("=" * 68)
     print("LAYER 05-02.03 — ASIMOV JOINT STATE INVENTORY VALIDATION")
     print("=" * 68)
@@ -591,7 +603,7 @@ def main():
         print(f"HARDWARE INTERFACE QUERY: FAIL — {exc}")
         return 1
 
-    hardware_result = audit_hardware_interfaces(hardware_text)
+    hardware_result = audit_hardware_interfaces(hardware_text, args.command_interface)
 
     print(
         "Hardware state joints:      "
@@ -604,7 +616,7 @@ def main():
     )
 
     print(
-        "Effort command joints:      "
+        f"Command joints ({args.command_interface}): "
         f"{hardware_result['command_joint_count']} / 23"
     )
 

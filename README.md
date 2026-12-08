@@ -85,7 +85,7 @@ A dash in the completed column means no completed work was verified for that cha
 | Chapter | Component | Completed or implemented | Pending |
 | --- | --- | --- | --- |
 | **05-01** | `controller_manager` | MuJoCo activated all three controllers. The trajectory controller claimed exactly 23 position interfaces, and the ROS graph cleared after shutdown. [Controller verification](#chapter-05-01-controller-manager-verification) | Verify controller and interface ownership on the physical NanoPC. |
-| **05-02** | `joint_state_broadcaster` | Joint-state broadcasting is implemented and exercised in simulation. | Whole-robot hardware acceptance. |
+| **05-02** | `joint_state_broadcaster` | MuJoCo verified one publisher per joint-state topic, 25 joints with 75 state interfaces, and two state-only wrists. [Joint-state verification](#chapter-05-02-joint-state-broadcaster-verification) | Whole-robot hardware acceptance. |
 | **05-03** | `joint_trajectory_controller` | The 23-joint position path reached `SUCCEEDED` in MuJoCo. [Motion qualification](docs/qualification/layer_09_07_07_10_06_software_closure.md) | Physical ENCOS motion acceptance. |
 | **05-04** | `hand_controller_node` | — | Dedicated hand control. |
 | **05-05** | `whole_body_controller_node` | Whole-body control implementation and simulation tooling exist. | End-to-end whole-body qualification. |
@@ -719,6 +719,19 @@ ros2 topic echo /joint_states sensor_msgs/msg/JointState --once --field name
 Wait for `joint_state_broadcaster`, `pelvis_imu_broadcaster`, and `position_trajectory_controller` to become active. Check that the trajectory controller owns exactly the 23 configured `position` command interfaces and that the two broadcasters claim no command interfaces. The joint-state message contains 25 names, including the two state-only wrist joints. [Position controller configuration](ros2_ws/src/humanoid_mujoco/config/layer05_03_position_control/position_trajectory_controller.yaml)
 
 Stop the launch with Ctrl+C. A fresh ROS graph should no longer show the isolated controller manager or a joint-state publisher. This check reads controller and state information without sending a trajectory.
+
+## Chapter 05-02 joint-state broadcaster verification
+
+`joint_state_broadcaster` reads the hardware state interfaces and publishes `/joint_states` and `/dynamic_joint_states`. The 25 reported joints include both wrist-yaw joints. The other 23 joints also have position command interfaces in the MuJoCo position runtime.
+
+For an isolated simulation, run the Chapter 05-01 MuJoCo launch and wait for the controllers to become active. On the NanoPC, the full MuJoCo runtime entry point is [`runtime/nanopc_mujoco.sh`](runtime/nanopc_mujoco.sh), which also starts hardware-dependent nodes. From the repository root in a second terminal with the same sourced ROS workspace and ROS domain settings, run:
+
+```bash
+python3 ros2_ws/src/humanoid_mujoco/tools/validate_joint_state_inventory.py --command-interface position
+python3 ros2_ws/src/humanoid_mujoco/tools/validate_joint_state_ownership.py
+```
+
+Both checks should print `RESULT: PASS`. The inventory checks the exact joint set, position, velocity and effort state interfaces, finite readings, and message structure. The ownership check confirms that `/joint_state_broadcaster` is the sole publisher of both topics. These checks do not send motion goals. The inventory validator defaults to effort commands when run without `--command-interface`.
 
 ---
 
