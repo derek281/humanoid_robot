@@ -89,7 +89,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **05-03** | `joint_trajectory_controller` | MuJoCo rejected a partial goal and completed a 23-joint position goal through the public action. The measured elbow return error was under 0.001 rad. [Trajectory verification](#chapter-05-03-joint-trajectory-controller-verification) | Physical ENCOS motion acceptance. |
 | **05-04** | `hand_controller_node` | Candidate trajectory preview for six planned finger joints per hand. [Hand controller](#chapter-05-04-hand-controller) | Articulated simulation model, grasp presets, actuator qualification, and hardware execution. |
 | **05-05** | Whole-Body Position Control (WBPC) | `wbpc_ros2_node` generates bounded position references for 23 joints. [WBPC verification](#chapter-05-05-whole-body-position-control) | Closed-loop WBPC position execution and physical ENCOS qualification. |
-| **05-06** | `balance_controller_node` | Standing balance implementation and simulation tooling exist. | End-to-end balance qualification. |
+| **05-06** | `balance_controller_node` | MuJoCo verified LIPM/DCM corrections from fused COM, invalid status on stale input, and WBPC reference recovery. [Standing balance verification](#chapter-05-06-standing-balance-controller) | Closed-loop standing balance and physical disturbance rejection. |
 | **05-07** | `walking_controller_node` | WBPC package builds and contains walking-related qualification tooling. | End-to-end gait, footstep, and physical walking acceptance. |
 
 ### Layer 06 — Perception / Navigation / Manipulation
@@ -822,9 +822,7 @@ ros2 run humanoid_control kinematic_com_estimator_node --ros-args \
 ros2 run humanoid_control odom_com_fusion_node --ros-args \
   --params-file ros2_ws/src/humanoid_control/config/asimov_v1_odom_com_fusion.yaml \
   -p use_sim_time:=true
-ros2 run humanoid_balance_controller balance_controller_node --ros-args \
-  -p use_sim_time:=true -p direct_jtc_enable:=false \
-  -p com_odom_topic:=/humanoid/state/com_odom
+bash runtime/standing_balance_mujoco.sh
 ```
 
 Start the WBPC reference check from the repository root in another terminal.
@@ -836,6 +834,20 @@ bash runtime/wbpc_mujoco_reference.sh
 Inspect `/humanoid/control/wbpc/status` for `solution_valid=true` and `direct_jtc_enable=false`. The `/humanoid/control/wbpc/reference` topic carries a 23-joint position and velocity point. The reference check keeps direct trajectory publication disabled. When balance input becomes stale, reference generation stops.
 
 The live MuJoCo check captured eight valid 23-joint references with a maximum offset of 0.008 rad from the captured pose. Stopping the fused COM stream caused both the balance corrections and WBPC references to stop.
+
+## Chapter 05-06 standing balance controller
+
+The standing-balance controller uses the fused center-of-mass (COM) position, velocity, and height above the support plane during double support. It computes the linear inverted pendulum frequency `omega0 = sqrt(9.81 / height)` and the divergent component of motion `DCM = COM + COM_velocity / omega0` in the horizontal plane. With the current unit feedback gain, the correction is `DCM_reference - DCM`. WBPC consumes that correction when generating joint position references.
+
+Start the MuJoCo position launch and the state, contact, COM, and balance processes from [Chapter 05-05](#chapter-05-05-whole-body-position-control). In another terminal with the same ROS settings, inspect the balance status.
+
+```bash
+ros2 topic echo --once /humanoid/control/balance/status
+```
+
+After double support qualifies, check for `runtime_valid=true` and `com_velocity_source=ODOM_COM_STATE`. In the reference check, direct JTC publishing is disabled. If the fused COM stream stops, the controller reports `runtime_valid=false`, `reason=STALE_COM`, and a zero correction. WBPC then stops producing new references. Fresh, valid COM input allows reference generation to resume.
+
+The MuJoCo check verified the reported DCM and correction before and after setting the reference to 0.012 m forward and 0.006 m right. Stopping and restarting COM fusion confirmed that WBPC references stopped and recovered. The check observed no messages on the direct JTC command topic.
 
 ---
 
