@@ -84,7 +84,7 @@ A dash in the completed column means no completed work was verified for that cha
 
 | Chapter | Component | Completed or implemented | Pending |
 | --- | --- | --- | --- |
-| **05-01** | `controller_manager` | Controller manager runs in the qualified simulation path. | Whole-robot hardware acceptance. |
+| **05-01** | `controller_manager` | MuJoCo activated all three controllers. The trajectory controller claimed exactly 23 position interfaces, and the ROS graph cleared after shutdown. [Controller verification](#chapter-05-01-controller-manager-verification) | Verify controller and interface ownership on the physical NanoPC. |
 | **05-02** | `joint_state_broadcaster` | Joint-state broadcasting is implemented and exercised in simulation. | Whole-robot hardware acceptance. |
 | **05-03** | `joint_trajectory_controller` | The 23-joint position path reached `SUCCEEDED` in MuJoCo. [Motion qualification](docs/qualification/layer_09_07_07_10_06_software_closure.md) | Physical ENCOS motion acceptance. |
 | **05-04** | `hand_controller_node` | — | Dedicated hand control. |
@@ -697,6 +697,28 @@ Expected command interfaces:
 ```text
 23 position command interfaces
 ```
+
+## Chapter 05-01 controller-manager verification
+
+`/controller_manager` loads the hardware interface, manages controller startup and shutdown, and assigns command interfaces to active controllers. The MuJoCo position launch loads simulation hardware. The NanoPC CAN runtime loads the ENCOS hardware interface.
+
+For an isolated check, source the built workspace in two terminals and use the same ROS settings:
+
+```bash
+export ROS_DOMAIN_ID=91 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+
+# Terminal A
+ros2 launch humanoid_mujoco asimov_mujoco_position_runtime.launch.py
+
+# Terminal B
+ros2 control list_controllers --claimed-interfaces
+ros2 control list_hardware_interfaces
+ros2 topic echo /joint_states sensor_msgs/msg/JointState --once --field name
+```
+
+Wait for `joint_state_broadcaster`, `pelvis_imu_broadcaster`, and `position_trajectory_controller` to become active. Check that the trajectory controller owns exactly the 23 configured `position` command interfaces and that the two broadcasters claim no command interfaces. The joint-state message contains 25 names, including the two state-only wrist joints. [Position controller configuration](ros2_ws/src/humanoid_mujoco/config/layer05_03_position_control/position_trajectory_controller.yaml)
+
+Stop the launch with Ctrl+C. A fresh ROS graph should no longer show the isolated controller manager or a joint-state publisher. This check reads controller and state information without sending a trajectory.
 
 ---
 
