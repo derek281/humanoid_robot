@@ -41,6 +41,26 @@ The project combines several major systems into one robot platform:
 
 The main goal is to make the robot easy to develop, test, validate, and finally deploy to physical hardware.
 
+### Development roadmap and course structure
+
+The course follows the robot architecture from development infrastructure through human interaction. Each layer contains nodes or hardware components, and each component is covered in numbered substeps. The roadmap describes the intended scope of the project and includes planned components.
+
+| Layer | Area | Scope |
+| --- | --- | --- |
+| 00 | Development foundation | Robot description, shared configuration, bringup, rosbag recording, dataset preparation, simulation, and Docker |
+| 01 | Physical hardware | ENCOS actuators, onboard and development computers, cameras, LiDAR, IMU, audio, contact sensors, power, and physical E-stop |
+| 02 | Hardware drivers | ROS 2 interfaces for actuators, sensors, audio, power, and E-stop status |
+| 03 | State processing | Joint-state aggregation, TF, body-state estimation, contact estimation, power monitoring, fall detection, and hardware diagnostics |
+| 04 | Safety | Motion command gate, joint limits, force and torque limits, thermal monitoring, and emergency stop handling |
+| 05 | Low-level control | `ros2_control`, joint-state broadcasting, trajectory execution, hand control, whole-body control, balance, and walking |
+| 06 | Perception, navigation, and manipulation | YOLO object detection and segmentation, depth-based pose estimation, scene understanding, SLAM, localization, navigation, and MoveIt |
+| 07 | Skill manager and skills | Skill discovery and execution, looking at objects, reaching, grasping, grasp verification, handover, walking, and stopping motion |
+| 08 | AI, voice, VLA, and human interaction | Speech recognition, voice commands, scene prompts, language models, vision-language-action, skill command decoding, task memory, and human confirmation |
+
+Node lessons cover purpose, inputs and outputs, package structure, implementation, registration, build, simulated testing, ROS topic and log checks, hardware validation, and success criteria. Hardware lessons cover the component, wiring, driver, ROS interface, testing, and safety.
+
+**Current course focus** is Layer 06-02, `yolo_segmentation_node`, which detects objects and produces pixel-level masks. The course starts with **Layer 06-02.1 — What is `yolo_segmentation_node`?** and proceeds through model and dependency setup, ROS 2 integration, simulated camera checks, and real-camera validation.
+
 ---
 
 # 2. Quick Start
