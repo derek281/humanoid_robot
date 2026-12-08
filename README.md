@@ -26,7 +26,7 @@ A dash in the completed column means no completed work was verified for that cha
 | --- | --- | --- | --- |
 | **01-01** | ENCOS motors | ENCOS motors are documented and supported in software. | Physical actuator acceptance. |
 | **01-02** | Main computer / Jetson / PC | Computer roles are documented. WinDevPC passed local ROS 2 messaging and the dashboard backend health check. [Acceptance checks](#chapter-01-02-computer-acceptance-checks) | Verify two-way ROS messaging across all three machines, the full dashboard runtime, and the NanoPC and Jetson peripherals. |
-| **01-03** | RealSense D435i / D455 | RealSense D435i integration is documented. | Live RGB-D camera verification. |
+| **01-03** | RealSense D435i / D455 | Jetson camera acceptance procedure documented. All eight camera contract tests passed and the installed acceptance launch resolved. [Camera acceptance](#chapter-01-03-live-camera-acceptance) | Run live USB and RGB-D checks with the camera connected to the Jetson. |
 | **01-04** | LiDAR UTM-32LX-EW | The README documents the LPX-T1M4. | Reconcile the overview's UTM-32LX-EW model and verify live scans. |
 | **01-05** | IMU | IMU hardware and software interfaces are documented. | Physical IMU acceptance. |
 | **01-06** | ReSpeaker microphone array | ReSpeaker XVF3800 integration is documented. | Live microphone-to-STT verification. |
@@ -1156,6 +1156,37 @@ Dashboard endpoints:
 /api/realsense/rgb/frame
 /api/realsense/depth/frame
 ```
+
+## Chapter 01-03 live camera acceptance
+
+On the Jetson, connect the RealSense camera and check that the device can be enumerated. Record the model, serial number, firmware, and USB connection.
+
+```bash
+lsusb
+source /opt/ros/humble/setup.bash
+rs-enumerate-devices -s
+```
+
+With the ROS workspace already built, run the camera acceptance launch on an isolated local ROS domain. Replace the serial number placeholder and use the device type for your camera (`d435i` or `d455`).
+
+```bash
+cd ~/robot_project/humanoid_robot/ros2_ws
+source install/setup.bash
+export ROS_DOMAIN_ID=91 ROS_LOCALHOST_ONLY=1
+ros2 launch humanoid_realsense layer02_03_realsense_acceptance.launch.py \
+  serial_no:=_YOUR_CAMERA_SERIAL device_type:=d435i
+```
+
+The acceptance node checks for consecutive healthy reports from the camera supervisor. In a second Jetson terminal, source the same workspace and verify that the color, depth, and aligned-depth topics carry image frames:
+
+```bash
+cd ~/robot_project/humanoid_robot/ros2_ws
+source install/setup.bash
+export ROS_DOMAIN_ID=91 ROS_LOCALHOST_ONLY=1
+bash src/humanoid_realsense/scripts/check_realsense_device.sh
+```
+
+Record the acceptance result and stop the camera launch with Ctrl+C. The chapter passes when the Jetson identifies the expected camera and the live stream checks pass. [Driver configuration and topics](ros2_ws/src/humanoid_realsense/README.md)
 
 ---
 
