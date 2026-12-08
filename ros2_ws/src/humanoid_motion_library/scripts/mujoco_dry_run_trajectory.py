@@ -8,6 +8,7 @@ import rclpy
 from rclpy.action import ActionClient
 from rclpy.node import Node
 
+from action_msgs.msg import GoalStatus
 from control_msgs.action import FollowJointTrajectory
 from sensor_msgs.msg import JointState
 from trajectory_msgs.msg import JointTrajectoryPoint
@@ -89,36 +90,15 @@ class DryRunNode(Node):
 
         self.latest_joint_state = msg
 
-    def wait_for_joint_state(
-        self,
-        timeout_sec=5.0,
-    ):
-
-        deadline = (
-            time.monotonic()
-            + timeout_sec
-        )
-
-        while (
-            rclpy.ok()
-            and
-            time.monotonic() < deadline
-        ):
-
-            rclpy.spin_once(
-                self,
-                timeout_sec=0.05,
-            )
-
-            if (
-                self.latest_joint_state
-                is not None
-            ):
-
-                return (
-                    self.latest_joint_state
-                )
-
+    def wait_for_joint_state(self, timeout_sec=5.0, *, after_stamp=None):
+        deadline = time.monotonic() + timeout_sec
+        while rclpy.ok() and time.monotonic() < deadline:
+            msg = self.latest_joint_state
+            if msg is not None:
+                stamp = (msg.header.stamp.sec, msg.header.stamp.nanosec)
+                if after_stamp is None or stamp > after_stamp:
+                    return msg
+            rclpy.spin_once(self, timeout_sec=0.05)
         return None
 
 
@@ -154,11 +134,7 @@ def sec_to_duration(value):
     )
 
 
-def main():
-
-    rclpy.init()
-
-    node = DryRunNode()
+def run_dry_run(node):
 
     print()
     print(
@@ -184,9 +160,7 @@ def main():
             "FAIL: no /joint_states received"
         )
 
-        node.destroy_node()
-        rclpy.shutdown()
-        return
+        return 1
 
     current = position_map(msg)
 
@@ -224,9 +198,7 @@ def main():
             "state invalid"
         )
 
-        node.destroy_node()
-        rclpy.shutdown()
-        return
+        return 1
 
     start_positions = [
         current[name]
@@ -292,9 +264,7 @@ def main():
             "action unavailable"
         )
 
-        node.destroy_node()
-        rclpy.shutdown()
-        return
+        return 1
 
     print(
         "PASS: public action available"
@@ -370,9 +340,7 @@ def main():
             "FAIL: goal request timed out"
         )
 
-        node.destroy_node()
-        rclpy.shutdown()
-        return
+        return 1
 
     goal_handle = (
         send_future.result()
@@ -388,9 +356,7 @@ def main():
             "FAIL: dry-run goal rejected"
         )
 
-        node.destroy_node()
-        rclpy.shutdown()
-        return
+        return 1
 
     print(
         "PASS: dry-run goal accepted"
@@ -417,9 +383,7 @@ def main():
             "FAIL: trajectory result timeout"
         )
 
-        node.destroy_node()
-        rclpy.shutdown()
-        return
+        return 1
 
     wrapped = (
         result_future.result()
@@ -442,15 +406,16 @@ def main():
         result.error_string,
     )
 
-    if result.error_code != 0:
+    if (
+        wrapped.status != GoalStatus.STATUS_SUCCEEDED
+        or result.error_code != FollowJointTrajectory.Result.SUCCESSFUL
+    ):
 
         print(
             "FAIL: trajectory execution failed"
         )
 
-        node.destroy_node()
-        rclpy.shutdown()
-        return
+        return 1
 
     print(
         "PASS: trajectory completed"
@@ -461,29 +426,19 @@ def main():
         "===== 05. FINAL POSITION CHECK ====="
     )
 
+    latest_stamp = node.latest_joint_state.header.stamp
     final_msg = node.wait_for_joint_state(
-        timeout_sec=3.0
+        timeout_sec=3.0,
+        after_stamp=(latest_stamp.sec, latest_stamp.nanosec),
     )
-
     if final_msg is None:
+        print("FAIL: no fresh final joint state")
+        return 1
 
-        print(
-            "FAIL: no final joint state"
-        )
-
-        node.destroy_node()
-        rclpy.shutdown()
-        return
-
-    final_map = position_map(
-        final_msg
-    )
-
-    final_value = (
-        final_map[
-            TEST_JOINT
-        ]
-    )
+    final_value = position_map(final_msg).get(TEST_JOINT)
+    if final_value is None or not math.isfinite(final_value):
+        print(f"FAIL: missing or invalid final position for {TEST_JOINT}")
+        return 1
 
     return_error = abs(
         final_value
@@ -500,35 +455,23 @@ def main():
         return_error,
     )
 
-    if return_error <= 0.020:
+    if return_error > 0.020:
+        print("FAIL: return error exceeds 0.020 rad")
+        return 1
 
-        print(
-            "PASS: joint returned "
-            "within 0.020 rad"
-        )
+    print("PASS: joint returned within 0.020 rad")
+    return 0
 
-    else:
 
-        print(
-            "FAIL: return error "
-            "exceeds 0.020 rad"
-        )
-
-    print()
-    print(
-        "============================================================"
-    )
-    print(
-        " DRY-RUN TRAJECTORY TEST COMPLETE"
-    )
-    print(
-        "============================================================"
-    )
-
-    node.destroy_node()
-
-    rclpy.shutdown()
+def main():
+    rclpy.init()
+    node = DryRunNode()
+    try:
+        return run_dry_run(node)
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

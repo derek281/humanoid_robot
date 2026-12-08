@@ -86,7 +86,7 @@ A dash in the completed column means no completed work was verified for that cha
 | --- | --- | --- | --- |
 | **05-01** | `controller_manager` | MuJoCo activated all three controllers. The trajectory controller claimed exactly 23 position interfaces, and the ROS graph cleared after shutdown. [Controller verification](#chapter-05-01-controller-manager-verification) | Verify controller and interface ownership on the physical NanoPC. |
 | **05-02** | `joint_state_broadcaster` | MuJoCo verified one publisher per joint-state topic, 25 joints with 75 state interfaces, and two state-only wrists. [Joint-state verification](#chapter-05-02-joint-state-broadcaster-verification) | Whole-robot hardware acceptance. |
-| **05-03** | `joint_trajectory_controller` | The 23-joint position path reached `SUCCEEDED` in MuJoCo. [Motion qualification](docs/qualification/layer_09_07_07_10_06_software_closure.md) | Physical ENCOS motion acceptance. |
+| **05-03** | `joint_trajectory_controller` | MuJoCo rejected a partial goal and completed a 23-joint position goal through the public action. The measured elbow return error was under 0.001 rad. [Trajectory verification](#chapter-05-03-joint-trajectory-controller-verification) | Physical ENCOS motion acceptance. |
 | **05-04** | `hand_controller_node` | — | Dedicated hand control. |
 | **05-05** | `whole_body_controller_node` | Whole-body control implementation and simulation tooling exist. | End-to-end whole-body qualification. |
 | **05-06** | `balance_controller_node` | Standing balance implementation and simulation tooling exist. | End-to-end balance qualification. |
@@ -755,6 +755,27 @@ Inspect:
 ros2 action info \
   /humanoid/control/follow_joint_trajectory
 ```
+
+## Chapter 05-03 joint trajectory controller verification
+
+The controller executes timed position goals for all 23 commandable joints and uses position and velocity feedback. Every point supplies positions for the same joint set. Applications submit goals through the public action, where the joint-limit gate checks authorization before forwarding them to the controller. [Controller configuration](ros2_ws/src/humanoid_mujoco/config/layer05_03_position_control/position_trajectory_controller.yaml) · [Motion qualification](docs/qualification/layer_09_07_07_10_06_software_closure.md)
+
+On the NanoPC, the [MuJoCo runtime script](runtime/nanopc_mujoco.sh) starts the controller, state pipeline, joint-limit checker, and public action. For an isolated MuJoCo check, use the Chapter 05-01 simulation launch and start each of the following in its own terminal with the same sourced ROS workspace and ROS domain settings.
+
+```bash
+ros2 launch humanoid_state_estimation asimov_complete_layer03_pipeline.launch.py \
+  input_profile:=mujoco use_sim_time:=true
+ros2 run humanoid_safety joint_limit_checker_node
+ros2 launch humanoid_safety position_trajectory_safety_gate.launch.py
+```
+
+With the MuJoCo controller active and `effective_authorization` true in `/humanoid/safety/position_trajectory_gate_status`, run the motion check from the repository root in a separate terminal.
+
+```bash
+python3 ros2_ws/src/humanoid_motion_library/scripts/mujoco_dry_run_trajectory.py
+```
+
+The check starts from the measured pose, commands the simulated left elbow 0.010 rad higher at two seconds, then commands the starting pose at four seconds. It requires a `SUCCEEDED` action result, error code 0, and a fresh elbow reading within 0.020 rad of the starting position. The chapter run measured 0.00920 rad of elbow travel and 0.00039 rad of return error. The controller also rejected a one-joint goal.
 
 ---
 

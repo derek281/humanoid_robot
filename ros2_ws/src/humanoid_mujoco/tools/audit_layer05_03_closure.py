@@ -152,6 +152,12 @@ def main() -> None:
         / "xmls"
         / "asimov_integration.xml",
 
+        package
+        / "models"
+        / "asimo"
+        / "xmls"
+        / "asimov_integration_position.xml",
+
         control_msgs
         / "msg"
         / "JointImpedanceCommand.msg",
@@ -335,17 +341,28 @@ def main() -> None:
         for motor in motors
     ]
 
-    if len(motors) != 23:
-        fail(
-            failures,
-            f"MuJoCo motor count={len(motors)}, expected=23",
-        )
+    # Wrist motors exist in the effort model, while both wrists are state-only
+    # in the ROS position command contract.
+    command_motor_order = [
+        joint for joint in motor_order
+        if joint not in STATE_ONLY_JOINTS
+    ]
+    wrist_motor_order = [
+        joint for joint in motor_order
+        if joint in STATE_ONLY_JOINTS
+    ]
+    if command_motor_order != COMMAND_JOINTS:
+        fail(failures, "MuJoCo effort-model command motor order mismatch")
+    if sorted(wrist_motor_order) != sorted(STATE_ONLY_JOINTS):
+        fail(failures, "MuJoCo effort-model wrist motor inventory mismatch")
 
-    if motor_order != COMMAND_JOINTS:
-        fail(
-            failures,
-            "MuJoCo motor order mismatch",
-        )
+    position_model = ET.parse(model_path.with_name("asimov_integration_position.xml"))
+    position_order = [
+        actuator.get("joint")
+        for actuator in position_model.findall("./actuator/position")
+    ]
+    if position_order != COMMAND_JOINTS:
+        fail(failures, "MuJoCo position actuator order mismatch")
 
     joint_elements = {
         joint.get("name"): joint
@@ -597,8 +614,13 @@ def main() -> None:
     )
 
     print(
-        "MUJOCO MOTORS:",
-        23,
+        "MUJOCO EFFORT-MODEL MOTORS:",
+        len(motors),
+    )
+
+    print(
+        "MUJOCO POSITION ACTUATORS:",
+        len(position_order),
     )
 
     print(
