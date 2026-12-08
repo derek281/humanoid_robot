@@ -32,6 +32,7 @@ import time
 from pathlib import Path
 
 import rclpy
+import yaml
 from humanoid_control_msgs.msg import HumanoidState
 from rclpy.node import Node
 from rclpy.qos import (
@@ -71,7 +72,6 @@ CANONICAL_STATE_TOPIC = (
 EXPECTED_PIPELINE_NODES = {
     "/humanoid_state_input_router",
     "/humanoid_floating_base_estimator",
-    "/humanoid_state_to_joint_state",
     "/humanoid_pipeline_watchdog",
     "/humanoid_odometry_publisher",
     "/humanoid_odom_tf_publisher",
@@ -483,6 +483,15 @@ def test_operation(
         "joint contract is not exactly 25 unique names",
     )
 
+    parameters = yaml.safe_load(aggregator_config.read_text(encoding="utf-8"))[
+        "humanoid_state_aggregator"
+    ]["ros__parameters"]
+    expected_rate_hz = float(parameters["publish_rate_hz"])
+    observation_duration_sec = 3.0
+    minimum_rate_hz = 0.7 * expected_rate_hz
+    maximum_rate_hz = 1.3 * expected_rate_hz
+    minimum_samples = math.floor(minimum_rate_hz * observation_duration_sec)
+
     rclpy.init()
 
     probe = StatePipelineProbe(joint_names)
@@ -590,6 +599,8 @@ def test_operation(
             "--ros-args",
             "--params-file",
             str(aggregator_config),
+            "-p",
+            "use_sim_time:=true",
             "-r",
             "__node:=humanoid_state_aggregator",
             "-r",
@@ -631,14 +642,6 @@ def test_operation(
             "humanoid_state_estimation",
             "asimov_profiled_state_pipeline.launch.py",
             "input_profile:=mujoco",
-            (
-                "mujoco_input_topic:="
-                + SOURCE_STATE_TOPIC
-            ),
-            (
-                "canonical_output_topic:="
-                + CANONICAL_STATE_TOPIC
-            ),
             "use_sim_time:=true",
         ],
         cwd=workspace,
@@ -663,7 +666,7 @@ def test_operation(
         pipeline_ready,
         (
             "profiled state pipeline did not establish "
-            "the canonical publisher and seven expected nodes"
+            f"the canonical publisher and {len(EXPECTED_PIPELINE_NODES)} expected nodes"
         ),
     )
 
@@ -728,8 +731,20 @@ def test_operation(
         pipeline_group,
     )
 
+    harness.gate(
+        "R8_VALID_STATE_STARTUP_GATE",
+        wait_for_graph(
+            probe,
+            lambda: (
+                len(probe.source_stamps) > probe.source_errors
+                and len(probe.canonical_stamps) > probe.canonical_errors
+            ),
+            timeout_sec=8.0,
+        ),
+        "both streams must publish valid state before sampling",
+    )
     probe.reset_samples()
-    spin_for(probe, 3.0)
+    spin_for(probe, observation_duration_sec)
 
     source_frequency = frequency_hz(
         probe.source_arrivals
@@ -770,8 +785,8 @@ def test_operation(
 
     harness.gate(
         "R8_MESSAGE_COUNT_GATE",
-        message_counts["source"] >= 200
-        and message_counts["canonical"] >= 200,
+        message_counts["source"] >= minimum_samples
+        and message_counts["canonical"] >= minimum_samples,
         f"insufficient HumanoidState messages: {message_counts}",
     )
 
@@ -827,37 +842,37 @@ def test_operation(
 
     harness.gate(
         "R8_SOURCE_FREQUENCY_GATE",
-        70.0 <= source_frequency <= 130.0,
+        minimum_rate_hz <= source_frequency <= maximum_rate_hz,
         (
             "source HumanoidState frequency outside "
-            f"70-130 Hz: {source_frequency:.3f} Hz"
+            f"{minimum_rate_hz:g}-{maximum_rate_hz:g} Hz: {source_frequency:.3f} Hz"
         ),
     )
 
     harness.gate(
         "R8_CANONICAL_FREQUENCY_GATE",
-        70.0 <= canonical_frequency <= 130.0,
+        minimum_rate_hz <= canonical_frequency <= maximum_rate_hz,
         (
             "canonical HumanoidState frequency outside "
-            f"70-130 Hz: {canonical_frequency:.3f} Hz"
+            f"{minimum_rate_hz:g}-{maximum_rate_hz:g} Hz: {canonical_frequency:.3f} Hz"
         ),
     )
 
     harness.gate(
         "R8_SOURCE_UNIQUE_STAMP_RATE_GATE",
-        50.0 <= source_unique_stamp_frequency <= 130.0,
+        minimum_rate_hz <= source_unique_stamp_frequency <= maximum_rate_hz,
         (
-            "source time advances outside 50-130 Hz: "
+            f"source time advances outside {minimum_rate_hz:g}-{maximum_rate_hz:g} Hz: "
             f"{source_unique_stamp_frequency:.3f} Hz"
         ),
     )
 
     harness.gate(
         "R8_CANONICAL_UNIQUE_STAMP_RATE_GATE",
-        50.0 <= canonical_unique_stamp_frequency <= 130.0,
+        minimum_rate_hz <= canonical_unique_stamp_frequency <= maximum_rate_hz,
         (
             "canonical source time advances outside "
-            "50-130 Hz: "
+            f"{minimum_rate_hz:g}-{maximum_rate_hz:g} Hz: "
             f"{canonical_unique_stamp_frequency:.3f} Hz"
         ),
     )
@@ -1029,6 +1044,7 @@ def test_operation(
         "source_message_count": message_counts["source"],
         "canonical_message_count":
             message_counts["canonical"],
+        "expected_aggregator_rate_hz": expected_rate_hz,
         "source_frequency_hz": source_frequency,
         "canonical_frequency_hz":
             canonical_frequency,

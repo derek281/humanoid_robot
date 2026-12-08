@@ -65,7 +65,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **03-01** | `humanoid_state_aggregator` | The package rebuilt and all 154 state-processing tests passed with localhost DDS. MuJoCo produced synchronized 25-joint state and healthy diagnostics. [State aggregation checks](#chapter-03-01-state-aggregation-checks) | Verify synchronization and diagnostics with the physical joint and IMU publishers. |
 | **03-02** | `robot_state_publisher` | A fresh fixed-base MuJoCo audit passed all **21 checks** with 25 articulated transforms and 200 matching state timestamps. [TF verification](#chapter-03-02-articulated-tf-verification) · [Prior acceptance](ros2_ws/src/humanoid_state_processing/evidence/layer_03_02/LAYER_03_02_TF_ACCEPTED) | Rerun floating-base TF acceptance with a pose inside the validated limits. |
 | **03-03** | `humanoid_floating_base_estimator` | Fixed-base MuJoCo produced 42 complete double-support estimates, odometry, and both root transforms. [Estimator verification](#chapter-03-03-floating-base-estimator-verification) | Verify the estimator with physical joint, IMU, and contact data, and qualify floating-base motion. |
-| **03-04** | `contact_state_builder_node` | Deterministic contact checks passed. | Resolve the raw-source publisher timeout and rerun **03-04.29**. [Closure report](ros2_ws/src/humanoid_contact_estimation/docs/03-04.29_COMPLETE_CLOSURE/03-04.29_FINAL_SUMMARY.json) |
+| **03-04** | `contact_state_builder_node` | All 12 core tests passed. The deterministic harness verified canonical state at 20 Hz, and the fixed-base MuJoCo audit passed with 160 valid double-support outputs. [Contact verification](#chapter-03-04-contact-estimation-verification) | Qualify floating-base support transitions and physical contact estimation. [Prior closure report](ros2_ws/src/humanoid_contact_estimation/docs/03-04.29_COMPLETE_CLOSURE/03-04.29_FINAL_SUMMARY.json) |
 | **03-05** | `power_monitor_node` | Power monitoring is implemented. | Physical-system acceptance. |
 | **03-06** | `fall_detection_node` | Fall detection and deterministic test tooling exist. | Physical-system acceptance. |
 | **03-07** | `hardware_diagnostic_node` | Several subsystems publish diagnostics. | Unified hardware diagnostics acceptance. |
@@ -1194,6 +1194,33 @@ ros2 topic echo /humanoid/state/floating_base --once
 ```
 
 The fixed-base test observed three startup estimates in degraded mode followed by **42 complete estimates** in ready mode with qualified double support. It also received `/odom` and both root transforms. Check `complete_state_valid` as well as topic availability. A degraded estimate can still produce odometry and TF while translation is unqualified.
+
+## Chapter 03-04 contact estimation verification
+
+`contact_state_builder_node` uses synchronized joint and pelvis IMU state and sole-frame kinematics to infer foot support. It publishes support mode, confidence, and validity on `/humanoid/state/contact` for the floating-base estimator.
+
+Run the core and deterministic upstream checks from the built ROS workspace on an unused local ROS domain:
+
+```bash
+cd ~/robot_project/humanoid_robot/ros2_ws
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=91 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+CONTACT_EVIDENCE="$(mktemp -d /tmp/layer-03-04-evidence.XXXXXX)"
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q \
+  src/humanoid_contact_estimation/test/test_contact_estimator_core.py
+python3 src/humanoid_contact_estimation/tools/test_deterministic_state_pipeline.py \
+  --self-test --workspace "$PWD" --evidence "$CONTACT_EVIDENCE/canonical.json"
+```
+
+To verify steady double support, start the three fixed-base launches in [Chapter 03-03](#chapter-03-03-floating-base-estimator-verification), wait for contact messages, then run the live audit on that ROS domain:
+
+```bash
+python3 src/humanoid_contact_estimation/tools/mujoco_contact_runtime_audit.py \
+  --require-double-support --evidence "$CONTACT_EVIDENCE/fixed-base.json"
+```
+
+The deterministic run verified source ownership, valid canonical state, approximately **20 Hz** delivery, and cleanup. The fixed-base run produced **160 valid double-support outputs**. All **143** output timestamps in the shared observation window matched an input timestamp. The audit requires enough overlapping samples and a match ratio of at least 90%.
 
 ---
 
