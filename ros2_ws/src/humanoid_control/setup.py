@@ -84,6 +84,7 @@ setup(
 
     entry_points={
         "console_scripts": [
+            "hand_controller_node = humanoid_control.hand_controller_node:main",
             "wbc_runtime_state_adapter_node = humanoid_control.wbc_runtime_state_adapter_node:main",
             "wbc_mujoco_standing_validation_node = humanoid_control.wbc_mujoco_standing_validation_node:main",
             "wbc_mujoco_standing_validation_stream_node = humanoid_control.wbc_mujoco_standing_validation_stream_node:main",

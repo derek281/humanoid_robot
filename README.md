@@ -87,7 +87,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **05-01** | `controller_manager` | MuJoCo activated all three controllers. The trajectory controller claimed exactly 23 position interfaces, and the ROS graph cleared after shutdown. [Controller verification](#chapter-05-01-controller-manager-verification) | Verify controller and interface ownership on the physical NanoPC. |
 | **05-02** | `joint_state_broadcaster` | MuJoCo verified one publisher per joint-state topic, 25 joints with 75 state interfaces, and two state-only wrists. [Joint-state verification](#chapter-05-02-joint-state-broadcaster-verification) | Whole-robot hardware acceptance. |
 | **05-03** | `joint_trajectory_controller` | MuJoCo rejected a partial goal and completed a 23-joint position goal through the public action. The measured elbow return error was under 0.001 rad. [Trajectory verification](#chapter-05-03-joint-trajectory-controller-verification) | Physical ENCOS motion acceptance. |
-| **05-04** | `hand_controller_node` | — | Dedicated hand control. |
+| **05-04** | `hand_controller_node` | Candidate trajectory preview for six planned finger joints per hand. [Hand controller](#chapter-05-04-hand-controller) | Articulated simulation model, grasp presets, actuator qualification, and hardware execution. |
 | **05-05** | `whole_body_controller_node` | Whole-body control implementation and simulation tooling exist. | End-to-end whole-body qualification. |
 | **05-06** | `balance_controller_node` | Standing balance implementation and simulation tooling exist. | End-to-end balance qualification. |
 | **05-07** | `walking_controller_node` | WBPC package builds and contains walking-related qualification tooling. | End-to-end gait, footstep, and physical walking acceptance. |
@@ -776,6 +776,35 @@ python3 ros2_ws/src/humanoid_motion_library/scripts/mujoco_dry_run_trajectory.py
 ```
 
 The check starts from the measured pose, commands the simulated left elbow 0.010 rad higher at two seconds, then commands the starting pose at four seconds. It requires a `SUCCEEDED` action result, error code 0, and a fresh elbow reading within 0.020 rad of the starting position. The chapter run measured 0.00920 rad of elbow travel and 0.00039 rad of return error. The controller also rejected a one-joint goal.
+
+## Chapter 05-04 hand controller
+
+The hand controller previews finger trajectories for the planned six actuated joints per hand. The current ASIMOV URDF and MuJoCo model end at the wrists. The preview uses the proposed limits and has no actuator connection. [Hand design contract](ros2_ws/src/humanoid_control/config/asimov_v1_hand_control_contract.yaml) · [Joint names and limits](ros2_ws/src/humanoid_control/config/asimov_v1_hand_joint_contract.yaml)
+
+From the repository root, build the package inside the ROS workspace and start the standalone preview.
+
+```bash
+(cd ros2_ws && source /opt/ros/humble/setup.bash && \
+  PYTHONNOUSERSITE=1 colcon build --symlink-install --packages-select humanoid_control)
+bash runtime/hand_candidate_preview.sh
+```
+
+Each hand uses `trajectory_msgs/msg/JointTrajectory` on its own `/humanoid/hand/<side>/trajectory_request` and `/humanoid/hand/<side>/trajectory_candidate` topics, where `<side>` is `left` or `right`. Each request supplies the six joint names once, a position-only starting pose at zero seconds, and at least one target point. Point times must increase strictly and the header timestamp must be zero. The node checks position limits and velocity limits for each linear segment, then publishes the candidate in contract order.
+
+To preview a left index-finger movement, listen for the candidate in a second terminal with the same sourced ROS workspace and ROS domain settings.
+
+```bash
+ros2 topic echo --once /humanoid/hand/left/trajectory_candidate
+```
+
+From another terminal with the same ROS settings, publish a two-point request.
+
+```bash
+ros2 topic pub --once /humanoid/hand/left/trajectory_request trajectory_msgs/msg/JointTrajectory \
+  '{joint_names: [left_thumb_abduction_joint, left_thumb_flexion_joint, left_index_flexion_joint, left_middle_flexion_joint, left_ring_flexion_joint, left_little_flexion_joint], points: [{positions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, {positions: [0.0, 0.0, 0.4, 0.0, 0.0, 0.0], time_from_start: {sec: 1}}]}'
+```
+
+An invalid request logs a rejection and publishes no candidate. Physical execution requires qualified actuators and limits, live hand feedback, and the safety validation specified in the hand design contract.
 
 ---
 
