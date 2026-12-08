@@ -46,7 +46,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **02-01** | `encos_driver` | Eight protocol tests passed. The standalone launch is installed. The full-23 offline check kept the controller manager available and reported invalid feedback for all 23 actuators. [Driver](ros2_ws/src/encos_driver/README.md) | Verify live CAN feedback and qualify the physical motors. |
 | **02-02** | Non-ENCOS actuator driver | Reference registry validated for 25 joints. The validator works from a relocated checkout and returns a failing exit code for invalid input. [Actuator inventory](#chapter-02-02-non-encos-actuator-inventory) | Identify a physical non-ENCOS actuator and verify its protocol before implementing its driver. |
 | **02-03** | `realsense2_camera` and `humanoid_realsense` | The installed driver links against SDK 2.59.2. All eight camera contract tests passed. A synthetic ROS test verified that the supervisor reports healthy streams, detects stale aligned depth, and recovers when it returns. [Driver build and verification](ros2_ws/src/humanoid_realsense/README.md) | Qualify live camera streams and recovery on the Jetson. |
-| **02-04** | `lidar_driver_node` | LiDAR driver integration exists. | Physical scan acceptance. |
+| **02-04** | `sllidar_ros2` and `humanoid_lidar` | Package rebuilt. The virtual launch accepts `fault_mode`. The supervisor accepted nominal scans and rejected four malformed scan cases. [Driver checks](#chapter-02-04-lidar-driver-checks) | Qualify physical UDP scans and reconnect behavior on the Jetson. |
 | **02-05** | `imu_driver_node` | IMU driver integration exists. | Physical IMU input acceptance. |
 | **02-06** | `mic_array_driver_node` | Microphone drivers build. | Live audio and sound-direction qualification. |
 | **02-07** | `speaker_driver_node` | Speaker driver builds. | Physical playback verification. |
@@ -1298,6 +1298,23 @@ ros2 service call /lidar/get_status std_srvs/srv/Trigger '{}'
 ```
 
 Record one publisher, frame `lidar_link`, a scan rate within the configured **15–45 Hz** range, and `success: true` from the supervisor after the configured **120-second warm-up**. Stop the launch with Ctrl+C. [Physical supervisor configuration](ros2_ws/src/humanoid_lidar/config/lidar_supervisor_physical.yaml)
+
+## Chapter 02-04 LiDAR driver checks
+
+The physical launch runs the `sllidar_ros2` driver for UDP scans and the `humanoid_lidar` supervisor for scan validation. The virtual launch exercises the same supervisor with generated `sensor_msgs/msg/LaserScan` messages on `/lidar/scan`.
+
+Build and start the virtual check from the ROS workspace:
+
+```bash
+cd ~/robot_project/humanoid_robot/ros2_ws
+source /opt/ros/humble/setup.bash
+PYTHONNOUSERSITE=1 colcon build --symlink-install --packages-up-to humanoid_lidar
+source install/setup.bash
+export ROS_DOMAIN_ID=91 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+ros2 launch humanoid_lidar layer02_04_lidar_virtual.launch.py
+```
+
+In a second terminal with the same ROS setup, run `ros2 service call /lidar/get_status std_srvs/srv/Trigger '{}'`. The nominal fixture returns `success: true`. Stop the launch with Ctrl+C and repeat with one `fault_mode:=VALUE` argument at a time. The supervisor returned `success: false` in all four tested modes (`zero_stamp`, `wrong_frame`, `invalid_geometry`, and `nan_range`).
 
 ---
 
