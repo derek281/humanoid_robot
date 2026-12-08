@@ -2,6 +2,141 @@
 
 A practical ROS 2 Humble humanoid-robot platform for simulation, real hardware control, sensing, perception, SLAM, safety monitoring, shutdown coordination, and a browser-based engineering dashboard.
 
+## Project status
+
+Status reviewed on **2026-12-07** using the chapter IDs in the [course overview](docs/00.overview.md). The completed column describes work at its recorded scope, such as implementation, a software test, or simulation acceptance. Physical acceptance is listed where it remains pending.
+
+A dash in the completed column means no completed work was verified for that chapter. A dash in the pending column means this review identified no open item for the recorded scope.
+
+### Layer 00 — Development Foundation
+
+| Chapter | Component | Completed or implemented | Pending |
+| --- | --- | --- | --- |
+| **00-01** | `humanoid_description` | Robot description, URDF, and meshes are in place. | — |
+| **00-02** | `humanoid_common` | Shared YAML and contracts exist across packages. | Verify the standalone `humanoid_common` package scope. |
+| **00-03** | Runtime startup | The dashboard and NanoPC MuJoCo entry points are documented under `runtime/`. Bash syntax checks passed. The MuJoCo position launch published 25 joint states and shut down cleanly in an isolated ROS test. | Verify the full startup and cleanup scripts on the target machines. |
+| **00-04** | `rosbag2_logger_node` | Recorded ROS bags are available. | Dedicated logger node. |
+| **00-05** | `dataset_builder_node` | — | Rosbag-to-dataset builder. |
+| **00-06** | `simulation_bridge_node` | MuJoCo model, interface, and restart checks passed. [Audit](ros2_ws/audit/layer_00_06/a01_evidence_matrix.md) · [Restart evidence](ros2_ws/audit/layer_00_06/c01_shutdown_restart_report.log) | Final C03 acceptance report. |
+| **00-07** | Docker / Dev Container | Dockerfiles exist for the Dev PC, NanoPC, and Jetson. | Clean deployment verification. |
+
+### Layer 01 — Physical Hardware
+
+| Chapter | Component | Completed or implemented | Pending |
+| --- | --- | --- | --- |
+| **01-01** | ENCOS motors | ENCOS motors are documented and supported in software. | Physical actuator acceptance. |
+| **01-02** | Main computer / Jetson / PC | Dev PC, NanoPC, and Jetson roles are documented. | End-to-end deployment acceptance. |
+| **01-03** | RealSense D435i / D455 | RealSense D435i integration is documented. | Live RGB-D camera verification. |
+| **01-04** | LiDAR UTM-32LX-EW | The README documents the LPX-T1M4. | Reconcile the overview's UTM-32LX-EW model and verify live scans. |
+| **01-05** | IMU | IMU hardware and software interfaces are documented. | Physical IMU acceptance. |
+| **01-06** | ReSpeaker microphone array | ReSpeaker XVF3800 integration is documented. | Live microphone-to-STT verification. |
+| **01-07** | Speaker | Speaker output is represented in the system. | Physical speaker acceptance. |
+| **01-08** | Wrist force/torque sensor | — | Verify wrist force/torque hardware. |
+| **01-09** | Fingertip tactile sensors | — | Verify fingertip tactile hardware. |
+| **01-10** | Foot pressure/load-cell sensors | — | Verify foot load-cell hardware. |
+| **01-11** | Battery + BMS | Battery and BMS are documented. | Physical battery and BMS acceptance. |
+| **01-12** | PDU / DC-DC / fuses | Power-panel support is represented in software. | Verify physical power distribution and protection. |
+| **01-13** | E-stop switch | Physical E-stop is documented. | Verify physical E-stop behavior. |
+| **01-14** | Proximity / bumper sensors | — | Verify proximity and bumper hardware. |
+
+### Layer 02 — Hardware Drivers
+
+| Chapter | Component | Completed or implemented | Pending |
+| --- | --- | --- | --- |
+| **02-01** | `robstride_driver_node` | The checkout implements ENCOS. [Driver](ros2_ws/src/encos_driver/README.md) | Reconcile the roadmap's RobStride label and qualify physical motors. |
+| **02-02** | `generic_actuator_driver_node` | — | Verify standalone generic-actuator driver coverage. |
+| **02-03** | `realsense_camera_node` | Vendored RealSense driver builds. The camera contract and BMS test run passed 17 checks combined. [Camera tests](ros2_ws/src/humanoid_realsense/test/test_contract.py) | Live camera qualification. |
+| **02-04** | `lidar_driver_node` | LiDAR driver integration exists. | Physical scan acceptance. |
+| **02-05** | `imu_driver_node` | IMU driver integration exists. | Physical IMU input acceptance. |
+| **02-06** | `mic_array_driver_node` | Microphone drivers build. | Live audio and sound-direction qualification. |
+| **02-07** | `speaker_driver_node` | Speaker driver builds. | Physical playback verification. |
+| **02-08** | `wrist_ft_driver_node` | — | Wrist force/torque driver coverage. |
+| **02-09** | `fingertip_tactile_driver_node` | — | Fingertip tactile driver coverage. |
+| **02-10** | `foot_pressure_driver_node` | — | Foot pressure driver coverage. |
+| **02-11** | `bms_driver_node` | Virtual and I²C backends exist. Selected BMS tests passed in the combined run. | Physical battery and bus qualification. |
+| **02-12** | `pdu_driver_node` | Power-panel package exists. | Verify PDU driver coverage and physical rail control. |
+| **02-13** | `estop_driver_node` | Virtual E-stop driver exists. | Verify physical E-stop status reporting. |
+| **02-14** | `proximity_bumper_node` | — | Proximity and bumper driver coverage. |
+
+### Layer 03 — State Processing
+
+| Chapter | Component | Completed or implemented | Pending |
+| --- | --- | --- | --- |
+| **03-01** | `joint_state_aggregator_node` | State aggregation is implemented. | Rerun synchronization and diagnostics with DDS. |
+| **03-02** | `robot_state_publisher` | The 25-joint TF pipeline was accepted at **03-02.18**. [Acceptance marker](ros2_ws/src/humanoid_state_processing/evidence/layer_03_02/LAYER_03_02_TF_ACCEPTED) | — |
+| **03-03** | `state_estimator_node` | Floating-base state estimation is implemented. | End-to-end state estimation qualification. |
+| **03-04** | `contact_state_builder_node` | Deterministic contact checks passed. | Resolve the raw-source publisher timeout and rerun **03-04.29**. [Closure report](ros2_ws/src/humanoid_contact_estimation/docs/03-04.29_COMPLETE_CLOSURE/03-04.29_FINAL_SUMMARY.json) |
+| **03-05** | `power_monitor_node` | Power monitoring is implemented. | Physical-system acceptance. |
+| **03-06** | `fall_detection_node` | Fall detection and deterministic test tooling exist. | Physical-system acceptance. |
+| **03-07** | `hardware_diagnostic_node` | Several subsystems publish diagnostics. | Unified hardware diagnostics acceptance. |
+
+### Layer 04 — Safety
+
+| Chapter | Component | Completed or implemented | Pending |
+| --- | --- | --- | --- |
+| **04-01** | `safety_gate_node` | The trajectory gate was exercised in qualified simulated motion. [Qualification record](docs/qualification/layer_09_07_07_10_06_software_closure.md) | Physical-system acceptance. |
+| **04-02** | `joint_limit_checker_node` | Joint-limit checking was exercised in the simulated motion path. | Physical-system acceptance. |
+| **04-03** | `force_limit_checker_node` | Joint-effort checking exists. | Verify wrist force/torque limit enforcement. |
+| **04-04** | `thermal_safety_node` | Thermal monitoring is implemented. | Verify physical thermal behavior. |
+| **04-05** | `emergency_stop_manager_node` | E-stop supervision is implemented. | Verify physical E-stop behavior and power removal. |
+
+### Layer 05 — Low-Level Control
+
+| Chapter | Component | Completed or implemented | Pending |
+| --- | --- | --- | --- |
+| **05-01** | `controller_manager` | Controller manager runs in the qualified simulation path. | Whole-robot hardware acceptance. |
+| **05-02** | `joint_state_broadcaster` | Joint-state broadcasting is implemented and exercised in simulation. | Whole-robot hardware acceptance. |
+| **05-03** | `joint_trajectory_controller` | The 23-joint position path reached `SUCCEEDED` in MuJoCo. [Motion qualification](docs/qualification/layer_09_07_07_10_06_software_closure.md) | Physical ENCOS motion acceptance. |
+| **05-04** | `hand_controller_node` | — | Dedicated hand control. |
+| **05-05** | `whole_body_controller_node` | Whole-body control implementation and simulation tooling exist. | End-to-end whole-body qualification. |
+| **05-06** | `balance_controller_node` | Standing balance implementation and simulation tooling exist. | End-to-end balance qualification. |
+| **05-07** | `walking_controller_node` | WBPC package builds and contains walking-related qualification tooling. | End-to-end gait, footstep, and physical walking acceptance. |
+
+### Layer 06 — Perception / Navigation / Manipulation
+
+| Chapter | Component | Completed or implemented | Pending |
+| --- | --- | --- | --- |
+| **06-01** | `yolo_object_detection_node` | YOLO object detection is implemented. | Current live-camera acceptance. |
+| **06-02** | `yolo_segmentation_node` | ROS sample-image test produced four detections, a nonempty mask, and a debug image. [Segmentation node](ros2_ws/src/humanoid_perception/humanoid_perception/yolo_segmentation_node.py) | **06-02.17–20** Live RealSense, Jetson deployment, and final acceptance. Move model weights into project-wide `offline_pkg/`. |
+| **06-03** | `depth_pose_estimation_node` | — | Verify depth-based 3D object pose estimation. |
+| **06-04** | `table_plane_detection_node` | — | Verify table and floor plane detection. |
+| **06-05** | `object_relation_node` | — | Verify object relationship estimation. |
+| **06-06** | `human_detection_node` | Face detection, tracking, and recognition are implemented. | Verify full-body person tracking. |
+| **06-07** | `scene_state_builder_node` | Perception fusion exists. | Verify the semantic scene-state workflow. |
+| **06-08** | `slam_node` | LiDAR and RGB-D SLAM launch paths exist. [Launch files](ros2_ws/src/humanoid_slam/launch/) | Current physical mapping acceptance. |
+| **06-09** | `localization_node` | — | Verify standalone localization. |
+| **06-10** | `navigation_planner_node` | — | Verify navigation planning integration. |
+| **06-11** | `move_group` | — | Verify MoveIt manipulation integration. |
+
+### Layer 07 — Skill Manager / Skills
+
+| Chapter | Component | Completed or implemented | Pending |
+| --- | --- | --- | --- |
+| **07-01** | `available_skills_node` | — | General skill registry. |
+| **07-02** | `skill_manager_node` | Saved-action execution is implemented and has a successful simulation run. [Motion library](ros2_ws/src/humanoid_motion_library/README.md) | General skill manager. |
+| **07-03** | `look_at_object_skill_node` | — | Reusable look-at-object skill. |
+| **07-04** | `reach_to_pose_skill_node` | — | Reusable reach-to-pose skill. |
+| **07-05** | `grasp_object_skill_node` | — | Reusable grasp skill. |
+| **07-06** | `verify_grasp_skill_node` | — | Grasp verification skill. |
+| **07-07** | `handover_skill_node` | — | Reusable handover skill. |
+| **07-08** | `walk_to_skill_node` | — | Reusable walk-to skill. |
+| **07-09** | `stop_motion_skill_node` | Saved-action stop/cancel operations exist. | Current end-to-end physical stop/cancel acceptance. |
+
+### Layer 08 — AI / Voice / VLA / Human Interaction
+
+| Chapter | Component | Completed or implemented | Pending |
+| --- | --- | --- | --- |
+| **08-01** | `speech_to_text_node` | `humanoid_stt` builds with Whisper in `offline_pkg/stt/` and transcribed a recorded English sample over ROS. [STT configuration](ros2_ws/src/humanoid_stt/config/stt.yaml) | Live microphone and Korean recognition verification. |
+| **08-02** | `voice_command_node` | — | Voice-command parsing and integration. |
+| **08-03** | `scene_prompt_builder_node` | — | Scene-to-prompt builder. |
+| **08-04** | `llm_bridge_node` | — | LLM bridge integration. |
+| **08-05** | `vla_node` | — | Vision-language-action integration. |
+| **08-06** | `skill_command_decoder_node` | — | AI-to-skill command decoding. |
+| **08-07** | `task_memory_node` | — | Task memory. |
+| **08-08** | `human_confirmation_node` | — | Human-confirmation workflow. |
+
+The 47-package workspace build and the later speech-to-text build passed in separate runs. The current perception milestone is **06-02.17 — verify segmentation with a real camera**.
+
 This repository is designed so the same overall architecture can be used during:
 ![image](docs/Robot%20architecture.png)
 
@@ -47,7 +182,7 @@ The course follows the robot architecture from development infrastructure throug
 
 | Layer | Area | Scope |
 | --- | --- | --- |
-| 00 | Development foundation | Robot description, shared configuration, bringup, rosbag recording, dataset preparation, simulation, and Docker |
+| 00 | Development foundation | Robot description, shared configuration, runtime startup, rosbag recording, dataset preparation, simulation, and Docker |
 | 01 | Physical hardware | ENCOS actuators, onboard and development computers, cameras, LiDAR, IMU, audio, contact sensors, power, and physical E-stop |
 | 02 | Hardware drivers | ROS 2 interfaces for actuators, sensors, audio, power, and E-stop status |
 | 03 | State processing | Joint-state aggregation, TF, body-state estimation, contact estimation, power monitoring, fall detection, and hardware diagnostics |
@@ -59,53 +194,33 @@ The course follows the robot architecture from development infrastructure throug
 
 Node lessons cover purpose, inputs and outputs, package structure, implementation, registration, build, simulated testing, ROS topic and log checks, hardware validation, and success criteria. Hardware lessons cover the component, wiring, driver, ROS interface, testing, and safety.
 
-**Current course focus** is Layer 06-02, `yolo_segmentation_node`, which detects objects and produces pixel-level masks. The course starts with **Layer 06-02.1 — What is `yolo_segmentation_node`?** and proceeds through model and dependency setup, ROS 2 integration, simulated camera checks, and real-camera validation.
+**Current course focus** is Layer 06-02, `yolo_segmentation_node`, which detects objects and produces pixel-level masks. The [chapter outline](docs/00.overview.md#current-course-position) starts at **06-02.1** and covers model setup, ROS 2 integration, camera testing, and deployment.
 
 ---
 
 # 2. Quick Start
 
-## 2.1 Open the ROS 2 workspace
+## 2.1 Start the Windows development dashboard
+
+Run this from WSL after building the ROS 2 workspace. The script loads ROS 2 Humble and the workspace, starts the dashboard and ROS bridges, and checks readiness.
 
 ```bash
-cd ~/robot_project/humanoid_robot/ros2_ws
+cd ~/robot_project/humanoid_robot
+bash runtime/windevpc.sh
 ```
 
-## 2.2 Load ROS 2 Humble
+Open [the dashboard](http://127.0.0.1:8002). To stop the dashboard and its bridges, run `bash runtime/windevpc_clean.sh` from the project root.
+
+## 2.2 Start the NanoPC MuJoCo runtime
+
+Run this on the NanoPC MuJoCo test setup. MuJoCo owns the motion-controller interfaces, and the script also starts the physical I²C BMS driver.
 
 ```bash
-source /opt/ros/humble/setup.bash
+cd ~/robot_project/humanoid_robot
+bash runtime/nanopc_mujoco.sh
 ```
 
-## 2.3 Load this workspace
-
-```bash
-source ~/robot_project/humanoid_robot/ros2_ws/install/setup.bash
-```
-
-## 2.4 Configure ROS 2 networking
-
-```bash
-export ROS_DOMAIN_ID=20
-export ROS_LOCALHOST_ONLY=0
-```
-
-## 2.5 Start the dashboard bringup
-
-```bash
-ros2 launch humanoid_bringup \
-  windevpc_dashboard_bringup.launch.py \
-  enable_backend:=true \
-  enable_frontend:=false \
-  enable_ros_bridge:=true \
-  enable_telemetry_receivers:=true
-```
-
-Open:
-
-```text
-http://127.0.0.1:8000
-```
+To stop the NanoPC runtime, run `bash runtime/nanopc_cleanup.sh` from the project root on the same machine.
 
 ---
 
@@ -113,26 +228,12 @@ http://127.0.0.1:8000
 
 For normal development, it is easier to use separate terminals.
 
-## Terminal A — Main bringup
+## Terminal A — Dashboard startup
 
 ```bash
-cd ~/robot_project/humanoid_robot/ros2_ws
-
-source /opt/ros/humble/setup.bash
-source ~/robot_project/humanoid_robot/ros2_ws/install/setup.bash
-
-export ROS_DOMAIN_ID=20
-export ROS_LOCALHOST_ONLY=0
-
-ros2 launch humanoid_bringup \
-  windevpc_dashboard_bringup.launch.py \
-  enable_backend:=true \
-  enable_frontend:=false \
-  enable_ros_bridge:=true \
-  enable_telemetry_receivers:=true
+cd ~/robot_project/humanoid_robot
+bash runtime/windevpc.sh
 ```
-
-Keep this terminal running.
 
 ## Terminal B — ROS validation
 
@@ -161,7 +262,7 @@ ros2 topic echo \
 ## Browser
 
 ```text
-http://127.0.0.1:8000
+http://127.0.0.1:8002
 ```
 
 ---
@@ -1966,7 +2067,7 @@ colcon build --symlink-install
 ## Dashboard
 
 ```text
-http://127.0.0.1:8000
+http://127.0.0.1:8002
 ```
 
 ## Nodes
