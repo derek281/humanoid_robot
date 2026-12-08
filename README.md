@@ -64,7 +64,7 @@ A dash in the completed column means no completed work was verified for that cha
 | --- | --- | --- | --- |
 | **03-01** | `humanoid_state_aggregator` | The package rebuilt and all 154 state-processing tests passed with localhost DDS. MuJoCo produced synchronized 25-joint state and healthy diagnostics. [State aggregation checks](#chapter-03-01-state-aggregation-checks) | Verify synchronization and diagnostics with the physical joint and IMU publishers. |
 | **03-02** | `robot_state_publisher` | A fresh fixed-base MuJoCo audit passed all **21 checks** with 25 articulated transforms and 200 matching state timestamps. [TF verification](#chapter-03-02-articulated-tf-verification) · [Prior acceptance](ros2_ws/src/humanoid_state_processing/evidence/layer_03_02/LAYER_03_02_TF_ACCEPTED) | Rerun floating-base TF acceptance with a pose inside the validated limits. |
-| **03-03** | `state_estimator_node` | Floating-base state estimation is implemented. | End-to-end state estimation qualification. |
+| **03-03** | `humanoid_floating_base_estimator` | Fixed-base MuJoCo produced 42 complete double-support estimates, odometry, and both root transforms. [Estimator verification](#chapter-03-03-floating-base-estimator-verification) | Verify the estimator with physical joint, IMU, and contact data, and qualify floating-base motion. |
 | **03-04** | `contact_state_builder_node` | Deterministic contact checks passed. | Resolve the raw-source publisher timeout and rerun **03-04.29**. [Closure report](ros2_ws/src/humanoid_contact_estimation/docs/03-04.29_COMPLETE_CLOSURE/03-04.29_FINAL_SUMMARY.json) |
 | **03-05** | `power_monitor_node` | Power monitoring is implemented. | Physical-system acceptance. |
 | **03-06** | `fall_detection_node` | Fall detection and deterministic test tooling exist. | Physical-system acceptance. |
@@ -1165,6 +1165,35 @@ python3 src/humanoid_state_processing/tools/finalize_layer_03_02_tf.py --evidenc
 ```
 
 The fixed-base run passed **21 checks** and observed all **25 articulated transforms**. It matched 200 synchronized and validated state timestamps at approximately 20 Hz. The verifier returns exit 1 and writes a rejection report if a check fails. In the floating-base run, the adapter rejected `left_ankle_pitch_joint` at about **−0.350 rad** against the validated lower limit of **−0.300 rad**.
+
+## Chapter 03-03 floating-base estimator verification
+
+`humanoid_floating_base_estimator` consumes synchronized joint and pelvis IMU state on `/humanoid/state/synchronized` and support observations on `/humanoid/state/contact`. It publishes `/humanoid/state/floating_base`. Separate publishers use that estimate for `/odom`, `odom → base_footprint`, and `base_footprint → pelvis_link`.
+
+For a fixed-base simulation check, source the built ROS workspace in each terminal and use the same isolated ROS settings. Start these launches in separate terminals:
+
+```bash
+export ROS_DOMAIN_ID=91 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+
+# Terminal A
+ros2 launch humanoid_mujoco asimov_mujoco_fixed_base_sensors.launch.py
+
+# Terminal B
+ros2 launch humanoid_state_estimation asimov_complete_layer03_pipeline.launch.py \
+  input_profile:=mujoco use_sim_time:=true
+
+# Terminal C
+ros2 launch humanoid_contact_estimation contact_state_builder.launch.py use_sim_time:=true
+```
+
+From `ros2_ws` in a fourth terminal with the same ROS settings:
+
+```bash
+bash src/humanoid_state_estimation/tools/validate_layer03.sh
+ros2 topic echo /humanoid/state/floating_base --once
+```
+
+The fixed-base test observed three startup estimates in degraded mode followed by **42 complete estimates** in ready mode with qualified double support. It also received `/odom` and both root transforms. Check `complete_state_valid` as well as topic availability. A degraded estimate can still produce odometry and TF while translation is unqualified.
 
 ---
 

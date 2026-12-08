@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 
-cd "${1:-$HOME/robot_project/humanoid_robot/ros2_ws}" || exit 1
+script_dir="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+cd "${1:-$script_dir/../../..}" || exit 1
 
-source /opt/ros/humble/setup.bash
-source install/setup.bash
+source /opt/ros/humble/setup.bash || exit 1
+source install/setup.bash || exit 1
 # Enable strict undefined-variable checking only after ROS has initialized
 # environment variables used by its setup scripts.
 set -u
@@ -24,7 +25,7 @@ for node in \
   /humanoid_pipeline_watchdog \
   /contact_state_builder_node
 do
-  if ros2 node list | grep -qx "$node"; then
+  if nodes="$(timeout 10 ros2 node list)" && grep -Fxq "$node" <<< "$nodes"; then
     echo "PASS: $node"
   else
     echo "FAIL: $node"
@@ -58,22 +59,22 @@ for pair in \
   "base_footprint pelvis_link"
 do
   set -- $pair
-  if timeout 8 ros2 run tf2_ros tf2_echo "$1" "$2" \
-      >/tmp/layer03_tf_${1}_${2}.txt 2>&1; then
+  tf_output="$(timeout 8 ros2 run tf2_ros tf2_echo "$1" "$2" 2>&1 || true)"
+  if grep -q 'At time' <<< "$tf_output"; then
     echo "PASS: $1 -> $2"
   else
-    if grep -q "At time" /tmp/layer03_tf_${1}_${2}.txt 2>/dev/null; then
-      echo "PASS: $1 -> $2"
-    else
-      echo "FAIL: $1 -> $2"
-      failed=1
-    fi
+    echo "FAIL: $1 -> $2"
+    printf '%s\n' "$tf_output"
+    failed=1
   fi
 done
 
 echo
 echo "=== Controller safety gate ==="
-controller_report="$(ros2 control list_controllers 2>/dev/null || true)"
+controller_report="$(
+  timeout 15 ros2 control list_controllers 2>/dev/null |
+    sed 's/\x1b\[[0-9;]*m//g'
+)"
 printf '%s\n' "$controller_report"
 
 if printf '%s\n' "$controller_report" \
