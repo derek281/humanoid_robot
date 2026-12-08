@@ -11,6 +11,7 @@
 
 #include <humanoid_control_msgs/msg/floating_base_state.hpp>
 #include <humanoid_control_msgs/msg/contact_state.hpp>
+#include <humanoid_control_msgs/msg/odom_com_state.hpp>
 
 #include "humanoid_balance_controller/robot_state_interface.hpp"
 #include "humanoid_balance_controller/lipm_model.hpp"
@@ -140,19 +141,20 @@ public:
             );
 
 
-        com_sub_ =
-            create_subscription<
-                geometry_msgs::msg::Point
-            >(
-                "/humanoid/state/com",
-                10,
-
-                std::bind(
-                    &BalanceControllerNode::com_callback,
-                    this,
-                    std::placeholders::_1
-                )
-            );
+        const auto com_odom_topic =
+            declare_parameter<std::string>("com_odom_topic", "");
+        if(com_odom_topic.empty())
+        {
+            com_sub_ = create_subscription<geometry_msgs::msg::Point>(
+                "/humanoid/state/com", 10,
+                std::bind(&BalanceControllerNode::com_callback, this, std::placeholders::_1));
+        }
+        else
+        {
+            com_odom_sub_ = create_subscription<humanoid_control_msgs::msg::OdomComState>(
+                com_odom_topic, 10,
+                std::bind(&BalanceControllerNode::com_odom_callback, this, std::placeholders::_1));
+        }
 
 
         candidate_pub_ =
@@ -309,6 +311,28 @@ private:
             msg->right_contact;
     }
 
+
+    void com_odom_callback(const humanoid_control_msgs::msg::OdomComState::SharedPtr msg)
+    {
+        const auto & position = msg->position_odom;
+        const auto & velocity = msg->velocity_odom;
+        com_received_ = msg->estimate_valid && msg->header.frame_id == "odom" &&
+            msg->header.stamp.sec >= 0 && msg->header.stamp.nanosec < 1000000000u &&
+            std::isfinite(position.x) && std::isfinite(position.y) &&
+            std::isfinite(velocity.x) && std::isfinite(velocity.y) &&
+            std::isfinite(msg->height_above_support_m) && msg->height_above_support_m > 0.0;
+        if(!com_received_)
+        {
+            return;
+        }
+
+        com_x_ = position.x;
+        com_y_ = position.y;
+        com_z_ = msg->height_above_support_m;
+        com_velocity_x_ = velocity.x;
+        com_velocity_y_ = velocity.y;
+        com_odom_stamp_ = rclcpp::Time(msg->header.stamp, get_clock()->get_clock_type());
+    }
 
     void com_callback(
         const geometry_msgs::msg::Point::SharedPtr msg
@@ -644,9 +668,13 @@ private:
             ).as_bool();
 
 
+        const double com_age = com_odom_sub_ ? now().seconds() - com_odom_stamp_.seconds() : 0.0;
+        const bool com_fresh = !com_odom_sub_ ||
+            (com_odom_stamp_.nanoseconds() > 0 && com_age >= 0.0 && com_age <= 0.30);
         const bool runtime_valid =
             state_.is_valid() &&
             com_received_ &&
+            com_fresh &&
             floating_base_received_ &&
             contact_valid_ &&
             command_joints_available();
@@ -964,6 +992,8 @@ private:
     rclcpp::Subscription<
         geometry_msgs::msg::Point
     >::SharedPtr com_sub_;
+    rclcpp::Subscription<humanoid_control_msgs::msg::OdomComState>::SharedPtr com_odom_sub_;
+    rclcpp::Time com_odom_stamp_;
 
 
     rclcpp::Publisher<

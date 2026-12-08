@@ -88,7 +88,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **05-02** | `joint_state_broadcaster` | MuJoCo verified one publisher per joint-state topic, 25 joints with 75 state interfaces, and two state-only wrists. [Joint-state verification](#chapter-05-02-joint-state-broadcaster-verification) | Whole-robot hardware acceptance. |
 | **05-03** | `joint_trajectory_controller` | MuJoCo rejected a partial goal and completed a 23-joint position goal through the public action. The measured elbow return error was under 0.001 rad. [Trajectory verification](#chapter-05-03-joint-trajectory-controller-verification) | Physical ENCOS motion acceptance. |
 | **05-04** | `hand_controller_node` | Candidate trajectory preview for six planned finger joints per hand. [Hand controller](#chapter-05-04-hand-controller) | Articulated simulation model, grasp presets, actuator qualification, and hardware execution. |
-| **05-05** | Whole-body controller | Live MuJoCo standing inputs produced solved WBC cycles and internal 23-joint trajectory candidates. [Whole-body verification](#chapter-05-05-whole-body-controller-verification) | Closed-loop whole-body motion and physical ENCOS qualification. |
+| **05-05** | Whole-Body Position Control (WBPC) | `wbpc_ros2_node` generates bounded position references for 23 joints. [WBPC verification](#chapter-05-05-whole-body-position-control) | Closed-loop WBPC position execution and physical ENCOS qualification. |
 | **05-06** | `balance_controller_node` | Standing balance implementation and simulation tooling exist. | End-to-end balance qualification. |
 | **05-07** | `walking_controller_node` | WBPC package builds and contains walking-related qualification tooling. | End-to-end gait, footstep, and physical walking acceptance. |
 
@@ -187,7 +187,7 @@ The course follows the robot architecture from development infrastructure throug
 | 02 | Hardware drivers | ROS 2 interfaces for actuators, sensors, audio, power, and E-stop status |
 | 03 | State processing | Joint-state aggregation, TF, body-state estimation, contact estimation, power monitoring, fall detection, and hardware diagnostics |
 | 04 | Safety | Motion command gate, joint limits, force and torque limits, thermal monitoring, and emergency stop handling |
-| 05 | Low-level control | `ros2_control`, joint-state broadcasting, trajectory execution, hand control, whole-body control, balance, and walking |
+| 05 | Low-level control | `ros2_control`, joint-state broadcasting, position trajectory execution, hand control, Whole-Body Position Control, balance, and walking |
 | 06 | Perception, navigation, and manipulation | YOLO object detection and segmentation, depth-based pose estimation, scene understanding, SLAM, localization, navigation, and MoveIt |
 | 07 | Skill manager and skills | Skill discovery and execution, looking at objects, reaching, grasping, grasp verification, handover, walking, and stopping motion |
 | 08 | AI, voice, VLA, and human interaction | Speech recognition, voice commands, scene prompts, language models, vision-language-action, skill command decoding, task memory, and human confirmation |
@@ -806,27 +806,36 @@ ros2 topic pub --once /humanoid/hand/left/trajectory_request trajectory_msgs/msg
 
 An invalid request logs a rejection and publishes no candidate. Physical execution requires qualified actuators and limits, live hand feedback, and the safety validation specified in the hand design contract.
 
-## Chapter 05-05 whole-body controller verification
+## Chapter 05-05 whole-body position control
 
-The Chapter 05-05 validator in `humanoid_control` reads synchronized body state, floating-base estimates, and foot contact. It solves the standing whole-body quadratic program and constructs a 23-joint position trajectory internally. The validator publishes diagnostics and has no actuator publishers.
+WBPC uses measured joint positions, pelvis IMU orientation, and a standing-balance correction to generate bounded position references for the 23 commandable joints. It captures the measured pose as its starting baseline. The downstream motion path uses the Chapter 05-03 position trajectory controller and the ENCOS drive's internal position control. [WBPC implementation](ros2_ws/src/humanoid_wbpc_controller/src/wbpc_ros2_node.cpp)
 
-Start the Chapter 05-01 MuJoCo position launch and the Layer 03 state and contact pipelines in separate terminals with the same isolated ROS settings. The validator's Python environment needs Pinocchio, NumPy, SciPy, and OSQP.
+Build `humanoid_balance_controller` and `humanoid_wbpc_controller` in the ROS workspace. For reference verification, start the Chapter 05-01 MuJoCo position launch. Start each state and balance command below in its own terminal from the repository root with the same sourced ROS workspace and isolated domain settings.
 
 ```bash
 ros2 launch humanoid_state_estimation asimov_complete_layer03_pipeline.launch.py \
   input_profile:=mujoco use_sim_time:=true
 ros2 launch humanoid_contact_estimation contact_state_builder.launch.py use_sim_time:=true
+ros2 run humanoid_control kinematic_com_estimator_node --ros-args \
+  --params-file ros2_ws/src/humanoid_control/config/asimov_v1_kinematic_com_estimator.yaml \
+  -p use_sim_time:=true
+ros2 run humanoid_control odom_com_fusion_node --ros-args \
+  --params-file ros2_ws/src/humanoid_control/config/asimov_v1_odom_com_fusion.yaml \
+  -p use_sim_time:=true
+ros2 run humanoid_balance_controller balance_controller_node --ros-args \
+  -p use_sim_time:=true -p direct_jtc_enable:=false \
+  -p com_odom_topic:=/humanoid/state/com_odom
 ```
 
-From the repository root in another terminal, start the validator on that ROS domain.
+Start the WBPC reference check from the repository root in another terminal.
 
 ```bash
-bash runtime/wbc_mujoco_validation.sh
+bash runtime/wbpc_mujoco_reference.sh
 ```
 
-Inspect `/diagnostics` for `layer05-05/wbc_mujoco_standing_validation`. A successful cycle reports `computation_status=COMPUTATION_ONLY_OK`, `solver_status=solved`, and advancing `qp_accepted_count` and `trajectory_built_count`. If the state becomes stale or incomplete, check the diagnostic message for the rejected input and verify that the acceptance counters stop advancing.
+Inspect `/humanoid/control/wbpc/status` for `solution_valid=true` and `direct_jtc_enable=false`. The `/humanoid/control/wbpc/reference` topic carries a 23-joint position and velocity point. The reference check keeps direct trajectory publication disabled. When balance input becomes stale, reference generation stops.
 
-The chapter run recorded nine accepted QP cycles in double support. Stopping the state pipeline resulted in `COMPUTATION_BLOCKED` with no further accepted solutions or trajectories. All 22 WBC self-tests passed.
+The live MuJoCo check captured eight valid 23-joint references with a maximum offset of 0.008 rad from the captured pose. Stopping the fused COM stream caused both the balance corrections and WBPC references to stop.
 
 ---
 
