@@ -90,7 +90,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **05-04** | `hand_controller_node` | Candidate trajectory preview for six planned finger joints per hand. [Hand controller](#chapter-05-04-hand-controller) | Articulated simulation model, grasp presets, actuator qualification, and hardware execution. |
 | **05-05** | Whole-Body Position Control (WBPC) | `wbpc_ros2_node` generates bounded position references for 23 joints. [WBPC verification](#chapter-05-05-whole-body-position-control) | Closed-loop WBPC position execution and physical ENCOS qualification. |
 | **05-06** | `balance_controller_node` | MuJoCo verified LIPM/DCM corrections from fused COM, invalid status on stale input, and WBPC reference recovery. [Standing balance verification](#chapter-05-06-standing-balance-controller) | Closed-loop standing balance and physical disturbance rejection. |
-| **05-07** | `walking_controller_node` | WBPC package builds and contains walking-related qualification tooling. | End-to-end gait, footstep, and physical walking acceptance. |
+| **05-07** | `walking_controller_node` | First-step swing preview from measured ankle poses and qualified double support. [Walking preview](#chapter-05-07-walking-controller) | Alternating gait, support transfer, WBPC position execution, and physical walking qualification. |
 
 ### Layer 06 — Perception / Navigation / Manipulation
 
@@ -848,6 +848,33 @@ ros2 topic echo --once /humanoid/control/balance/status
 After double support qualifies, check for `runtime_valid=true` and `com_velocity_source=ODOM_COM_STATE`. In the reference check, direct JTC publishing is disabled. If the fused COM stream stops, the controller reports `runtime_valid=false`, `reason=STALE_COM`, and a zero correction. WBPC then stops producing new references. Fresh, valid COM input allows reference generation to resume.
 
 The MuJoCo check verified the reported DCM and correction before and after setting the reference to 0.012 m forward and 0.006 m right. Stopping and restarting COM fusion confirmed that WBPC references stopped and recovered. The check observed no messages on the direct JTC command topic.
+
+## Chapter 05-07 walking controller
+
+The walking preview uses fresh, qualified double support and the measured ankle pose in `base_footprint`. It generates one 0.60-second swing path with 13 poses and a nominal 35 mm ankle lift. The requested planar velocity sets the endpoint displacement and yaw change. Positive lateral requests preview the left ankle. Forward, turning, and rightward requests without a positive lateral component preview the right ankle.
+
+Build `humanoid_control` in the ROS workspace. Start the Chapter 05-01 MuJoCo position launch and the Layer 03 state and contact launches from [Chapter 05-05](#chapter-05-05-whole-body-position-control). Use the same sourced ROS workspace and isolated domain in every terminal. From the repository root, start the preview.
+
+```bash
+bash runtime/walking_preview.sh
+```
+
+In a second terminal, listen for the right ankle path.
+
+```bash
+ros2 topic echo --once /humanoid/control/walking/preview/right_ankle
+```
+
+Once double support is valid, request a forward preview from another terminal.
+
+```bash
+ros2 topic pub --once /humanoid/control/walking/preview_velocity geometry_msgs/msg/Twist \
+  '{linear: {x: 0.10}}'
+```
+
+This request previews a 60 mm forward displacement. Accepted requests publish a `nav_msgs/msg/Path` for the selected ankle. The `/humanoid/control/walking/preview/status` topic reports acceptance or the reason for rejection. The preview rejects zero, nonplanar, nonfinite, and out-of-bounds velocities. The absolute preview limits are 0.20 m/s forward, 0.10 m/s lateral, and 0.40 rad/s yaw. The preview publishes ankle paths for inspection. Support transfer and conversion to 23-joint position references through WBPC are pending.
+
+The MuJoCo test verified both ankle paths, 50 ms sample spacing, the requested displacement and yaw, and the nominal lift. The touchdown pose used the starting ankle height. Stopping the contact stream prevented new previews.
 
 ---
 
