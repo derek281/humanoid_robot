@@ -66,7 +66,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **03-02** | `robot_state_publisher` | A fresh fixed-base MuJoCo audit passed all **21 checks** with 25 articulated transforms and 200 matching state timestamps. [TF verification](#chapter-03-02-articulated-tf-verification) · [Prior acceptance](ros2_ws/src/humanoid_state_processing/evidence/layer_03_02/LAYER_03_02_TF_ACCEPTED) | Rerun floating-base TF acceptance with a pose inside the validated limits. |
 | **03-03** | `humanoid_floating_base_estimator` | Fixed-base MuJoCo produced 42 complete double-support estimates, odometry, and both root transforms. [Estimator verification](#chapter-03-03-floating-base-estimator-verification) | Verify the estimator with physical joint, IMU, and contact data, and qualify floating-base motion. |
 | **03-04** | `contact_state_builder_node` | All 12 core tests passed. The deterministic harness verified canonical state at 20 Hz, and the fixed-base MuJoCo audit passed with 160 valid double-support outputs. [Contact verification](#chapter-03-04-contact-estimation-verification) | Qualify floating-base support transitions and physical contact estimation. [Prior closure report](ros2_ws/src/humanoid_contact_estimation/docs/03-04.29_COMPLETE_CLOSURE/03-04.29_FINAL_SUMMARY.json) |
-| **03-05** | `power_monitor_node` | Power monitoring is implemented. | Physical-system acceptance. |
+| **03-05** | `power_monitor_node` | The clock-reset regression and localhost ROS checks passed. The monitor classified normal, warning, critical, BMS fault, invalid, and stale telemetry, then recovered on valid input. [Power monitor verification](#chapter-03-05-power-monitor-verification) | Verify readings and health thresholds against the physical BMS. |
 | **03-06** | `fall_detection_node` | Fall detection and deterministic test tooling exist. | Physical-system acceptance. |
 | **03-07** | `hardware_diagnostic_node` | Several subsystems publish diagnostics. | Unified hardware diagnostics acceptance. |
 
@@ -1542,6 +1542,28 @@ Bridge:
 ```text
 /dashboard_bms_snapshot_bridge
 ```
+
+## Chapter 03-05 power monitor verification
+
+`power_monitor_node` reads `sensor_msgs/msg/BatteryState` from `/battery/status` and publishes `humanoid_control_msgs/msg/PowerState` on `/humanoid/state/power` and health diagnostics on `/diagnostics`. The [monitor configuration](ros2_ws/src/humanoid_power_monitor/config/power_monitor.yaml) sets a 10 Hz output rate, a one-second telemetry timeout, and the software health thresholds. A backward simulation clock jump clears the cached battery sample until new telemetry arrives.
+
+Source the built ROS workspace in three terminals and use the same isolated ROS settings to check the monitor without physical battery hardware:
+
+```bash
+export ROS_DOMAIN_ID=91 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+
+# Terminal A
+ros2 launch humanoid_power_monitor power_monitor.launch.py
+
+# Terminal B
+ros2 topic pub --rate 5 /battery/status sensor_msgs/msg/BatteryState \
+  '{present: true, voltage: 49.0, current: -2.0, percentage: 0.6, temperature: 25.0, power_supply_health: 1}'
+
+# Terminal C
+ros2 topic echo /humanoid/state/power
+```
+
+The synthetic sample should report normal health and **−98 W** using voltage multiplied by signed current. Stop the publisher and check that the monitor reports stale telemetry after about one second. Restart publication and confirm normal health returns. The localhost test also verified low-energy, critical-energy, BMS fault, and invalid-input diagnostics.
 
 ---
 

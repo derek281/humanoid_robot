@@ -7,6 +7,8 @@ import rclpy
 from diagnostic_msgs.msg import DiagnosticArray
 from diagnostic_msgs.msg import DiagnosticStatus
 from diagnostic_msgs.msg import KeyValue
+from rclpy.clock import JumpThreshold
+from rclpy.duration import Duration
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy
 from rclpy.qos import HistoryPolicy
@@ -132,6 +134,14 @@ class PowerMonitorNode(Node):
         self._battery: Optional[BatteryState] = None
         self._received_time = None
         self._sequence = 0
+        self._clock_jump_handle = self.get_clock().create_jump_callback(
+            JumpThreshold(
+                min_forward=None,
+                min_backward=Duration(nanoseconds=-1),
+                on_clock_change=True,
+            ),
+            post_callback=self._clear_battery_after_clock_jump,
+        )
 
         self.create_subscription(
             BatteryState,
@@ -214,6 +224,10 @@ class PowerMonitorNode(Node):
     ) -> None:
         self._battery = msg
         self._received_time = self.get_clock().now()
+
+    def _clear_battery_after_clock_jump(self, _jump) -> None:
+        self._battery = None
+        self._received_time = None
 
     @staticmethod
     def _finite(value: float) -> bool:
@@ -407,7 +421,7 @@ class PowerMonitorNode(Node):
         output.present = bool(msg.present)
 
         output.input_fresh = (
-            output.source_age_sec
+            0.0 <= output.source_age_sec
             <= self.stale_timeout_sec
         )
 
