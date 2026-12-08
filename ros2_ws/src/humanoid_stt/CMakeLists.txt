@@ -23,9 +23,13 @@ find_package(Threads REQUIRED)
 # whisper.cpp (local CPU build, linked in-process)
 # =========================================================
 
+get_filename_component(
+  STT_OFFLINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../offline_pkg/stt" ABSOLUTE
+)
+
 set(
   WHISPER_ROOT
-  "/home/member1/robot_project/stt_runtime/whisper.cpp-1.9.4"
+  "${STT_OFFLINE_DIR}/whisper.cpp-1.9.4"
   CACHE PATH
   "whisper.cpp source tree (with include/ and build/)"
 )
@@ -82,6 +86,11 @@ message(STATUS "whisper.cpp library : ${WHISPER_LIBRARY}")
 add_executable(
   stt_node
   src/stt_node.cpp
+)
+
+target_compile_definitions(
+  stt_node PRIVATE
+  HUMANOID_STT_DEFAULT_MODEL_PATH="${STT_OFFLINE_DIR}/models/ggml-small.bin"
 )
 
 target_include_directories(

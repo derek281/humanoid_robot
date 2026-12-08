@@ -297,7 +297,7 @@ private:
     diagnostics_topic_ = declare_parameter<std::string>("diagnostics_topic", "/stt/diagnostics");
 
     model_path_ = declare_parameter<std::string>(
-      "model_path", "/home/member1/robot_project/offline_packages/stt/models/ggml-small.bin");
+      "model_path", HUMANOID_STT_DEFAULT_MODEL_PATH);
     language_ = declare_parameter<std::string>("language", "ko");
     use_gpu_ = declare_parameter<bool>("use_gpu", false);
     whisper_threads_ = declare_parameter<int>("whisper_threads", 10);

@@ -14,8 +14,8 @@ stt_node:
     status_topic: "/stt/status"
     diagnostics_topic: "/stt/diagnostics"
 
-    # Multilingual whisper small model. Startup fails if it is missing.
-    model_path: "/home/member1/robot_project/offline_packages/stt/models/ggml-small.bin"
+    # Defaults to offline_pkg/stt/models/ggml-small.bin in the project.
+    # Set model_path here to use a different multilingual Whisper model.
 
     # Fixed recognition language: "ko" (default) or "en". No automatic
     # detection. Runtime switch (no model reload):
