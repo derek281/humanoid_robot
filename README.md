@@ -27,7 +27,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **01-01** | ENCOS motors | ENCOS motors are documented and supported in software. | Physical actuator acceptance. |
 | **01-02** | Main computer / Jetson / PC | Computer roles are documented. WinDevPC passed local ROS 2 messaging and the dashboard backend health check. [Acceptance checks](#chapter-01-02-computer-acceptance-checks) | Verify two-way ROS messaging across all three machines, the full dashboard runtime, and the NanoPC and Jetson peripherals. |
 | **01-03** | RealSense D435i / D455 | Jetson camera acceptance procedure documented. All eight camera contract tests passed and the installed acceptance launch resolved. [Camera acceptance](#chapter-01-03-live-camera-acceptance) | Run live USB and RGB-D checks with the camera connected to the Jetson. |
-| **01-04** | LiDAR UTM-32LX-EW | The README documents the LPX-T1M4. | Reconcile the overview's UTM-32LX-EW model and verify live scans. |
+| **01-04** | SLAMTEC LPX-T1M4 LiDAR | The course entry matches the configured LPX-T1M4. A virtual run received 20 scans and a healthy supervisor result. [LiDAR acceptance](#chapter-01-04-live-lidar-acceptance) | Confirm the physical model and verify live scans on the Jetson. |
 | **01-05** | IMU | IMU hardware and software interfaces are documented. | Physical IMU acceptance. |
 | **01-06** | ReSpeaker microphone array | ReSpeaker XVF3800 integration is documented. | Live microphone-to-STT verification. |
 | **01-07** | Speaker | Speaker output is represented in the system. | Physical speaker acceptance. |
@@ -1231,6 +1231,35 @@ Dashboard endpoints:
 /api/lidar/status
 /api/lidar/scan
 ```
+
+## Chapter 01-04 live LiDAR acceptance
+
+Check the label on the physical sensor. The project's [LPX-T1M4 profile](ros2_ws/src/humanoid_lidar/config/lpx_t1_physical.yaml) expects a UDP LiDAR at `192.168.11.2:8089`. With the LiDAR powered and connected over Ethernet, check that the Jetson routes that address through the interface connected to the sensor.
+
+```bash
+ip -brief address
+ip route get 192.168.11.2
+```
+
+From the built ROS workspace on the Jetson, start the physical driver and supervisor in an isolated ROS domain.
+
+```bash
+cd ~/robot_project/humanoid_robot/ros2_ws
+source install/setup.bash
+export ROS_DOMAIN_ID=91 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+ros2 launch humanoid_lidar layer02_04_lpx_t1.launch.py
+```
+
+In a second terminal, source the same workspace and export the same ROS settings:
+
+```bash
+ros2 topic info /lidar/scan
+timeout 10s ros2 topic echo /lidar/scan sensor_msgs/msg/LaserScan --once --field header
+timeout 10s ros2 topic hz /lidar/scan
+ros2 service call /lidar/get_status std_srvs/srv/Trigger '{}'
+```
+
+Record one publisher, frame `lidar_link`, a scan rate within the configured **15–45 Hz** range, and `success: true` from the supervisor after the configured **120-second warm-up**. Stop the launch with Ctrl+C. [Physical supervisor configuration](ros2_ws/src/humanoid_lidar/config/lidar_supervisor_physical.yaml)
 
 ---
 
