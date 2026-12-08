@@ -28,7 +28,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **01-02** | Main computer / Jetson / PC | Computer roles are documented. WinDevPC passed local ROS 2 messaging and the dashboard backend health check. [Acceptance checks](#chapter-01-02-computer-acceptance-checks) | Verify two-way ROS messaging across all three machines, the full dashboard runtime, and the NanoPC and Jetson peripherals. |
 | **01-03** | RealSense D435i / D455 | Jetson camera acceptance procedure documented. All eight camera contract tests passed and the installed acceptance launch resolved. [Camera acceptance](#chapter-01-03-live-camera-acceptance) | Run live USB and RGB-D checks with the camera connected to the Jetson. |
 | **01-04** | SLAMTEC LPX-T1M4 LiDAR | The course entry matches the configured LPX-T1M4. A virtual run received 20 scans and a healthy supervisor result. [LiDAR acceptance](#chapter-01-04-live-lidar-acceptance) | Confirm the physical model and verify live scans on the Jetson. |
-| **01-05** | IMU | IMU hardware and software interfaces are documented. | Physical IMU acceptance. |
+| **01-05** | Pelvis IMU | The MicroStrain GX5-25 acceptance procedure is documented. A virtual run received 250 samples at 248.3 Hz with a healthy supervisor. [IMU acceptance](#chapter-01-05-live-imu-acceptance) | Verify the physical device, mounting orientation, and live IMU stream on the NanoPC. |
 | **01-06** | ReSpeaker microphone array | ReSpeaker XVF3800 integration is documented. | Live microphone-to-STT verification. |
 | **01-07** | Speaker | Speaker output is represented in the system. | Physical speaker acceptance. |
 | **01-08** | Wrist force/torque sensor | — | Verify wrist force/torque hardware. |
@@ -1116,6 +1116,36 @@ Dashboard endpoints:
 /api/imu/status
 /api/imu/orientation
 ```
+
+## Chapter 01-05 live IMU acceptance
+
+On the NanoPC, confirm the physical sensor is a MicroStrain 3DM-GX5-25 and that Linux exposes the expected device alias. Check that the measured mounting orientation agrees with the transform in [the pelvis broadcaster configuration](ros2_ws/src/humanoid_imu/config/pelvis_imu_broadcaster.yaml). The current identity quaternion assumes the sensor and pelvis axes are aligned.
+
+```bash
+ls -l /dev/microstrain_main
+```
+
+Keep the sensor stationary and start the standalone IMU launch on an isolated ROS domain. The launch uses the project's [physical driver configuration](ros2_ws/src/humanoid_imu/config/microstrain_gx5_25.yaml).
+
+```bash
+cd ~/robot_project/humanoid_robot/ros2_ws
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=91 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+ros2 launch humanoid_imu real_gx5_25.launch.py
+```
+
+In a second terminal, source the same ROS workspace and export the same ROS settings:
+
+```bash
+ros2 topic info /pelvis_imu_broadcaster/imu
+timeout 10s ros2 topic echo /pelvis_imu_broadcaster/imu sensor_msgs/msg/Imu --once --field header
+timeout 10s ros2 topic echo /pelvis_imu_broadcaster/imu sensor_msgs/msg/Imu --once --field linear_acceleration
+timeout 10s ros2 topic hz /pelvis_imu_broadcaster/imu
+timeout 10s ros2 service call /pelvis_imu/get_status std_srvs/srv/Trigger '{}'
+```
+
+Record one publisher, frame `pelvis_link`, **225–275 Hz**, a stationary acceleration magnitude of **8.5–11.2 m/s²**, and `success: true` from the supervisor. Stop the launch with Ctrl+C. [Acceptance thresholds](ros2_ws/src/humanoid_imu/config/pelvis_imu_acceptance.yaml)
 
 ---
 
