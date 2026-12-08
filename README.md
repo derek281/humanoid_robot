@@ -44,7 +44,7 @@ A dash in the completed column means no completed work was verified for that cha
 | Chapter | Component | Completed or implemented | Pending |
 | --- | --- | --- | --- |
 | **02-01** | `encos_driver` | Eight protocol tests passed. The standalone launch is installed. The full-23 offline check kept the controller manager available and reported invalid feedback for all 23 actuators. [Driver](ros2_ws/src/encos_driver/README.md) | Verify live CAN feedback and qualify the physical motors. |
-| **02-02** | `generic_actuator_driver_node` | — | Verify standalone generic-actuator driver coverage. |
+| **02-02** | Non-ENCOS actuator driver | Reference registry validated for 25 joints. The validator works from a relocated checkout and returns a failing exit code for invalid input. [Actuator inventory](#chapter-02-02-non-encos-actuator-inventory) | Identify a physical non-ENCOS actuator and verify its protocol before implementing its driver. |
 | **02-03** | `realsense_camera_node` | Vendored RealSense driver builds. The camera contract and BMS test run passed 17 checks combined. [Camera tests](ros2_ws/src/humanoid_realsense/test/test_contract.py) | Live camera qualification. |
 | **02-04** | `lidar_driver_node` | LiDAR driver integration exists. | Physical scan acceptance. |
 | **02-05** | `imu_driver_node` | IMU driver integration exists. | Physical IMU input acceptance. |
@@ -655,6 +655,18 @@ colcon test-result --test-result-base build/encos_driver --verbose
 ```
 
 The protocol suite checks encoding, decoding, and fault handling without a motor. Use the [ENCOS runtime guide](ros2_ws/src/encos_driver/README.md) for VCAN and for inspecting an already-running physical NanoPC session. Physical acceptance requires fresh feedback from the intended motor addresses. A running controller manager can also indicate offline mode.
+
+## Chapter 02-02 non-ENCOS actuator inventory
+
+This chapter covers actuators using a protocol other than ENCOS. The current position-control runtime assigns all 23 commanded joints to the ENCOS plugin. The two wrist-yaw joints are state-only. [Active ENCOS map](ros2_ws/src/encos_driver/include/encos_driver/encos_motor_map.hpp)
+
+Run the reference joint-map audit from the project root:
+
+```bash
+python3 ros2_ws/src/humanoid_hardware/scripts/validate_asimov_v1_joint_map.py
+```
+
+The audit checks the structure of the 25-joint reference map. The hardware registry's MYACTUATOR profile is provisional, and this checkout has no standalone generic actuator driver. To implement one, record the intended joint, exact actuator model, firmware, and verified transport and protocol. Confirm the hardware requirements before adding a command interface. [Reference joint map](ros2_ws/src/humanoid_hardware/config/asimov_v1_joint_map.yaml) · [Provisional registry](ros2_ws/src/humanoid_hardware/config/aimov_v1_actuators.yaml)
 
 ---
 

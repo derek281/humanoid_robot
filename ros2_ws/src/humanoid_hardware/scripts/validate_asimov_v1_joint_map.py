@@ -24,10 +24,7 @@ from typing import Any
 import yaml
 
 
-CONFIG_PATH = Path(
-    "/home/member1/robot_project/humanoid_robot/"
-    "ros2_ws/src/humanoid_hardware/config/asimov_v1_joint_map.yaml"
-)
+CONFIG_PATH = Path(__file__).resolve().parents[1] / "config" / "asimov_v1_joint_map.yaml"
 
 EXPECTED_JOINTS = [
     "left_hip_pitch_joint",
@@ -91,12 +88,12 @@ def load_yaml(path: Path) -> dict[str, Any] | None:
     return loaded
 
 
-def main() -> None:
+def main() -> int:
     """Run all non-destructive structural checks."""
     data = load_yaml(CONFIG_PATH)
     if data is None:
         print("Do not continue to physical calibration.")
-        return
+        return 1
 
     problems: list[str] = []
     warnings: list[str] = []
@@ -119,7 +116,7 @@ def main() -> None:
 
     if set(joints.keys()) != set(EXPECTED_JOINTS):
         missing = sorted(set(EXPECTED_JOINTS) - set(joints.keys()))
-        extra = sorted(set(joints.keys()) - set(EXPECTED_JOINTS))
+        extra = sorted(set(joints.keys()) - set(EXPECTED_JOINTS), key=str)
 
         if missing:
             problems.append(f"Missing joints: {missing}")
@@ -136,15 +133,16 @@ def main() -> None:
             continue
 
         index = entry.get("index")
-        observed_indices.append(index)
+        if type(index) is int:
+            observed_indices.append(index)
 
-        if index != expected_index:
+        if type(index) is not int or index != expected_index:
             problems.append(
                 f"{joint_name}: index {index!r} should be {expected_index}."
             )
 
         actuator_model = entry.get("actuator_model")
-        if actuator_model not in EXPECTED_ACTUATOR_MODELS:
+        if not isinstance(actuator_model, str) or actuator_model not in EXPECTED_ACTUATOR_MODELS:
             problems.append(
                 f"{joint_name}: unsupported actuator model {actuator_model!r}."
             )
@@ -217,7 +215,7 @@ def main() -> None:
         print()
         print("STOP: Correct the map before continuing.")
         print("No physical motor should be enabled.")
-        return
+        return 1
 
     warnings.append(
         "Motor directions, zero offsets, transmission mappings, CAN IDs, "
@@ -246,7 +244,8 @@ def main() -> None:
         "Do not continue to powered motor motion until physical calibration "
         "has been completed joint by joint."
     )
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
