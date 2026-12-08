@@ -57,7 +57,8 @@ class CanonicalJointState:
     All parallel output tuples use canonical_joint_names order.
 
     effort_valid is true only when all 25 incoming effort values were present
-    and finite. When effort_valid is false, effort contains exactly 25 NaNs.
+    and finite. Unavailable effort can contain NaNs or mixed values in the
+    cache. The snapshot builder publishes a full NaN vector in either case.
     """
 
     stamp_sec: int
@@ -449,8 +450,8 @@ class JointStateMapper:
         # an all-NaN effort vector means "effort unavailable", not
         # "25 invalid effort measurements".
         #
-        # Mixed finite/non-finite effort remains invalid and is still
-        # rejected below.
+        # Strict profiles reject mixed finite/non-finite effort below.
+        # Position-control profiles preserve it as unavailable feedback.
         #
         if (
             source_effort

@@ -50,7 +50,8 @@ def node():
     """Create one isolated aggregator node for every timer test."""
 
     context = Context()
-    rclpy.init(args=[], context=context)
+    # The constructor and injected timer timestamps must use the same epoch.
+    rclpy.init(args=["--ros-args", "-p", "use_sim_time:=true"], context=context)
 
     created_node = HumanoidStateAggregator(
         configuration=_configuration(),

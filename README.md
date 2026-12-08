@@ -62,7 +62,7 @@ A dash in the completed column means no completed work was verified for that cha
 
 | Chapter | Component | Completed or implemented | Pending |
 | --- | --- | --- | --- |
-| **03-01** | `joint_state_aggregator_node` | State aggregation is implemented. | Rerun synchronization and diagnostics with DDS. |
+| **03-01** | `humanoid_state_aggregator` | The package rebuilt and all 154 state-processing tests passed with localhost DDS. MuJoCo produced synchronized 25-joint state and healthy diagnostics. [State aggregation checks](#chapter-03-01-state-aggregation-checks) | Verify synchronization and diagnostics with the physical joint and IMU publishers. |
 | **03-02** | `robot_state_publisher` | The 25-joint TF pipeline was accepted at **03-02.18**. [Acceptance marker](ros2_ws/src/humanoid_state_processing/evidence/layer_03_02/LAYER_03_02_TF_ACCEPTED) | — |
 | **03-03** | `state_estimator_node` | Floating-base state estimation is implemented. | End-to-end state estimation qualification. |
 | **03-04** | `contact_state_builder_node` | Deterministic contact checks passed. | Resolve the raw-source publisher timeout and rerun **03-04.29**. [Closure report](ros2_ws/src/humanoid_contact_estimation/docs/03-04.29_COMPLETE_CLOSURE/03-04.29_FINAL_SUMMARY.json) |
@@ -1095,6 +1095,35 @@ Typical nodes include:
 /humanoid_state_input_router
 /humanoid_state_to_joint_state
 ```
+
+## Chapter 03-01 state aggregation checks
+
+`humanoid_state_aggregator` validates `/joint_states` and `/pelvis_imu_broadcaster/imu`, reorders the joints to the canonical 25-joint order, and publishes `/humanoid/state/synchronized` at 20 Hz. Diagnostics report freshness, timestamp skew, and synchronization status. Unavailable effort is published as NaN with `effort_valid=false`.
+
+From the built workspace, run the state-processing tests:
+
+```bash
+cd ~/robot_project/humanoid_robot/ros2_ws
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+ROS_DOMAIN_ID=91 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp \
+  PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q src/humanoid_state_processing/test
+```
+
+For a standalone simulation check, source the same workspace and use the same isolated ROS settings in each terminal. Start the canonical MuJoCo launch, then the aggregator:
+
+```bash
+# Terminal A
+ros2 launch humanoid_mujoco asimov_mujoco_canonical_runtime.launch.py
+
+# Terminal B
+ros2 launch humanoid_state_processing humanoid_state_aggregator.launch.py use_sim_time:=true
+
+# Terminal C, from ros2_ws after the simulator publishes joint and IMU data
+python3 src/humanoid_state_processing/tools/verify_layer_03_01_20_live_integration.py
+```
+
+The verifier checks synchronized state and healthy diagnostics and returns a failing exit code when acceptance fails. The physical runtime uses the system clock. A standalone aggregator is only needed for this check when the active launch has no aggregator.
 
 ---
 

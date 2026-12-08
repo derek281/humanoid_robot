@@ -106,7 +106,7 @@ def test_generate_launch_description_returns_expected_type():
     assert isinstance(description, LaunchDescription)
 
 
-def test_launch_description_contains_two_arguments_and_one_node():
+def test_launch_description_contains_three_arguments_and_one_node():
     """The launch graph must contain only its intended entities."""
 
     module = _load_launch_module()
@@ -127,13 +127,13 @@ def test_launch_description_contains_two_arguments_and_one_node():
         if isinstance(entity, Node)
     ]
 
-    assert len(arguments) == 2
+    assert len(arguments) == 3
     assert len(nodes) == 1
-    assert len(entities) == 3
+    assert len(entities) == 4
 
 
-def test_launch_arguments_are_config_file_and_log_level():
-    """Only deployment-file and logging arguments may be exposed."""
+def test_launch_arguments_include_config_logging_and_clock():
+    """The launch exposes configuration, logging, and clock selection."""
 
     calls = [
         node
@@ -151,6 +151,7 @@ def test_launch_arguments_are_config_file_and_log_level():
     assert names == {
         "config_file",
         "log_level",
+        "use_sim_time",
     }
 
 
@@ -184,8 +185,8 @@ def test_node_identity_is_fixed():
     ) == "/"
 
 
-def test_node_uses_config_launch_configuration():
-    """The node must receive the selected parameter file."""
+def test_node_uses_config_and_clock_launch_configurations():
+    """The node receives the selected parameter file and clock override."""
 
     call = _node_call()
 
@@ -197,9 +198,14 @@ def test_node_uses_config_launch_configuration():
     parameters = keywords["parameters"]
 
     assert isinstance(parameters, ast.List)
-    assert len(parameters.elts) == 1
+    assert len(parameters.elts) == 2
     assert isinstance(parameters.elts[0], ast.Name)
     assert parameters.elts[0].id == "config_file"
+    clock_override = parameters.elts[1]
+    assert isinstance(clock_override, ast.Dict)
+    assert [ast.literal_eval(key) for key in clock_override.keys] == ["use_sim_time"]
+    assert isinstance(clock_override.values[0], ast.Name)
+    assert clock_override.values[0].id == "use_sim_time"
 
 
 def test_launch_disables_respawn_and_remapping():
