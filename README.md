@@ -25,7 +25,7 @@ A dash in the completed column means no completed work was verified for that cha
 | Chapter | Component | Completed or implemented | Pending |
 | --- | --- | --- | --- |
 | **01-01** | ENCOS motors | ENCOS motors are documented and supported in software. | Physical actuator acceptance. |
-| **01-02** | Main computer / Jetson / PC | Dev PC, NanoPC, and Jetson roles are documented. | End-to-end deployment acceptance. |
+| **01-02** | Main computer / Jetson / PC | Computer roles are documented. WinDevPC passed local ROS 2 messaging and the dashboard backend health check. [Acceptance checks](#chapter-01-02-computer-acceptance-checks) | Verify two-way ROS messaging across all three machines, the full dashboard runtime, and the NanoPC and Jetson peripherals. |
 | **01-03** | RealSense D435i / D455 | RealSense D435i integration is documented. | Live RGB-D camera verification. |
 | **01-04** | LiDAR UTM-32LX-EW | The README documents the LPX-T1M4. | Reconcile the overview's UTM-32LX-EW model and verify live scans. |
 | **01-05** | IMU | IMU hardware and software interfaces are documented. | Physical IMU acceptance. |
@@ -416,6 +416,40 @@ Target platform:
 ```text
 JetPack 6.2.2
 ```
+
+## Chapter 01-02 computer acceptance checks
+
+Run these commands in WSL on the Windows Dev PC and in a terminal on each robot computer. Record each hostname, architecture, and LAN address.
+
+```bash
+hostname
+uname -m
+ip -brief address
+source /opt/ros/humble/setup.bash
+printenv ROS_DISTRO
+export ROS_DOMAIN_ID=20 ROS_LOCALHOST_ONLY=0 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+```
+
+Verify that `ROS_DISTRO` prints `humble`. Open a subscriber terminal on each of the other two computers before starting the publisher:
+
+```bash
+# On both receiving computers
+timeout 20s ros2 topic echo /chapter_01_02/computer_check std_msgs/msg/String --once
+
+# On the sending computer
+ros2 topic pub --rate 1 /chapter_01_02/computer_check std_msgs/msg/String \
+  "{data: 'hello from $(hostname)'}"
+```
+
+Both receivers should print the sender's hostname. Stop the publisher with Ctrl+C and repeat with each computer as the sender. This gives six directed communication checks. Run the following role checks once communication is working.
+
+| Computer | Check | Expected result |
+| --- | --- | --- |
+| Windows Dev PC | Start `bash runtime/windevpc.sh` and run `curl -fsS http://127.0.0.1:8002/api/health`. | The dashboard reports healthy. |
+| NanoPC T6 | With the ENCOS adapter attached, run `lsusb` and `ip -brief link`. | The adapter and its SocketCAN interface appear. |
+| Jetson Orin NX | With the RealSense attached, run `lsusb`. | The camera appears in the USB inventory. |
+
+The chapter is complete when all three machines pass the ROS checks and their role checks.
 
 ---
 
