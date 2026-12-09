@@ -81,7 +81,7 @@ docs/
 # =========================
 
 vendor/
-/offline_pkg/
+
 .vite/
 !dashboard/backend/data/
 dashboard/frontend/node_modules/
