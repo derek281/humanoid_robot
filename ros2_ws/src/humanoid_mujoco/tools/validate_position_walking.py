@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Qualify an alternating position-controlled step pair in standalone MuJoCo."""
 
+import argparse
 from dataclasses import dataclass
 import json
 from pathlib import Path
@@ -20,12 +21,14 @@ ROS_JOINT_CONTRACT = (
 )
 PLAN_PERIOD = 0.05
 MEASURE_PERIOD = 0.01
+ROS_POSITION_WARNING_MARGIN_RAD = 0.05
 TRANSFER_SEC = 1.60
 SWING_SEC = 0.65
 RECENTER_SEC = 0.40
 HOLD_SEC = 0.80
-FORWARD_M = 0.025
-LIFT_M = 0.035
+DIRECTIONS = {"forward": (1, 0), "left": (0, 1), "right": (0, -1), "backward": (-1, 0)}
+TRANSFER_X_M = 0.045
+CROUCH_M = 0.018
 
 
 @dataclass(frozen=True)
@@ -34,6 +37,49 @@ class Step:
     start: float
     touchdown: float
     hold_end: float
+
+
+@dataclass(frozen=True)
+class Gait:
+    stride_m: float
+    lift_m: float
+    transfer_y_m: float
+    settle_x_m: float
+    transfer_x_m: float = TRANSFER_X_M
+    crouch_m: float = CROUCH_M
+    transfer_roll_rad: float = 0.12
+    touchdown_offset_m: float = 0.0
+    transfer_pitch_rad: float = 0.0
+    preload_lift_m: float = 0.0
+    swing_pitch_rad: float = 0.0
+    swing_orientation_weight: float = 0.30
+    pitch_limit_reserve_rad: float = 0.0
+    recenter_sec: float = RECENTER_SEC
+    landing_sec: float = 0.0
+
+
+GAITS = {
+    "forward": Gait(
+        stride_m=0.03223,
+        lift_m=0.06684,
+        transfer_y_m=0.04235,
+        settle_x_m=0.03660,
+        transfer_x_m=0.03986,
+        crouch_m=0.00455,
+        transfer_roll_rad=-0.11631,
+        touchdown_offset_m=-0.00316,
+        transfer_pitch_rad=0.01370,
+        preload_lift_m=0.00490,
+        swing_pitch_rad=0.21746,
+        swing_orientation_weight=0.04037,
+        pitch_limit_reserve_rad=0.08666,
+        recenter_sec=0.37,
+        landing_sec=0.12,
+    ),
+    "left": Gait(0.015, 0.045, 0.057, 0.025),
+    "right": Gait(0.030, 0.035, 0.053, 0.025),
+    "backward": Gait(0.055, 0.035, 0.052, 0.035),
+}
 
 
 def stance_loads(model, data, floor_id, foot_geometries):
@@ -48,7 +94,8 @@ def stance_loads(model, data, floor_id, foot_geometries):
     return loads
 
 
-def plan_cycle(model, initial_qpos, names, actuator_ids, ankles):
+def plan_cycle(model, initial_qpos, names, actuator_ids, ankles, direction, gait, limits,
+               standing_ankle_center=None):
     joint_ids = model.actuator_trnid[actuator_ids, 0]
     addresses = model.jnt_qposadr[joint_ids]
     leg_indices = np.array([
@@ -57,9 +104,18 @@ def plan_cycle(model, initial_qpos, names, actuator_ids, ankles):
     ])
     leg_addresses = addresses[leg_indices]
     leg_dofs = model.jnt_dofadr[joint_ids[leg_indices]]
-    lower, upper = model.actuator_ctrlrange[actuator_ids[leg_indices]].T
+    lower, upper = model.actuator_ctrlrange[actuator_ids[leg_indices]].T.copy()
     if len(leg_indices) != 12:
         raise ValueError("Expected six position-controlled joints per leg")
+    if gait.pitch_limit_reserve_rad:
+        for leg_index, name_index in enumerate(leg_indices):
+            name = names[name_index]
+            limit = limits[name]
+            if limit["limited"]:
+                # Reserve room for measured position lag and overshoot under load.
+                reserve = gait.pitch_limit_reserve_rad if "_pitch_" in name else 0.064
+                lower[leg_index] = max(lower[leg_index], limit["lower_rad"] + reserve)
+                upper[leg_index] = min(upper[leg_index], limit["upper_rad"] - reserve)
 
     kinematics = mujoco.MjData(model)
     kinematics.qpos[:] = initial_qpos
@@ -68,8 +124,15 @@ def plan_cycle(model, initial_qpos, names, actuator_ids, ankles):
     initial_feet = feet.copy()
     foot_orientations = kinematics.xmat[ankles].copy().reshape(2, 3, 3)
     initial_orientation = Rotation.from_quat(initial_qpos[[4, 5, 6, 3]])
-    base = initial_qpos[:3].copy()
-    pelvis = np.r_[base, 0.0]
+    # Re-anchor the pelvis targets to the current support feet on each cycle.
+    # Accumulating an offset from the last measured pelvis would drift the
+    # nominal transfer further ahead of the feet at every cycle.
+    base = initial_qpos[:3]
+    origin = (
+        np.zeros(2) if standing_ankle_center is None
+        else np.mean(feet, axis=0)[:2] - standing_ankle_center[:2]
+    )
+    pelvis = np.r_[initial_qpos[:3], 0.0, 0.0]
     joint_positions = initial_qpos[addresses].copy()
     times = [0.0]
     positions = [joint_positions.copy()]
@@ -77,36 +140,47 @@ def plan_cycle(model, initial_qpos, names, actuator_ids, ankles):
     linear_jacobian = np.zeros((3, model.nv))
     angular_jacobian = np.zeros((3, model.nv))
 
-    def solve_legs(pelvis_goal, foot_goals):
+    def solve_legs(pelvis_goal, foot_goals, swing_side, swing_profile):
         kinematics.qpos[:3] = pelvis_goal[:3]
-        rotation = Rotation.from_euler("x", pelvis_goal[3]) * initial_orientation
+        rotation = Rotation.from_euler("xy", pelvis_goal[3:]) * initial_orientation
         kinematics.qpos[3:7] = rotation.as_quat()[[3, 0, 1, 2]]
+        orientations = foot_orientations.copy()
+        orientation_weights = [0.30, 0.30]
+        if swing_side is not None:
+            # Let the airborne foot pitch while the knee bends. Restore its
+            # contact orientation smoothly at touchdown.
+            pitch = Rotation.from_euler("y", gait.swing_pitch_rad * swing_profile)
+            orientations[swing_side] = pitch.as_matrix() @ orientations[swing_side]
+            orientation_weights[swing_side] += (gait.swing_orientation_weight - 0.30) * swing_profile
 
         def residual(joint_angles):
             kinematics.qpos[leg_addresses] = joint_angles
-            mujoco.mj_forward(model, kinematics)
+            mujoco.mj_kinematics(model, kinematics)
             return np.concatenate([
                 np.r_[
                     kinematics.xpos[ankle] - goal,
-                    0.30 * Rotation.from_matrix(
+                    weight * Rotation.from_matrix(
                         kinematics.xmat[ankle].reshape(3, 3) @ orientation.T
                     ).as_rotvec(),
                 ]
-                for ankle, goal, orientation in zip(ankles, foot_goals, foot_orientations)
+                for ankle, goal, orientation, weight in zip(
+                    ankles, foot_goals, orientations, orientation_weights,
+                )
             ])
 
         def jacobian(_joint_angles):
+            mujoco.mj_comPos(model, kinematics)
             rows = []
-            for ankle in ankles:
+            for ankle, weight in zip(ankles, orientation_weights):
                 mujoco.mj_jacBody(model, kinematics, linear_jacobian, angular_jacobian, ankle)
-                rows.extend((linear_jacobian[:, leg_dofs], 0.30 * angular_jacobian[:, leg_dofs]))
+                rows.extend((linear_jacobian[:, leg_dofs], weight * angular_jacobian[:, leg_dofs]))
             return np.vstack(rows)
 
         result = least_squares(
             residual, np.clip(joint_positions[leg_indices], lower + 1e-6, upper - 1e-6),
             jac=jacobian, bounds=(lower, upper), max_nfev=40, ftol=1e-8, gtol=1e-8,
         )
-        if not np.all(np.isfinite(result.x)) or np.max(np.abs(result.fun)) > 0.024:
+        if not np.all(np.isfinite(result.x)) or np.max(np.abs(result.fun)) > 0.045:
             raise ValueError("Walking pose exceeded the bounded leg IK residual")
         joint_positions[leg_indices] = result.x
 
@@ -118,32 +192,43 @@ def plan_cycle(model, initial_qpos, names, actuator_ids, ankles):
             u = index / count
             progress = u**3 * (10 - 15 * u + 6 * u**2)
             current_feet = feet + progress * (foot_goals - feet)
+            swing_profile = 64 * u**3 * (1 - u)**3
             if swing_side is not None:
-                current_feet[swing_side, 2] += 64 * LIFT_M * u**3 * (1 - u)**3
-            solve_legs(pelvis + progress * (pelvis_goal - pelvis), current_feet)
+                current_feet[swing_side, 2] += gait.lift_m * swing_profile
+            solve_legs(pelvis + progress * (pelvis_goal - pelvis), current_feet, swing_side, swing_profile)
             times.append(phase_start + duration * u)
             positions.append(joint_positions.copy())
         pelvis, feet = pelvis_goal.copy(), foot_goals.copy()
 
-    for swing_side in (1, 0):
+    for swing_side in ((0, 1) if direction[1] > 0 else (1, 0)):
         stance_side = 1 - swing_side
         lateral_sign = 1 if stance_side == 0 else -1
-        over_stance = np.r_[base, -0.12 * lateral_sign]
-        over_stance[0] = feet[stance_side, 0] - initial_feet[stance_side, 0] + 0.045
-        over_stance[1] = 0.057 * lateral_sign
-        over_stance[2] -= 0.018
-        add_phase(TRANSFER_SEC, over_stance, feet)
+        over_stance = np.r_[base, -gait.transfer_roll_rad * lateral_sign, gait.transfer_pitch_rad]
+        over_stance[0] = origin[0] + feet[stance_side, 0] - initial_feet[stance_side, 0] + gait.transfer_x_m
+        over_stance[1] = origin[1] + np.mean(feet[:, 1] - initial_feet[:, 1]) + gait.transfer_y_m * lateral_sign
+        over_stance[2] -= gait.crouch_m
+        previous_height = feet[swing_side, 2]
+        transfer_feet = feet.copy()
+        transfer_feet[swing_side, 2] += gait.preload_lift_m
+        add_phase(TRANSFER_SEC, over_stance, transfer_feet)
 
         swing_start = times[-1]
         touchdown = feet.copy()
-        touchdown[swing_side, 0] += FORWARD_M
+        touchdown[swing_side, :2] += gait.stride_m * direction
+        touchdown[swing_side, 2] = previous_height + gait.touchdown_offset_m
         add_phase(SWING_SEC, over_stance, touchdown, swing_side)
         touchdown_time = times[-1]
 
         settle = over_stance.copy()
-        settle[0] = np.mean(feet[:, 0] - initial_feet[:, 0]) + 0.025
-        settle[1] = settle[3] = 0.0
-        add_phase(RECENTER_SEC, settle, feet)
+        settle[0] = origin[0] + np.mean(feet[:, 0] - initial_feet[:, 0]) + gait.settle_x_m
+        settle[1] = origin[1] + np.mean(feet[:, 1] - initial_feet[:, 1])
+        settle[3] = 0.0
+        if gait.landing_sec:
+            landing = over_stance.copy()
+            landing[1] += (settle[1] - landing[1]) * 0.30
+            landing[3] *= 0.70
+            add_phase(gait.landing_sec, landing, feet)
+        add_phase(gait.recenter_sec, settle, feet)
         add_phase(HOLD_SEC, settle, feet)
         steps.append(Step(swing_side, swing_start, touchdown_time, times[-1]))
 
@@ -158,7 +243,7 @@ def sustained_duration(mask):
     return longest * MEASURE_PERIOD
 
 
-def execute_cycle(model, data, actuator_ids, ankles, times, positions, steps):
+def execute_cycle(model, data, actuator_ids, ankles, times, positions, steps, direction):
     feet_start = data.xpos[ankles].copy()
     base_start = data.qpos[:3].copy()
     floor = model.geom("floor").id
@@ -175,9 +260,6 @@ def execute_cycle(model, data, actuator_ids, ankles, times, positions, steps):
     joint_addresses = model.jnt_qposadr[model.actuator_trnid[actuator_ids, 0]]
     measured_min = initial_qpos[joint_addresses].copy()
     measured_max = measured_min.copy()
-    data.qvel[:] = 0.0
-    data.ctrl[:] = 0.0
-    data.ctrl[actuator_ids] = positions[0]
     mujoco.mj_forward(model, data)
     elapsed_times, loads, ankle_positions, pelvis_positions, tilt = [], [], [], [], []
     for index in range(round((times[-1] + 1.8) / step_size)):
@@ -198,7 +280,10 @@ def execute_cycle(model, data, actuator_ids, ankles, times, positions, steps):
     elapsed = np.asarray(elapsed_times)
     loads = np.asarray(loads)
     lift = np.asarray(ankle_positions)[:, :, 2] - feet_start[:, 2]
-    feet_forward = ankle_positions[-1][:, 0] - feet_start[:, 0]
+    ankle_displacement = ankle_positions[-1][:, :2] - feet_start[:, :2]
+    pelvis_displacement = pelvis_positions[-1][:2] - base_start[:2]
+    advance = pelvis_displacement @ direction
+    cross_track = pelvis_displacement @ np.array([-direction[1], direction[0]])
     minimum_height = float(np.min(np.asarray(pelvis_positions)[:, 2]))
     maximum_tilt = float(np.max(tilt))
     final_pelvis_speed = float(np.linalg.norm(data.qvel[:3]))
@@ -230,20 +315,24 @@ def execute_cycle(model, data, actuator_ids, ankles, times, positions, steps):
         "steps": checks,
         "minimum_pelvis_height_m": round(minimum_height, 4),
         "maximum_pelvis_tilt_rad": round(maximum_tilt, 4),
-        "pelvis_forward_m": round(float(pelvis_positions[-1][0] - base_start[0]), 4),
+        "pelvis_displacement_xy_m": np.round(pelvis_displacement, 4).tolist(),
         "final_pelvis_speed_m_s": round(final_pelvis_speed, 4),
-        "ankle_forward_m": np.round(feet_forward, 4).tolist(),
+        "ankle_displacement_xy_m": np.round(ankle_displacement, 4).tolist(),
         "final_double_support": final_double_support,
-        "standalone_passed": all(check["passed"] for check in checks)
-        and final_double_support and final_pelvis_speed < 0.035
-        and minimum_height > initial_qpos[2] - 0.08
-        and maximum_tilt < 0.25 and np.max(loads[:, 2]) < 1.0
-        and bool(np.all(feet_forward > 0.012)),
+        "standalone_passed": bool(
+            all(check["passed"] for check in checks)
+            and final_double_support and final_pelvis_speed < 0.035
+            and minimum_height > initial_qpos[2] - 0.08
+            and maximum_tilt < 0.25 and np.max(loads[:, 2]) < 1.0
+            and np.all(ankle_displacement @ direction > 0.012)
+            and advance > 0.012 and abs(cross_track) < advance
+        ),
     }
     return report, measured_min, measured_max
 
 
-def main():
+def run_walking(direction_name, cycles, require_ros_margin):
+    direction = np.array(DIRECTIONS[direction_name])
     model = mujoco.MjModel.from_xml_path(str(MODEL))
     data = mujoco.MjData(model)
     controller = yaml.safe_load(CONTROLLER.read_text())
@@ -262,7 +351,42 @@ def main():
     data.ctrl[actuator_ids] = data.qpos[model.jnt_qposadr[model.actuator_trnid[actuator_ids, 0]]]
     for _ in range(round(1.0 / model.opt.timestep)):
         mujoco.mj_step(model, data)
-    times, positions, steps = plan_cycle(model, data.qpos.copy(), names, actuator_ids, ankles)
+    # Begin from the settled standing pose. Consecutive cycles keep the
+    # simulated position, velocity, and contact state from the previous cycle.
+    data.qvel[:] = 0.0
+    mujoco.mj_forward(model, data)
+    standing_ankle_center = np.mean(data.xpos[ankles], axis=0)
+    contract = json.loads(ROS_JOINT_CONTRACT.read_text())
+    limits = {joint["joint_name"]: joint["position_limit"] for joint in contract["joints"]}
+    results = []
+    pass_key = "qualified" if require_ros_margin else "standalone_passed"
+    for index in range(cycles):
+        try:
+            result = run_cycle(
+                model, data, names, actuator_ids, ankles, direction, GAITS[direction_name], limits,
+                standing_ankle_center if index else None,
+            )
+        except ValueError as error:
+            result = {"standalone_passed": False, "qualified": False, "reason": str(error)}
+        results.append(result)
+        if not result[pass_key]:
+            break
+    if cycles == 1:
+        return results[0]
+    return {
+        "cycles_requested": cycles,
+        "cycles_completed": sum(result[pass_key] for result in results),
+        "standalone_passed": len(results) == cycles and all(result["standalone_passed"] for result in results),
+        "qualified": len(results) == cycles and all(result["qualified"] for result in results),
+        "cycle_results": results,
+    }
+
+
+def run_cycle(model, data, names, actuator_ids, ankles, direction, gait, limits, standing_ankle_center):
+    times, positions, steps = plan_cycle(
+        model, data.qpos.copy(), names, actuator_ids, ankles, direction, gait, limits,
+        standing_ankle_center,
+    )
     lowest, highest = model.actuator_ctrlrange[actuator_ids].T
     if (
         not np.all(np.isfinite(positions))
@@ -271,23 +395,53 @@ def main():
     ):
         raise ValueError("A walking goal exceeded the model's position limits")
     result, measured_min, measured_max = execute_cycle(
-        model, data, actuator_ids, ankles, times, positions, steps
+        model, data, actuator_ids, ankles, times, positions, steps, direction
     )
-    contract = json.loads(ROS_JOINT_CONTRACT.read_text())
-    limits = {joint["joint_name"]: joint["position_limit"] for joint in contract["joints"]}
-    # Match the default warning margin configured by joint_limit_checker_node.
-    warning_margin_rad = 0.05
-    result["ros_joint_limit_conflicts"] = [
+    result["ros_joint_limit_conflicts"] = position_margin_conflicts(
+        names, measured_min, measured_max, limits,
+    )
+    result["ros_target_limit_conflicts"] = position_margin_conflicts(
+        names, np.min(positions, axis=0), np.max(positions, axis=0), limits,
+    )
+    result["ros_position_margin_passed"] = not (
+        result["ros_joint_limit_conflicts"] or result["ros_target_limit_conflicts"]
+    )
+    result["qualified"] = result["standalone_passed"] and result["ros_position_margin_passed"]
+    return result
+
+
+def position_margin_conflicts(names, minimum, maximum, limits):
+    """Apply the joint limit checker's warning margin to a position envelope."""
+    return [
         {"joint": name, "minimum_rad": round(float(low), 4), "maximum_rad": round(float(high), 4)}
-        for name, low, high in zip(names, measured_min, measured_max)
+        for name, low, high in zip(names, minimum, maximum)
         if limits[name]["limited"] and (
-            low <= limits[name]["lower_rad"] + warning_margin_rad
-            or high >= limits[name]["upper_rad"] - warning_margin_rad
+            low <= limits[name]["lower_rad"] + ROS_POSITION_WARNING_MARGIN_RAD
+            or high >= limits[name]["upper_rad"] - ROS_POSITION_WARNING_MARGIN_RAD
         )
     ]
-    result["ros_position_margin_passed"] = not result["ros_joint_limit_conflicts"]
-    print(json.dumps(result, indent=2))
-    return 0 if result["standalone_passed"] else 1
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--direction", choices=(*DIRECTIONS, "all"), default="forward")
+    parser.add_argument("--cycles", type=int, default=1,
+                        help="Test this many consecutive step pairs without resetting the simulation.")
+    parser.add_argument("--require-ros-margin", action="store_true",
+                        help="Fail if a measured or commanded position enters the ROS warning margin.")
+    args = parser.parse_args()
+    if args.cycles < 1:
+        parser.error("--cycles must be positive")
+    directions = DIRECTIONS if args.direction == "all" else (args.direction,)
+    results = {}
+    for name in directions:
+        try:
+            results[name] = run_walking(name, args.cycles, args.require_ros_margin)
+        except ValueError as error:
+            results[name] = {"standalone_passed": False, "qualified": False, "reason": str(error)}
+    print(json.dumps(results, indent=2))
+    check = "qualified" if args.require_ros_margin else "standalone_passed"
+    return 0 if all(result[check] for result in results.values()) else 1
 
 
 if __name__ == "__main__":

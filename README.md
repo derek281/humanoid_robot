@@ -90,7 +90,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **05-04** | `hand_controller_node` | Candidate trajectory preview for six planned finger joints per hand. [Hand controller](#chapter-05-04-hand-controller) | Articulated simulation model, grasp presets, actuator qualification, and hardware execution. |
 | **05-05** | Whole-Body Position Control (WBPC) | `wbpc_ros2_node` generates bounded position references for 23 joints. [WBPC verification](#chapter-05-05-whole-body-position-control) | Closed-loop WBPC position execution and physical ENCOS qualification. |
 | **05-06** | `balance_controller_node` | MuJoCo verified LIPM/DCM corrections from fused COM, invalid status on stale input, and WBPC reference recovery. [Standing balance verification](#chapter-05-06-standing-balance-controller) | Closed-loop standing balance and physical disturbance rejection. |
-| **05-07** | `walking_controller_node` | Swing preview and an alternating right–left position-controlled step pair verified in standalone MuJoCo. [Walking validation](#chapter-05-07-walking-controller) | Fit the gait inside ROS joint-limit margins, connect the swing planner to WBPC, and qualify ROS and physical walking. |
+| **05-07** | `walking_controller_node` | Swing preview and one forward right–left step pair qualified in MuJoCo, including execution through the public ROS trajectory safety gate. [Walking validation](#chapter-05-07-walking-controller) | Qualify repeated cycles, lateral and backward gaits, live WBPC swing execution, and physical walking. |
 
 ### Layer 06 — Perception / Navigation / Manipulation
 
@@ -878,22 +878,46 @@ The MuJoCo test verified both ankle paths, 50 ms sample spacing, the requested d
 
 ### Walking execution acceptance
 
-The standalone walking qualification solves bounded leg poses for a right step followed by a left step. It shifts the pelvis toward the stance foot before each swing and holds a double-support pose after touchdown. The floating-base MuJoCo model executes all 23 joint targets through its native position actuators. The tool reads measured contact forces, ankle height, and pelvis pose to evaluate motion.
+The standalone walking qualification solves bounded leg poses for an alternating step pair. It transfers load toward the stance foot before each swing and holds a double-support pose after touchdown. The forward gait gives the swing ankle room to pitch in flight, restores its contact orientation for touchdown, and reserves joint travel for tracking under load. The floating-base MuJoCo model executes all 23 joint targets through its native position actuators. The tool reads foot contact forces, ankle height, and pelvis pose to evaluate motion.
 
 From the repository root, run with a Python environment that has MuJoCo, NumPy, SciPy, and PyYAML.
 
 ```bash
-OPENBLAS_NUM_THREADS=1 python3 ros2_ws/src/humanoid_mujoco/tools/validate_position_walking.py
+OPENBLAS_NUM_THREADS=1 python3 ros2_ws/src/humanoid_mujoco/tools/validate_position_walking.py \
+  --direction forward --require-ros-margin
 ```
+
+Pass `--direction all` to test forward, left, right and backward from separate standing resets. Pass `--cycles 3` to try three consecutive step pairs using the actual simulator state after each pair. With `--require-ros-margin`, either a physics failure or an excursion by the measured or commanded joints into the warning margin returns a failing exit status.
+
+To request individual cycles through the walking node, start `bash runtime/walking_preview.sh --simulation` and subscribe to `/humanoid/control/walking/simulation/status`. Send a direction from a second ROS terminal.
+
+```bash
+ros2 topic pub --once /humanoid/control/walking/simulation/direction std_msgs/msg/String '{data: forward}'
+```
+
+This entry point runs each cycle in a fresh standalone MuJoCo instance. A physics pass with a ROS margin failure reports `unqualified`.
+
+| Direction | Current single-cycle result |
+| --- | --- |
+| Forward | Passed. The pelvis advanced 135 mm with 26 mm of rightward drift. Both steps and the ROS joint-limit margin qualified. |
+| Left | Failed. The first touchdown did not qualify and the pelvis drifted right by 9.7 mm. |
+| Right | Failed. The first touchdown did not qualify and the pelvis drifted left by 12.7 mm. |
+| Backward | Failed. Both feet moved backward and both steps qualified, but the pelvis advanced 23.5 mm. |
 
 | Swing foot | Stance load before swing | Measured ankle lift | Qualified single support |
 | --- | --- | --- | --- |
-| Right | 81.1% of body weight | 12.0 mm | 0.28 s |
-| Left | 78.9% of body weight | 8.2 mm | 0.22 s |
+| Right | 83.2% of body weight | 68.5 mm | 0.28 s |
+| Left | 88.3% of body weight | 75.7 mm | 0.32 s |
 
-The pelvis advanced 73 mm, both ankles advanced, and the run ended in double support. The tool reports whether the standalone physics test passed and lists measured conflicts with the default ROS joint-limit warning margin.
+The consecutive forward trial qualified one step pair and stopped during planning for the second pair because the bounded leg IK exceeded its residual limit.
 
-The live ROS test accepted the 23-joint goal initially, then canceled it before toe-off. The safety gate reported `left_ankle_pitch_joint` near its lower limit at −0.268 rad. The documented default margin is 0.05 rad and the lower limit is −0.30 rad. The remaining acceptance work is to produce a gait compatible with that margin and feed the swing task through WBPC.
+For live ROS simulation, start the Chapter 05-01 MuJoCo position runtime with `headless:=true` if running without a viewer. Start the Layer 03 state pipeline, joint-limit checker, and public trajectory safety gate as in Chapter 05-03. Use an isolated local ROS domain. Wait for the position controller and the gate to become ready, then run:
+
+```bash
+bash runtime/walking_preview.sh --ros-simulation
+```
+
+The qualification tool verifies the active MuJoCo hardware interface and the simulation safety gate before submitting a forward pair. The public action succeeded in headless MuJoCo. The ROS path executes the gait through the position trajectory controller. WBPC swing execution and physical qualification remain open.
 
 The stored `walk_forward_cycle` uses dashboard seed poses with 20 joint positions. The current trajectory contract requires 23. The seed omits `waist_yaw_joint` and both shoulder yaw joints. Seven of the eight cycle waypoints also specify a positive right-knee angle. The right-knee lift target is +0.55 rad and the MuJoCo position model allows −1.50 to 0 rad. [Stored gait](motions/actions/walk_forward_cycle.yaml) · [Dashboard seed poses](dashboard/backend/app/database.py) · [MuJoCo position model](ros2_ws/src/humanoid_mujoco/models/asimo/xmls/asimov_integration_position.xml)
 

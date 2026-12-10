@@ -1,13 +1,18 @@
-"""Generate a first-step ankle path for walking preview."""
+"""Preview walking steps and execute bounded cycles in standalone MuJoCo."""
 
 import json
 import math
+import os
+from pathlib import Path as FilePath
+import subprocess
+import sys
 import time
 
 from geometry_msgs.msg import PoseStamped, Twist
 from humanoid_control_msgs.msg import ContactState
 from nav_msgs.msg import Path
 import rclpy
+from rclpy.clock import Clock, ClockType
 from rclpy.duration import Duration
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
@@ -58,6 +63,69 @@ class WalkingControllerNode(Node):
         self.status = self.create_publisher(String, f"{PREFIX}/preview/status", 10)
         self.create_subscription(ContactState, "/humanoid/state/contact", self.on_contact, 1)
         self.create_subscription(Twist, f"{PREFIX}/preview_velocity", self.on_request, 1)
+        runner = self.declare_parameter("simulation_runner", "").value
+        self.simulation_process = None
+        if runner:
+            self.simulation_runner = FilePath(runner).resolve(strict=True)
+            self.simulation_status = self.create_publisher(String, f"{PREFIX}/simulation/status", 10)
+            self.create_subscription(String, f"{PREFIX}/simulation/direction", self.on_simulation, 1)
+            # Standalone physics has its own clock and does not require ROS /clock.
+            self.create_timer(0.1, self.poll_simulation, clock=Clock(clock_type=ClockType.STEADY_TIME))
+
+    def report_simulation(self, state, **details):
+        self.simulation_status.publish(String(data=json.dumps({"state": state, **details})))
+
+    def on_simulation(self, request):
+        direction = request.data.strip().lower()
+        if direction not in ("forward", "left", "right", "backward"):
+            self.report_simulation("rejected", reason="Expected forward, left, right or backward")
+            return
+        if self.simulation_process is not None:
+            self.report_simulation("rejected", reason="A simulation cycle is already running")
+            return
+        try:
+            self.simulation_process = subprocess.Popen(
+                [sys.executable, str(self.simulation_runner), "--direction", direction],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                env={**os.environ, "OPENBLAS_NUM_THREADS": "1"},
+            )
+        except OSError as error:
+            self.report_simulation("failed", direction=direction, reason=str(error))
+            return
+        self.simulation_direction = direction
+        self.simulation_deadline = time.monotonic() + 60
+        self.report_simulation("running", direction=direction)
+
+    def poll_simulation(self):
+        process = self.simulation_process
+        if process is None:
+            return
+        if process.poll() is None:
+            if time.monotonic() < self.simulation_deadline:
+                return
+            process.kill()
+        output, errors = process.communicate()
+        self.simulation_process = None
+        direction = self.simulation_direction
+        try:
+            result = json.loads(output)[direction]
+        except (ValueError, KeyError):
+            reason = errors.strip().splitlines()
+            self.report_simulation(
+                "failed", direction=direction,
+                reason=reason[-1] if reason else f"Simulation exited with code {process.returncode}",
+            )
+            return
+        state = "failed"
+        if process.returncode == 0 and result["standalone_passed"]:
+            state = "passed" if result["qualified"] else "unqualified"
+        self.report_simulation(state, direction=direction, result=result)
+
+    def destroy_node(self):
+        if self.simulation_process is not None:
+            self.simulation_process.kill()
+            self.simulation_process.communicate()
+        super().destroy_node()
 
     def on_contact(self, message):
         self.contact = message
