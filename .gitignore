@@ -49,10 +49,6 @@ runs/
 logs/
 videos/
 
-*.pt
-*.pth
-*.onnx
-*.pgid
 
 # =========================
 # Isaac Sim generated files
