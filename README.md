@@ -99,7 +99,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **06-01** | `object_detection_node` | Installed YOLO detector verified offline through the ROS launch with best-effort image delivery, bounded boxes, debug image, and an empty result for a blank frame. | Live RealSense acceptance. |
 | **06-02** | `yolo_segmentation_node` | ROS sample and blank-frame checks passed. Offline segmentation weights are packaged from the project-wide `offline_pkg/`. [Segmentation node](ros2_ws/src/humanoid_perception/humanoid_perception/yolo_segmentation_node.py) | **06-02.17–20** Live RealSense and Jetson acceptance. |
 | **06-03** | `depth_pose_estimation_node` | Depth-based 3D object positions verified with calibrated ROS test frames. | Live RealSense position accuracy. |
-| **06-04** | `table_plane_detection_node` | — | Verify table and floor plane detection. |
+| **06-04** | `table_plane_detection_node` | Floor and table-height plane detection verified on calibrated ROS point clouds with noise, outliers, and a wall. | Live RealSense plane accuracy. |
 | **06-05** | `object_relation_node` | — | Verify object relationship estimation. |
 | **06-06** | `human_detection_node` | Face detection, tracking, and recognition are implemented. | Verify full-body person tracking. |
 | **06-07** | `scene_state_builder_node` | Perception fusion exists. | Verify the semantic scene-state workflow. |
@@ -150,6 +150,21 @@ ros2 run humanoid_perception depth_pose_estimation_node
 ```
 
 Inspect `/perception/objects_3d`. Each position retains the source detection and timestamps. Missing object depth gives a null position with a reason. A mismatched frame, image size, or timestamp produces an error without any positions. For live acceptance, place a known target at measured positions and compare the reported coordinates with those measurements.
+
+#### Chapter 06-04 Table and floor planes
+
+The detector reads `/camera/depth/points` and transforms clouds at their acquisition timestamps into a level frame whose origin is on the floor. It fits near-horizontal planes in separate floor and table height bands and publishes the centers, normals, and fit statistics on `/perception/support_planes`. The table label identifies a table-height surface candidate. The reported span describes the observed inliers.
+
+In the offline ROS test, a noisy cloud with a wall and outliers produced a floor at 0.00009 m and a table-height plane at 0.75015 m. The table's test height was 0.750 m. A wall-only scene returned no planes. Missing or stale transforms returned errors without plane estimates.
+
+For live acceptance, enable the [RealSense point cloud](ros2_ws/src/humanoid_realsense/README.md) and verify the calibrated TF from the camera to your level ground frame. Run these commands on the camera's ROS domain after building and sourcing `humanoid_perception`:
+
+```bash
+ros2 run humanoid_perception table_plane_detection_node
+ros2 topic echo --once --full-length /perception/support_planes std_msgs/msg/String
+```
+
+The default ground frame is `base_footprint`. Set `ground_frame` to the calibrated level frame if your setup uses another name. Compare the reported floor and table heights with measured heights on the robot.
 
 ### Layer 07 — Skill Manager / Skills
 
