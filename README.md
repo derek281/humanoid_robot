@@ -367,7 +367,7 @@ The live headless MuJoCo test planned both arms from the measured 25-joint state
 | **08-01** | `speech_to_text_node` | [Offline Whisper transcription](#chapter-08-01-speech-to-text) verified through the ROS source selector with English and Korean recordings. | Live microphone acceptance. |
 | **08-02** | `voice_command_node` | [English and Korean voice-command parsing](#chapter-08-02-voice-command-parsing) verified through ROS. | Live microphone acceptance. |
 | **08-03** | `scene_prompt_builder_node` | [Scene-to-prompt conversion](#chapter-08-03-scene-prompt-builder) verified through the R06-07 ROS pipeline with RGB-D fixtures. | Live RealSense scene acceptance. |
-| **08-04** | `llm_bridge_node` | — | LLM bridge integration. |
+| **08-04** | `llm_bridge_node` | [Local LLM bridge](#chapter-08-04-llm-bridge) verified through ROS with text and R08-03 scene context. | Robot deployment. |
 | **08-05** | `vla_node` | — | Vision-language-action integration. |
 | **08-06** | `skill_command_decoder_node` | — | AI-to-skill command decoding. |
 | **08-07** | `task_memory_node` | — | Task memory. |
@@ -473,6 +473,41 @@ ros2 topic pub --once /perception/scene_state std_msgs/msg/String \
 The example produces a prompt containing detection 0 and marks all companion inputs as missing.
 
 The offline ROS test ran R06-07 through R08-03 with calibrated RGB-D fixtures. It preserved four detections, two person tracks, three object pairs, and six plane relationships, and verified that incomplete scenes and upstream errors stayed visible in the prompt.
+
+#### Chapter 08-04 LLM bridge
+
+`llm_bridge_node` sends explicit ROS requests to a local chat model on `127.0.0.1:8080/v1/chat/completions` by default. It caches the latest valid R08-03 prompt on `/ai/scene_prompt`. A schema-1 message on `/ai/llm/request` supplies a unique `request_id`, question `text`, and optional `use_scene` flag. With `use_scene:true`, the cache must have received a scene in the last two seconds by default. Requests without the flag use text alone. All three ROS topics involved in requests, responses, and scene context use `std_msgs/msg/String`.
+
+The node publishes a schema-1 reply on `/ai/llm/response` with the request ID, model name, and scene frame and timestamp when used. A successful reply includes `text` and `finish_reason`. A reply with `finish_reason:"length"` reached the token limit. The bridge returns explicit error codes for rejected requests, missing or expired scene context, and backend failures. It accepts one model request at a time and replies `busy` to new requests while that call is running. Retry with a new request ID. For structured skill responses, set `"mode":"skill_command"` as described in [R08-06](#chapter-08-06-skill-command-decoder).
+
+Run a local server with a chat model. This example uses Qwen with `llama-server` available on `PATH`. [llama.cpp server](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#post-v1chatcompletions-openai-compatible-chat-completions-api) · [Qwen model](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF)
+
+```bash
+hf download Qwen/Qwen2.5-0.5B-Instruct-GGUF qwen2.5-0.5b-instruct-q4_k_m.gguf \
+  --local-dir /tmp/asimov-llm
+llama-server -m /tmp/asimov-llm/qwen2.5-0.5b-instruct-q4_k_m.gguf \
+  --host 127.0.0.1 --port 8080 --alias local-model -c 8192 -np 1
+```
+
+Build and start the bridge from `ros2_ws`.
+
+```bash
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install --packages-up-to humanoid_llm_bridge
+source install/setup.bash
+ros2 run humanoid_llm_bridge llm_bridge_node
+```
+
+In another sourced terminal on the same ROS domain, run `ros2 topic echo --full-length /ai/llm/response std_msgs/msg/String`. Send this request from a third terminal.
+
+```bash
+ros2 topic pub --once /ai/llm/request std_msgs/msg/String \
+  "data: '{\"schema\":1,\"request_id\":\"ask-001\",\"text\":\"Reply with the single word READY.\"}'"
+```
+
+For a scene question, start the R08-03 pipeline, use a new request ID, and add `"use_scene":true`. Startup parameters `server_port`, `model`, `max_tokens`, `timeout_sec`, and `scene_max_age_sec` configure the local endpoint, output limit, HTTP idle timeout, and cache age.
+
+The local CPU test with Qwen 2.5 returned `READY` for the standalone request and `cup` for a question about an R06-07 fixture processed by R08-03. A separate ROS run verified scene expiration, one-request admission, duplicate suppression, backend failure reporting, and recovery after timeout.
 
 The 47-package workspace build and the later speech-to-text build passed in separate runs. The current perception milestone is **06-02.17 — verify segmentation with a real camera**.
 
