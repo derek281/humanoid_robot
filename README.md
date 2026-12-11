@@ -366,7 +366,7 @@ The live headless MuJoCo test planned both arms from the measured 25-joint state
 | --- | --- | --- | --- |
 | **08-01** | `speech_to_text_node` | [Offline Whisper transcription](#chapter-08-01-speech-to-text) verified through the ROS source selector with English and Korean recordings. | Live microphone acceptance. |
 | **08-02** | `voice_command_node` | [English and Korean voice-command parsing](#chapter-08-02-voice-command-parsing) verified through ROS. | Live microphone acceptance. |
-| **08-03** | `scene_prompt_builder_node` | — | Scene-to-prompt builder. |
+| **08-03** | `scene_prompt_builder_node` | [Scene-to-prompt conversion](#chapter-08-03-scene-prompt-builder) verified through the R06-07 ROS pipeline with RGB-D fixtures. | Live RealSense scene acceptance. |
 | **08-04** | `llm_bridge_node` | — | LLM bridge integration. |
 | **08-05** | `vla_node` | — | Vision-language-action integration. |
 | **08-06** | `skill_command_decoder_node` | — | AI-to-skill command decoding. |
@@ -447,6 +447,32 @@ ros2 topic pub --once /stt/final std_msgs/msg/String \
 The sample should produce `look_at_object` with `{"object":"red cup"}`. Use a fresh utterance ID when repeating the command. R08-06 decodes skill candidates, and R08-08 handles human confirmation.
 
 An offline ROS run verified English and Korean transcript inputs, replayed two synthesized English commands through Whisper, and confirmed that a Korean narration recording produced no intent.
+
+#### Chapter 08-03 Scene prompt builder
+
+`scene_prompt_builder_node` converts each R06-07 snapshot from `/perception/scene_state` into a schema-1 JSON prompt on `/ai/scene_prompt`. Both topics use `std_msgs/msg/String`. The output includes the camera frame and acquisition stamp, a system message describing how to interpret the scene, and a user message containing the compact JSON snapshot. R08-04 can use the `messages` array as context for model requests.
+
+The snapshot retains object labels and detection indices, available depth positions, person track IDs, and spatial relationships. Camera coordinates, pair relationships, and support planes retain their respective frame IDs. Companion inputs report `ready`, `missing`, or `error`. Unavailable positions and tracks are null. The prompt keeps up to 24 detections and 48 entries in each relationship list. `truncated` indicates when these limits apply.
+
+Build and start the node from `ros2_ws`.
+
+```bash
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install --packages-select humanoid_scene_prompt
+source install/setup.bash
+ros2 run humanoid_scene_prompt scene_prompt_builder_node
+```
+
+In another sourced terminal on the same ROS domain, run `ros2 topic echo --full-length /ai/scene_prompt std_msgs/msg/String`. Start the R06-07 scene pipeline or publish this sample from a third terminal.
+
+```bash
+ros2 topic pub --once /perception/scene_state std_msgs/msg/String \
+  "data: '{\"schema_version\":1,\"stamp\":{\"sec\":1,\"nanosec\":0},\"frame_id\":\"camera_color_optical_frame\",\"inputs\":{},\"objects\":[{\"detection_index\":0,\"class_name\":\"cup\",\"confidence\":0.9}]}'"
+```
+
+The example produces a prompt containing detection 0 and marks all companion inputs as missing.
+
+The offline ROS test ran R06-07 through R08-03 with calibrated RGB-D fixtures. It preserved four detections, two person tracks, three object pairs, and six plane relationships, and verified that incomplete scenes and upstream errors stayed visible in the prompt.
 
 The 47-package workspace build and the later speech-to-text build passed in separate runs. The current perception milestone is **06-02.17 — verify segmentation with a real camera**.
 
