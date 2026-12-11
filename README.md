@@ -105,7 +105,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **06-07** | `scene_state_builder_node` | Timestamped semantic scene assembly verified through the depth, tracking, plane, and relationship nodes. | Live RealSense scene acceptance. |
 | **06-08** | SLAM Toolbox / RTAB-Map | LiDAR and RGB-D occupancy mapping, map transforms, and map persistence verified in headless Gazebo. | Physical LiDAR and RealSense mapping acceptance. |
 | **06-09** | Nav2 AMCL | Standalone localization verified with a synthetic reference and a saved map in Gazebo. [Localization guide](#chapter-06-09-standalone-localization) | Physical localization acceptance. |
-| **06-10** | `navigation_planner_node` | — | Verify navigation planning integration. |
+| **06-10** | Nav2 global planner | [Path planning](#chapter-06-10-global-path-planning) verified with AMCL in Gazebo and LiDAR obstacle rerouting in a controlled ROS test. | Qualify the footprint and map on the physical robot. |
 | **06-11** | `move_group` | — | Verify MoveIt manipulation integration. |
 
 #### Chapter 06-01 Object detection
@@ -278,6 +278,27 @@ ros2 run tf2_ros tf2_echo map base_footprint
 The Gazebo test loaded the saved 5 cm map and verified activation of both Nav2 nodes on the simulation clock. After 0.90 m of simulated mobile-base travel, the final estimate differed from the Gazebo reference by 0.050 m and 0.005 rad in the retest with the corrected map thresholds. A separate ROS fixture tested diagonal motion and rotation with an offset odometry frame. It confirmed that AMCL waited for initialization and that the last five estimates stayed within 0.10 m and 0.04 rad of the reference trajectory.
 
 On the physical robot, use the map saved for that room and `use_sim_time:=false`. With calibrated LiDAR and odometry running, initialize at a marked pose. Compare the reported position and heading at several marked locations and after returning to the start.
+
+#### Chapter 06-10 Global path planning
+
+The Nav2 planner computes an A* route in `map` through the `/compute_path_to_pose` action. Its global costmap combines `/map`, obstacles observed on `/lidar/scan`, and clearance around obstacles. The planner uses the current `map → base_footprint` pose by default and returns a `nav_msgs/Path`. The saved room maps preserve unobserved cells as unknown so the planner can avoid those areas.
+
+Build and source `humanoid_slam` using the R06-08 workspace setup. Start Gazebo and initialize localization as in [R06-09](#chapter-06-09-standalone-localization). Once the robot pose is available, start the planner on the same ROS domain:
+
+```bash
+ros2 launch humanoid_slam navigation_planner.launch.py use_sim_time:=true
+```
+
+Wait for `/planner_server` to become active and for `/global_costmap/costmap` to show the map in RViz. Add a Path display for `/plan`, then request a route from the current pose to `(2.0, 1.0)` in the saved Gazebo room:
+
+```bash
+ros2 action send_goal /compute_path_to_pose nav2_msgs/action/ComputePathToPose \
+  '{goal: {header: {frame_id: map}, pose: {position: {x: 2.0, y: 1.0}, orientation: {w: 1.0}}}, planner_id: GridBased, use_start: false}'
+```
+
+In the headless Gazebo run, the planner returned a 2.21 m route with 87 poses, starting at the AMCL pose. In a controlled ROS test, a LiDAR obstacle changed a 6.00 m route to a 10.48 m detour. The shorter route returned after LiDAR cleared the obstruction. Goals in occupied, unknown, disconnected, and out-of-map areas returned no path.
+
+The default 0.30 m footprint radius is for the simulated mobile base. On the physical robot, use `use_sim_time:=false`, set the measured footprint in the planner parameters, and verify route clearance on the robot's saved map.
 
 ### Layer 07 — Skill Manager / Skills
 
