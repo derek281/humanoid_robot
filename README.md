@@ -371,7 +371,7 @@ The live headless MuJoCo test planned both arms from the measured 25-joint state
 | **08-05** | `vla_node` | [Vision-grounded object skill proposals](#chapter-08-05-vision-language-action) verified through ROS with a local Qwen2.5-VL model. | Live camera acceptance on the robot. |
 | **08-06** | `skill_command_decoder_node` | [Typed skill command decoding](#chapter-08-06-skill-command-decoder) for voice, vision, and structured LLM outputs. | Layer 07 executor integration. |
 | **08-07** | `task_memory_node` | [Persistent task memory](#chapter-08-07-task-memory) with ROS lifecycle updates, restart recovery, and confirmation records. | Layer 07 execution reporting. |
-| **08-08** | `human_confirmation_node` | — | Human-confirmation workflow. |
+| **08-08** | `human_confirmation_node` | [Operator review](#chapter-08-08-human-confirmation) verified through ROS approval, rejection, expiration, and restart. | Layer 07 executor integration. |
 
 #### Chapter 08-01 Speech to text
 
@@ -614,6 +614,47 @@ ros2 service call /ai/task_memory/update humanoid_skill_interfaces/srv/UpdateTas
 The offline ROS check stored a Korean walk command and a grounded grasp candidate through R08-06. After an abrupt restart, it recovered the original camera reference and the walk's simulated outcome. It also verified duplicate updates, terminal-state protection, recent-task ordering, and bounded retention.
 
 The retention regression test moved the system clock backward while recording and updating tasks. A separate ROS check opened a copy of an earlier task database, preserved the stored records and their order, and added a new task after the upgrade.
+
+#### Chapter 08-08 Human confirmation
+
+`human_confirmation_node` receives R08-06 candidates on `/skills/command_candidate`. Walk, grasp, handover, and any supported candidate flagged for confirmation receive an operator review. An unflagged stop or look command passes through immediately. Layer 07 uses `/skills/command_ready` as its typed input after the confirmation stage.
+
+The status topic `/ai/confirmation/status` carries the full command under review, an expiring confirmation ID, and the result. The operator submits `approve` or `reject` to `/ai/confirmation/decide`. Approval first records a matching transition in R08-07 task memory, then releases the original command. Rejected or expired reviews produce no ready command. Reviews expire after 30 seconds by default. Set the startup parameter `confirmation_timeout_sec` to change the review window.
+
+Build from `ros2_ws`.
+
+```bash
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install --packages-up-to humanoid_task_memory humanoid_human_confirmation
+source install/setup.bash
+```
+
+Run task memory and the confirmation node in separate sourced terminals on the same ROS domain.
+
+```bash
+ros2 run humanoid_task_memory task_memory_node
+```
+
+```bash
+ros2 run humanoid_human_confirmation human_confirmation_node
+```
+
+Send the R08-06 walk example, then list the pending reviews. Check the named destination and copy the confirmation ID. Replace `COPY_ID_HERE` in the next command with that ID.
+
+```bash
+ros2 service call /ai/confirmation/pending humanoid_skill_interfaces/srv/GetPendingConfirmations '{}'
+ros2 service call /ai/confirmation/decide humanoid_skill_interfaces/srv/DecideSkillConfirmation \
+  "{confirmation_id: 'COPY_ID_HERE', decision: approve}"
+```
+
+Use `decision: reject` to decline. Watch the final status or ready command in separate sourced terminals before sending a request.
+
+```bash
+ros2 topic echo /ai/confirmation/status humanoid_skill_interfaces/msg/SkillConfirmation
+ros2 topic echo /skills/command_ready humanoid_skill_interfaces/msg/SkillCommand
+```
+
+The offline ROS check held a decoded walk until its exact candidate was approved and recorded in task memory. It verified rejection, late and duplicate decisions, expiration with the ROS simulation clock paused, and replay protection after restarting the confirmation node. A Korean stop still passed through while task memory was offline.
 
 The 47-package workspace build and the later speech-to-text build passed in separate runs. The current perception milestone is **06-02.17 — verify segmentation with a real camera**.
 

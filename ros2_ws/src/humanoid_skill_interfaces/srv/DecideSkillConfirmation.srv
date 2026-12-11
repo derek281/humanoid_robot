@@ -1,0 +1,7 @@
+string confirmation_id
+# Operator choice. Send exactly approve or reject.
+string decision
+---
+# Indicates that the decision was submitted. The status topic reports the final result.
+bool accepted
+string reason
