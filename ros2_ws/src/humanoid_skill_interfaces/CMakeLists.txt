@@ -7,6 +7,9 @@ find_package(std_msgs REQUIRED)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/SkillCommand.msg"
+  "msg/TaskRecord.msg"
+  "srv/GetTaskMemory.srv"
+  "srv/UpdateTaskMemory.srv"
   DEPENDENCIES std_msgs
 )
 

@@ -370,7 +370,7 @@ The live headless MuJoCo test planned both arms from the measured 25-joint state
 | **08-04** | `llm_bridge_node` | [Local LLM bridge](#chapter-08-04-llm-bridge) verified through ROS with text and R08-03 scene context. | Robot deployment. |
 | **08-05** | `vla_node` | [Vision-grounded object skill proposals](#chapter-08-05-vision-language-action) verified through ROS with a local Qwen2.5-VL model. | Live camera acceptance on the robot. |
 | **08-06** | `skill_command_decoder_node` | [Typed skill command decoding](#chapter-08-06-skill-command-decoder) for voice, vision, and structured LLM outputs. | Layer 07 executor integration. |
-| **08-07** | `task_memory_node` | — | Task memory. |
+| **08-07** | `task_memory_node` | [Persistent task memory](#chapter-08-07-task-memory) with ROS lifecycle updates, restart recovery, and confirmation records. | Layer 07 execution reporting. |
 | **08-08** | `human_confirmation_node` | — | Human-confirmation workflow. |
 
 #### Chapter 08-01 Speech to text
@@ -575,6 +575,45 @@ ros2 topic pub --once /ai/llm/request std_msgs/msg/String \
 The structured model result is a JSON object with exactly `skill` and `destination`. A named destination uses `walk_to`. A stop uses `stop_motion` with an empty destination, and `none` represents no supported skill. The example yields a `walk_to` candidate with destination `kitchen` and `requires_confirmation: true`.
 
 The offline ROS check decoded Korean stop and English walk transcripts through R08-02, a named walk through the local R08-04 model, and a camera-grounded grasp through the local R08-05 model. It also verified that a newer scene does not replace a proposal's original acquisition, and that duplicate, mismatched, and incomplete inputs produce no command candidate.
+
+#### Chapter 08-07 Task memory
+
+`task_memory_node` records typed R08-06 candidates from `/skills/command_candidate`. Each task is keyed by `source` and `request_id`. The record keeps the original skill, destination or object name, confirmation flag, and any camera detection reference. It also stores the latest observed state, reason, and record timestamps.
+
+Candidates start in `proposed`. The update service records `confirmed`, `running`, or a terminal outcome such as `succeeded`, `failed`, `rejected`, or `canceled`. An exact retry leaves the record unchanged. Updates cannot move a finished task back to an active state. Layer 07 and R08-08 can report observed changes using the same source and request ID.
+
+R08-08 sets `verify_candidate` on its updates. Task memory compares the full typed command and updates only the original task in `proposed` state, in one transaction.
+
+SQLite retains the 512 most recently updated tasks by default and uses database write order to track recency through system clock adjustments. Existing task databases upgrade automatically. The file is `$XDG_STATE_HOME/humanoid_robot/task_memory.sqlite3` when `XDG_STATE_HOME` is set, or `~/.local/state/humanoid_robot/task_memory.sqlite3` otherwise. Override `database_path` or `max_tasks` at startup.
+
+Build and start the node from `ros2_ws`.
+
+```bash
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install --packages-up-to humanoid_task_memory
+source install/setup.bash
+ros2 run humanoid_task_memory task_memory_node
+```
+
+Start task memory before sending the R08-06 example request. In another sourced terminal on the same ROS domain, query recent tasks or look up that exact command.
+
+```bash
+ros2 service call /ai/task_memory/get humanoid_skill_interfaces/srv/GetTaskMemory \
+  "{limit: 5}"
+ros2 service call /ai/task_memory/get humanoid_skill_interfaces/srv/GetTaskMemory \
+  "{source: llm, request_id: skill-001}"
+```
+
+To record that the example ended, call the update service and repeat the exact lookup.
+
+```bash
+ros2 service call /ai/task_memory/update humanoid_skill_interfaces/srv/UpdateTaskMemory \
+  "{source: llm, request_id: skill-001, state: canceled, reason: 'example ended'}"
+```
+
+The offline ROS check stored a Korean walk command and a grounded grasp candidate through R08-06. After an abrupt restart, it recovered the original camera reference and the walk's simulated outcome. It also verified duplicate updates, terminal-state protection, recent-task ordering, and bounded retention.
+
+The retention regression test moved the system clock backward while recording and updating tasks. A separate ROS check opened a copy of an earlier task database, preserved the stored records and their order, and added a new task after the upgrade.
 
 The 47-package workspace build and the later speech-to-text build passed in separate runs. The current perception milestone is **06-02.17 — verify segmentation with a real camera**.
 

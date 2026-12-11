@@ -1,0 +1,9 @@
+# Supply both identity fields for one task. Leave both empty for recent tasks.
+string source
+string request_id
+# Limit for a recent query. Zero selects the default of 20.
+uint32 limit
+---
+bool success
+string reason
+humanoid_skill_interfaces/TaskRecord[] tasks

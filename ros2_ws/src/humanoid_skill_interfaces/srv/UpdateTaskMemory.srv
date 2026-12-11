@@ -1,0 +1,11 @@
+string source
+string request_id
+# One of the lifecycle states in TaskRecord.
+string state
+string reason
+# Require an exact match to the supplied candidate and a proposed task state.
+bool verify_candidate
+humanoid_skill_interfaces/SkillCommand expected_candidate
+---
+bool accepted
+string reason
