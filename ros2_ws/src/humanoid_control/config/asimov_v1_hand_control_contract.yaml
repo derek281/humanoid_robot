@@ -73,7 +73,8 @@ hand_control:
     direct_actuator_command_authority: false
 
   implementation:
-    command_node_created: false
+    command_node_created: true
+    candidate_preview_implemented: true
     hardware_adapter_created: false
     controller_active: false
     real_motor_commands_enabled: false

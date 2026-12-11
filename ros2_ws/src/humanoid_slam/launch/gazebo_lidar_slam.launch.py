@@ -18,14 +18,15 @@ from launch.substitutions import (
 
 from launch_ros.substitutions import FindPackageShare
 
+
 def generate_launch_description():
     """Create the complete Gazebo plus 2D LiDAR SLAM system."""
-
     # ============================================================
     # Launch configurations
     # ============================================================
 
     use_sim_time = LaunchConfiguration("use_sim_time")
+    gui = LaunchConfiguration("gui")
     autostart = LaunchConfiguration("autostart")
     slam_params_file = LaunchConfiguration("slam_params_file")
 
@@ -89,6 +90,7 @@ def generate_launch_description():
         ),
         launch_arguments={
             "use_sim_time": use_sim_time,
+            "gui": gui,
         }.items(),
     )
 
@@ -121,6 +123,9 @@ def generate_launch_description():
     return LaunchDescription(
         [
             declare_use_sim_time,
+            DeclareLaunchArgument(
+                "gui", default_value="true", description="Start the Gazebo client",
+            ),
             declare_autostart,
             declare_slam_params_file,
             gazebo_system,

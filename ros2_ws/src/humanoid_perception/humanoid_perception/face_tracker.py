@@ -39,7 +39,7 @@ class TrackerConfig:
 @dataclass(frozen=True)
 class TrackedDetection:
     bbox: np.ndarray                     # [4]
-    landmarks: np.ndarray                # [5, 2]
+    landmarks: np.ndarray                # [N, 2]; may be empty for box-only detections
     confidence: float
 
 

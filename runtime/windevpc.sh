@@ -31,7 +31,7 @@
 #
 # Dashboard:
 #
-#   http://localhost:8000
+#   http://localhost:8002
 #
 # No Vite runtime.
 # No port 4173.
@@ -401,7 +401,7 @@ start_ros_group \
 #
 # ONE dashboard port:
 #
-#   8000
+#   8002
 #
 # ============================================================
 

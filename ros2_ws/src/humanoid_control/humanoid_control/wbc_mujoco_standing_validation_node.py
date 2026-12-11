@@ -1873,6 +1873,7 @@ class WbcMujocoStandingValidationNode(Node):
             "trajectory_built_count": str(
                 self.trajectory_built_count
             ),
+            "computation_status": self.last_status,
             "contact_mode": str(
                 self.last_contact_mode
             ),
@@ -1992,6 +1993,8 @@ class WbcMujocoStandingValidationNode(Node):
 
         self._latest_validation_trajectory = None
         self._latest_validation_trajectory_valid = False
+        self.last_contact_mode = "UNKNOWN"
+        self.last_solver_status = "NOT_RUN"
 
         safety_decision = self._safety_authority.evaluate(
             now_sec=time.monotonic()
@@ -2303,7 +2306,7 @@ class WbcMujocoStandingValidationNode(Node):
             if self.last_transport_allowed:
                 self._wbc_entry_reinitialization_pending = False
 
-                        # Internal WBC transport authorization is permitted during
+            # Internal WBC transport authorization is permitted during
             # computation-only validation. Actuator publication remains
             # independently disabled and is validated at the ROS graph.
 
@@ -2318,7 +2321,7 @@ class WbcMujocoStandingValidationNode(Node):
 
                 self.last_reason = (
                     "live WBC cycle solved and JointTrajectory "
-                    "constructed; transport denied by design"
+                    "constructed for computation-only validation"
                 )
 
                 self._publish_diagnostic(
@@ -2358,6 +2361,7 @@ class WbcMujocoStandingValidationNode(Node):
                 f"{error}"
             )
 
+            self.last_transport_status = "COMPUTATION_BLOCKED"
             self.last_transport_allowed = False
 
             self._publish_diagnostic(

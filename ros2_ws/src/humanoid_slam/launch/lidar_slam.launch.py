@@ -17,9 +17,9 @@ from launch.substitutions import (
 
 from launch_ros.substitutions import FindPackageShare
 
+
 def generate_launch_description():
     """Create the humanoid LiDAR SLAM launch description."""
-
     # ============================================================
     # Launch configurations
     # ============================================================

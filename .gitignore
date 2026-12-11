@@ -49,10 +49,6 @@ runs/
 logs/
 videos/
 
-*.pt
-*.pth
-*.onnx
-*.pgid
 
 # =========================
 # Isaac Sim generated files
@@ -81,9 +77,12 @@ docs/
 # =========================
 
 vendor/
+
 .vite/
 !dashboard/backend/data/
 dashboard/frontend/node_modules/
 # SQLite runtime sidecar files
 *.db-shm
 *.db-wal
+
+ggml-small.bin

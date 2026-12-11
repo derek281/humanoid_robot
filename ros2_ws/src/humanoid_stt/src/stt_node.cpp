@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cerrno>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
@@ -75,7 +76,9 @@ struct Utterance
   uint64_t id{0};
   std::vector<int16_t> pcm;
   int64_t start_stamp_ns{0};
+  int64_t speech_start_stamp_ns{0};
   std::string source_frame_id;
+  std::string language;
   // When the last voiced frame arrived (local clock): the user stopped
   // speaking here. Used for the end-of-speech -> /stt/final latency.
   SteadyClock::time_point speech_end_time{};
@@ -297,7 +300,7 @@ private:
     diagnostics_topic_ = declare_parameter<std::string>("diagnostics_topic", "/stt/diagnostics");
 
     model_path_ = declare_parameter<std::string>(
-      "model_path", "/home/member1/robot_project/offline_packages/stt/models/ggml-small.bin");
+      "model_path", HUMANOID_STT_DEFAULT_MODEL_PATH);
     language_ = declare_parameter<std::string>("language", "ko");
     use_gpu_ = declare_parameter<bool>("use_gpu", false);
     whisper_threads_ = declare_parameter<int>("whisper_threads", 10);
@@ -373,8 +376,8 @@ private:
       fail("whisper_audio_ctx must be 0 (full) or in [max_utterance_ms/20, 1500], got " +
         std::to_string(whisper_audio_ctx_));
     }
-    if (duplicate_suppression_sec_ < 0.0) {
-      fail("duplicate_suppression_seconds must be >= 0");
+    if (!std::isfinite(duplicate_suppression_sec_) || duplicate_suppression_sec_ < 0.0) {
+      fail("duplicate_suppression_seconds must be finite and >= 0");
     }
     if (!(input_timeout_sec_ > 0.0)) {
       fail("input_timeout_sec must be > 0");
@@ -387,7 +390,8 @@ private:
     }
 
     // Pre-roll plus the frames that confirm the speech start.
-    preroll_capacity_ = static_cast<size_t>((vad_pre_roll_ms_ + vad_start_ms_) / kFrameMs);
+    preroll_capacity_ = static_cast<size_t>(
+      vad_pre_roll_ms_ / kFrameMs + (vad_start_ms_ + kFrameMs - 1) / kFrameMs);
   }
 
   std::string current_language() const
@@ -485,8 +489,7 @@ private:
       throw std::runtime_error("failed to load whisper model " + model_path_);
     }
 
-    // ultimaten (the default) and runtime ko/en switching need a
-    // multilingual model; an English-only *.en model cannot do ultimaten.
+    // Korean recognition and runtime language switching need a multilingual model.
     if (!whisper_is_multilingual(whisper_ctx_.get())) {
       RCLCPP_FATAL(get_logger(),
         "%s is an English-only model; language ko/en requires a multilingual model",
@@ -563,7 +566,7 @@ private:
       last_frame_time_ = SteadyClock::now();
       last_audio_stamp_ns_ = stamp_ns;
       last_frame_rms_ = rms;
-      have_input_.store(true);
+      const bool had_input = have_input_.exchange(true);
 
       if (input_timed_out_.load()) {
         input_timed_out_.store(false);
@@ -573,7 +576,7 @@ private:
       }
 
       if (msg.header.frame_id != source_frame_id_) {
-        if (!source_frame_id_.empty()) {
+        if (had_input) {
           RCLCPP_INFO(get_logger(), "Audio source changed: \"%s\" -> \"%s\"",
             source_frame_id_.c_str(), msg.header.frame_id.c_str());
           // Never splice two sources into one utterance.
@@ -633,7 +636,11 @@ private:
     current_ = Utterance{};
     current_.id = next_utterance_id_++;
     current_.source_frame_id = source_frame_id_;
+    current_.language = current_language();
     current_.start_stamp_ns = preroll_.front().stamp_ns;
+    const size_t first_voiced_frame = preroll_.size() - voiced_run_ms_ / kFrameMs;
+    speech_start_samples_ = first_voiced_frame * kSamplesPerFrame;
+    current_.speech_start_stamp_ns = preroll_[first_voiced_frame].stamp_ns;
     for (const auto & buffered : preroll_) {
       current_.pcm.insert(current_.pcm.end(), buffered.samples.begin(), buffered.samples.end());
     }
@@ -658,7 +665,7 @@ private:
     voiced_run_ms_ = 0;
     silence_run_ms_ = 0;
 
-    const double speech_ms = samples_to_sec(last_voiced_samples_) * 1000.0;
+    const double speech_ms = samples_to_sec(last_voiced_samples_ - speech_start_samples_) * 1000.0;
 
     if (speech_ms < min_utterance_ms_) {
       utterances_discarded_.fetch_add(1);
@@ -776,7 +783,7 @@ private:
 
     // Fixed, configured language: whisper_full() is the only inference
     // (one encoder pass); no language detection is run.
-    const std::string language = current_language();
+    const std::string & language = utterance.language;
 
     whisper_full_params params = whisper_full_default_params(
       whisper_beam_size_ > 1 ? WHISPER_SAMPLING_BEAM_SEARCH : WHISPER_SAMPLING_GREEDY);
@@ -859,14 +866,17 @@ private:
     const int64_t start_ns = utterance.start_stamp_ns;
     const int64_t end_ns = start_ns + static_cast<int64_t>(std::llround(duration_sec * 1e9));
 
-    // Same text again within the suppression window (gap between the end
-    // of the previous utterance and the start of this one, audio time).
-    const int64_t window_ns = static_cast<int64_t>(duplicate_suppression_sec_ * 1e9);
+    // Compare voice onset, since pre-roll can overlap the previous result.
+    const double gap_sec = (utterance.speech_start_stamp_ns - last_final_end_ns_) / 1e9;
     const bool duplicate =
-      have_last_final_ && window_ns > 0 && text == last_final_text_ &&
-      (start_ns - last_final_end_ns_) <= window_ns;
+      have_last_final_ && duplicate_suppression_sec_ > 0.0 &&
+      text == last_final_text_ && language == last_final_language_ &&
+      utterance.source_frame_id == last_final_source_ &&
+      gap_sec >= 0.0 && gap_sec <= duplicate_suppression_sec_;
 
     last_final_text_ = text;
+    last_final_language_ = language;
+    last_final_source_ = utterance.source_frame_id;
     last_final_end_ns_ = end_ns;
     have_last_final_ = true;
 
@@ -1114,8 +1124,7 @@ private:
   int max_recognition_queue_{1};
   size_t preroll_capacity_{20};
 
-  // Fixed recognition language ("ko"/"en"); switchable at runtime, read
-  // by the worker once per utterance.
+  // Fixed recognition language ("ko"/"en"); captured when speech starts.
   mutable std::mutex language_mutex_;
   std::string language_;
   OnSetParametersCallbackHandle::SharedPtr parameter_callback_;
@@ -1134,6 +1143,7 @@ private:
   std::deque<BufferedFrame> preroll_;
   int voiced_run_ms_{0};
   int silence_run_ms_{0};
+  size_t speech_start_samples_{0};
   size_t last_voiced_samples_{0};
   SteadyClock::time_point last_voiced_time_{};
   Utterance current_;
@@ -1154,6 +1164,8 @@ private:
 
   // Worker-only duplicate state.
   std::string last_final_text_;
+  std::string last_final_language_;
+  std::string last_final_source_;
   int64_t last_final_end_ns_{0};
   bool have_last_final_{false};
 

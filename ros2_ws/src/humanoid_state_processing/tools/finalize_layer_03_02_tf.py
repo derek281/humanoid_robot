@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import argparse
 import datetime as dt
 import json
 import subprocess
@@ -11,9 +12,7 @@ from pathlib import Path
 from typing import Sequence
 
 
-WORKSPACE = Path(
-    "/home/member1/robot_project/humanoid_robot/ros2_ws"
-)
+WORKSPACE = Path(__file__).resolve().parents[3]
 CONTRACT = (
     WORKSPACE
     / "install"
@@ -30,9 +29,6 @@ EVIDENCE_DIRECTORY = (
     / "evidence"
     / "layer_03_02"
 )
-REPORT_PATH = EVIDENCE_DIRECTORY / "layer_03_02_tf_closure_report.json"
-FAILED_REPORT_PATH = EVIDENCE_DIRECTORY / "layer_03_02_tf_closure_failed.json"
-MARKER_PATH = EVIDENCE_DIRECTORY / "LAYER_03_02_TF_ACCEPTED"
 REQUIRED_NODES = (
     "/humanoid_state_aggregator",
     "/humanoid_state_to_joint_state",
@@ -60,10 +56,8 @@ def run(
         )
     except subprocess.TimeoutExpired as error:
         output = (
-            (error.stdout or "")
-            + (error.stderr or "")
-            + "\nCOMMAND TIMED OUT"
-        )
+            (error.stdout or b"") + (error.stderr or b"")
+        ).decode(errors="replace") + "\nCOMMAND TIMED OUT"
         return 124, output
 
     output = result.stdout
@@ -116,8 +110,17 @@ def topic_publisher_count(
     return False, -1, output
 
 
-def main() -> None:
-    EVIDENCE_DIRECTORY.mkdir(parents=True, exist_ok=True)
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--evidence-dir", type=Path, default=EVIDENCE_DIRECTORY,
+        help="directory for the report and acceptance marker",
+    )
+    evidence_dir = parser.parse_args().evidence_dir.expanduser()
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+    report_path = evidence_dir / "layer_03_02_tf_closure_report.json"
+    failed_report_path = evidence_dir / "layer_03_02_tf_closure_failed.json"
+    marker_path = evidence_dir / "LAYER_03_02_TF_ACCEPTED"
     checks: list[dict[str, object]] = []
 
     print("============================================")
@@ -318,14 +321,14 @@ def main() -> None:
         "checks": checks,
         "validator_output": validator_output,
     }
-    output_path = REPORT_PATH if accepted else FAILED_REPORT_PATH
+    output_path = report_path if accepted else failed_report_path
     output_path.write_text(
         json.dumps(result, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
 
     if accepted:
-        MARKER_PATH.write_text(
+        marker_path.write_text(
             "LAYER_03_02_TF_ACCEPTED\n"
             "section: 03-02.18\n"
             "joint_count: 25\n"
@@ -335,27 +338,27 @@ def main() -> None:
             encoding="utf-8",
         )
 
-        if FAILED_REPORT_PATH.exists():
-            FAILED_REPORT_PATH.unlink()
+        failed_report_path.unlink(missing_ok=True)
 
         print("\n============================================")
         print(" RESULT: PASS")
         print(" LAYER 03-02 TF ARCHITECTURE ACCEPTED")
         print("============================================")
-        print(f"Report: {REPORT_PATH}")
-        print(f"Marker: {MARKER_PATH}")
+        print(f"Report: {report_path}")
+        print(f"Marker: {marker_path}")
         print("Next: Layer 03-03.01")
     else:
-        if MARKER_PATH.exists():
-            MARKER_PATH.unlink()
+        marker_path.unlink(missing_ok=True)
 
         print("\n============================================")
         print(" RESULT: STOP")
         print(" LAYER 03-02 REMAINS OPEN")
         print("============================================")
-        print(f"Failure report: {FAILED_REPORT_PATH}")
+        print(f"Failure report: {failed_report_path}")
         print("Do not start Layer 03-03 until every STOP is corrected.")
+
+    return 0 if accepted else 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

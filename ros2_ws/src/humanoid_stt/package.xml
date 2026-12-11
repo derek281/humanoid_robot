@@ -18,6 +18,7 @@
   <depend>rclcpp</depend>
   <depend>std_msgs</depend>
   <depend>humanoid_audio_msgs</depend>
+  <exec_depend>rclpy</exec_depend>
 
   <!-- whisper.cpp is linked from a local build (see CMakeLists.txt,
        WHISPER_ROOT); it is not a rosdep package. -->

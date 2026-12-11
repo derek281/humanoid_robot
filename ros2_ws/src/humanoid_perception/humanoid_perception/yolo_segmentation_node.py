@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 
 import json
+from pathlib import Path
 import time
 
 import cv2
 import numpy as np
 
 import rclpy
+from ament_index_python.packages import get_package_share_directory
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
 
 from sensor_msgs.msg import Image
 from std_msgs.msg import String
@@ -29,7 +32,7 @@ class YoloSegmentationNode(Node):
 
         self.declare_parameter(
             "model_path",
-            "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_perception/offline_pkg/05_MODELS/yolov8n-seg.pt"
+            str(Path(get_package_share_directory("humanoid_perception")) / "models" / "yolov8n-seg.pt")
         )
 
         self.declare_parameter("confidence_threshold", 0.40)
@@ -78,7 +81,7 @@ class YoloSegmentationNode(Node):
             Image,
             self.image_topic,
             self.image_callback,
-            10
+            qos_profile_sensor_data
         )
 
         # ------------------------------------------------------------
@@ -121,11 +124,19 @@ class YoloSegmentationNode(Node):
         # ------------------------------------------------------------
         # Load YOLO segmentation model
         # ------------------------------------------------------------
+        model_file = Path(self.model_path)
+        if not model_file.is_file():
+            raise FileNotFoundError(
+                f"YOLO segmentation model file not found: {model_file}. "
+                "Rebuild humanoid_perception or set model_path to an existing weights file."
+            )
         self.get_logger().info(
             f"Loading YOLO segmentation model: {self.model_path}"
         )
 
         self.model = YOLO(self.model_path)
+        if self.model.task != "segment":
+            raise ValueError(f"Expected YOLO segmentation weights: {model_file}")
 
         # ------------------------------------------------------------
         # Runtime control
@@ -196,6 +207,7 @@ class YoloSegmentationNode(Node):
                 imgsz=self.image_size,
                 conf=self.confidence_threshold,
                 device=self.device,
+                retina_masks=True,
                 verbose=False
             )
 

@@ -130,7 +130,7 @@ def stamp_nanoseconds(stamp) -> int:
     )
 
 
-def main() -> None:
+def main() -> int:
     """Run bounded live verification and print deterministic PASS/STOP lines."""
 
     runtime_file = (
@@ -466,12 +466,14 @@ def main() -> None:
         print(
             "LAYER 03-01.20 LIVE MESSAGE CHECK: PASS"
         )
-    else:
-        print(
-            "LAYER 03-01.20 LIVE MESSAGE CHECK: STOP "
-            f"({failure_count} failed checks)"
-        )
+        return 0
+
+    print(
+        "LAYER 03-01.20 LIVE MESSAGE CHECK: STOP "
+        f"({failure_count} failed checks)"
+    )
+    return 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

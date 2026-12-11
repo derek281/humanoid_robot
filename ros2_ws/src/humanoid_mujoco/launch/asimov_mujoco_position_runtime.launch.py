@@ -30,7 +30,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
 from launch.actions import TimerAction
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch.substitutions import Command
@@ -157,8 +159,8 @@ def generate_launch_description() -> LaunchDescription:
                 " mujoco_model:=",
                 str(canonical_mjcf),
 
-                # WSL interactive MuJoCo runtime uses the visible viewer.
-                " headless:=false",
+                " headless:=",
+                LaunchConfiguration("headless"),
 
                 " sim_speed_factor:=-1.0",
 
@@ -227,9 +229,7 @@ def generate_launch_description() -> LaunchDescription:
 
     return LaunchDescription(
         [
-
-
-
+            DeclareLaunchArgument("headless", default_value="false", choices=["true", "false"]),
             description_publisher,
             mujoco_control_node,
             joint_state_spawner,

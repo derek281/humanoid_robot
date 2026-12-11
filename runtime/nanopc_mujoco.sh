@@ -12,12 +12,12 @@ echo "============================================================"
 # ============================================================
 
 echo
-echo "===== 00. ROS ENVIRONMENT =====
+echo "===== 00. ROS ENVIRONMENT ====="
 
-ROOT=/home/member1/robot_project/humanoid_robot
-WS=$ROOT/ros2_ws
 # Resolved before any cd: BASH_SOURCE may be a relative path.
 RUNTIME_DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+ROOT="$(dirname "$RUNTIME_DIR")"
+WS="$ROOT/ros2_ws"
 
 cd "$WS" || exit 1
 

@@ -50,11 +50,4 @@ setup(
     tests_require=[
         'pytest',
     ],
-    entry_points={
-        'console_scripts': [
-                "slam_status_node = humanoid_slam.slam_status_node:main",
-                "map_image_node = humanoid_slam.map_image_node:main",
-                "interface_monitor_node = humanoid_slam.interface_monitor_node:main",
-        ],
-    },
 )

@@ -5,9 +5,9 @@ import os
 from ament_index_python.packages import get_package_share_directory
 
 from launch import LaunchDescription
-from launch_ros.actions import Node
 from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
 
 
 def generate_launch_description():
@@ -27,6 +27,7 @@ def generate_launch_description():
         executable='lidar_virtual_fixture_node',
         name='lidar_virtual_fixture_node',
         output='screen',
+        parameters=[{'fault_mode': LaunchConfiguration('fault_mode')}],
     )
 
     supervisor_node = Node(
@@ -38,27 +39,6 @@ def generate_launch_description():
         parameters=[
             supervisor_config
         ],
-    )
-
-    return LaunchDescription([
-        fixture_node,
-        supervisor_node,
-    ])
-
-    fault_mode = LaunchConfiguration(
-        'fault_mode',
-        default='none'
-    )
-
-    fixture_node = Node(
-        package='humanoid_lidar',
-        executable='lidar_virtual_fixture_node',
-        name='lidar_virtual_fixture_node',
-        output='screen',
-
-        parameters=[{
-            'fault_mode': fault_mode,
-        }],
     )
 
     return LaunchDescription([

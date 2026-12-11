@@ -99,7 +99,7 @@ echo "===== 03. MODEL FILES ====="
 
 for MODEL in \
     "$WS/src/humanoid_perception/offline_pkg/05_MODELS/yolov8n.pt" \
-    "$WS/src/humanoid_perception/offline_pkg/05_MODELS/yolov8n-seg.pt"
+    "$ROOT/offline_pkg/perception/models/yolov8n-seg.pt"
 do
 
     if [ -f "$MODEL" ]; then

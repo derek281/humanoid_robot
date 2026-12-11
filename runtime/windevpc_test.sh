@@ -298,26 +298,26 @@ timeout 16 ros2 topic hz \
 # ============================================================
 
 echo
-echo "===== 12. FASTAPI PORT 8000 ====="
+echo "===== 12. FASTAPI PORT 8002 ====="
 
 
 PORT_LINES="$(
     ss -ltnp \
         2>/dev/null \
-    | grep ':8000 ' \
+    | grep ':8002 ' \
     || true
 )"
 
 
 if [ -n "$PORT_LINES" ]; then
 
-    echo "PASS: port 8000 listening"
+    echo "PASS: port 8002 listening"
 
     echo "$PORT_LINES"
 
 else
 
-    echo "FAIL: port 8000 not listening"
+    echo "FAIL: port 8002 not listening"
 
 fi
 
@@ -335,7 +335,7 @@ HTTP_ROOT="$(
         -s \
         -o /tmp/windevpc_root.html \
         -w '%{http_code}' \
-        http://127.0.0.1:8000/ \
+        http://127.0.0.1:8002/ \
         2>/dev/null
 )"
 
@@ -367,7 +367,7 @@ HTTP_TELEMETRY="$(
         -s \
         -o /tmp/windevpc_telemetry.json \
         -w '%{http_code}' \
-        http://127.0.0.1:8000/api/telemetry \
+        http://127.0.0.1:8002/api/telemetry \
         2>/dev/null
 )"
 
@@ -405,7 +405,7 @@ HTTP_STATUS="$(
         -s \
         -o /tmp/windevpc_perception_status.json \
         -w '%{http_code}' \
-        http://127.0.0.1:8000/api/perception/debug/status \
+        http://127.0.0.1:8002/api/perception/debug/status \
         2>/dev/null
 )"
 
@@ -443,7 +443,7 @@ HTTP_IMAGE="$(
         -s \
         -o /tmp/windevpc_fused_perception.jpg \
         -w '%{http_code}' \
-        http://127.0.0.1:8000/api/perception/debug/frame \
+        http://127.0.0.1:8002/api/perception/debug/frame \
         2>/dev/null
 )"
 
@@ -556,7 +556,7 @@ echo "============================================================"
 echo
 echo "Expected:"
 echo "  one instance of each WinDevPC bridge"
-echo "  FastAPI port 8000"
+echo "  FastAPI port 8002"
 echo "  /api/telemetry HTTP 200"
 echo "  fused perception result connected"
 echo "  fused perception JPEG connected"

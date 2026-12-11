@@ -1,0 +1,12 @@
+xcuserdata
+xcshareddata
+
+!/whisper.swiftui.xcodeproj/project.xcworkspace/xcshareddata/
+/whisper.swiftui.xcodeproj/project.xcworkspace/xcshareddata/*
+!/whisper.swiftui.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+
+!/whisper.swiftui.xcodeproj/xcshareddata/
+/whisper.swiftui.xcodeproj/xcshareddata/*
+!/whisper.swiftui.xcodeproj/xcshareddata/xcschemes/
+/whisper.swiftui.xcodeproj/xcshareddata/xcschemes/*
+!/whisper.swiftui.xcodeproj/xcshareddata/xcschemes/WhisperCppDemo.xcscheme

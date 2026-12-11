@@ -71,6 +71,7 @@ setup(
                 "models/asimo/xmls/asimov_fixed_base_regression.xml",
                 "models/asimo/xmls/asimov_integration.xml",
                 "models/asimo/xmls/asimov_integration_fixture.xml",
+                "models/asimo/xmls/asimov_integration_position.xml",
             ],
         ),
         (
@@ -114,6 +115,7 @@ setup(
                 "asimov_mujoco_control.urdf.xacro."
                 "before_wrist_state_repair_20260723_173154",
                 "urdf/asimov_mujoco_control_sensors.urdf.xacro",
+                "urdf/asimov_mujoco_control_sensors_position.urdf.xacro",
                 "urdf/"
                 "asimov_mujoco_control_sensors.urdf.xacro."
                 "before_odom_repair_20260722_141309",
@@ -144,6 +146,10 @@ setup(
                 "launch",
             ),
             glob("launch/*.launch.py"),
+        ),
+        (
+            "share/" + package_name + "/config/layer05_03_position_control",
+            ["config/layer05_03_position_control/position_trajectory_controller.yaml"],
         ),
         (
             os.path.join(

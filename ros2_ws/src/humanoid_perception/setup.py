@@ -16,6 +16,13 @@ setup(
             ["package.xml"],
         ),
         (
+            "share/" + package_name + "/models",
+            [
+                "offline_pkg/05_MODELS/yolov8n.pt",
+                "offline_pkg/05_MODELS/yolov8n-seg.pt",
+            ],
+        ),
+        (
             "share/" + package_name + "/launch",
             [
                 "launch/image_debug.launch.py",
@@ -52,6 +59,11 @@ setup(
 'debug_image_saver_node = humanoid_perception.debug_image_saver_node:main',
             "fake_camera_node = humanoid_perception.fake_camera_node:main",
             'object_detection_node = humanoid_perception.object_detection_node:main',
+            'depth_pose_estimation_node = humanoid_perception.depth_pose_estimation_node:main',
+            'table_plane_detection_node = humanoid_perception.table_plane_detection_node:main',
+            'object_relation_node = humanoid_perception.object_relation_node:main',
+            'human_detection_node = humanoid_perception.human_detection_node:main',
+            'scene_state_builder_node = humanoid_perception.scene_state_builder_node:main',
             'objects_json_saver_node = humanoid_perception.objects_json_saver_node:main',
             'yolo_segmentation_node = humanoid_perception.yolo_segmentation_node:main',
             "perception_runtime_manager_node = humanoid_perception.perception_runtime_manager_node:main",

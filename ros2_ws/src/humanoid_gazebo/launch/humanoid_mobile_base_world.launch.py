@@ -12,6 +12,7 @@ from launch.actions import (
     IncludeLaunchDescription,
     TimerAction,
 )
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 
@@ -26,6 +27,7 @@ def generate_launch_description():
     # ============================================================
 
     use_sim_time = LaunchConfiguration("use_sim_time")
+    gui = LaunchConfiguration("gui")
 
     declare_use_sim_time = DeclareLaunchArgument(
         "use_sim_time",
@@ -48,7 +50,7 @@ def generate_launch_description():
     world_file = os.path.join(
         humanoid_gazebo_share,
         "worlds",
-        "humanoid_slam_test1.world",
+        "humanoid_slam_room.world",
     )
 
     xacro_file = os.path.join(
@@ -120,7 +122,8 @@ def generate_launch_description():
     gazebo_client = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             gzclient_launch_file
-        )
+        ),
+        condition=IfCondition(gui),
     )
 
     # ============================================================
@@ -189,6 +192,7 @@ def generate_launch_description():
     return LaunchDescription(
         [
             declare_use_sim_time,
+            DeclareLaunchArgument("gui", default_value="true", description="Start the Gazebo client"),
             gazebo_server,
             gazebo_client,
             robot_state_publisher,

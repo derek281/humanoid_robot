@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Optional
 
 import rclpy
+from ament_index_python.packages import get_package_share_directory
 from rclpy.node import Node
 from std_srvs.srv import Trigger
 
@@ -63,11 +64,8 @@ class PerceptionRuntimeManager(Node):
         )
 
         self.segment_model = (
-            self.ws /
-            "src" /
-            "humanoid_perception" /
-            "offline_pkg" /
-            "05_MODELS" /
+            Path(get_package_share_directory("humanoid_perception")) /
+            "models" /
             "yolov8n-seg.pt"
         )
 

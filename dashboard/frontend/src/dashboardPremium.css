@@ -1513,6 +1513,14 @@ strong {
   max-width: 760px
 ) {
 
+  .operations-shell .ops-topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .operations-shell .ops-footer {
+    flex-wrap: wrap;
+  }
+
   .operations-shell
   .ops-body {
     grid-template-columns:

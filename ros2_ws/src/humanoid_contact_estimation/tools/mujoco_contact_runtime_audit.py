@@ -270,12 +270,20 @@ def main() -> int:
     ]
 
     observed_input_stamp_set = set(node.input_stamps)
+    # DDS subscriptions can begin receiving at different times. Compare
+    # source stamps only within the input observer's recorded time window.
+    first_input_stamp = min(observed_input_stamp_set, default=0)
+    last_input_stamp = max(observed_input_stamp_set, default=0)
+    comparable_output_stamps = [
+        stamp for stamp in nonzero_output_stamps
+        if first_input_stamp <= stamp <= last_input_stamp
+    ]
     matching_output_stamps = sum(
-        stamp in observed_input_stamp_set for stamp in nonzero_output_stamps
+        stamp in observed_input_stamp_set for stamp in comparable_output_stamps
     )
     stamp_match_ratio = (
-        matching_output_stamps / len(nonzero_output_stamps)
-        if nonzero_output_stamps
+        matching_output_stamps / len(comparable_output_stamps)
+        if comparable_output_stamps
         else 0.0
     )
 
@@ -338,8 +346,13 @@ def main() -> int:
         ),
         (
             "OUTPUT_SOURCE_STAMP_MATCH",
-            stamp_match_ratio >= 0.90,
-            f"ratio={stamp_match_ratio:.6f}",
+            len(comparable_output_stamps) >= args.minimum_output_messages
+            and stamp_match_ratio >= 0.90,
+            (
+                f"ratio={stamp_match_ratio:.6f}, "
+                f"compared={len(comparable_output_stamps)}, "
+                f"outside_input_window={len(nonzero_output_stamps) - len(comparable_output_stamps)}"
+            ),
         ),
         (
             "VALID_CONTACT_OUTPUTS",
@@ -406,6 +419,7 @@ def main() -> int:
             nonzero_output_stamps
         ),
         "output_source_stamp_match_ratio": stamp_match_ratio,
+        "comparable_output_source_stamp_count": len(comparable_output_stamps),
         "valid_contact_output_count": node.valid_output_count,
         "double_support_count": node.double_support_count,
         "support_modes": dict(sorted(node.support_modes.items())),
