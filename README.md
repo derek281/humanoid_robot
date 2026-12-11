@@ -101,7 +101,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **06-03** | `depth_pose_estimation_node` | Depth-based 3D object positions verified with calibrated ROS test frames. | Live RealSense position accuracy. |
 | **06-04** | `table_plane_detection_node` | Floor and table-height plane detection verified on calibrated ROS point clouds with noise, outliers, and a wall. | Live RealSense plane accuracy. |
 | **06-05** | `object_relation_node` | Object-to-object and object-to-plane relationships verified through the depth and plane nodes with calibrated ROS fixtures. | Live RealSense scene acceptance. |
-| **06-06** | `human_detection_node` | Face detection, tracking, and recognition are implemented. | Verify full-body person tracking. |
+| **06-06** | `human_detection_node` | Person bounding-box tracking verified offline on YOLO detections and tracking lifecycle fixtures. Face detection, tracking, and recognition are available separately. | Live RealSense tracking acceptance. |
 | **06-07** | `scene_state_builder_node` | Perception fusion exists. | Verify the semantic scene-state workflow. |
 | **06-08** | `slam_node` | LiDAR and RGB-D SLAM launch paths exist. [Launch files](ros2_ws/src/humanoid_slam/launch/) | Current physical mapping acceptance. |
 | **06-09** | `localization_node` | — | Verify standalone localization. |
@@ -182,6 +182,21 @@ ros2 topic echo --once --full-length /perception/object_relations std_msgs/msg/S
 ```
 
 For live acceptance, place two known objects at measured positions, exchange their left–right positions, and verify that the corresponding predicate changes. Then place one object close to the observed table plane and compare its reported signed distance.
+
+#### Chapter 06-06 Person detection and tracking
+
+The node tracks `person` boxes from the Chapter 06-01 detector and publishes anonymous, stream-local IDs on `/perception/people`. Boxes are in source image pixels. A second matching observation confirms a new track. Missing observations are reported as lost, and tracks expire after the configured number of missed frames. The node also clears tracks after a long input gap or a change in the image frame or resolution. IDs describe visible tracks within one process run.
+
+The offline ROS test kept the initial two person IDs across three translated frames processed by the installed YOLO detector. Controlled inputs also verified detection reordering, short dropout recovery, track expiration, and reset after an input gap. The existing face-tracker suite passed all 21 tests.
+
+With the detector running in the camera's ROS domain, start and inspect the tracker:
+
+```bash
+ros2 run humanoid_perception human_detection_node
+ros2 topic echo --once --full-length /perception/people std_msgs/msg/String
+```
+
+For live acceptance, record two people moving separately through the image. Verify stable IDs while they remain visible, recovery after a short interruption, and expiration when they leave the frame. Live crossings and longer occlusions still require camera testing.
 
 ### Layer 07 — Skill Manager / Skills
 
