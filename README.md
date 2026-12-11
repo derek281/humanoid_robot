@@ -98,7 +98,7 @@ A dash in the completed column means no completed work was verified for that cha
 | --- | --- | --- | --- |
 | **06-01** | `object_detection_node` | Installed YOLO detector verified offline through the ROS launch with best-effort image delivery, bounded boxes, debug image, and an empty result for a blank frame. | Live RealSense acceptance. |
 | **06-02** | `yolo_segmentation_node` | ROS sample and blank-frame checks passed. Offline segmentation weights are packaged from the project-wide `offline_pkg/`. [Segmentation node](ros2_ws/src/humanoid_perception/humanoid_perception/yolo_segmentation_node.py) | **06-02.17–20** Live RealSense and Jetson acceptance. |
-| **06-03** | `depth_pose_estimation_node` | — | Verify depth-based 3D object pose estimation. |
+| **06-03** | `depth_pose_estimation_node` | Depth-based 3D object positions verified with calibrated ROS test frames. | Live RealSense position accuracy. |
 | **06-04** | `table_plane_detection_node` | — | Verify table and floor plane detection. |
 | **06-05** | `object_relation_node` | — | Verify object relationship estimation. |
 | **06-06** | `human_detection_node` | Face detection, tracking, and recognition are implemented. | Verify full-body person tracking. |
@@ -136,6 +136,20 @@ ros2 run humanoid_perception yolo_segmentation_node --ros-args \
 ```
 
 Place an object in the camera view and check that `/perception/segmentation/result_json` reports detections and that `/perception/segmentation/debug_image` shows masks aligned to the live image. Repeat on the Jetson with the full project checkout so the offline weights are available at build time. Record the device, output rate, and observed mask alignment. Live-camera and Jetson acceptance remain open.
+
+#### Chapter 06-03 Depth-based object positions
+
+The node matches Chapter 06-01 detections with aligned depth by acquisition timestamp. It uses the median valid depth in the center of each box and the color camera intrinsics to estimate a visible-surface position in meters. The output is expressed in the camera optical frame, with x right, y down, and z forward. Bounding boxes and depth alone leave object orientation undetermined.
+
+The offline ROS test recovered the calibrated target position `(0.04, 0.02, 2.00)` m and checked delayed detections, both depth encodings, missing depth, mismatched frames, and stale timestamps. The installed YOLO node also produced three detections on the bus image, each of which yielded a position at the supplied synthetic depth of 2.50 m.
+
+After starting the RealSense color and aligned-depth streams and the Chapter 06-01 detector, run the following in the same ROS domain:
+
+```bash
+ros2 run humanoid_perception depth_pose_estimation_node
+```
+
+Inspect `/perception/objects_3d`. Each position retains the source detection and timestamps. Missing object depth gives a null position with a reason. A mismatched frame, image size, or timestamp produces an error without any positions. For live acceptance, place a known target at measured positions and compare the reported coordinates with those measurements.
 
 ### Layer 07 — Skill Manager / Skills
 
