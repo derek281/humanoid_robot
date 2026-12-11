@@ -365,7 +365,7 @@ The live headless MuJoCo test planned both arms from the measured 25-joint state
 | Chapter | Component | Completed or implemented | Pending |
 | --- | --- | --- | --- |
 | **08-01** | `speech_to_text_node` | [Offline Whisper transcription](#chapter-08-01-speech-to-text) verified through the ROS source selector with English and Korean recordings. | Live microphone acceptance. |
-| **08-02** | `voice_command_node` | — | Voice-command parsing and integration. |
+| **08-02** | `voice_command_node` | [English and Korean voice-command parsing](#chapter-08-02-voice-command-parsing) verified through ROS. | Live microphone acceptance. |
 | **08-03** | `scene_prompt_builder_node` | — | Scene-to-prompt builder. |
 | **08-04** | `llm_bridge_node` | — | LLM bridge integration. |
 | **08-05** | `vla_node` | — | Vision-language-action integration. |
@@ -415,6 +415,38 @@ wait "$stt_echo_pid"
 The offline ROS check matched the English reference and verified that a language switch during speech takes effect on the following utterance. It also checked short-burst rejection, duplicate suppression within one source, and input-timeout recovery. One Korean FLEURS recording, with its audio level raised for the configured voice-activity thresholds, produced 18.2% character error after removing spaces and punctuation. [FLEURS dataset](https://huggingface.co/datasets/google/fleurs)
 
 For live acceptance, start the [ReSpeaker pipeline](#chapter-01-06-live-microphone-acceptance) and select `xvf3800` on the source selector. Check `/stt/status` and confirm that `/stt/final` records the expected text and microphone source when you speak in the configured language.
+
+#### Chapter 08-02 Voice command parsing
+
+`humanoid_voice_command` reads the R08-01 schema-2 transcripts on `/stt/final`. A supported phrase publishes a schema-1 JSON candidate on `/voice/intent` with the intent, arguments, original transcript, language, utterance ID, source frame ID, and start and end timestamps. `/voice/status` reports whether each transcript was parsed or ignored, with a reason such as `duplicate` or `unsupported_phrase`. All three topics use `std_msgs/msg/String`.
+
+| English example | Korean example | Intent | Argument |
+| --- | --- | --- | --- |
+| Stop moving. | 정지하세요. | `stop_motion` | — |
+| Look at the red cup. | 빨간 컵을 봐 주세요. | `look_at_object` | `object` |
+| Pick up the cup. | 컵을 집어 주세요. | `grasp_object` | `object` |
+| Hand me the cup. | 컵을 건네줘. | `handover` | `object` |
+| Go to the kitchen. | 주방으로 가세요. | `walk_to` | `destination` |
+
+Build and start the parser from `ros2_ws`.
+
+```bash
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install --packages-select humanoid_voice_command
+source install/setup.bash
+ros2 run humanoid_voice_command voice_command_node
+```
+
+In another terminal on the same ROS domain with the workspace sourced, run `ros2 topic echo --full-length /voice/intent std_msgs/msg/String`. Replay a command through the R08-01 pipeline or publish a sample transcript directly from a third terminal.
+
+```bash
+ros2 topic pub --once /stt/final std_msgs/msg/String \
+  "data: '{\"schema\":2,\"result_type\":\"final\",\"is_final\":true,\"duplicate\":false,\"utterance_id\":1,\"language\":\"en\",\"source_frame_id\":\"fixture\",\"start_stamp_ns\":1000000000,\"end_stamp_ns\":2000000000,\"text\":\"Look at the red cup.\"}'"
+```
+
+The sample should produce `look_at_object` with `{"object":"red cup"}`. Use a fresh utterance ID when repeating the command. R08-06 decodes skill candidates, and R08-08 handles human confirmation.
+
+An offline ROS run verified English and Korean transcript inputs, replayed two synthesized English commands through Whisper, and confirmed that a Korean narration recording produced no intent.
 
 The 47-package workspace build and the later speech-to-text build passed in separate runs. The current perception milestone is **06-02.17 — verify segmentation with a real camera**.
 
