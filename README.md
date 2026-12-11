@@ -90,7 +90,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **05-04** | `hand_controller_node` | Candidate trajectory preview for six planned finger joints per hand. [Hand controller](#chapter-05-04-hand-controller) | Articulated simulation model, grasp presets, actuator qualification, and hardware execution. |
 | **05-05** | Whole-Body Position Control (WBPC) | `wbpc_ros2_node` generates bounded position references for 23 joints. [WBPC verification](#chapter-05-05-whole-body-position-control) | Closed-loop WBPC position execution and physical ENCOS qualification. |
 | **05-06** | `balance_controller_node` | MuJoCo verified LIPM/DCM corrections from fused COM, invalid status on stale input, and WBPC reference recovery. [Standing balance verification](#chapter-05-06-standing-balance-controller) | Closed-loop standing balance and physical disturbance rejection. |
-| **05-07** | `walking_controller_node` | Swing preview and one forward right–left step pair qualified in MuJoCo, including execution through the public ROS trajectory safety gate. [Walking validation](#chapter-05-07-walking-controller) | Qualify repeated cycles, lateral and backward gaits, live WBPC swing execution, and physical walking. |
+| **05-07** | `walking_controller_node` | Sustained forward walking qualified over 20 m in standalone MuJoCo. One step pair also qualified through the public ROS trajectory safety gate. [Walking validation](#chapter-05-07-walking-controller) | Qualify sustained walking through ROS, lateral and backward gaits, WBPC swing execution, and physical walking. |
 
 ### Layer 06 — Perception / Navigation / Manipulation
 
@@ -856,7 +856,7 @@ The walking preview uses fresh, qualified double support and the measured ankle 
 Build `humanoid_control` in the ROS workspace. Start the Chapter 05-01 MuJoCo position launch and the Layer 03 state and contact launches from [Chapter 05-05](#chapter-05-05-whole-body-position-control). Use the same sourced ROS workspace and isolated domain in every terminal. From the repository root, start the preview.
 
 ```bash
-bash runtime/walking_preview.sh
+bash runtime/walking_preview.sh --preview
 ```
 
 In a second terminal, listen for the right ankle path.
@@ -887,7 +887,25 @@ OPENBLAS_NUM_THREADS=1 python3 ros2_ws/src/humanoid_mujoco/tools/validate_positi
   --direction forward --require-ros-margin
 ```
 
-Pass `--direction all` to test forward, left, right and backward from separate standing resets. Pass `--cycles 3` to try three consecutive step pairs using the actual simulator state after each pair. With `--require-ros-margin`, either a physics failure or an excursion by the measured or commanded joints into the warning margin returns a failing exit status.
+Pass `--direction all` to test forward, left, right and backward from separate standing resets. Pass `--cycles 3` to try three consecutive step pairs using the actual simulator state after each pair. With `--require-ros-margin`, either a physics failure or an excursion by the measured or commanded joints into the warning margin returns a failing exit status. The distance test always requires the margin check.
+
+Run the 20 m forward test with the viewer from the repository root:
+
+```bash
+bash runtime/walking_preview.sh
+```
+
+For the headless run:
+
+```bash
+bash runtime/walking_preview.sh --headless
+```
+
+The distance test uses a 43 mm forward foot-placement target and alternates the original and mirrored leg references to limit heading drift. Between step pairs it blends from measured joint positions and retains the simulated robot and its contact state. It reports forward distance along the initial course and counts only qualified step pairs. The viewer uses the same native MuJoCo actuators as the headless test.
+
+The original 32.23 mm step target reached **20.0844 m forward** over **201 step pairs** without resetting the simulator. The pelvis ended 1.2963 m left of the starting line. Every pair passed the contact and ROS joint-limit margin checks, and the robot ended in double support.
+
+The 43 mm step target reached **20.0695 m forward** headlessly over **174 step pairs**. All pairs passed the contact and ROS joint-limit margin checks. The pelvis ended 4.1131 m right of the starting line, with both feet planted.
 
 To request individual cycles through the walking node, start `bash runtime/walking_preview.sh --simulation` and subscribe to `/humanoid/control/walking/simulation/status`. Send a direction from a second ROS terminal.
 
@@ -909,9 +927,19 @@ This entry point runs each cycle in a fresh standalone MuJoCo instance. A physic
 | Right | 83.2% of body weight | 68.5 mm | 0.28 s |
 | Left | 88.3% of body weight | 75.7 mm | 0.32 s |
 
-The consecutive forward trial qualified one step pair and stopped during planning for the second pair because the bounded leg IK exceeded its residual limit.
+For live ROS simulation, build the MuJoCo, state estimation, and safety packages and their workspace dependencies. From `ros2_ws` with the ROS underlay sourced, run:
 
-For live ROS simulation, start the Chapter 05-01 MuJoCo position runtime with `headless:=true` if running without a viewer. Start the Layer 03 state pipeline, joint-limit checker, and public trajectory safety gate as in Chapter 05-03. Use an isolated local ROS domain. Wait for the position controller and the gate to become ready, then run:
+```bash
+colcon build --packages-up-to humanoid_mujoco humanoid_state_estimation humanoid_safety
+```
+
+From the repository root, the following command runs one forward step pair through ROS. It starts the MuJoCo viewer, Layer 03 state pipeline, joint-limit checker, and simulation safety gate on local ROS domain 219, then waits for authorization and stops its processes when it finishes.
+
+```bash
+ROS_DOMAIN_ID=219 bash runtime/walking_preview.sh --ros-simulation --bringup --viewer
+```
+
+If domain 219 is in use, pick another unused domain with `ROS_DOMAIN_ID=220 bash runtime/walking_preview.sh --ros-simulation --bringup --viewer`. Omit `--viewer` for headless execution. To use a stack that is already running, use the same ROS settings as that stack and run:
 
 ```bash
 bash runtime/walking_preview.sh --ros-simulation

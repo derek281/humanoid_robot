@@ -2,9 +2,13 @@
 """Qualify an alternating position-controlled step pair in standalone MuJoCo."""
 
 import argparse
-from dataclasses import dataclass
+from contextlib import contextmanager
+from dataclasses import dataclass, replace
+from itertools import count
 import json
 from pathlib import Path
+import sys
+import threading
 
 import mujoco
 import numpy as np
@@ -22,6 +26,9 @@ ROS_JOINT_CONTRACT = (
 PLAN_PERIOD = 0.05
 MEASURE_PERIOD = 0.01
 ROS_POSITION_WARNING_MARGIN_RAD = 0.05
+MIN_CYCLE_ADVANCE_M = 0.012
+FORWARD_TRANSITION_SEC = 1.85
+FORWARD_ANKLE_ROLL_SCALE = 0.94
 TRANSFER_SEC = 1.60
 SWING_SEC = 0.65
 RECENTER_SEC = 0.40
@@ -80,6 +87,15 @@ GAITS = {
     "right": Gait(0.030, 0.035, 0.053, 0.025),
     "backward": Gait(0.055, 0.035, 0.052, 0.035),
 }
+
+FORWARD_REPEAT_GAIT = replace(
+    GAITS["forward"],
+    stride_m=0.043,
+    lift_m=0.060,
+    transfer_x_m=0.03686,
+    settle_x_m=0.03260,
+    transfer_roll_rad=-0.12431,
+)
 
 
 def stance_loads(model, data, floor_id, foot_geometries):
@@ -243,7 +259,7 @@ def sustained_duration(mask):
     return longest * MEASURE_PERIOD
 
 
-def execute_cycle(model, data, actuator_ids, ankles, times, positions, steps, direction):
+def execute_cycle(model, data, actuator_ids, ankles, times, positions, steps, direction, viewer=None):
     feet_start = data.xpos[ankles].copy()
     base_start = data.qpos[:3].copy()
     floor = model.geom("floor").id
@@ -262,11 +278,10 @@ def execute_cycle(model, data, actuator_ids, ankles, times, positions, steps, di
     measured_max = measured_min.copy()
     mujoco.mj_forward(model, data)
     elapsed_times, loads, ankle_positions, pelvis_positions, tilt = [], [], [], [], []
-    for index in range(round((times[-1] + 1.8) / step_size)):
-        elapsed = index * step_size
-        data.ctrl[actuator_ids] = [
-            np.interp(elapsed, times, joint) for joint in positions.T
-        ]
+    sample_times = np.arange(round((times[-1] + 1.8) / step_size)) * step_size
+    controls = np.column_stack([np.interp(sample_times, times, joint) for joint in positions.T])
+    for index, (elapsed, control) in enumerate(zip(sample_times, controls)):
+        data.ctrl[actuator_ids] = control
         mujoco.mj_step(model, data)
         np.minimum(measured_min, data.qpos[joint_addresses], out=measured_min)
         np.maximum(measured_max, data.qpos[joint_addresses], out=measured_max)
@@ -277,6 +292,10 @@ def execute_cycle(model, data, actuator_ids, ankles, times, positions, steps, di
             pelvis_positions.append(data.qpos[:3].copy())
             tilt.append(np.max(np.abs(Rotation.from_quat(data.qpos[[4, 5, 6, 3]])
                                       .as_euler("xyz")[:2])))
+            if viewer is not None and index % (2 * sample_every) == 0:
+                if not viewer.is_running():
+                    raise ValueError("MuJoCo viewer was closed")
+                viewer.sync()
     elapsed = np.asarray(elapsed_times)
     loads = np.asarray(loads)
     lift = np.asarray(ankle_positions)[:, :, 2] - feet_start[:, 2]
@@ -324,14 +343,82 @@ def execute_cycle(model, data, actuator_ids, ankles, times, positions, steps, di
             and final_double_support and final_pelvis_speed < 0.035
             and minimum_height > initial_qpos[2] - 0.08
             and maximum_tilt < 0.25 and np.max(loads[:, 2]) < 1.0
-            and np.all(ankle_displacement @ direction > 0.012)
-            and advance > 0.012 and abs(cross_track) < advance
+            and np.all(ankle_displacement @ direction > MIN_CYCLE_ADVANCE_M)
+            and advance > MIN_CYCLE_ADVANCE_M and abs(cross_track) < advance
         ),
     }
     return report, measured_min, measured_max
 
 
-def run_walking(direction_name, cycles, require_ros_margin):
+def forward_cycle_references(model, data, names, actuator_ids, ankles, direction, limits):
+    """Generate both lead-foot variants around the model's standing joint offsets."""
+    times, positions, steps = plan_cycle(
+        model, data.qpos, names, actuator_ids, ankles, direction, FORWARD_REPEAT_GAIT, limits,
+    )
+    joints = model.actuator_trnid[actuator_ids, 0]
+    addresses = model.jnt_qposadr[joints]
+    neutral = model.key("standing").qpos[addresses]
+    roll_indices = [names.index(f"{side}_ankle_roll_joint") for side in ("left", "right")]
+    positions[:, roll_indices] = neutral[roll_indices] + FORWARD_ANKLE_ROLL_SCALE * (
+        positions[:, roll_indices] - neutral[roll_indices]
+    )
+    reflected = positions.copy()
+    for side, opposite in (("left", "right"), ("right", "left")):
+        for joint in ("hip_pitch", "hip_roll", "hip_yaw", "knee", "ankle_pitch", "ankle_roll"):
+            index = names.index(f"{side}_{joint}_joint")
+            source = names.index(f"{opposite}_{joint}_joint")
+            # With the ASIMOV joint axes, all six leg angles reverse sign under
+            # sagittal reflection. The upper body stays at its standing targets.
+            reflected[:, index] = neutral[index] - (positions[:, source] - neutral[source])
+    return [
+        (times, positions, steps),
+        (times, reflected, [replace(step, side=1 - step.side) for step in steps]),
+    ]
+
+
+def transition_to_cycle(reference, positions_now):
+    """Enter the next cycle smoothly from measured positions without a physics reset."""
+    times, positions, steps = reference
+    duration = FORWARD_TRANSITION_SEC
+    transition_times = np.linspace(0.0, duration, round(duration / PLAN_PERIOD), endpoint=False)
+    progress = transition_times[:, None] / duration
+    blend = progress**3 * (10 + progress * (-15 + 6 * progress))
+    transition = positions_now + blend * (positions[0] - positions_now)
+    return (
+        np.r_[transition_times, times + duration],
+        np.vstack((transition, positions)),
+        [
+            Step(step.side, step.start + duration, step.touchdown + duration, step.hold_end + duration)
+            for step in steps
+        ],
+    )
+
+
+@contextmanager
+def walking_viewer(model, data, enabled):
+    if not enabled:
+        yield None
+        return
+    from mujoco import viewer
+
+    existing_threads = set(threading.enumerate())
+    window = viewer.launch_passive(model, data)
+    viewer_threads = set(threading.enumerate()) - existing_threads
+    try:
+        with window.lock():
+            window.cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING
+            window.cam.trackbodyid = model.body("pelvis_link").id
+            window.cam.distance = 2.4
+        yield window
+    finally:
+        # Passive viewer shutdown is asynchronous. Keep the model and data
+        # alive until the rendering thread has released them.
+        window.close()
+        for thread in viewer_threads:
+            thread.join(timeout=5)
+
+
+def run_walking(direction_name, cycles, require_ros_margin, *, distance_m=None, show_viewer=False):
     direction = np.array(DIRECTIONS[direction_name])
     model = mujoco.MjModel.from_xml_path(str(MODEL))
     data = mujoco.MjData(model)
@@ -359,18 +446,57 @@ def run_walking(direction_name, cycles, require_ros_margin):
     contract = json.loads(ROS_JOINT_CONTRACT.read_text())
     limits = {joint["joint_name"]: joint["position_limit"] for joint in contract["joints"]}
     results = []
-    pass_key = "qualified" if require_ros_margin else "standalone_passed"
-    for index in range(cycles):
-        try:
-            result = run_cycle(
-                model, data, names, actuator_ids, ankles, direction, GAITS[direction_name], limits,
-                standing_ankle_center if index else None,
-            )
-        except ValueError as error:
-            result = {"standalone_passed": False, "qualified": False, "reason": str(error)}
-        results.append(result)
-        if not result[pass_key]:
-            break
+    start_xy = data.qpos[:2].copy()
+    qualified_xy = start_xy.copy()
+    pass_key = "qualified" if require_ros_margin or distance_m is not None else "standalone_passed"
+    repeating_forward = direction_name == "forward" and (cycles > 1 or distance_m is not None)
+    if repeating_forward:
+        references = forward_cycle_references(model, data, names, actuator_ids, ankles, direction, limits)
+        addresses = model.jnt_qposadr[model.actuator_trnid[actuator_ids, 0]]
+    next_progress_m = 1
+    cycle_indices = count() if distance_m is not None else range(cycles)
+    with walking_viewer(model, data, show_viewer) as viewer:
+        for index in cycle_indices:
+            try:
+                if repeating_forward:
+                    plan = references[index % len(references)]
+                    if index:
+                        plan = transition_to_cycle(plan, data.qpos[addresses])
+                else:
+                    plan = plan_cycle(
+                        model, data.qpos.copy(), names, actuator_ids, ankles, direction, GAITS[direction_name], limits,
+                        standing_ankle_center if index else None,
+                    )
+                result = qualify_cycle(
+                    model, data, names, actuator_ids, ankles, direction, limits, plan, viewer,
+                )
+            except ValueError as error:
+                result = {"standalone_passed": False, "qualified": False, "reason": str(error)}
+            results.append(result)
+            if not result[pass_key]:
+                break
+            qualified_xy = data.qpos[:2].copy()
+            if distance_m is not None:
+                advance = (qualified_xy - start_xy) @ direction
+                if advance >= next_progress_m:
+                    print(f"{advance:.2f} / {distance_m:g} m after {index + 1} step pairs", file=sys.stderr, flush=True)
+                    next_progress_m = int(advance) + 1
+                if advance >= distance_m:
+                    break
+    if distance_m is not None:
+        displacement = qualified_xy - start_xy
+        advance = float(displacement @ direction)
+        reached = advance >= distance_m
+        return {
+            "target_distance_m": distance_m,
+            "planned_stride_m": FORWARD_REPEAT_GAIT.stride_m,
+            "qualified_forward_distance_m": round(advance, 4),
+            "qualified_displacement_xy_m": np.round(displacement, 4).tolist(),
+            "cycles_completed": sum(result[pass_key] for result in results),
+            "standalone_passed": reached,
+            "qualified": reached,
+            "last_cycle": results[-1],
+        }
     if cycles == 1:
         return results[0]
     return {
@@ -382,11 +508,8 @@ def run_walking(direction_name, cycles, require_ros_margin):
     }
 
 
-def run_cycle(model, data, names, actuator_ids, ankles, direction, gait, limits, standing_ankle_center):
-    times, positions, steps = plan_cycle(
-        model, data.qpos.copy(), names, actuator_ids, ankles, direction, gait, limits,
-        standing_ankle_center,
-    )
+def qualify_cycle(model, data, names, actuator_ids, ankles, direction, limits, plan, viewer):
+    times, positions, steps = plan
     lowest, highest = model.actuator_ctrlrange[actuator_ids].T
     if (
         not np.all(np.isfinite(positions))
@@ -395,7 +518,7 @@ def run_cycle(model, data, names, actuator_ids, ankles, direction, gait, limits,
     ):
         raise ValueError("A walking goal exceeded the model's position limits")
     result, measured_min, measured_max = execute_cycle(
-        model, data, actuator_ids, ankles, times, positions, steps, direction
+        model, data, actuator_ids, ankles, times, positions, steps, direction, viewer,
     )
     result["ros_joint_limit_conflicts"] = position_margin_conflicts(
         names, measured_min, measured_max, limits,
@@ -425,22 +548,33 @@ def position_margin_conflicts(names, minimum, maximum, limits):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--direction", choices=(*DIRECTIONS, "all"), default="forward")
-    parser.add_argument("--cycles", type=int, default=1,
-                        help="Test this many consecutive step pairs without resetting the simulation.")
+    duration = parser.add_mutually_exclusive_group()
+    duration.add_argument("--cycles", type=int, default=1,
+                          help="Test this many consecutive step pairs without resetting the simulation.")
+    duration.add_argument("--distance-m", type=float,
+                          help="Require this much qualified forward travel in one continuous simulation.")
     parser.add_argument("--require-ros-margin", action="store_true",
                         help="Fail if a measured or commanded position enters the ROS warning margin.")
+    parser.add_argument("--viewer", action="store_true", help="Show the same simulation in the MuJoCo viewer.")
     args = parser.parse_args()
     if args.cycles < 1:
         parser.error("--cycles must be positive")
+    if args.distance_m is not None and (
+        args.direction != "forward" or not np.isfinite(args.distance_m) or args.distance_m <= 0
+    ):
+        parser.error("--distance-m requires a positive finite distance and --direction forward")
+    require_ros_margin = args.require_ros_margin or args.distance_m is not None
     directions = DIRECTIONS if args.direction == "all" else (args.direction,)
     results = {}
     for name in directions:
         try:
-            results[name] = run_walking(name, args.cycles, args.require_ros_margin)
+            results[name] = run_walking(
+                name, args.cycles, require_ros_margin, distance_m=args.distance_m, show_viewer=args.viewer,
+            )
         except ValueError as error:
             results[name] = {"standalone_passed": False, "qualified": False, "reason": str(error)}
     print(json.dumps(results, indent=2))
-    check = "qualified" if args.require_ros_margin else "standalone_passed"
+    check = "qualified" if require_ros_margin else "standalone_passed"
     return 0 if all(result[check] for result in results.values()) else 1
 
 
