@@ -1,6 +1,7 @@
 from __future__ import annotations
 import math
 from app.speaker_api import router as speaker_router
+from app.skill_review_api import close_skill_review, decide_skill_review, skill_review_state
 from app.api_error_handlers import install_api_error_handlers
 from app.fault_injection_api import router as fault_injection_router
 from app.ops_store import log_command_event
@@ -82,6 +83,9 @@ from .calibration_limits_api import (
     update_joint_calibrated_limits,
 )
 app = FastAPI(title='Humanoid Dashboard API', version='0.2.0')
+app.add_api_route('/api/ai/skills', skill_review_state, methods=['GET'])
+app.add_api_route('/api/ai/confirmations/{confirmation_id}/decision', decide_skill_review,
+                  methods=['POST'])
 # Layer 09-10.13 minimal calibration API.
 #
 # NOTE:
@@ -236,6 +240,10 @@ async def dashboard_command_audit_middleware(request, call_next):
 @app.on_event('startup')
 def startup() -> None:
     db.init_db()
+
+@app.on_event('shutdown')
+def shutdown() -> None:
+    close_skill_review()
 
 @app.get('/api/distributed/data-readiness')
 def dashboard_distributed_data_readiness():

@@ -45,27 +45,16 @@ def _copy_database(
         AUTHORITATIVE.read_bytes()
     )
 
-    # LAYER_09_10_24_TEST_FIXTURE_NEUTRALIZATION
-    # Tests must not inherit commissioned production values.
-    import yaml as _fixture_yaml
-    _fixture_path = target
-    _fixture_data = _fixture_yaml.safe_load(
-        _fixture_path.read_text()
-    )
-    _fixture_joint = _fixture_data["joints"]["left_knee_joint"]
-    _fixture_joint["can_number"] = None
-    _fixture_joint["motor_id"] = None
-    _fixture_joint["direction"] = 1
-    _fixture_joint["adjust_rad"] = 0.0
-    _fixture_joint["calibrated_limit_min_rad"] = None
-    _fixture_joint["calibrated_limit_max_rad"] = None
-    _fixture_joint["calibrated"] = False
-    _fixture_path.write_text(
-        _fixture_yaml.safe_dump(
-            _fixture_data,
-            sort_keys=False,
+    # The tests assign their own CAN addresses in this temporary copy.
+    fixture = yaml.safe_load(target.read_text())
+    for record in fixture["joints"].values():
+        record.update(
+            can_number=None, motor_id=None, adjust_rad=0.0, calibrated=False,
         )
+    fixture["joints"]["left_knee_joint"].update(
+        direction=1, calibrated_limit_min_rad=None, calibrated_limit_max_rad=None,
     )
+    target.write_text(yaml.safe_dump(fixture, sort_keys=False))
 
     return target
 

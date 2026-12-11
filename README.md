@@ -372,6 +372,7 @@ The live headless MuJoCo test planned both arms from the measured 25-joint state
 | **08-06** | `skill_command_decoder_node` | [Typed skill command decoding](#chapter-08-06-skill-command-decoder) for voice, vision, and structured LLM outputs. | Layer 07 executor integration. |
 | **08-07** | `task_memory_node` | [Persistent task memory](#chapter-08-07-task-memory) with ROS lifecycle updates, restart recovery, and confirmation records. | Layer 07 execution reporting. |
 | **08-08** | `human_confirmation_node` | [Operator review](#chapter-08-08-human-confirmation) verified through ROS approval, rejection, expiration, and restart. | Layer 07 executor integration. |
+| **08-09** | Dashboard AI Tasks | [Browser operator review](#chapter-08-09-dashboard-ai-tasks) and task history verified through ROS and the production dashboard. | Robot deployment. |
 
 #### Chapter 08-01 Speech to text
 
@@ -655,6 +656,16 @@ ros2 topic echo /skills/command_ready humanoid_skill_interfaces/msg/SkillCommand
 ```
 
 The offline ROS check held a decoded walk until its exact candidate was approved and recorded in task memory. It verified rejection, late and duplicate decisions, expiration with the ROS simulation clock paused, and replay protection after restarting the confirmation node. A Korean stop still passed through while task memory was offline.
+
+#### Chapter 08-09 Dashboard AI Tasks
+
+Open **AI Tasks** in the existing dashboard to review pending skill requests. Each review shows the skill, destination or object, request ID, remaining review time, and camera detection reference when available. The page shows the final decision from R08-08 and the task history from R08-07. An approval submission may appear before the final decision arrives.
+
+Start the [Windows development dashboard](#21-start-the-windows-development-dashboard) and the [R08-07 task memory](#chapter-08-07-task-memory) and [R08-08 confirmation](#chapter-08-08-human-confirmation) nodes on the same ROS domain. Open the dashboard through `http://127.0.0.1:8002` or `http://localhost:8002` to use Approve and Reject. Remote dashboard sessions can view task state. Submit the [R08-06 example](#chapter-08-06-skill-command-decoder) to verify a pending review.
+
+The backend uses `GET /api/ai/skills` for review status and task history and `POST /api/ai/confirmations/{confirmation_id}/decision` for operator decisions. Confirmation release and task-state updates follow the existing ROS services.
+
+The browser test approved a walk and declined a grasp. Only the walk reached `/skills/command_ready`. The test also checked the narrow-screen layout, task history while the confirmation node was offline, and rendering of the MuJoCo robot from the refreshed dashboard bundle.
 
 The 47-package workspace build and the later speech-to-text build passed in separate runs. The current perception milestone is **06-02.17 — verify segmentation with a real camera**.
 

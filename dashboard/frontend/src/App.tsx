@@ -20,6 +20,7 @@ import { OverviewPerceptionPanel } from "./components/OverviewPerceptionPanel";
 import { MotionsTab } from './tabs/MotionsTab';
 import RobotFigure from './components/robot/RobotFigure';
 import { OverviewPage } from "./pages/OverviewPage";
+import { AiTasksPage } from './pages/AiTasksPage';
 
 import { SpeakerControlBox } from "./tabs/SettingsTab";
 import { JointsTab } from './tabs/JointsTab';
@@ -74,6 +75,7 @@ type Tab =
   | 'Sensors'
   | 'Safety'
   | 'Perception'
+  | 'AI Tasks'
   | 'SLAM'
   | 'Log'
   | 'Settings';
@@ -89,6 +91,7 @@ const tabs: Array<{
   { name: 'Sensors', icon: '▣' },
   { name: 'Safety', icon: '♢' },
   { name: 'Perception', icon: '◉' },
+  { name: 'AI Tasks', icon: '☷' },
   { name: 'SLAM', icon: '◇' },
   { name: 'Log', icon: '▤' },
   { name: 'Settings', icon: '⚙' },
@@ -195,6 +198,8 @@ export default function App(){
             {tabs.map((item) => (
               <button
                 key={item.name}
+                aria-label={item.name}
+                aria-current={tab === item.name ? 'page' : undefined}
                 className={tab === item.name ? 'active' : ''}
                 onClick={() => setTab(item.name)}
               >
@@ -215,6 +220,8 @@ export default function App(){
           {tab === 'Overview' && (
             <OverviewPage t={telemetry} logs={logs} />
           )}
+
+          {tab === 'AI Tasks' && <AiTasksPage />}
 
           {tab === 'Motions' && (
             <div className="motions-page-stack">

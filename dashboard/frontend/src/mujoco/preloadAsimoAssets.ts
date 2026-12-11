@@ -95,7 +95,6 @@ function parentDirectory(
       "/"
     );
 
-
   if (
     slash <= 0
   ) {
@@ -220,6 +219,9 @@ export async function preloadAsimoAssets(
       );
     }
 
+    if (response.headers.get('content-type')?.includes('text/html')) {
+      throw new Error(`ASIMO mesh missing: ${relativePath}`);
+    }
 
     const bytes =
       new Uint8Array(

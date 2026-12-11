@@ -1,0 +1,161 @@
+.ai-task-page {
+  display: grid;
+  gap: var(--ui-space-16px);
+  max-width: 1280px;
+  margin-inline: auto;
+}
+
+.ai-task-heading,
+.ai-task-review-top,
+.ai-task-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--ui-space-12px);
+}
+
+.ai-task-heading {
+  align-items: center;
+  padding-block: 4px;
+}
+
+.ai-task-heading h2 {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 32px);
+  color: var(--ui-color-f4fbff);
+}
+
+.ai-task-count,
+.ai-task-state,
+.ai-task-deadline {
+  white-space: nowrap;
+  border: 1px solid #3c4d5c;
+  border-radius: var(--ui-radius-999px);
+  background: #182530;
+  color: #c6d6e1;
+  font-size: 12px;
+  line-height: 1.3;
+  padding: 5px 9px;
+}
+
+.ai-task-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--ui-space-16px);
+}
+
+.ai-task-card {
+  margin: 0;
+  min-width: 0;
+  padding: 18px;
+}
+
+.ai-task-card h3 {
+  font-size: 16px;
+}
+
+.ai-task-review {
+  margin-top: var(--ui-space-12px);
+  padding: var(--ui-space-14px);
+  border: 1px solid #344959;
+  border-radius: var(--ui-radius-10px);
+  background: #0e1821;
+}
+
+.ai-task-summary {
+  display: grid;
+  gap: var(--ui-space-4px);
+  overflow-wrap: anywhere;
+}
+
+.ai-task-summary strong {
+  color: #f2f7fb;
+}
+
+.ai-task-target {
+  color: #c7dce9;
+  font-size: 14px;
+}
+
+.ai-task-summary small,
+.ai-task-row-status small,
+.ai-task-detail {
+  color: #9dabb8;
+  font-size: 12px;
+}
+
+.ai-task-detail {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.ai-task-deadline {
+  color: #ffd99e;
+  border-color: #6e542e;
+  background: #2d241b;
+}
+
+.ai-task-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ui-space-10px);
+  margin-top: var(--ui-space-14px);
+}
+
+.ai-task-actions button:disabled {
+  opacity: .48;
+  cursor: default;
+}
+
+.ai-task-row {
+  padding-block: var(--ui-space-12px);
+  border-top: 1px solid #293a48;
+}
+
+.ai-task-row:last-child {
+  padding-bottom: 0;
+}
+
+.ai-task-row-status {
+  display: grid;
+  justify-items: end;
+  gap: var(--ui-space-4px);
+}
+
+.ai-task-state:is([data-state="approved"], [data-state="confirmed"], [data-state="succeeded"]) {
+  color: #a1eed1;
+  border-color: #3a705f;
+  background: #142b25;
+}
+
+.ai-task-state:is([data-state="rejected"], [data-state="failed"], [data-state="expired"]) {
+  color: #ffd0c3;
+  border-color: #83514a;
+  background: #30201e;
+}
+
+.ai-task-notice {
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px solid #324c60;
+  border-radius: var(--ui-radius-8px);
+  background: #142230;
+  color: #d7e5ed;
+}
+
+.ai-task-notice.is-error {
+  border-color: #80504c;
+  background: #2d2020;
+  color: #ffd0c3;
+}
+
+.ai-task-decisions {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 950px) {
+  .ai-task-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
