@@ -106,7 +106,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **06-08** | SLAM Toolbox / RTAB-Map | LiDAR and RGB-D occupancy mapping, map transforms, and map persistence verified in headless Gazebo. | Physical LiDAR and RealSense mapping acceptance. |
 | **06-09** | Nav2 AMCL | Standalone localization verified with a synthetic reference and a saved map in Gazebo. [Localization guide](#chapter-06-09-standalone-localization) | Physical localization acceptance. |
 | **06-10** | Nav2 global planner | [Path planning](#chapter-06-10-global-path-planning) verified with AMCL in Gazebo and LiDAR obstacle rerouting in a controlled ROS test. | Qualify the footprint and map on the physical robot. |
-| **06-11** | `move_group` | — | Verify MoveIt manipulation integration. |
+| **06-11** | MoveIt `move_group` | [Arm planning](#chapter-06-11-moveit-arm-planning) verified from live headless MuJoCo joint states and with a standalone demo. | Qualify the physical planning scene and trajectory execution. |
 
 #### Chapter 06-01 Object detection
 
@@ -299,6 +299,52 @@ ros2 action send_goal /compute_path_to_pose nav2_msgs/action/ComputePathToPose \
 In the headless Gazebo run, the planner returned a 2.21 m route with 87 poses, starting at the AMCL pose. In a controlled ROS test, a LiDAR obstacle changed a 6.00 m route to a 10.48 m detour. The shorter route returned after LiDAR cleared the obstruction. Goals in occupied, unknown, disconnected, and out-of-map areas returned no path.
 
 The default 0.30 m footprint radius is for the simulated mobile base. On the physical robot, use `use_sim_time:=false`, set the measured footprint in the planner parameters, and verify route clearance on the robot's saved map.
+
+#### Chapter 06-11 MoveIt arm planning
+
+The `humanoid_moveit_config` package loads the canonical ASIMOV URDF and plans with OMPL RRTConnect. Each of `left_arm` and `right_arm` plans the three shoulder joints and elbow. KDL supports position goals at the wrist center. The wrist-yaw joints remain in the measured robot state. Planning uses the pelvis frame and checks collisions with the modeled robot geometry and objects supplied to the planning scene. Trajectory execution is disabled in this launch.
+
+From `ros2_ws`, build the package and start the standalone demo with a stationary joint-state publisher:
+
+```bash
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install --packages-select humanoid_moveit_config
+source install/setup.bash
+ros2 launch humanoid_moveit_config move_group.launch.py demo_joint_states:=true
+```
+
+From a second terminal on the same ROS domain, request a left-arm plan. A successful response has `error_code.val: 1`, four arm joint names, and timed trajectory points.
+
+```bash
+ros2 service call /plan_kinematic_path moveit_msgs/srv/GetMotionPlan '
+motion_plan_request:
+  group_name: left_arm
+  planner_id: RRTConnect
+  start_state: {is_diff: true}
+  num_planning_attempts: 1
+  allowed_planning_time: 2.0
+  max_velocity_scaling_factor: 0.5
+  max_acceleration_scaling_factor: 0.5
+  goal_constraints:
+    - joint_constraints:
+        - {joint_name: left_shoulder_pitch_joint, position: -0.24, tolerance_above: 0.002, tolerance_below: 0.002, weight: 1.0}
+        - {joint_name: left_shoulder_roll_joint, position: -0.35, tolerance_above: 0.002, tolerance_below: 0.002, weight: 1.0}
+        - {joint_name: left_shoulder_yaw_joint, position: 0.0, tolerance_above: 0.002, tolerance_below: 0.002, weight: 1.0}
+        - {joint_name: left_elbow_joint, position: 0.55, tolerance_above: 0.002, tolerance_below: 0.002, weight: 1.0}
+'
+```
+
+To plan from the measured MuJoCo state, stop the demo and start the canonical simulator and the MuJoCo planning launch in separate terminals. The adapter converts the simulator's joint positions to the URDF reference while preserving joint-state timestamps.
+
+```bash
+ros2 launch humanoid_mujoco asimov_mujoco_position_runtime.launch.py headless:=true
+```
+
+```bash
+ros2 launch humanoid_moveit_config mujoco_planning.launch.py
+```
+
+The live headless MuJoCo test planned both arms from the measured 25-joint state. The wrist-position plan finished 7 mm from its target, and the planner rejected collision-blocked and unreachable goals. The standalone demo passed the same checks. On this host, the installed MoveIt 2.5.9 process can crash during shutdown after planning. [MoveIt shutdown issue](https://github.com/moveit/moveit2/issues/1597)
 
 ### Layer 07 — Skill Manager / Skills
 
