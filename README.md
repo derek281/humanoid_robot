@@ -368,7 +368,7 @@ The live headless MuJoCo test planned both arms from the measured 25-joint state
 | **08-02** | `voice_command_node` | [English and Korean voice-command parsing](#chapter-08-02-voice-command-parsing) verified through ROS. | Live microphone acceptance. |
 | **08-03** | `scene_prompt_builder_node` | [Scene-to-prompt conversion](#chapter-08-03-scene-prompt-builder) verified through the R06-07 ROS pipeline with RGB-D fixtures. | Live RealSense scene acceptance. |
 | **08-04** | `llm_bridge_node` | [Local LLM bridge](#chapter-08-04-llm-bridge) verified through ROS with text and R08-03 scene context. | Robot deployment. |
-| **08-05** | `vla_node` | — | Vision-language-action integration. |
+| **08-05** | `vla_node` | [Vision-grounded object skill proposals](#chapter-08-05-vision-language-action) verified through ROS with a local Qwen2.5-VL model. | Live camera acceptance on the robot. |
 | **08-06** | `skill_command_decoder_node` | — | AI-to-skill command decoding. |
 | **08-07** | `task_memory_node` | — | Task memory. |
 | **08-08** | `human_confirmation_node` | — | Human-confirmation workflow. |
@@ -508,6 +508,41 @@ ros2 topic pub --once /ai/llm/request std_msgs/msg/String \
 For a scene question, start the R08-03 pipeline, use a new request ID, and add `"use_scene":true`. Startup parameters `server_port`, `model`, `max_tokens`, `timeout_sec`, and `scene_max_age_sec` configure the local endpoint, output limit, HTTP idle timeout, and cache age.
 
 The local CPU test with Qwen 2.5 returned `READY` for the standalone request and `cup` for a question about an R06-07 fixture processed by R08-03. A separate ROS run verified scene expiration, one-request admission, duplicate suppression, backend failure reporting, and recovery after timeout.
+
+#### Chapter 08-05 Vision-language-action
+
+`vla_node` grounds `look_at_object`, `grasp_object`, and `handover` requests in camera images. It accepts object intents from R08-02 on `/voice/intent` and explicit requests on `/ai/vla/request`. It matches RGB or BGR images from `/camera/color/image_raw` with R06-07 detections on `/perception/scene_state` by frame ID, acquisition timestamp, and image size. A frame must have been received in the last 1.5 seconds by default.
+
+The local vision model checks each relevant detection crop against the requested object. The node proposes a skill only when one candidate matches and the model rules out the alternatives. A request with more than four relevant candidates, unavailable inputs, an ambiguous target, or a backend failure yields a rejection reason. Each schema-1 result on `/ai/vla/proposal` includes the request ID. A proposal also includes the intent, original object argument, matched detection index and class, camera frame, and acquisition timestamp. The topics carrying requests and results use `std_msgs/msg/String`. R08-06 handles skill decoding and R08-08 handles human confirmation.
+
+Start a local vision-capable `llama-server` on port 8081. This configuration uses a quantized Qwen2.5-VL model with its vision projector. [Qwen2.5-VL model files](https://huggingface.co/ggml-org/Qwen2.5-VL-3B-Instruct-GGUF) · [llama.cpp multimodal setup](https://github.com/ggml-org/llama.cpp/blob/master/docs/multimodal.md)
+
+```bash
+hf download ggml-org/Qwen2.5-VL-3B-Instruct-GGUF \
+  Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf mmproj-Qwen2.5-VL-3B-Instruct-Q8_0.gguf \
+  --local-dir /tmp/asimov-vla
+llama-server -m /tmp/asimov-vla/Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf \
+  --mmproj /tmp/asimov-vla/mmproj-Qwen2.5-VL-3B-Instruct-Q8_0.gguf \
+  --host 127.0.0.1 --port 8081 --alias vision-model -c 8192 -np 1 --cache-ram 0
+```
+
+Build and start the node from `ros2_ws`.
+
+```bash
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install --packages-up-to humanoid_vla
+source install/setup.bash
+ros2 run humanoid_vla vla_node
+```
+
+With the camera and [R06-07 scene pipeline](#chapter-06-07-semantic-scene-state) running, watch the result from another sourced terminal with `ros2 topic echo --full-length /ai/vla/proposal std_msgs/msg/String`. Place a red cup in view and send this request from a third terminal. Use a fresh request ID for each attempt.
+
+```bash
+ros2 topic pub --once /ai/vla/request std_msgs/msg/String \
+  "data: '{\"schema\":1,\"request_id\":\"vla-001\",\"language\":\"en\",\"text\":\"Look at the red cup.\"}'"
+```
+
+In the offline ROS check, swapping the red and blue pixels while keeping both cup detections fixed changed the proposed detection index. Two red cups caused an `ambiguous_target` rejection. Missing and expired camera matches caused a `frame_unavailable` rejection. A final R08-01 transcript passed through R08-02 and produced a grasp proposal for the blue cup. The local CPU model spent about 15–17 seconds on two-candidate requests.
 
 The 47-package workspace build and the later speech-to-text build passed in separate runs. The current perception milestone is **06-02.17 — verify segmentation with a real camera**.
 
