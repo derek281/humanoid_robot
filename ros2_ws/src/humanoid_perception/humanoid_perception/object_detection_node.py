@@ -4,7 +4,9 @@ import json
 from pathlib import Path
 
 import rclpy
+from ament_index_python.packages import get_package_share_directory
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
 
 from sensor_msgs.msg import Image
 from std_msgs.msg import String
@@ -31,7 +33,8 @@ class YoloObjectDetectionNode(Node):
         # ------------------------------------------------------------
         # Parameters
         # ------------------------------------------------------------
-        self.declare_parameter("model_path", "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_perception/offline_pkg/05_MODELS/yolov8n.pt")
+        default_model = Path(get_package_share_directory("humanoid_perception")) / "models" / "yolov8n.pt"
+        self.declare_parameter("model_path", str(default_model))
         self.declare_parameter("input_image_topic", "/camera/color/image_raw")
         self.declare_parameter("objects_topic", "/perception/objects")
         self.declare_parameter("debug_image_topic", "/perception/debug_image")
@@ -63,10 +66,10 @@ class YoloObjectDetectionNode(Node):
         # ------------------------------------------------------------
         model_file = Path(self.model_path)
 
-        if not model_file.exists():
+        if not model_file.is_file():
             raise FileNotFoundError(
-                f"YOLO model file not found: {self.model_path}. "
-                f"Expected offline model path: /home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_perception/offline_pkg/05_MODELS/yolov8n.pt"
+                f"YOLO model file not found: {model_file}. "
+                "Rebuild humanoid_perception or set model_path to an existing weights file."
             )
 
         self.get_logger().info("Loading YOLO model...")
@@ -97,7 +100,7 @@ class YoloObjectDetectionNode(Node):
             Image,
             self.input_image_topic,
             self.image_callback,
-            10
+            qos_profile_sensor_data
         )
 
         self.frame_count = 0

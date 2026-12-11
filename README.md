@@ -96,7 +96,7 @@ A dash in the completed column means no completed work was verified for that cha
 
 | Chapter | Component | Completed or implemented | Pending |
 | --- | --- | --- | --- |
-| **06-01** | `yolo_object_detection_node` | YOLO object detection is implemented. | Current live-camera acceptance. |
+| **06-01** | `object_detection_node` | Installed YOLO detector verified offline through the ROS launch with best-effort image delivery, bounded boxes, debug image, and an empty result for a blank frame. | Live RealSense acceptance. |
 | **06-02** | `yolo_segmentation_node` | ROS sample-image test produced four detections, a nonempty mask, and a debug image. [Segmentation node](ros2_ws/src/humanoid_perception/humanoid_perception/yolo_segmentation_node.py) | **06-02.17–20** Live RealSense, Jetson deployment, and final acceptance. Move model weights into project-wide `offline_pkg/`. |
 | **06-03** | `depth_pose_estimation_node` | — | Verify depth-based 3D object pose estimation. |
 | **06-04** | `table_plane_detection_node` | — | Verify table and floor plane detection. |
@@ -107,6 +107,20 @@ A dash in the completed column means no completed work was verified for that cha
 | **06-09** | `localization_node` | — | Verify standalone localization. |
 | **06-10** | `navigation_planner_node` | — | Verify navigation planning integration. |
 | **06-11** | `move_group` | — | Verify MoveIt manipulation integration. |
+
+#### Chapter 06-01 Object detection
+
+The installed perception package includes the YOLO detection weights. The detector accepts the RealSense best-effort color stream. It publishes class labels, confidence scores, and pixel bounding boxes on `/perception/objects`, and an annotated image on `/perception/debug_image`.
+
+The isolated ROS check used a recorded image and a blank frame. The detector found one bus and two people in the recorded image and returned an empty detection list for the blank frame. The JSON and annotated image matched the source image dimensions, frame ID, and timestamp.
+
+For live acceptance, start the [RealSense stream](#chapter-01-03-live-camera-acceptance). Build `humanoid_perception`, source the workspace on the camera's ROS domain, and run:
+
+```bash
+ros2 launch humanoid_perception object_detection.launch.py
+```
+
+With a known object in view, check `/perception/objects` and verify its box on `/perception/debug_image`. Remove the object from the scene and check that it disappears from the detections. Record the camera and the result before closing live acceptance.
 
 ### Layer 07 — Skill Manager / Skills
 

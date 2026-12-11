@@ -16,6 +16,12 @@ setup(
             ["package.xml"],
         ),
         (
+            "share/" + package_name + "/models",
+            [
+                "offline_pkg/05_MODELS/yolov8n.pt",
+            ],
+        ),
+        (
             "share/" + package_name + "/launch",
             [
                 "launch/image_debug.launch.py",
