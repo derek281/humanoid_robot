@@ -104,7 +104,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **06-06** | `human_detection_node` | Person bounding-box tracking verified offline on YOLO detections and tracking lifecycle fixtures. Face detection, tracking, and recognition are available separately. | Live RealSense tracking acceptance. |
 | **06-07** | `scene_state_builder_node` | Timestamped semantic scene assembly verified through the depth, tracking, plane, and relationship nodes. | Live RealSense scene acceptance. |
 | **06-08** | SLAM Toolbox / RTAB-Map | LiDAR and RGB-D occupancy mapping, map transforms, and map persistence verified in headless Gazebo. | Physical LiDAR and RealSense mapping acceptance. |
-| **06-09** | `localization_node` | — | Verify standalone localization. |
+| **06-09** | Nav2 AMCL | Standalone localization verified with a synthetic reference and a saved map in Gazebo. [Localization guide](#chapter-06-09-standalone-localization) | Physical localization acceptance. |
 | **06-10** | `navigation_planner_node` | — | Verify navigation planning integration. |
 | **06-11** | `move_group` | — | Verify MoveIt manipulation integration. |
 
@@ -252,6 +252,32 @@ ros2 launch humanoid_slam rtabmap_rgbd_mapping.launch.py use_sim_time:=false \
 ```
 
 For physical acceptance, map a loop in a measured room, verify that the walls line up when returning to the starting point, and save the resulting map. Record the sensor, odometry source, and map file.
+
+#### Chapter 06-09 Standalone localization
+
+Nav2 AMCL estimates the robot's planar pose on a saved occupancy map. The map server publishes `/map`. AMCL uses `/lidar/scan` and the `odom → base_footprint` transform to publish `/amcl_pose` with covariance and the `map → odom` transform. The launch configures and activates both nodes. Stop any R06-08 mapper on the same TF tree before starting localization.
+
+Build and source `humanoid_slam` using the R06-08 workspace setup. For a Gazebo test, start the mobile base in one terminal and run localization in a second terminal on the same ROS domain:
+
+```bash
+ros2 launch humanoid_gazebo humanoid_mobile_base_world.launch.py gui:=false
+```
+
+```bash
+map_path="$(ros2 pkg prefix --share humanoid_slam)/maps/humanoid_slam_room_v02.yaml"
+ros2 launch humanoid_slam localization.launch.py map:="$map_path" use_sim_time:=true
+```
+
+Start RViz on the simulation clock with `rviz2 --ros-args -p use_sim_time:=true`. Set its fixed frame to `map`, display `/map`, and use **2D Pose Estimate** to mark the robot's approximate starting position and heading. Drive the simulated base and check the pose and TF:
+
+```bash
+ros2 topic echo --once /amcl_pose
+ros2 run tf2_ros tf2_echo map base_footprint
+```
+
+The Gazebo test loaded the saved 5 cm map and verified activation of both Nav2 nodes on the simulation clock. After 0.90 m of simulated mobile-base travel, the final estimate differed from the Gazebo reference by 0.050 m and 0.005 rad in the retest with the corrected map thresholds. A separate ROS fixture tested diagonal motion and rotation with an offset odometry frame. It confirmed that AMCL waited for initialization and that the last five estimates stayed within 0.10 m and 0.04 rad of the reference trajectory.
+
+On the physical robot, use the map saved for that room and `use_sim_time:=false`. With calibrated LiDAR and odometry running, initialize at a marked pose. Compare the reported position and heading at several marked locations and after returning to the start.
 
 ### Layer 07 — Skill Manager / Skills
 
