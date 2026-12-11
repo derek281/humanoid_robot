@@ -97,7 +97,7 @@ A dash in the completed column means no completed work was verified for that cha
 | Chapter | Component | Completed or implemented | Pending |
 | --- | --- | --- | --- |
 | **06-01** | `object_detection_node` | Installed YOLO detector verified offline through the ROS launch with best-effort image delivery, bounded boxes, debug image, and an empty result for a blank frame. | Live RealSense acceptance. |
-| **06-02** | `yolo_segmentation_node` | ROS sample-image test produced four detections, a nonempty mask, and a debug image. [Segmentation node](ros2_ws/src/humanoid_perception/humanoid_perception/yolo_segmentation_node.py) | **06-02.17–20** Live RealSense, Jetson deployment, and final acceptance. Move model weights into project-wide `offline_pkg/`. |
+| **06-02** | `yolo_segmentation_node` | ROS sample and blank-frame checks passed. Offline segmentation weights are packaged from the project-wide `offline_pkg/`. [Segmentation node](ros2_ws/src/humanoid_perception/humanoid_perception/yolo_segmentation_node.py) | **06-02.17–20** Live RealSense and Jetson acceptance. |
 | **06-03** | `depth_pose_estimation_node` | — | Verify depth-based 3D object pose estimation. |
 | **06-04** | `table_plane_detection_node` | — | Verify table and floor plane detection. |
 | **06-05** | `object_relation_node` | — | Verify object relationship estimation. |
@@ -121,6 +121,21 @@ ros2 launch humanoid_perception object_detection.launch.py
 ```
 
 With a known object in view, check `/perception/objects` and verify its box on `/perception/debug_image`. Remove the object from the scene and check that it disappears from the detections. Record the camera and the result before closing live acceptance.
+
+#### Chapter 06-02.17 Live RealSense segmentation
+
+The installed perception package includes [the project-wide segmentation weights](offline_pkg/perception/models/yolov8n-seg.pt). The original package-relative weights path links to the same file. The node accepts the RealSense best-effort color stream and publishes masks at the input resolution.
+
+An isolated ROS test published the repository's bus sample using best-effort image delivery. It produced four detections and a binary 810 × 1080 mask with 364,174 foreground pixels. A blank frame produced zero detections and an empty mask. In both cases the mask and debug images retained the input header.
+
+On the camera host, bring up the [RealSense stream](#chapter-01-03-live-camera-acceptance), build `humanoid_perception`, and source the workspace in a separate terminal on the camera's ROS domain:
+
+```bash
+ros2 run humanoid_perception yolo_segmentation_node --ros-args \
+  -p image_topic:=/camera/color/image_raw
+```
+
+Place an object in the camera view and check that `/perception/segmentation/result_json` reports detections and that `/perception/segmentation/debug_image` shows masks aligned to the live image. Repeat on the Jetson with the full project checkout so the offline weights are available at build time. Record the device, output rate, and observed mask alignment. Live-camera and Jetson acceptance remain open.
 
 ### Layer 07 — Skill Manager / Skills
 

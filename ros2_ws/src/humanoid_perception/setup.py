@@ -19,6 +19,7 @@ setup(
             "share/" + package_name + "/models",
             [
                 "offline_pkg/05_MODELS/yolov8n.pt",
+                "offline_pkg/05_MODELS/yolov8n-seg.pt",
             ],
         ),
         (
