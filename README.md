@@ -103,7 +103,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **06-05** | `object_relation_node` | Object-to-object and object-to-plane relationships verified through the depth and plane nodes with calibrated ROS fixtures. | Live RealSense scene acceptance. |
 | **06-06** | `human_detection_node` | Person bounding-box tracking verified offline on YOLO detections and tracking lifecycle fixtures. Face detection, tracking, and recognition are available separately. | Live RealSense tracking acceptance. |
 | **06-07** | `scene_state_builder_node` | Timestamped semantic scene assembly verified through the depth, tracking, plane, and relationship nodes. | Live RealSense scene acceptance. |
-| **06-08** | `slam_node` | LiDAR and RGB-D SLAM launch paths exist. [Launch files](ros2_ws/src/humanoid_slam/launch/) | Current physical mapping acceptance. |
+| **06-08** | SLAM Toolbox / RTAB-Map | LiDAR and RGB-D occupancy mapping, map transforms, and map persistence verified in headless Gazebo. | Physical LiDAR and RealSense mapping acceptance. |
 | **06-09** | `localization_node` | — | Verify standalone localization. |
 | **06-10** | `navigation_planner_node` | — | Verify navigation planning integration. |
 | **06-11** | `move_group` | — | Verify MoveIt manipulation integration. |
@@ -212,6 +212,46 @@ ros2 topic echo --once --full-length /perception/scene_state std_msgs/msg/String
 ```
 
 The offline ROS test assembled four detections, two person tracks, three object pairs, and six object-to-plane relationships from calibrated fixtures. It also verified that a partial scene omits stale geometry. For live acceptance, move a known object and walk through the camera view. Check that the object position, relationships, and visible track update together.
+
+#### Chapter 06-08 LiDAR and RGB-D SLAM
+
+SLAM Toolbox builds a 2D occupancy grid from `/lidar/scan` and publishes `/map`. RTAB-Map builds a 2D occupancy grid from synchronized color, aligned depth, and camera intrinsics and publishes `/rtabmap/map`. Both use stamped odometry transforms and publish `map → odom`. Run one mapper at a time on the robot's TF tree.
+
+Build and source the packages from `ros2_ws`:
+
+```bash
+source /opt/ros/humble/setup.bash
+PYTHONNOUSERSITE=1 colcon build --symlink-install --packages-select humanoid_gazebo humanoid_slam
+source install/setup.bash
+```
+
+Run either Gazebo launch and drive the simulated mobile base to update the map. Omit `gui:=false` to see the robot and room in Gazebo. Use `map` as the fixed frame in RViz and add the occupancy-grid topic for the chosen mapper.
+
+```bash
+ros2 launch humanoid_slam gazebo_lidar_slam.launch.py gui:=false
+```
+
+```bash
+mapping_dir=$(mktemp -d)
+ros2 launch humanoid_slam gazebo_rgbd_slam.launch.py gui:=false database_path:="$mapping_dir/map.db"
+```
+
+The headless checks moved the mobile base about 0.8 m with each mapper. Both 5 cm grids contained free and occupied cells, updated during motion, and had a valid transform from `map` to the sensor. SLAM Toolbox serialized its pose graph. RTAB-Map saved its grid and reloaded it from the database after restart. A synthetic RealSense-style test produced grids from best-effort camera messages 15 ms apart and rejected pairs 85 ms apart with the default 40 ms limit.
+
+Use the same RGB-D database path to reopen a map, or a new path to start fresh. Inspect the current grid with `ros2 topic echo --once /map --field info` for SLAM Toolbox or `ros2 topic echo --once /rtabmap/map --field info` for RTAB-Map.
+
+For live mapping, start the [LiDAR](#chapter-01-04-live-lidar-acceptance) or [RealSense](#chapter-01-03-live-camera-acceptance) and verify odometry and the calibrated sensor transform in the same ROS domain. Start the standalone launch for the sensor in use:
+
+```bash
+ros2 launch humanoid_slam lidar_slam.launch.py use_sim_time:=false
+```
+
+```bash
+ros2 launch humanoid_slam rtabmap_rgbd_mapping.launch.py use_sim_time:=false \
+  depth_topic:=/camera/aligned_depth_to_color/image_raw approx_sync:=true
+```
+
+For physical acceptance, map a loop in a measured room, verify that the walls line up when returning to the starting point, and save the resulting map. Record the sensor, odometry source, and map file.
 
 ### Layer 07 — Skill Manager / Skills
 
