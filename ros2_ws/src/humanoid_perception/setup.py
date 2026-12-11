@@ -61,6 +61,7 @@ setup(
             'object_detection_node = humanoid_perception.object_detection_node:main',
             'depth_pose_estimation_node = humanoid_perception.depth_pose_estimation_node:main',
             'table_plane_detection_node = humanoid_perception.table_plane_detection_node:main',
+            'object_relation_node = humanoid_perception.object_relation_node:main',
             'objects_json_saver_node = humanoid_perception.objects_json_saver_node:main',
             'yolo_segmentation_node = humanoid_perception.yolo_segmentation_node:main',
             "perception_runtime_manager_node = humanoid_perception.perception_runtime_manager_node:main",

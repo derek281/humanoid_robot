@@ -100,7 +100,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **06-02** | `yolo_segmentation_node` | ROS sample and blank-frame checks passed. Offline segmentation weights are packaged from the project-wide `offline_pkg/`. [Segmentation node](ros2_ws/src/humanoid_perception/humanoid_perception/yolo_segmentation_node.py) | **06-02.17–20** Live RealSense and Jetson acceptance. |
 | **06-03** | `depth_pose_estimation_node` | Depth-based 3D object positions verified with calibrated ROS test frames. | Live RealSense position accuracy. |
 | **06-04** | `table_plane_detection_node` | Floor and table-height plane detection verified on calibrated ROS point clouds with noise, outliers, and a wall. | Live RealSense plane accuracy. |
-| **06-05** | `object_relation_node` | — | Verify object relationship estimation. |
+| **06-05** | `object_relation_node` | Object-to-object and object-to-plane relationships verified through the depth and plane nodes with calibrated ROS fixtures. | Live RealSense scene acceptance. |
 | **06-06** | `human_detection_node` | Face detection, tracking, and recognition are implemented. | Verify full-body person tracking. |
 | **06-07** | `scene_state_builder_node` | Perception fusion exists. | Verify the semantic scene-state workflow. |
 | **06-08** | `slam_node` | LiDAR and RGB-D SLAM launch paths exist. [Launch files](ros2_ws/src/humanoid_slam/launch/) | Current physical mapping acceptance. |
@@ -165,6 +165,23 @@ ros2 topic echo --once --full-length /perception/support_planes std_msgs/msg/Str
 ```
 
 The default ground frame is `base_footprint`. Set `ground_frame` to the calibrated level frame if your setup uses another name. Compare the reported floor and table heights with measured heights on the robot.
+
+#### Chapter 06-05 Object relationships
+
+The node transforms the positions from `/perception/objects_3d` into `base_footprint` at the aligned-depth timestamp. It publishes directional and proximity relationships on `/perception/object_relations`. Each pair uses the original detection indices within that frame. The default axis deadband is 0.05 m and the proximity threshold is 0.35 m.
+
+When a compatible support-plane estimate is at most 0.75 s old, the node reports signed distances to the floor and table-height planes. `near_plane` describes geometric proximity within 0.05 m. Establishing physical support requires additional evidence about the object and the surface footprint.
+
+The offline ROS test ran the Chapter 06-03 and 06-04 nodes with calibrated synthetic inputs. It verified that two objects 0.149 m apart were reported as near, with the first in front of and to the left of the second. A third object 5 mm from the table plane was reported as near that plane. The test also verified that stale planes are omitted and a missing transform produces an error without relationships.
+
+With the depth and plane nodes running in the same ROS domain, start the relationship node and inspect its output in a separate terminal:
+
+```bash
+ros2 run humanoid_perception object_relation_node
+ros2 topic echo --once --full-length /perception/object_relations std_msgs/msg/String
+```
+
+For live acceptance, place two known objects at measured positions, exchange their left–right positions, and verify that the corresponding predicate changes. Then place one object close to the observed table plane and compare its reported signed distance.
 
 ### Layer 07 — Skill Manager / Skills
 
