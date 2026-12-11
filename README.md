@@ -369,7 +369,7 @@ The live headless MuJoCo test planned both arms from the measured 25-joint state
 | **08-03** | `scene_prompt_builder_node` | [Scene-to-prompt conversion](#chapter-08-03-scene-prompt-builder) verified through the R06-07 ROS pipeline with RGB-D fixtures. | Live RealSense scene acceptance. |
 | **08-04** | `llm_bridge_node` | [Local LLM bridge](#chapter-08-04-llm-bridge) verified through ROS with text and R08-03 scene context. | Robot deployment. |
 | **08-05** | `vla_node` | [Vision-grounded object skill proposals](#chapter-08-05-vision-language-action) verified through ROS with a local Qwen2.5-VL model. | Live camera acceptance on the robot. |
-| **08-06** | `skill_command_decoder_node` | — | AI-to-skill command decoding. |
+| **08-06** | `skill_command_decoder_node` | [Typed skill command decoding](#chapter-08-06-skill-command-decoder) for voice, vision, and structured LLM outputs. | Layer 07 executor integration. |
 | **08-07** | `task_memory_node` | — | Task memory. |
 | **08-08** | `human_confirmation_node` | — | Human-confirmation workflow. |
 
@@ -543,6 +543,38 @@ ros2 topic pub --once /ai/vla/request std_msgs/msg/String \
 ```
 
 In the offline ROS check, swapping the red and blue pixels while keeping both cup detections fixed changed the proposed detection index. Two red cups caused an `ambiguous_target` rejection. Missing and expired camera matches caused a `frame_unavailable` rejection. A final R08-01 transcript passed through R08-02 and produced a grasp proposal for the blue cup. The local CPU model spent about 15–17 seconds on two-candidate requests.
+
+#### Chapter 08-06 Skill command decoder
+
+`skill_command_decoder_node` publishes `humanoid_skill_interfaces/msg/SkillCommand` on `/skills/command_candidate`. Each message identifies the request and source, the selected skill, and its typed arguments. The command carries a confirmation flag for walk, grasp, and handover. Consumers use the source and request ID together to correlate requests. Layer 07 covers skill execution and R08-08 covers human confirmation.
+
+| Input | Decoded skills |
+| --- | --- |
+| `/voice/intent` from R08-02 | `stop_motion`, `walk_to` |
+| `/ai/vla/proposal` from R08-05 | `look_at_object`, `grasp_object`, `handover` |
+| `/ai/llm/response` from R08-04 with `mode:"skill_command"` | `stop_motion`, `walk_to` |
+
+For VLA proposals, the original frame, stamp, detection index, and class must match an R06-07 scene. The decoder retains up to 75 seconds of scene references by default for delayed inference. A detection index identifies an object only within that acquisition. The skill executor must resolve the target against current perception before using it. `/ai/skill_decoder/status` reports decoded, rejected, and duplicate inputs.
+
+Build and start the decoder from `ros2_ws`.
+
+```bash
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install --packages-up-to humanoid_skill_command_decoder humanoid_llm_bridge
+source install/setup.bash
+ros2 run humanoid_skill_command_decoder skill_command_decoder_node
+```
+
+With the R08-04 server and bridge running, watch `ros2 topic echo /skills/command_candidate humanoid_skill_interfaces/msg/SkillCommand` in another sourced terminal on the same ROS domain. Publish this request from a third terminal.
+
+```bash
+ros2 topic pub --once /ai/llm/request std_msgs/msg/String \
+  "data: '{\"schema\":1,\"request_id\":\"skill-001\",\"mode\":\"skill_command\",\"text\":\"Go to the kitchen.\"}'"
+```
+
+The structured model result is a JSON object with exactly `skill` and `destination`. A named destination uses `walk_to`. A stop uses `stop_motion` with an empty destination, and `none` represents no supported skill. The example yields a `walk_to` candidate with destination `kitchen` and `requires_confirmation: true`.
+
+The offline ROS check decoded Korean stop and English walk transcripts through R08-02, a named walk through the local R08-04 model, and a camera-grounded grasp through the local R08-05 model. It also verified that a newer scene does not replace a proposal's original acquisition, and that duplicate, mismatched, and incomplete inputs produce no command candidate.
 
 The 47-package workspace build and the later speech-to-text build passed in separate runs. The current perception milestone is **06-02.17 — verify segmentation with a real camera**.
 
