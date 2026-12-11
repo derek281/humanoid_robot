@@ -137,6 +137,8 @@ install(
     lib/${PROJECT_NAME}
 )
 
+install(PROGRAMS tools/replay_wav.py DESTINATION lib/${PROJECT_NAME} RENAME replay_wav)
+
 install(
   DIRECTORY
     config

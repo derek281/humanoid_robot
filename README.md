@@ -364,7 +364,7 @@ The live headless MuJoCo test planned both arms from the measured 25-joint state
 
 | Chapter | Component | Completed or implemented | Pending |
 | --- | --- | --- | --- |
-| **08-01** | `speech_to_text_node` | `humanoid_stt` builds with Whisper in `offline_pkg/stt/` and transcribed a recorded English sample over ROS. [STT configuration](ros2_ws/src/humanoid_stt/config/stt.yaml) | Live microphone and Korean recognition verification. |
+| **08-01** | `speech_to_text_node` | [Offline Whisper transcription](#chapter-08-01-speech-to-text) verified through the ROS source selector with English and Korean recordings. | Live microphone acceptance. |
 | **08-02** | `voice_command_node` | — | Voice-command parsing and integration. |
 | **08-03** | `scene_prompt_builder_node` | — | Scene-to-prompt builder. |
 | **08-04** | `llm_bridge_node` | — | LLM bridge integration. |
@@ -372,6 +372,49 @@ The live headless MuJoCo test planned both arms from the measured 25-joint state
 | **08-06** | `skill_command_decoder_node` | — | AI-to-skill command decoding. |
 | **08-07** | `task_memory_node` | — | Task memory. |
 | **08-08** | `human_confirmation_node` | — | Human-confirmation workflow. |
+
+#### Chapter 08-01 Speech to text
+
+`humanoid_stt` uses the local multilingual Whisper small model. The audio source selector supplies 16 kHz mono PCM16 in 20 ms `AudioFrame` messages on `/stt/audio/input`. The node publishes plain text on `/stt/transcript` and structured final results on `/stt/final`. The final JSON includes the source, language, utterance timestamps, and duplicate flag. The default language is Korean (`ko`). A language change applies when the next utterance starts.
+
+From the repository root, build the vendored Whisper libraries for the current computer. If `offline_pkg/stt/models/ggml-small.bin` is absent, fetch it with `hf download ggerganov/whisper.cpp ggml-small.bin --local-dir offline_pkg/stt/models`. [Whisper model file](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-small.bin)
+
+```bash
+cmake -S offline_pkg/stt/whisper.cpp-1.9.4 -B offline_pkg/stt/whisper.cpp-1.9.4/build \
+  -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON \
+  -DWHISPER_BUILD_EXAMPLES=OFF -DWHISPER_BUILD_TESTS=OFF
+cmake --build offline_pkg/stt/whisper.cpp-1.9.4/build --target whisper --parallel 2
+
+cd ros2_ws
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install --packages-up-to humanoid_stt humanoid_microphone
+source install/setup.bash
+```
+
+Start the selector and recognizer in separate terminals with the same workspace and ROS domain:
+
+```bash
+ros2 launch humanoid_microphone audio_source_selector.launch.py
+```
+
+```bash
+ros2 launch humanoid_stt stt.launch.py
+```
+
+For an offline check, run these commands from the repository root in another sourced terminal. To try a Korean recording, set `language` to `ko` and pass its WAV path to `replay_wav`.
+
+```bash
+ros2 param set /audio_source_selector selected_source pc
+ros2 param set /stt_node language en
+timeout 30s ros2 topic echo --once --full-length /stt/final std_msgs/msg/String &
+stt_echo_pid=$!
+ros2 run humanoid_stt replay_wav offline_pkg/stt/whisper.cpp-1.9.4/samples/jfk.wav
+wait "$stt_echo_pid"
+```
+
+The offline ROS check matched the English reference and verified that a language switch during speech takes effect on the following utterance. It also checked short-burst rejection, duplicate suppression within one source, and input-timeout recovery. One Korean FLEURS recording, with its audio level raised for the configured voice-activity thresholds, produced 18.2% character error after removing spaces and punctuation. [FLEURS dataset](https://huggingface.co/datasets/google/fleurs)
+
+For live acceptance, start the [ReSpeaker pipeline](#chapter-01-06-live-microphone-acceptance) and select `xvf3800` on the source selector. Check `/stt/status` and confirm that `/stt/final` records the expected text and microphone source when you speak in the configured language.
 
 The 47-package workspace build and the later speech-to-text build passed in separate runs. The current perception milestone is **06-02.17 — verify segmentation with a real camera**.
 
