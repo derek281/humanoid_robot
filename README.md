@@ -102,7 +102,7 @@ A dash in the completed column means no completed work was verified for that cha
 | **06-04** | `table_plane_detection_node` | Floor and table-height plane detection verified on calibrated ROS point clouds with noise, outliers, and a wall. | Live RealSense plane accuracy. |
 | **06-05** | `object_relation_node` | Object-to-object and object-to-plane relationships verified through the depth and plane nodes with calibrated ROS fixtures. | Live RealSense scene acceptance. |
 | **06-06** | `human_detection_node` | Person bounding-box tracking verified offline on YOLO detections and tracking lifecycle fixtures. Face detection, tracking, and recognition are available separately. | Live RealSense tracking acceptance. |
-| **06-07** | `scene_state_builder_node` | Perception fusion exists. | Verify the semantic scene-state workflow. |
+| **06-07** | `scene_state_builder_node` | Timestamped semantic scene assembly verified through the depth, tracking, plane, and relationship nodes. | Live RealSense scene acceptance. |
 | **06-08** | `slam_node` | LiDAR and RGB-D SLAM launch paths exist. [Launch files](ros2_ws/src/humanoid_slam/launch/) | Current physical mapping acceptance. |
 | **06-09** | `localization_node` | — | Verify standalone localization. |
 | **06-10** | `navigation_planner_node` | — | Verify navigation planning integration. |
@@ -197,6 +197,21 @@ ros2 topic echo --once --full-length /perception/people std_msgs/msg/String
 ```
 
 For live acceptance, record two people moving separately through the image. Verify stable IDs while they remain visible, recovery after a short interruption, and expiration when they leave the frame. Live crossings and longer occlusions still require camera testing.
+
+#### Chapter 06-07 Semantic scene state
+
+The builder publishes `/perception/scene_state` as JSON. It joins 2D detections, tracked people, depth positions, and spatial relationships by camera frame and acquisition timestamp. The original detection index links each object to its position, track ID, and relationships. Object positions use the camera optical frame. Spatial relationships and support planes identify their reference frames separately.
+
+The builder waits up to 0.5 s by default for matching inputs, then publishes what it has. The `inputs` field reports each companion as `ready`, `missing`, or `error`. Unavailable positions and track IDs are null. The builder can include a support-plane estimate from the configured ground frame up to 0.75 s before the aligned-depth timestamp, or the camera timestamp when depth is unavailable. If the relationship result used a support plane, the builder selects that same plane stamp.
+
+With the detector and the Chapter 06-03 through 06-06 nodes running in the same ROS domain, start the builder and inspect its output from a second terminal:
+
+```bash
+ros2 run humanoid_perception scene_state_builder_node
+ros2 topic echo --once --full-length /perception/scene_state std_msgs/msg/String
+```
+
+The offline ROS test assembled four detections, two person tracks, three object pairs, and six object-to-plane relationships from calibrated fixtures. It also verified that a partial scene omits stale geometry. For live acceptance, move a known object and walk through the camera view. Check that the object position, relationships, and visible track update together.
 
 ### Layer 07 — Skill Manager / Skills
 
